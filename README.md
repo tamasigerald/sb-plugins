@@ -10,7 +10,7 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 |---|---|---|---|
 | `centra-bundles` | `plugins/` | Editors order the products inside a Centra bundle | GitHub release |
 | `centra-picker` | `plugins/` | Editors pick and order products, categories, brands or collections | GitHub release |
-| `centra-hotspots` | `plugins/` | Editors place points on an image and link each one to Centra products | GitHub release |
+| `centra-hotspots` | `plugins/` | "Shop the look": editors link an image to Centra products, and can place each one on the spot where it appears | GitHub release |
 | `string-list` | `plugins/` | Editors write a list of texts and order it. It doesn't need Centra | GitHub release |
 | `sb-centra-proxy` | `packages/` | Read-only API between the plugins and Centra | npm |
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
@@ -75,7 +75,7 @@ These are expensive to change after the first release, so they are settled befor
 4. **Market, language and price list.** Which ones the editor sees, and who chooses them.
 5. **Proxy: how many spaces.** One space per deployment, or several.
 6. **Proxy: caching.** How long an editor may see old data after a change in Centra.
-7. **Hotspots: what a point holds.** One product or several, and whether the image is chosen in the plugin or comes from another field.
+7. **Hotspots: what a point holds.** One product or several, whether the image is chosen in the plugin or comes from another field, and whether the editor or the store chooses between the list and the points.
 8. **Support.** What is promised to people who use the plugins, and for how long the Checkout API is kept.
 
 ## Rules
