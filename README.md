@@ -63,6 +63,7 @@ Storyblok editor
 Out of scope for now:
 
 - **Space and tool plugins.** They need Storyblok's Premium or Elite plan, OAuth and hosting.
+- **Shopify.** [Storyblok's own app](https://www.storyblok.com/apps/storyblok-gmbh@shopify-v2) works on every plan except the free one. Its Centra app needs Premium.
 - **Plain image annotations.** Storyblok maintains [a plugin that places numbers on an image](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins/annotated-image). `centra-hotspots` is for products.
 
 ## Open decisions
