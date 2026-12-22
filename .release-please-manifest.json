@@ -1,5 +1,5 @@
 {
   "plugins/trial-field": "0.0.0",
-  "packages/trial-base": "0.0.0",
+  "packages/trial-base": "0.1.0",
   "packages/trial-top": "0.0.0"
 }
