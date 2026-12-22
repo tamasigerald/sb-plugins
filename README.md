@@ -100,6 +100,7 @@ Good to know:
 
 - **Only commits that change files in a piece's folder release that piece.** After a change in `packages/ui` or in the catalog that a plugin has to ship, add a commit in that plugin's folder too.
 - **Merge the first release of a package before the release of an npm package that depends on it.** CI refuses to pack a package whose dependency was never released.
+- **Keep the release pull request of an npm package open until `NPM_PUBLISH` is `true`.** If you merge it earlier, that version gets its tag but never reaches npm, not even when publishing is turned on later. CI doesn't notice, and would still pack a package that depends on it.
 - **GitHub doesn't run CI on a release pull request by itself**, because a workflow opened it. Press "Approve workflows to run" in it.
 - **`.release-please-manifest.json` and the `main` branch keep their names after v0.1.** Installed plugins read the latest versions from there.
 
