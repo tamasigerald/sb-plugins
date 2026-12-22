@@ -15,6 +15,24 @@
         "vitest": "catalog:",
       },
     },
+    "packages/trial-base": {
+      "name": "trial-base",
+      "version": "0.0.0",
+      "devDependencies": {
+        "vitest": "catalog:",
+      },
+    },
+    "packages/trial-top": {
+      "name": "trial-top",
+      "version": "0.0.0",
+      "dependencies": {
+        "react": "catalog:",
+        "trial-base": "workspace:^",
+      },
+      "devDependencies": {
+        "vitest": "catalog:",
+      },
+    },
     "plugins/trial-field": {
       "name": "trial-field",
       "version": "0.0.0",
@@ -637,7 +655,11 @@
 
     "tr46": ["tr46@7.0.0", "", { "dependencies": { "punycode": "^2.3.1" } }, "sha512-BcDSDW+SIGWVOns1Zm6Yg91q9AEj7eaID0QDY9oIqJD1A8dscNwMcl9Sms2DeuWCNov1X0/oXanHGYQBSLwZsg=="],
 
+    "trial-base": ["trial-base@workspace:packages/trial-base"],
+
     "trial-field": ["trial-field@workspace:plugins/trial-field"],
+
+    "trial-top": ["trial-top@workspace:packages/trial-top"],
 
     "typescript": ["typescript@7.1.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.1.2", "@typescript/typescript-android-arm64": "7.1.2", "@typescript/typescript-darwin-arm64": "7.1.2", "@typescript/typescript-darwin-x64": "7.1.2", "@typescript/typescript-freebsd-arm64": "7.1.2", "@typescript/typescript-freebsd-x64": "7.1.2", "@typescript/typescript-linux-arm": "7.1.2", "@typescript/typescript-linux-arm64": "7.1.2", "@typescript/typescript-linux-loong64": "7.1.2", "@typescript/typescript-linux-mips64el": "7.1.2", "@typescript/typescript-linux-ppc64": "7.1.2", "@typescript/typescript-linux-riscv64": "7.1.2", "@typescript/typescript-linux-s390x": "7.1.2", "@typescript/typescript-linux-x64": "7.1.2", "@typescript/typescript-netbsd-arm64": "7.1.2", "@typescript/typescript-netbsd-x64": "7.1.2", "@typescript/typescript-openbsd-arm64": "7.1.2", "@typescript/typescript-openbsd-x64": "7.1.2", "@typescript/typescript-sunos-x64": "7.1.2", "@typescript/typescript-win32-arm64": "7.1.2", "@typescript/typescript-win32-x64": "7.1.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog=="],
 
