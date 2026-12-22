@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "react": "catalog:",
+    "lodash": "4.17.20",
     "trial-base": "workspace:^"
   },
   "devDependencies": {
