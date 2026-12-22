@@ -87,7 +87,7 @@ A starter is not part of the workspace. It has its own lock file and plain versi
 [release-please](https://github.com/googleapis/release-please) gives every piece its own version, changelog and tag, such as `centra-bundles-v0.1.0`.
 
 - **Plugins** are published as a GitHub release with the compiled file. Each team deploys it to its own Storyblok account with Storyblok's CLI.
-- **A plugin's version** says when the JSON it saves or its options change in a way that breaks a store. From 1.0.0 on, such a change gives a new major version. Below 1.0.0 it gives a new minor one, such as 0.1.0 to 0.2.0. The saved JSON carries a format number, and the plugin converts older data when it opens.
+- **A plugin's version** says when the JSON it saves or its options change in a way that breaks a store. From 1.0.0 on, such a change gives a new major version. Below 1.0.0 it gives a new minor one, such as 0.1.0 to 0.2.0, while a feature or a fix gives 0.1.1. The saved JSON carries a format number, and the plugin converts older data when it opens.
 - **A piece reaches 1.0.0 only when you ask for it:** put `Release-As: 1.0.0` at the end of the message of a commit that changes a file in that piece's folder. An empty commit would take every piece to 1.0.0.
 - **The proxy's API** has its own version in the path (`/v1`), so plugins and proxy can be updated separately.
 
