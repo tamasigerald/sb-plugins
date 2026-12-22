@@ -30,7 +30,7 @@ For one piece, run its own `typecheck`, `test` and `build` in its folder. A star
 
 Name a branch `<type>/<issue>-<words>`, such as `feat/9-bundles-field`: a commit type, the number of the issue when there is one, and lowercase words with hyphens. A hook checks it on the first push.
 
-Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org), and release-please reads them to choose each version. A commit releases only the pieces whose folders it changes: see "Versions and releases" in `README.md` before you change something that several pieces share.
+Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org), and release-please reads them to choose each version. A commit releases only the pieces whose folders it changes: see "Versions and releases" in `README.md` before you make a breaking change or change something that several pieces share.
 
 ## Tests
 
