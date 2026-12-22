@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup
+
+      # Each check runs even when another one fails, so one run shows every problem.
+      - name: Workspace (sherif and the pieces)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run lint:workspace
+      - name: Biome
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bunx biome ci
+      - name: Types
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run typecheck
+      - name: Tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run test
+      - name: Build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run build
+
+  vulnerabilities:
+    name: Vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Shipped dependencies
+        run: bun run audit

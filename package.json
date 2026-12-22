@@ -23,10 +23,11 @@
   "scripts": {
     "lint": "biome check",
     "lint:fix": "biome check --write",
-    "lint:workspace": "sherif",
+    "lint:workspace": "sherif && bun scripts/check-pieces.ts",
     "typecheck": "tsc && bun run --filter '*' --if-present typecheck",
     "test": "vitest run && bun run --filter '*' --if-present test",
-    "build": "bun run --filter '*' --if-present build"
+    "build": "bun run --filter '*' --if-present build",
+    "audit": "bun audit --prod --audit-level=high"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
