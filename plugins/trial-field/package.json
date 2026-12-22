@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc",
     "test": "vitest run",
     "test:ui": "vitest --ui",
     "build": "tsc && vite build",

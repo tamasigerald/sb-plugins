@@ -3,5 +3,9 @@
   "release-type": "node",
   "separate-pull-requests": true,
   "bump-minor-pre-major": true,
-  "packages": {}
+  "packages": {
+    "plugins/trial-field": {},
+    "packages/trial-base": {},
+    "packages/trial-top": {}
+  }
 }

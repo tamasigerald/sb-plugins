@@ -1,0 +1,17 @@
+{
+  "name": "trial-base",
+  "version": "0.0.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": "./src/index.ts",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}
