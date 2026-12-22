@@ -130,7 +130,7 @@ describe('the name of a branch', () => {
     expect(run('git', 'push', 'origin', 'my-stuff').ok).toBe(false)
   })
 
-  test.each(['feat/9-bundles-field', 'chore/update-readme'])(
+  test.each(['feat/9-bundles-field', 'chore/update-readme', 'fix/9-404-page'])(
     'is accepted when it is %s',
     (name) => {
       branchWithCommit(name)

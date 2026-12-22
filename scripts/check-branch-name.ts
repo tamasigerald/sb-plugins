@@ -5,7 +5,7 @@ import conventional from '@commitlint/config-conventional'
 
 const TYPES = conventional.rules['type-enum'][2]
 const BRANCH_NAME = new RegExp(
-  `^(${TYPES.join('|')})/(\\d+-)?[a-z][a-z0-9]*(-[a-z0-9]+)*$`,
+  `^(${TYPES.join('|')})/(\\d+-)?(?=[a-z0-9-]*[a-z])[a-z0-9]+(-[a-z0-9]+)*$`,
 )
 const BRANCH_REF = 'refs/heads/'
 const NO_COMMIT = /^0+$/
