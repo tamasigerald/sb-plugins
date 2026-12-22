@@ -10,10 +10,11 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 |---|---|---|---|
 | `centra-bundles` | `plugins/` | Editors order the products inside a Centra bundle | GitHub release |
 | `centra-picker` | `plugins/` | Editors pick and order products, categories, brands or collections | GitHub release |
+| `centra-hotspots` | `plugins/` | Editors place points on an image and link each one to Centra products | GitHub release |
 | `string-list` | `plugins/` | Editors write a list of texts and order it. It doesn't need Centra | GitHub release |
 | `sb-centra-proxy` | `packages/` | Read-only API between the plugins and Centra | npm |
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
-| `ui` | `packages/` | Components that match Storyblok's editor | Not released |
+| `ui` | `packages/` | Components that match Storyblok's editor, and the product picker that two plugins share | Not released |
 | `proxy-vercel` | `starters/` | The proxy, ready to deploy with one button | Copied by the deploy button |
 
 ## How it fits together
@@ -55,13 +56,14 @@ Storyblok editor
 2. Proxy with both Centra adapters, and the Vercel starter.
 3. `centra-bundles` v0.1. The repository becomes public here, because the deploy button and the releases need it.
 4. `centra-picker` v0.2, and an entry in [Storyblok's list of community plugins](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins).
-5. `string-list`.
-6. A command that finds products saved in Storyblok that no longer exist in Centra.
+5. `centra-hotspots` v0.3, which reuses the picker.
+6. `string-list`.
+7. A command that finds products saved in Storyblok that no longer exist in Centra.
 
 Out of scope for now:
 
 - **Space and tool plugins.** They need Storyblok's Premium or Elite plan, OAuth and hosting.
-- **Image hotspots.** Storyblok maintains [one already](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins/annotated-image).
+- **Plain image annotations.** Storyblok maintains [a plugin that places numbers on an image](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins/annotated-image). `centra-hotspots` is for products.
 
 ## Open decisions
 
@@ -73,7 +75,8 @@ These are expensive to change after the first release, so they are settled befor
 4. **Market, language and price list.** Which ones the editor sees, and who chooses them.
 5. **Proxy: how many spaces.** One space per deployment, or several.
 6. **Proxy: caching.** How long an editor may see old data after a change in Centra.
-7. **Support.** What is promised to people who use the plugins, and for how long the Checkout API is kept.
+7. **Hotspots: what a point holds.** One product or several, and whether the image is chosen in the plugin or comes from another field.
+8. **Support.** What is promised to people who use the plugins, and for how long the Checkout API is kept.
 
 ## Rules
 
