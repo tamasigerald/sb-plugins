@@ -1,6 +1,6 @@
 # Add a piece
 
-A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` fails until it is complete.
+A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` checks its name, scripts, strict TypeScript, release files and `repository`. The other rules below are yours to check.
 
 ## Every piece
 
@@ -9,8 +9,10 @@ A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` fails
 - It has the scripts `typecheck` and `test`. A plugin also has `build`.
 - Its `tsconfig.json` extends `../../tsconfig.base.json` and adds only what it needs.
 - A dependency that several pieces use has the version `catalog:`. Another piece has the version `workspace:^`.
+- Whatever a build bundles goes in `dependencies`, because `bun run audit` skips `devDependencies`.
 - It is in `release-please-config.json` as `"plugins/<name>": {}`, and in `.release-please-manifest.json` as `"plugins/<name>": "0.0.0"`. A package with `"private": true` isn't released, so it is in neither.
 - An npm package has a `repository` with this repository's URL and its folder: npm compares it with the repository that publishes.
+- Once both `packages/` and `plugins/` have a piece, remove `non-existant-packages` from sherif's `ignoreRule` in the root `package.json`.
 
 ## A field plugin
 
@@ -20,3 +22,7 @@ A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` fails
 4. Fix what `bun run lint` finds, and commit it as generated.
 5. Update it in a commit of its own: use `catalog:` for each version, and remove `"esModuleInterop": false`, which TypeScript 7 refuses. The tests and the build pass again, and `dist/` has one JavaScript file.
 6. Add what every piece needs, above. One `tsconfig.json` is enough, so remove `tsconfig.node.json`.
+
+## A starter
+
+A starter, in `starters/`, is outside the workspace, so the root's types, tests, build and audit don't see it. The first one adds a CI job that installs it from its own lock file and runs those four checks in its folder.

@@ -4,9 +4,10 @@
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
+import { PIECE_PATH } from './piece-path.ts'
 
 const [piece = '', folder = ''] = process.argv.slice(2)
-const kind = /^(plugins|packages)\/[a-z0-9][a-z0-9-]*$/.exec(piece)?.[1]
+const kind = PIECE_PATH.exec(piece)?.[1]
 
 if (!kind || !folder || !existsSync(join(piece, 'package.json'))) {
   throw new Error(`"${piece}" is not a plugin or a package of this repository`)

@@ -30,6 +30,11 @@ const check = () => {
 }
 
 const scripts = { typecheck: 'tsc', test: 'vitest run', build: 'vite build' }
+const repository = {
+  type: 'git',
+  url: 'git+https://github.com/tamasigerald/sb-plugins.git',
+  directory: 'packages/juice',
+}
 const tsconfig = { extends: '../../tsconfig.base.json', include: ['src'] }
 
 const writeReleases = (paths: string[]) => {
@@ -51,7 +56,7 @@ beforeEach(() => {
   write('plugins/pears/package.json', { name: 'pears', private: true, scripts })
   write('plugins/pears/tsconfig.json', tsconfig)
   write('plugins/pears/src/index.ts', 1)
-  write('packages/juice/package.json', { name: 'juice', scripts })
+  write('packages/juice/package.json', { name: 'juice', scripts, repository })
   write('packages/juice/tsconfig.json', tsconfig)
   write('packages/juice/src/index.ts', 1)
   writeReleases(['plugins/pears', 'packages/juice'])
@@ -87,6 +92,46 @@ test('a name that is not the folder is refused, because the tag has the name', (
   expect(check().output).toContain('plugins/pears: its name must be "pears"')
 })
 
+test('a name that release-files.ts would refuse is refused here first', () => {
+  write('plugins/Plums_x/package.json', {
+    name: 'Plums_x',
+    private: true,
+    scripts,
+  })
+  write('plugins/Plums_x/tsconfig.json', tsconfig)
+  write('plugins/Plums_x/src/index.ts', 1)
+  writeReleases(['plugins/pears', 'packages/juice', 'plugins/Plums_x'])
+  const result = check()
+  expect(result.ok).toBe(false)
+  expect(result.output).toContain('plugins/Plums_x: its folder')
+})
+
+test.each([
+  undefined,
+  { ...repository, directory: 'packages/other' },
+  { ...repository, url: 'git+https://github.com/someone/else.git' },
+])('an npm package is refused when its repository is %j', (wrong) => {
+  write('packages/juice/package.json', {
+    name: 'juice',
+    scripts,
+    repository: wrong,
+  })
+  const result = check()
+  expect(result.ok).toBe(false)
+  expect(result.output).toContain('packages/juice: its "repository"')
+})
+
+test('a private package is refused when it would be released', () => {
+  write('packages/juice/package.json', {
+    name: 'juice',
+    private: true,
+    scripts,
+  })
+  const result = check()
+  expect(result.ok).toBe(false)
+  expect(result.output).toContain('packages/juice: it is private')
+})
+
 test.each(['typecheck', 'test', 'build'])(
   'a plugin without the script "%s" is refused, because CI would skip it',
   (script) => {
@@ -106,7 +151,14 @@ test.each(['typecheck', 'test', 'build'])(
 test.each([
   { ...tsconfig, compilerOptions: { strict: false } },
   { ...tsconfig, compilerOptions: { strictNullChecks: false } },
+  { ...tsconfig, compilerOptions: { noImplicitAny: false } },
+  { ...tsconfig, compilerOptions: { noUncheckedIndexedAccess: false } },
+  { ...tsconfig, compilerOptions: { noImplicitOverride: false } },
   { compilerOptions: { strict: true }, include: ['src'] },
+  {
+    compilerOptions: { strict: true, noUncheckedIndexedAccess: true },
+    include: ['src'],
+  },
 ])('a tsconfig that is less strict than the base is refused: %j', (config) => {
   write('plugins/pears/tsconfig.json', config)
   const result = check()
