@@ -13,9 +13,11 @@ const NO_COMMIT = /^0+$/
 const wrongNames = readFileSync(0, 'utf8')
   .split('\n')
   .map((line) => line.split(' '))
-  .flatMap(([, , remoteRef = '', remoteCommit = '']) => {
+  .flatMap(([, localCommit = '', remoteRef = '', remoteCommit = '']) => {
     const isNewBranch =
-      remoteRef.startsWith(BRANCH_REF) && NO_COMMIT.test(remoteCommit)
+      remoteRef.startsWith(BRANCH_REF) &&
+      NO_COMMIT.test(remoteCommit) &&
+      !NO_COMMIT.test(localCommit)
     return isNewBranch ? [remoteRef.slice(BRANCH_REF.length)] : []
   })
   .filter((name) => name !== 'main' && !BRANCH_NAME.test(name))

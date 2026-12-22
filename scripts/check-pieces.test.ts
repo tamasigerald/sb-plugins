@@ -82,6 +82,18 @@ test('a folder without a package.json is not a piece', () => {
   expect(check()).toEqual({ ok: true, output: '' })
 })
 
+test('the URL of a repository may leave out what git adds to it', () => {
+  write('packages/juice/package.json', {
+    name: 'juice',
+    scripts,
+    repository: {
+      ...repository,
+      url: 'https://github.com/tamasigerald/sb-plugins',
+    },
+  })
+  expect(check()).toEqual({ ok: true, output: '' })
+})
+
 test('a package without a build is accepted', () => {
   write('packages/juice/package.json', {
     name: 'juice',
@@ -141,7 +153,15 @@ test('a name that release-files.ts would refuse is refused here first', () => {
 test.each([
   undefined,
   { ...repository, directory: 'packages/other' },
-  { ...repository, url: 'git+https://github.com/someone/else.git' },
+  {
+    ...repository,
+    url: 'git+https://github.com/tamasigerald/sb-plugins-old.git',
+  },
+  { ...repository, url: 'https://notgithub.com/tamasigerald/sb-plugins' },
+  {
+    ...repository,
+    url: 'https://example.com/https://github.com/tamasigerald/sb-plugins',
+  },
 ])('an npm package is refused when its repository is %j', (wrong) => {
   write('packages/juice/package.json', {
     name: 'juice',

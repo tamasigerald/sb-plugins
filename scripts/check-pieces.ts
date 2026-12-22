@@ -1,4 +1,5 @@
-// Checks what sherif can't know: that CI and release-please see every piece.
+// Checks what sherif can't know: that every piece is strict, and that CI,
+// release-please and npm can handle it.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -9,7 +10,8 @@ const RELEASE_FILES = [
   'release-please-config.json',
   '.release-please-manifest.json',
 ] as const
-const REPOSITORY = 'github.com/tamasigerald/sb-plugins'
+const REPOSITORY_URL =
+  /^(git\+)?https:\/\/github\.com\/tamasigerald\/sb-plugins(\.git)?$/
 
 // What tsconfig.base.json turns on, and the parts of "strict" that a piece could turn off.
 const STRICT_OPTIONS = [
@@ -69,6 +71,8 @@ const problems = pieces.flatMap((piece) => {
     scripts,
     repository,
   } = readJson<PackageJson>(join(piece, 'package.json'))
+  const isNpmPackage = !isPlugin && !isPrivate
+  const isReleased = isPlugin || isNpmPackage
   const found: string[] = []
 
   if (!PIECE_PATH.test(piece)) {
@@ -84,29 +88,26 @@ const problems = pieces.flatMap((piece) => {
   }
   if (!isStrict(piece)) {
     found.push(
-      'its tsconfig.json must extend ../../tsconfig.base.json and stay strict',
+      'its tsconfig.json must be as strict as ../../tsconfig.base.json, so extend it',
     )
   }
-  if (!isPlugin && !isPrivate) {
+  if (isNpmPackage) {
     const isThisRepository =
-      repository?.url?.includes(REPOSITORY) && repository.directory === piece
+      REPOSITORY_URL.test(repository?.url ?? '') &&
+      repository?.directory === piece
     if (!isThisRepository) {
       found.push(
-        `its "repository" must have the URL of ${REPOSITORY}, which npm checks, and the directory "${piece}"`,
+        `its "repository" must have the URL of this repository, which npm checks, and the directory "${piece}"`,
       )
     }
   }
-  if (!isPlugin && isPrivate) {
-    for (const file of RELEASE_FILES) {
-      if (released[file].includes(piece)) {
-        found.push(`it is private, so it can't be in ${file}`)
-      }
+  for (const file of RELEASE_FILES) {
+    const isListed = released[file].includes(piece)
+    if (isReleased && !isListed) {
+      found.push(`it is missing from ${file}, so it would never be released`)
     }
-  } else {
-    for (const file of RELEASE_FILES) {
-      if (!released[file].includes(piece)) {
-        found.push(`it is missing from ${file}, so it would never be released`)
-      }
+    if (!isReleased && isListed) {
+      found.push(`it is private, so it can't be in ${file}`)
     }
   }
   return found.map((problem) => `${piece}: ${problem}`)

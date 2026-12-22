@@ -144,6 +144,7 @@ describe('the name of a branch', () => {
     'feat/9_bundles_field',
     'feat/Bundles-Field',
     'feat/9-bundles-field/more',
+    'feat/bundles--field',
   ])('is refused when it is %s', (name) => {
     branchWithCommit(name)
     expect(run('git', 'push', 'origin', name).ok).toBe(false)
@@ -156,6 +157,11 @@ describe('the name of a branch', () => {
     mustRun('git', 'commit', '-m', 'feat: add more notes (#1)')
     expect(run('git', 'push', 'origin', 'my-stuff').ok).toBe(true)
     expect(run('git', 'push', 'origin', '--delete', 'my-stuff').ok).toBe(true)
+  })
+
+  test('is not checked when a branch that is already gone is deleted', () => {
+    const result = run('git', 'push', 'origin', ':refs/heads/my-stuff')
+    expect(result.output).not.toContain('is not a valid branch name')
   })
 
   test('is the one on the remote, whatever the local one is', () => {
