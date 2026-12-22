@@ -5,7 +5,7 @@ name: Release
 # add the files.
 on:
   push:
-    branches: [main]
+    branches: [chore/1-temporary-release]
 
 permissions: {}
 
