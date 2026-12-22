@@ -5,11 +5,32 @@
 Every setup comes from the tool's **current official documentation**, read in the same session, because APIs and generators change faster than what a model remembers.
 
 1. Read the documentation: Context7 first, then the tool's own site. For Centra go straight to https://centra.dev, since Context7 has very little of it. When a tool needs many pages, download them again to a temporary folder outside the repository.
-2. Create the piece with the official generator when there is one. A field plugin starts from `npx @storyblok/field-plugin-cli@latest create`. Run it in a temporary folder and move the result to `plugins/`: it installs with npm, which fails on this repository's `workspace:` versions. Leave out its ESLint config and its `package-lock.json`.
+2. Create the piece with the official generator when there is one. A field plugin starts from `npx @storyblok/field-plugin-cli@latest create`. Before you add any piece, read `docs/agents/add-a-piece.md`.
 3. Bring every dependency to its latest stable version. One that several packages use goes in the root `package.json` as a catalog entry. Generators pin old ones, so this is a commit of its own, and the generated tests pass before and after it.
 4. When the latest version of one tool breaks another, use the newest one that works with both.
 
 The pull request links the pages that were read, and gives the reason for each version that isn't the latest.
+
+## Commands
+
+Run them at the root. CI runs all of them on every pull request, and a pull request is ready when they all pass.
+
+| Command | What it covers |
+|---|---|
+| `bun run lint:workspace` | sherif: the same version of a dependency everywhere, and ordered `package.json` files. `scripts/check-pieces.ts`: every piece has its folder's name, its scripts and strict TypeScript, the released ones are in both release-please files, and an npm package has its `repository` |
+| `bun run lint` | Biome: format, imports, unused code, React hooks, and files that export only components. `bun run lint:fix` fixes what it can. Markdown isn't checked |
+| `bun run typecheck` | TypeScript in the root scripts and in every piece |
+| `bun run test` | Vitest in the root scripts, git hooks included, and in every piece |
+| `bun run build` | Every piece that has a build |
+| `bun run audit` | Known high or critical vulnerabilities in the dependencies that are shipped, not in the development ones |
+
+For one piece, run its own `typecheck`, `test` and `build` in its folder. A starter is outside the workspace: of these commands, only `bun run lint` covers it.
+
+## Branches and commits
+
+Name a branch `<type>/<issue>-<words>`, such as `feat/9-bundles-field`: a commit type, the number of the issue when there is one, and lowercase words with hyphens. A hook checks it on the first push.
+
+Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org), and release-please reads them to choose each version. A commit releases only the pieces whose folders it changes: see "Versions and releases" in `README.md` before you make a breaking change or change something that several pieces share.
 
 ## Tests
 

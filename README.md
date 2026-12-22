@@ -62,13 +62,50 @@ A plugin should look like part of Storyblok's editor, not like a separate produc
 
 Each plugin has a README for the developers and agencies that install it. It is short and pleasant to read, and covers what the plugin does, how to install it, its options, how a store reads what it saves, and best practices, such as which story to put it in.
 
+## Development
+
+You need the version of [Node](https://nodejs.org) in `.node-version` and the version of [bun](https://bun.com) in `package.json`. Then, at the root:
+
+```shell
+bun install        # also installs the git hooks
+bun run test       # the tests of every piece
+bun run build      # builds every piece that has a build
+```
+
+`AGENTS.md` lists the other checks. To work on one piece, run its commands in its folder:
+
+| Piece | Run it | Test it | Build it |
+|---|---|---|---|
+| A plugin, in `plugins/` | `bun run dev`, then open [Storyblok's sandbox](https://plugin-sandbox.storyblok.com/field-plugin/) with the URL it prints | `bun run test` | `bun run build`, which writes one JavaScript file to `dist/` |
+| A package, in `packages/` | It runs inside the plugin or the starter that uses it | `bun run test` | `bun run build`, when it has one |
+| A starter, in `starters/` | `bun install`, then `bun run dev` | `bun run test` | `bun run build` |
+
+A starter is not part of the workspace. It has its own lock file and plain versions, because the deploy button copies that folder alone.
+
 ## Versions and releases
 
 [release-please](https://github.com/googleapis/release-please) gives every piece its own version, changelog and tag, such as `centra-bundles-v0.1.0`.
 
 - **Plugins** are published as a GitHub release with the compiled file. Each team deploys it to its own Storyblok account with Storyblok's CLI.
-- **A plugin's major version** changes when the JSON it saves or its options change in a way that breaks a store. The saved JSON carries a format number, and the plugin converts older data when it opens.
+- **1.0.0 is a piece's first complete version, and 2.0.0 a complete rewrite or redesign.** After 1.0.0, breaking changes wait for the rewrite. One that can't wait still gives a new major version, because npm installs a new minor one by itself for whoever has `^1.0.0`.
+- **Below 1.0.0,** a breaking change gives a new minor version, such as 0.1.0 to 0.2.0, and a feature or a fix gives 0.1.1.
+- **1.0.0 comes out only when you ask for it,** and so does a 2.0.0 that breaks nothing. Put `Release-As: 1.0.0` or `Release-As: 2.0.0` at the end of the message of a commit that changes a file in the piece's folder. An empty commit would give that version to every piece.
+- **In a plugin, a breaking change** is one in the JSON it saves or in its options that breaks a store. The saved JSON carries a format number, and the plugin converts older data when it opens.
 - **The proxy's API** has its own version in the path (`/v1`), so plugins and proxy can be updated separately.
+
+How a release works:
+
+1. release-please keeps one release pull request open for each piece that has something to release. It reads the commits on `main`.
+2. Merging that pull request creates the tag, the changelog and the GitHub release.
+3. For a plugin, CI builds it and attaches the compiled file and its `field-plugin.config.json`. For an npm package, CI packs it with `bun pm pack` and publishes that file with npm's trusted publishing. Publishing is off until the repository variable `NPM_PUBLISH` is `true`.
+
+Good to know:
+
+- **Only commits that change files in a piece's folder release that piece.** After a change in `packages/ui` or in the catalog that a plugin has to ship, add a commit in that plugin's folder too.
+- **Merge the first release of a package before the release of an npm package that depends on it.** CI refuses to pack a package whose dependency was never released.
+- **Keep the release pull request of an npm package open until `NPM_PUBLISH` is `true`.** If you merge it earlier, that version gets its tag but never reaches npm, not even when publishing is turned on later. CI doesn't notice, and would still pack a package that depends on it.
+- **GitHub doesn't run CI on a release pull request by itself**, because a workflow opened it. Press "Approve workflows to run" in it.
+- **`.release-please-manifest.json` and the `main` branch keep their names after v0.1.** Installed plugins read the latest versions from there.
 
 ## Plan
 
@@ -103,3 +140,7 @@ The ones that are expensive to change have a record that explains why.
 
 - The code is written from scratch. No file comes from a client's store or from earlier private plugins.
 - Tests, screenshots and the demo use invented products. No client data, name or token enters the repository, its issues or its history.
+
+## Licence
+
+[MIT](LICENSE)
