@@ -14,7 +14,7 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 | `string-list` | `plugins/` | Editors write a list of texts and order it. It doesn't need Centra | GitHub release |
 | `sb-centra-proxy` | `packages/` | Read-only API between the plugins and Centra | npm |
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
-| `ui` | `packages/` | Components that match Storyblok's editor, and the product picker that two plugins share | Not released |
+| `ui` | `packages/` | Components built on Storyblok's React theme, and the product picker that two plugins share | Not released |
 | `proxy-vercel` | `starters/` | The proxy, ready to deploy with one button | Copied by the deploy button |
 
 ## How it fits together
@@ -42,6 +42,14 @@ Storyblok editor
 
 `/v1/health` says which setting is wrong and what the connection supports.
 
+## Design
+
+A plugin should look like part of Storyblok's editor, not like a separate product.
+
+- **The look comes from Storyblok.** The base is [`@storyblok/mui`](https://github.com/storyblok/mui), its own React theme.
+- **The work goes into how it feels:** dragging, keyboard use, loading without jumps, and empty and error states that say what to do.
+- **Plugins import from `packages/ui` only**, so the base can be replaced in one place.
+
 ## Versions and releases
 
 [release-please](https://github.com/googleapis/release-please) gives every piece its own version, changelog and tag, such as `centra-bundles-v0.1.0`.
@@ -53,7 +61,7 @@ Storyblok editor
 ## Plan
 
 1. Monorepo, CI and releases.
-2. Proxy with both Centra adapters, and the Vercel starter.
+2. Two pieces that can be built at the same time: the proxy with both Centra adapters and the Vercel starter, and the design base in `ui`.
 3. `centra-bundles` v0.1. The repository becomes public here, because the deploy button and the releases need it.
 4. `centra-picker` v0.2, and an entry in [Storyblok's list of community plugins](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins).
 5. `centra-hotspots` v0.3, which reuses the picker.
