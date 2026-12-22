@@ -9,8 +9,8 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 | Piece | Path | What it does | Released as |
 |---|---|---|---|
 | `centra-bundles` | `plugins/` | Editors order the products inside a Centra bundle | GitHub release |
-| `centra-picker` | `plugins/` | Editors pick and order products, categories, brands or collections | GitHub release |
-| `centra-hotspots` | `plugins/` | "Shop the look": editors link an image to Centra products, and can place each one on the spot where it appears | GitHub release |
+| `centra-picker` | `plugins/` | Editors pick and order products, or categories, brands or collections | GitHub release |
+| `centra-hotspots` | `plugins/` | "Shop the look": editors link an image to Centra products, and can place them on the spots where they appear | GitHub release |
 | `string-list` | `plugins/` | Editors write a list of texts and order it. It doesn't need Centra | GitHub release |
 | `sb-centra-proxy` | `packages/` | Read-only API between the plugins and Centra | npm |
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
@@ -22,12 +22,12 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 ```text
 Storyblok editor
   field plugin  ──►  proxy  ──►  Centra Storefront API
-  (one option:       (holds      or Checkout API (legacy)
-   the proxy's URL)   the token)
+  (the proxy's URL   (holds      or Checkout API (legacy)
+   and environment)   the token)
 ```
 
 - **The plugins never hold a Centra token.** Everyone who can open the space can read a plugin's options, and Centra forbids its server token in a browser. The proxy is therefore required, not optional.
-- **The proxy checks who is asking.** The plugin sends the token Storyblok gives it, and the proxy asks Storyblok whether it belongs to the configured space.
+- **The proxy checks who is asking.** The plugin sends the token Storyblok gives it, and the proxy asks Storyblok whether it belongs to one of the configured spaces.
 - **Both Centra APIs return the same shape.** The Storefront API is the main one. The Checkout API is an adapter that can be deleted when Centra retires it. What an API can't return, the plugin hides.
 - **The proxy's logic lives in the npm package.** The starter only imports it, so a deployed copy is updated by bumping one dependency. An existing Next.js store can mount the same handler as a route instead.
 
@@ -37,8 +37,16 @@ Storyblok editor
 |---|---|
 | `CENTRA_API` | `storefront` or `checkout` |
 | `CENTRA_ENDPOINT` | URL of the Centra API |
-| `CENTRA_TOKEN` | Server token of that API |
-| `STORYBLOK_SPACE_ID` | The space whose editors may use the proxy |
+| `CENTRA_TOKEN` | Server token of that API. For the Storefront API, one in no-session mode |
+| `STORYBLOK_SPACE_IDS` | The spaces whose editors may use the proxy, separated by commas |
+
+These are optional:
+
+| Variable | Value | Without it |
+|---|---|---|
+| `CENTRA_MARKETS` | The IDs of the markets whose products editors may see | All of them |
+| `CENTRA_LANGUAGE` | The language of the names that editors see | Centra's default |
+| `QA_CENTRA_ENDPOINT`, `QA_CENTRA_TOKEN` | The same two values, for Centra's QA | A plugin set to QA shows an error |
 
 `/v1/health` says which setting is wrong and what the connection supports.
 
@@ -49,6 +57,10 @@ A plugin should look like part of Storyblok's editor, not like a separate produc
 - **The look comes from Storyblok.** The base is [`@storyblok/mui`](https://github.com/storyblok/mui), its own React theme.
 - **The work goes into how it feels:** dragging, keyboard use, loading without jumps, and empty and error states that say what to do.
 - **Plugins import from `packages/ui` only**, so the base can be replaced in one place.
+
+## Documentation
+
+Each plugin has a README for the developers and agencies that install it. It is short and pleasant to read, and covers what the plugin does, how to install it, its options, how a store reads what it saves, and best practices, such as which story to put it in.
 
 ## Versions and releases
 
@@ -74,18 +86,18 @@ Out of scope for now:
 - **Shopify.** [Storyblok's own app](https://www.storyblok.com/apps/storyblok-gmbh@shopify-v2) works on every plan except the free one. Its Centra app needs Premium.
 - **Plain image annotations.** Storyblok maintains [a plugin that places numbers on an image](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins/annotated-image). `centra-hotspots` is for products.
 
-## Open decisions
+## Decisions
 
-These are expensive to change after the first release, so they are settled before step 2.
+The ones that are expensive to change have a record that explains why.
 
-1. **Bundle order: where it is saved.** One field that holds the order of every bundle in the store, or one field per bundle.
-2. **Bundle order: when Centra changes.** Where a product added to the bundle later appears, and what happens to one that was removed.
-3. **Picker: what is saved.** Only IDs, or also the URI that a store needs to link to a category.
-4. **Market, language and price list.** Which ones the editor sees, and who chooses them.
-5. **Proxy: how many spaces.** One space per deployment, or several.
-6. **Proxy: caching.** How long an editor may see old data after a change in Centra.
-7. **Hotspots: what a point holds.** One product or several, whether the image is chosen in the plugin or comes from another field, and whether the editor or the store chooses between the list and the points.
-8. **Support.** What is promised to people who use the plugins, and for how long the Checkout API is kept.
+1. **Bundle order: where it is saved.** A list of bundles in one field, in whatever story the store chooses. One field for all of them is recommended. [ADR 1](docs/adr/0001-bundle-orders-are-a-list-in-any-story.md)
+2. **Bundle order: when Centra changes.** New products go to the end of their section. Missing ones keep their place, and the store skips them. [ADR 2](docs/adr/0002-missing-products-keep-their-place.md)
+3. **Picker: what is saved.** One type per selection, and only IDs. An installer can add the URI, the name or the product number. [ADR 3](docs/adr/0003-save-ids-and-other-data-only-on-request.md)
+4. **Market, language and price list.** Editors see every market and are told where a product isn't sold. Names are in one language. Prices are hidden unless the installer chooses a price list. None of it is saved.
+5. **Proxy: how many spaces.** One Centra and its QA for each proxy, and as many spaces as the store has. An option in the plugin chooses the environment. [ADR 4](docs/adr/0004-one-proxy-per-centra-with-qa-in-the-url.md)
+6. **Proxy: caching.** Products and bundles can be 1 minute old, and categories, brands and collections 5. A button in the plugin asks for fresh data.
+7. **Hotspots: what a point holds.** One or more products, in their own order. The image is chosen in the plugin, and the editor chooses between the list and the points. [ADR 5](docs/adr/0005-points-hold-products-from-one-list.md)
+8. **Support.** Issues on GitHub, with no promised response time, and fixes for the latest major version only. The Checkout API is kept until Centra retires it. [ADR 6](docs/adr/0006-checkout-api-until-centra-retires-it.md)
 
 ## Rules
 
