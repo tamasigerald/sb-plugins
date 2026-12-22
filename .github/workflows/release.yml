@@ -63,6 +63,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The commit of the tag. This run may have started from another one.
+          ref: ${{ fromJSON(needs.release-please.outputs.releases)[format('{0}--sha', matrix.piece)] }}
       - uses: ./.github/actions/setup
       - name: Build the piece and what it depends on
         run: bun run --filter "{./$PIECE}..." --if-present build
@@ -103,6 +105,7 @@ jobs:
 
   # npm trusts this workflow by its file name, so no npm token is stored.
   # It is off until the owner sets the repository variable NPM_PUBLISH to true (#21).
+  # One failed build holds back every package, because one may depend on another.
   publish:
     name: Publish ${{ matrix.package }}
     needs: [release-please, build]
