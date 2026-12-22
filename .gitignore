@@ -1,0 +1,23 @@
+node_modules/
+
+# Output
+dist/
+release/
+coverage/
+*.tgz
+*.tsbuildinfo
+
+# Environment variables. Only the examples are committed.
+.env
+.env.*
+!.env*.example
+
+# Tools
+*.log
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/worktrees/
+.claude/settings.local.json
+lefthook-local.yml
