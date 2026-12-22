@@ -14,7 +14,7 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 | `string-list` | `plugins/` | Editors write a list of texts and order it. It doesn't need Centra | GitHub release |
 | `sb-centra-proxy` | `packages/` | Read-only API between the plugins and Centra | npm |
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
-| `ui` | `packages/` | Components built on Storyblok's React theme, and the product picker that two plugins share | Not released |
+| `ui` | `packages/` | Components with Storyblok's look, and the product picker that two plugins share | Not released |
 | `proxy-vercel` | `starters/` | The proxy, ready to deploy with one button | Copied by the deploy button |
 
 ## How it fits together
@@ -27,7 +27,7 @@ Storyblok editor
 ```
 
 - **The plugins never hold a Centra token.** Everyone who can open the space can read a plugin's options, and Centra forbids its server token in a browser. The proxy is therefore required, not optional.
-- **The proxy checks who is asking.** The plugin sends the token Storyblok gives it, and the proxy asks Storyblok whether it belongs to one of the configured spaces.
+- **The proxy checks who is asking.** Its URL is on the internet, so without a check anyone could read the store's catalogue, with its hidden markets. The plugin sends the token Storyblok gives each editor, and the proxy asks Storyblok whether it belongs to one of the configured spaces. The public token, which stores show in their pages, isn't accepted.
 - **Both Centra APIs return the same shape.** The Storefront API is the main one. The Checkout API is an adapter that can be deleted when Centra retires it. What an API can't return, the plugin hides.
 - **The proxy's logic lives in the npm package.** The starter only imports it, so a deployed copy is updated by bumping one dependency. An existing Next.js store can mount the same handler as a route instead.
 
@@ -54,7 +54,7 @@ These are optional:
 
 A plugin should look like part of Storyblok's editor, not like a separate product.
 
-- **The look comes from Storyblok.** The base is [`@storyblok/mui`](https://github.com/storyblok/mui), its own React theme.
+- **The look comes from Storyblok.** The components are [shadcn](https://ui.shadcn.com) on Tailwind 4, with the colours and measures of [Storyblok's own React theme](https://github.com/storyblok/mui). [ADR 7](docs/adr/0007-shadcn-with-storybloks-look.md)
 - **The work goes into how it feels:** dragging, keyboard use, loading without jumps, and empty and error states that say what to do.
 - **Plugins import from `packages/ui` only**, so the base can be replaced in one place.
 
@@ -73,8 +73,8 @@ Each plugin has a README for the developers and agencies that install it. It is 
 ## Plan
 
 1. Monorepo, CI and releases.
-2. Two pieces that can be built at the same time: the proxy with both Centra adapters and the Vercel starter, and the design base in `ui`.
-3. `centra-bundles` v0.1. The repository becomes public here, because the deploy button and the releases need it.
+2. Two pieces that can be built at the same time: the proxy with both Centra adapters, and the design base in `ui`.
+3. `centra-bundles` v0.1. Before its release the repository is checked for private names and becomes public. Then the proxy goes to npm, and the Vercel starter uses it from there.
 4. `centra-picker` v0.2, and an entry in [Storyblok's list of community plugins](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins).
 5. `centra-hotspots` v0.3, which reuses the picker.
 6. `string-list`.
