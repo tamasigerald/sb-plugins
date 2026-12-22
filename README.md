@@ -62,6 +62,26 @@ A plugin should look like part of Storyblok's editor, not like a separate produc
 
 Each plugin has a README for the developers and agencies that install it. It is short and pleasant to read, and covers what the plugin does, how to install it, its options, how a store reads what it saves, and best practices, such as which story to put it in.
 
+## Development
+
+You need the version of [Node](https://nodejs.org) in `.node-version` and the version of [bun](https://bun.com) in `package.json`. Then, at the root:
+
+```shell
+bun install        # also installs the git hooks
+bun run test       # the tests of every piece
+bun run build      # builds every piece that has a build
+```
+
+`AGENTS.md` lists the other checks. To work on one piece, run its commands in its folder:
+
+| Piece | Run it | Test it | Build it |
+|---|---|---|---|
+| A plugin, in `plugins/` | `bun run dev`, then open [Storyblok's sandbox](https://plugin-sandbox.storyblok.com/field-plugin/) with the URL it prints | `bun run test` | `bun run build`, which writes one JavaScript file to `dist/` |
+| A package, in `packages/` | It runs inside the plugin or the starter that uses it | `bun run test` | `bun run build`, when it has one |
+| A starter, in `starters/` | `bun install`, then `bun run dev` | `bun run test` | `bun run build` |
+
+A starter is not part of the workspace. It has its own lock file and plain versions, because the deploy button copies that folder alone.
+
 ## Versions and releases
 
 [release-please](https://github.com/googleapis/release-please) gives every piece its own version, changelog and tag, such as `centra-bundles-v0.1.0`.
@@ -69,6 +89,18 @@ Each plugin has a README for the developers and agencies that install it. It is 
 - **Plugins** are published as a GitHub release with the compiled file. Each team deploys it to its own Storyblok account with Storyblok's CLI.
 - **A plugin's major version** changes when the JSON it saves or its options change in a way that breaks a store. The saved JSON carries a format number, and the plugin converts older data when it opens.
 - **The proxy's API** has its own version in the path (`/v1`), so plugins and proxy can be updated separately.
+
+How a release works:
+
+1. release-please keeps one release pull request open for each piece that has something to release. It reads the commits on `main`.
+2. Merging that pull request creates the tag, the changelog and the GitHub release.
+3. For a plugin, CI builds it and attaches the compiled file and its `field-plugin.config.json`. For an npm package, CI packs it with `bun pm pack` and publishes that file with npm's trusted publishing. Publishing is off until the repository variable `NPM_PUBLISH` is `true`.
+
+Good to know:
+
+- **Only commits that change files in a piece's folder release that piece.** After a change in `packages/ui` or in the catalog that a plugin has to ship, add a commit in that plugin's folder too.
+- **GitHub doesn't run CI on a release pull request by itself**, because a workflow opened it. Press "Approve workflows to run" in it.
+- **`.release-please-manifest.json` and the `main` branch keep their names after v0.1.** Installed plugins read the latest versions from there.
 
 ## Plan
 
@@ -103,3 +135,7 @@ The ones that are expensive to change have a record that explains why.
 
 - The code is written from scratch. No file comes from a client's store or from earlier private plugins.
 - Tests, screenshots and the demo use invented products. No client data, name or token enters the repository, its issues or its history.
+
+## Licence
+
+[MIT](LICENSE)

@@ -1,0 +1,22 @@
+# Add a piece
+
+A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` fails until it is complete.
+
+## Every piece
+
+- The `name` in its `package.json` is the folder's name, because the tag of its release comes from it.
+- Its first version is `0.0.0`, and release-please turns it into `0.1.0`.
+- It has the scripts `typecheck` and `test`. A plugin also has `build`.
+- Its `tsconfig.json` extends `../../tsconfig.base.json` and adds only what it needs.
+- A dependency that several pieces use has the version `catalog:`. Another piece has the version `workspace:^`.
+- It is in `release-please-config.json` as `"plugins/<name>": {}`, and in `.release-please-manifest.json` as `"plugins/<name>": "0.0.0"`. A package with `"private": true` isn't released, so it is in neither.
+- An npm package has a `repository` with this repository's URL and its folder: npm compares it with the repository that publishes.
+
+## A field plugin
+
+1. Generate it with Storyblok's CLI in a temporary folder outside the repository: it installs with npm, which fails on `workspace:` versions.
+2. Run its tests and its build there. In the workspace its old Vitest would mix with the root's, and the tests would fail.
+3. Move it to `plugins/` without `node_modules`, `package-lock.json`, `.nvmrc`, `.prettierrc` and the ESLint config with its dependencies and script.
+4. Fix what `bun run lint` finds, and commit it as generated.
+5. Update it in a commit of its own: use `catalog:` for each version, and remove `"esModuleInterop": false`, which TypeScript 7 refuses. The tests and the build pass again, and `dist/` has one JavaScript file.
+6. Add what every piece needs, above. One `tsconfig.json` is enough, so remove `tsconfig.node.json`.
