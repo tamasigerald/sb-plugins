@@ -7,7 +7,13 @@
     "defaultBranch": "main"
   },
   "files": {
-    "includes": ["**", "!**/*.md", "!.release-please-manifest.json"]
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!.release-please-manifest.json",
+      "!**/generated",
+      "!packages/sb-centra-client/schema"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

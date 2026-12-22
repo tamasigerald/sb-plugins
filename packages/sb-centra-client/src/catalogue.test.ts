@@ -1,0 +1,467 @@
+// What every adapter must do. The one for the Checkout API (#18) is added to the
+// list below, with a server that answers from the same store.
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { serve } from '../test/network.ts'
+import { answerStorefront } from '../test/storefront-server.ts'
+import {
+  type Catalogue,
+  createStorefrontCatalogue,
+  type PageQuery,
+  type ProductQuery,
+} from './index.ts'
+
+const adapters = [
+  {
+    api: 'Storefront API',
+    answer: answerStorefront,
+    createCatalogue: (options: { markets?: number[] } = {}) =>
+      createStorefrontCatalogue({
+        endpoint: 'https://centra.example.com/api',
+        token: 'invented-token-0001',
+        ...options,
+      }),
+  },
+]
+
+describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
+  let requests: Request[]
+  beforeEach(() => {
+    requests = serve(answer)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  describe('products', () => {
+    test('come with their picture, name, variant, product number, URI and hidden markets', async () => {
+      const { items } = await createCatalogue().products({ search: 'shirt' })
+
+      expect(items).toEqual([
+        {
+          id: 101,
+          name: 'Example shirt',
+          variant: 'Blue',
+          productNumber: 'EX-101',
+          uri: 'example-shirt-blue',
+          picture: {
+            url: 'https://example.com/shirt.jpg',
+            alt: 'A blue shirt',
+          },
+          hiddenInMarkets: [
+            { id: 2, name: 'South' },
+            { id: 3, name: 'Outlet' },
+          ],
+          bundleType: null,
+        },
+      ])
+    })
+
+    test('are read page by page, each one once and the newest first', async () => {
+      const catalogue = createCatalogue()
+
+      const pages = [
+        await catalogue.products({ page: 1, limit: 100 }),
+        await catalogue.products({ page: 2, limit: 100 }),
+        await catalogue.products({ page: 3, limit: 100 }),
+      ]
+
+      const ids = pages.flatMap(({ items }) => items.map(({ id }) => id))
+      expect(ids.slice(0, 4)).toEqual([501, 101, 102, 502])
+      expect(new Set(ids).size).toBe(254)
+      expect(pages.map(({ items }) => items.length)).toEqual([100, 100, 54])
+      expect(pages[2]).toMatchObject({ page: 3, lastPage: 3, total: 254 })
+    })
+
+    test('come in the first page of 20 when no page is asked for', async () => {
+      const { items, page, lastPage } = await createCatalogue().products()
+
+      expect(items).toHaveLength(20)
+      expect({ page, lastPage }).toEqual({ page: 1, lastPage: 13 })
+    })
+
+    test('after the last page are the ones of the last page, which says its number', async () => {
+      const { items, page } = await createCatalogue().products({
+        page: 9,
+        limit: 100,
+      })
+
+      expect(items).toHaveLength(54)
+      expect(page).toBe(3)
+    })
+
+    test('can be filtered by category, brand and collection', async () => {
+      const catalogue = createCatalogue()
+      const idsOf = async (query: ProductQuery) =>
+        (await catalogue.products(query)).items.map(({ id }) => id)
+
+      expect(await idsOf({ categories: [3] })).toEqual([501, 101, 102])
+      expect(await idsOf({ brands: [5, 6] })).toEqual([101, 102])
+      expect(await idsOf({ collections: [7] })).toEqual([101])
+      expect(await idsOf({ categories: [3], brands: [6] })).toEqual([102])
+      expect(await idsOf({ categories: [3], search: 'outfit' })).toEqual([501])
+      expect(await idsOf({ search: 'nothing like this' })).toEqual([])
+    })
+
+    test('are not filtered by an empty list or an empty search', async () => {
+      const { total } = await createCatalogue().products({
+        search: ' ',
+        categories: [],
+        brands: [],
+        collections: [],
+      })
+
+      expect(total).toBe(254)
+    })
+
+    test('say which ones are bundles', async () => {
+      const { items } = await createCatalogue().products({ limit: 4 })
+
+      expect(items.map(({ id, bundleType }) => [id, bundleType])).toEqual([
+        [501, 'flexible'],
+        [101, null],
+        [102, null],
+        [502, 'fixed'],
+      ])
+    })
+
+    test('have brand, collection, category, attributes and price only when they are asked for', async () => {
+      const { items } = await createCatalogue().products({
+        search: 'shirt',
+        brand: true,
+        collection: true,
+        category: true,
+        attributes: ['swatch'],
+        priceList: 9,
+      })
+
+      expect(items[0]).toMatchObject({
+        brand: { id: 5, name: 'Brand 005', uri: 'brand-5' },
+        collection: { id: 7, name: 'Collection 007', uri: 'collection-7' },
+        category: { id: 3, name: ['Women', 'Shirts'], uri: 'women/shirts' },
+        attributes: [
+          {
+            name: 'swatch',
+            elements: [
+              { key: 'hex', value: '#0000ff' },
+              { key: 'image', value: 'https://example.com/blue.png' },
+              { key: 'dark', value: 'Yes' },
+            ],
+          },
+        ],
+        price: { value: 10, currency: 'EUR', formatted: '10.00 EUR' },
+      })
+    })
+
+    test('without a brand, a collection, a category or a price say so', async () => {
+      const { items } = await createCatalogue().products({
+        search: 'gift box',
+        brand: true,
+        collection: true,
+        category: true,
+        attributes: ['swatch'],
+        priceList: 9,
+      })
+
+      expect(items[0]).toMatchObject({
+        picture: null,
+        variant: null,
+        brand: null,
+        collection: null,
+        category: null,
+        attributes: [],
+        price: null,
+      })
+    })
+
+    test('have no attributes when the list of names is empty', async () => {
+      const { items } = await createCatalogue().products({
+        search: 'shirt',
+        attributes: [],
+      })
+
+      expect(items[0]?.attributes).toEqual([])
+    })
+
+    test('are only those of the markets that the catalogue may read', async () => {
+      const { items } = await createCatalogue({ markets: [2, 3] }).products({
+        limit: 4,
+      })
+
+      expect(items.map(({ id, hiddenInMarkets }) => [id, hiddenInMarkets]))
+        // 101 is only in market 1.
+        .toEqual([
+          [501, [{ id: 3, name: 'Outlet' }]],
+          [102, []],
+          [502, []],
+          [expect.any(Number), []],
+        ])
+    })
+  })
+
+  describe('products by ID', () => {
+    test('come in the order of the list, and the answer says which ones are missing', async () => {
+      const { items, missing } = await createCatalogue().productsById([
+        502, 999, 101, 501,
+      ])
+
+      expect(items.map(({ id }) => id)).toEqual([502, 101, 501])
+      expect(missing).toEqual([999])
+    })
+
+    test('are missing when they are in Preview or inactive', async () => {
+      expect(await createCatalogue().productsById([103, 104])).toEqual({
+        items: [],
+        missing: [103, 104],
+      })
+    })
+
+    test('are missing outside the markets that the catalogue may read', async () => {
+      const { items, missing } = await createCatalogue({
+        markets: [2],
+      }).productsById([101, 102])
+
+      expect(items.map(({ id }) => id)).toEqual([102])
+      expect(missing).toEqual([101])
+    })
+
+    test('come once when the list repeats them', async () => {
+      const { items, missing } = await createCatalogue().productsById([
+        102, 101, 102, 999, 999,
+      ])
+
+      expect(items.map(({ id }) => id)).toEqual([102, 101])
+      expect(missing).toEqual([999])
+    })
+
+    test('can be more than Centra returns at once', async () => {
+      const ids = Array.from({ length: 250 }, (_, index) => 1250 - index)
+
+      const { items, missing } = await createCatalogue().productsById([
+        ...ids,
+        999,
+      ])
+
+      expect(items.map(({ id }) => id)).toEqual(ids)
+      expect(missing).toEqual([999])
+    })
+
+    test('have what is asked for', async () => {
+      const { items } = await createCatalogue().productsById([101], {
+        brand: true,
+        priceList: 8,
+      })
+
+      expect(items[0]).toMatchObject({
+        brand: { id: 5 },
+        price: { formatted: '20.00 EUR' },
+      })
+      expect(items[0]).not.toHaveProperty('collection')
+    })
+  })
+
+  describe.each([
+    {
+      type: 'categories',
+      count: 120,
+      first: { id: 1, name: ['Category 001'], uri: 'category-1' },
+      read: (catalogue: Catalogue, query?: PageQuery) =>
+        catalogue.categories(query),
+      readById: (catalogue: Catalogue, ids: number[]) =>
+        catalogue.categoriesById(ids),
+    },
+    {
+      type: 'brands',
+      count: 230,
+      first: { id: 1, name: 'Brand 001', uri: 'brand-1' },
+      read: (catalogue: Catalogue, query?: PageQuery) =>
+        catalogue.brands(query),
+      readById: (catalogue: Catalogue, ids: number[]) =>
+        catalogue.brandsById(ids),
+    },
+    {
+      type: 'collections',
+      count: 110,
+      first: { id: 1, name: 'Collection 001', uri: 'collection-1' },
+      read: (catalogue: Catalogue, query?: PageQuery) =>
+        catalogue.collections(query),
+      readById: (catalogue: Catalogue, ids: number[]) =>
+        catalogue.collectionsById(ids),
+    },
+  ])('$type', ({ count, first, read, readById }) => {
+    test('are read page by page, by name', async () => {
+      const catalogue = createCatalogue()
+
+      const firstPage = await read(catalogue, { limit: 100 })
+      const secondPage = await read(catalogue, { page: 2, limit: 100 })
+
+      expect(firstPage.items[0]).toEqual(first)
+      expect(firstPage).toMatchObject({ page: 1, total: count })
+      expect(secondPage.page).toBe(2)
+      expect(
+        new Set([...firstPage.items, ...secondPage.items].map(({ id }) => id))
+          .size,
+      ).toBe(Math.min(count, 200))
+    })
+
+    test('by ID come in the order of the list, each one once, with the missing ones apart', async () => {
+      const { items, missing } = await readById(createCatalogue(), [
+        count,
+        999,
+        1,
+        count,
+        999,
+      ])
+
+      expect(items.map(({ id }) => id)).toEqual([count, 1])
+      expect(missing).toEqual([999])
+    })
+
+    test('by ID can all be missing', async () => {
+      expect(await readById(createCatalogue(), [998, 999])).toEqual({
+        items: [],
+        missing: [998, 999],
+      })
+    })
+
+    test('by ID can be more than Centra returns at once', async () => {
+      const ids = Array.from({ length: count }, (_, index) => count - index)
+
+      const { items, missing } = await readById(createCatalogue(), ids)
+
+      expect(items.map(({ id }) => id)).toEqual(ids)
+      expect(missing).toEqual([])
+    })
+  })
+
+  test('brands are only those of the markets that the catalogue may read', async () => {
+    const { missing } = await createCatalogue({ markets: [2] }).brandsById([
+      5, 6,
+    ])
+
+    expect(missing).toEqual([5])
+  })
+
+  describe('a bundle', () => {
+    test("comes with its sections and their products, in Centra's order", async () => {
+      const bundle = await createCatalogue().bundle(501)
+
+      expect(bundle).toMatchObject({
+        id: 501,
+        name: 'Example outfit',
+        bundleType: 'flexible',
+        hiddenInMarkets: [{ id: 3, name: 'Outlet' }],
+      })
+      expect(
+        bundle?.sections.map(({ id, quantity, products }) => ({
+          id,
+          quantity,
+          products: products.map((product) => product.id),
+        })),
+      ).toEqual([
+        { id: 12, quantity: 1, products: [103, 102, 101] },
+        // Its only product is inactive.
+        { id: 11, quantity: 2, products: [] },
+      ])
+    })
+
+    test('has products that the list of products does not have', async () => {
+      const catalogue = createCatalogue()
+
+      const bundle = await catalogue.bundle(501)
+
+      expect(bundle?.sections[0]?.products[0]).toMatchObject({
+        id: 103,
+        name: 'Hidden scarf',
+        productNumber: 'EX-103',
+      })
+      expect((await catalogue.productsById([103])).missing).toEqual([103])
+    })
+
+    test('gives its products what is asked for', async () => {
+      const bundle = await createCatalogue().bundle(501, {
+        category: true,
+        priceList: 9,
+      })
+
+      expect(bundle?.category?.id).toBe(3)
+      expect(bundle?.sections[0]?.products[2]).toMatchObject({
+        id: 101,
+        category: { id: 3 },
+        price: { value: 10 },
+      })
+    })
+
+    test('has only the products of the markets that the catalogue may read', async () => {
+      const bundle = await createCatalogue({ markets: [2] }).bundle(501)
+
+      expect(bundle?.sections[0]?.products.map(({ id }) => id)).toEqual([102])
+    })
+
+    test.each([
+      ['that does not exist', 999],
+      ['that is another product', 101],
+    ])('%s is null', async (_, id) => {
+      expect(await createCatalogue().bundle(id)).toBeNull()
+    })
+  })
+
+  describe('a request that makes no sense never reaches Centra', () => {
+    const IMPOSSIBLE_IDS = [0, -1, 1.5, Number.NaN, 2 ** 31]
+
+    test.each([
+      { page: 0 },
+      { page: 1.5 },
+      { page: 2 ** 31 },
+      { limit: 0 },
+      { limit: 101 },
+      { limit: Number.NaN },
+    ])('%o', async (query) => {
+      const catalogue = createCatalogue()
+
+      await expect(catalogue.products(query)).rejects.toThrow(RangeError)
+      await expect(catalogue.categories(query)).rejects.toThrow(RangeError)
+      await expect(catalogue.brands(query)).rejects.toThrow(RangeError)
+      await expect(catalogue.collections(query)).rejects.toThrow(RangeError)
+      expect(requests).toEqual([])
+    })
+
+    test.each(IMPOSSIBLE_IDS)('the ID %s', async (id) => {
+      const catalogue = createCatalogue()
+
+      for (const answer of [
+        catalogue.productsById([101, id]),
+        catalogue.categoriesById([id]),
+        catalogue.brandsById([id]),
+        catalogue.collectionsById([id]),
+        catalogue.bundle(id),
+        catalogue.products({ categories: [id] }),
+        catalogue.products({ brands: [id] }),
+        catalogue.products({ collections: [id] }),
+        catalogue.products({ priceList: id }),
+      ]) {
+        await expect(answer).rejects.toThrow(RangeError)
+      }
+      expect(requests).toEqual([])
+    })
+
+    test('an empty list of IDs', async () => {
+      const catalogue = createCatalogue()
+
+      for (const answer of [
+        catalogue.productsById([]),
+        catalogue.categoriesById([]),
+        catalogue.brandsById([]),
+        catalogue.collectionsById([]),
+      ]) {
+        expect(await answer).toEqual({ items: [], missing: [] })
+      }
+      expect(requests).toEqual([])
+    })
+
+    test.each([...IMPOSSIBLE_IDS])('the market %s', (id) => {
+      expect(() => createCatalogue({ markets: [1, id] })).toThrow(RangeError)
+    })
+
+    test('an empty list of markets, which could be read as all of them', () => {
+      expect(() => createCatalogue({ markets: [] })).toThrow(RangeError)
+    })
+  })
+})
