@@ -87,8 +87,10 @@ A starter is not part of the workspace. It has its own lock file and plain versi
 [release-please](https://github.com/googleapis/release-please) gives every piece its own version, changelog and tag, such as `centra-bundles-v0.1.0`.
 
 - **Plugins** are published as a GitHub release with the compiled file. Each team deploys it to its own Storyblok account with Storyblok's CLI.
-- **A plugin's version** says when the JSON it saves or its options change in a way that breaks a store. From 1.0.0 on, such a change gives a new major version. Below 1.0.0 it gives a new minor one, such as 0.1.0 to 0.2.0, while a feature or a fix gives 0.1.1. The saved JSON carries a format number, and the plugin converts older data when it opens.
-- **A piece reaches 1.0.0 only when you ask for it:** put `Release-As: 1.0.0` at the end of the message of a commit that changes a file in that piece's folder. An empty commit would take every piece to 1.0.0.
+- **1.0.0 is a piece's first complete version, and 2.0.0 a complete rewrite or redesign.** After 1.0.0, breaking changes wait for the rewrite. One that can't wait still gives a new major version, because npm installs a new minor one by itself for whoever has `^1.0.0`.
+- **Below 1.0.0,** a breaking change gives a new minor version, such as 0.1.0 to 0.2.0, and a feature or a fix gives 0.1.1.
+- **1.0.0 comes out only when you ask for it,** and so does a 2.0.0 that breaks nothing. Put `Release-As: 1.0.0` or `Release-As: 2.0.0` at the end of the message of a commit that changes a file in the piece's folder. An empty commit would give that version to every piece.
+- **In a plugin, a breaking change** is one in the JSON it saves or in its options that breaks a store. The saved JSON carries a format number, and the plugin converts older data when it opens.
 - **The proxy's API** has its own version in the path (`/v1`), so plugins and proxy can be updated separately.
 
 How a release works:
