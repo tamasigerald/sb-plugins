@@ -140,7 +140,7 @@ const checkIds = (name: string, ids: number[]) => {
 }
 
 /** The variables of the `Product` fragment. */
-const askFor = (details: ProductDetails) => {
+const toProductVariables = (details: ProductDetails) => {
   if (details.priceList !== undefined) {
     checkNumber('The ID of a price list', details.priceList)
   }
@@ -196,12 +196,25 @@ const readPage = async <Item>(
   }
 }
 
-const readEveryPage = async <Item>(read: ReadPage<Item>): Promise<Item[]> => {
+/**
+ * When the total changes while the pages are read, an item can move to a page
+ * that was already read and seem missing. Everything is then read again, up to
+ * three times in all.
+ */
+const readEveryPage = async <Item>(
+  read: ReadPage<Item>,
+  attempts = 3,
+): Promise<Item[]> => {
   const all: Item[] = []
+  let total: number | undefined
   for (let page = 1; ; page++) {
     const { items, pagination } = await read({ page, limit: MOST_ITEMS })
+    total ??= pagination.total
+    if (pagination.total !== total && attempts > 1) {
+      return readEveryPage(read, attempts - 1)
+    }
     all.push(...items)
-    // Centra returns another page when the list got shorter while it was read.
+    // Centra can answer a page that doesn't exist with any other, even the first.
     if (!pagination.hasNextPage || pagination.currentPage !== page) return all
   }
 }
@@ -225,11 +238,14 @@ const findByIds = async <Item extends { id: number }>(
 
 /** Reads as many IDs at a time as Centra returns at once. */
 const inParts =
-  <Item>(read: (ids: number[]) => Promise<Item[]>) =>
+  <Item>(
+    read: (page: Required<PageQuery>, ids: number[]) => Promise<Result<Item>>,
+  ) =>
   async (ids: number[]): Promise<Item[]> => {
     const all: Item[] = []
     for (let start = 0; start < ids.length; start += MOST_ITEMS) {
-      all.push(...(await read(ids.slice(start, start + MOST_ITEMS))))
+      const part = ids.slice(start, start + MOST_ITEMS)
+      all.push(...(await readEveryPage((page) => read(page, part))))
     }
     return all
   }
@@ -258,7 +274,7 @@ export const createStorefrontCatalogue = (
       ...page,
       market,
       languageCode,
-      ...askFor(details),
+      ...toProductVariables(details),
     })
     const { list, pagination } = checkList(displayItems)
     return {
@@ -338,17 +354,12 @@ export const createStorefrontCatalogue = (
     async productsById(ids, details = {}) {
       return findByIds(
         ids,
-        inParts((id) =>
-          readEveryPage((page) => readProducts({ id }, page, details)),
-        ),
+        inParts((page, id) => readProducts({ id }, page, details)),
       )
     },
 
     async categoriesById(ids) {
-      return findByIds(
-        ids,
-        inParts((id) => readEveryPage((page) => readCategories(page, id))),
-      )
+      return findByIds(ids, inParts(readCategories))
     },
 
     // Centra can't filter brands by ID, so all of them are read.
@@ -357,10 +368,7 @@ export const createStorefrontCatalogue = (
     },
 
     async collectionsById(ids) {
-      return findByIds(
-        ids,
-        inParts((id) => readEveryPage((page) => readCollections(page, id))),
-      )
+      return findByIds(ids, inParts(readCollections))
     },
 
     async bundle(id, details = {}) {
@@ -370,7 +378,7 @@ export const createStorefrontCatalogue = (
         sort: PRODUCT_ORDER,
         market,
         languageCode,
-        ...askFor(details),
+        ...toProductVariables(details),
       })
       const item = checkList(displayItems).list[0]
       if (!item?.bundle) return null

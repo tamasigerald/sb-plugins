@@ -12,7 +12,7 @@ const sleep = (seconds: number) =>
 
 /** The seconds that Centra asks to wait: a number, or the date when they end. */
 const secondsToWait = ({ headers }: Response) => {
-  const value = headers.get('Retry-After')?.trim() ?? ''
+  const value = headers.get('Retry-After') ?? ''
   const seconds = /^\d+$/.test(value)
     ? Number(value)
     : Math.ceil((Date.parse(value) - Date.now()) / 1000)

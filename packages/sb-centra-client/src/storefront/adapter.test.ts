@@ -85,6 +85,61 @@ describe('what is sent', () => {
     expect(variables).not.toHaveProperty('languageCode')
   })
 
+  test('for categories, brands and collections asks for the order by name and then ID', async () => {
+    const catalogue = createCatalogue()
+
+    await catalogue.categories()
+    await catalogue.brands()
+    await catalogue.collections()
+
+    const sent = await Promise.all(requests.map(variablesOf))
+    expect(sent.map((variables) => variables?.sort)).toEqual(
+      Array(3).fill(['name_ASC', 'id_ASC']),
+    )
+  })
+
+  test('asks for more data of a product only when it is wanted', async () => {
+    const catalogue = createCatalogue()
+
+    await catalogue.products()
+    await catalogue.bundle(501)
+
+    for (const request of requests) {
+      expect(await variablesOf(request)).toMatchObject({
+        withBrand: false,
+        withCollection: false,
+        withCategory: false,
+        withAttributes: false,
+        withPrice: false,
+      })
+    }
+  })
+
+  test('has no search and no filters when they are empty', async () => {
+    await createCatalogue().products({ search: ' ', brands: [] })
+
+    const variables = await variablesOf(requests[0])
+    expect(variables?.where).not.toHaveProperty('search')
+    expect(variables?.where).not.toHaveProperty('filters')
+  })
+
+  test('has the markets that the catalogue was created with, in every request', async () => {
+    const markets = [2]
+    const catalogue = createCatalogue({ markets })
+    markets.push(1)
+
+    await catalogue.products()
+    await catalogue.bundle(501)
+    await catalogue.categories()
+    await catalogue.brands()
+    await catalogue.collections()
+
+    const sent = await Promise.all(requests.map(variablesOf))
+    expect(sent.map((variables) => variables?.market)).toEqual(
+      Array(5).fill([2]),
+    )
+  })
+
   test('has at most 100 IDs in each request', async () => {
     const ids = Array.from({ length: 250 }, (_, index) => 1001 + index)
 
@@ -101,9 +156,86 @@ describe('what is sent', () => {
 
     const { items } = await catalogue.productsById([101])
     const bundle = await catalogue.bundle(501)
+    await catalogue.categories()
 
+    expect((await variablesOf(requests[2]))?.languageCode).toEqual(['sv'])
     expect(items[0]?.name).toBe('Exempelskjorta')
     expect(bundle?.sections[0]?.products[2]?.name).toBe('Exempelskjorta')
+  })
+})
+
+describe('a list that changes while its pages are read', () => {
+  /** Answers each request with the first of these lists of brands, and the last one stays. */
+  const serveBrands = (...lists: number[][]) =>
+    serve(async (request) => {
+      const ids = (lists.length > 1 ? lists.shift() : lists[0]) ?? []
+      const { page, limit } = (await variablesOf(request)) as {
+        page: number
+        limit: number
+      }
+      const lastPage = Math.ceil(ids.length / limit)
+      const currentPage = Math.min(page, lastPage)
+      return Response.json({
+        data: {
+          brands: {
+            list: ids
+              .slice((currentPage - 1) * limit, currentPage * limit)
+              .map((id) => ({ id, name: `Brand ${id}`, uri: `brand-${id}` })),
+            pagination: {
+              currentPage,
+              lastPage,
+              hasNextPage: currentPage < lastPage,
+              total: ids.length,
+            },
+            userErrors: [],
+          },
+        },
+      })
+    })
+
+  /** The brands from `first` to 230. */
+  const brandsFrom = (first: number) =>
+    Array.from({ length: 231 - first }, (_, index) => first + index)
+
+  test('is read again, so a brand that moved to an earlier page is not missing', async () => {
+    const requests = serveBrands(brandsFrom(1), brandsFrom(2))
+
+    const { items, missing } = await createCatalogue().brandsById([101, 1])
+
+    expect(items.map(({ id }) => id)).toEqual([101])
+    expect(missing).toEqual([1])
+    // Two pages until the change is seen, and then the three of the new list.
+    expect(requests).toHaveLength(5)
+  })
+
+  test('is read three times at most', async () => {
+    const requests = serveBrands(
+      ...Array.from({ length: 20 }, (_, index) => brandsFrom(1 + index)),
+    )
+
+    const { items } = await createCatalogue().brandsById([230])
+
+    expect(items.map(({ id }) => id)).toEqual([230])
+    // Two pages in each of the first two attempts, and three in the last one.
+    expect(requests).toHaveLength(7)
+  })
+
+  test('ends when Centra answers with another page than the one asked for', async () => {
+    const pagination = {
+      currentPage: 1,
+      lastPage: 2,
+      hasNextPage: true,
+      total: 101,
+    }
+    const requests = serve(async () => {
+      if (requests.length > 5) throw new Error('It never ends')
+      return Response.json({
+        data: { brands: { list: [], pagination, userErrors: [] } },
+      })
+    })
+
+    expect((await createCatalogue().brandsById([5])).missing).toEqual([5])
+    expect(requests).toHaveLength(2)
   })
 })
 
@@ -113,7 +245,11 @@ describe('settings that are refused', () => {
     ['an endpoint without encryption', { endpoint: 'http://example.com/api' }],
     [
       'an endpoint with a password',
-      { endpoint: 'https://user:secret@example.com/api' },
+      { endpoint: 'https://:secret@example.com/api' },
+    ],
+    [
+      'an endpoint with a user name',
+      { endpoint: 'https://secret@example.com/api' },
     ],
     ['the token as the endpoint', { endpoint: TOKEN }],
     ['no token', { token: '' }],
@@ -196,6 +332,18 @@ describe('when Centra fails', () => {
     })
   })
 
+  test('a 500 is "unexpected" even when it has data', async () => {
+    serve(async (request) => {
+      const answer = await answerStorefront(request)
+      return new Response(answer.body, { status: 500 })
+    })
+
+    expect(await failureOf(createCatalogue().products())).toMatchObject({
+      code: 'unexpected',
+      status: 500,
+    })
+  })
+
   test.each([
     ['a page that is not JSON', '<html>Down for maintenance</html>'],
     ['JSON without data', '{}'],
@@ -206,6 +354,16 @@ describe('when Centra fails', () => {
 
     expect(await failureOf(createCatalogue().products())).toMatchObject({
       code: 'unexpected',
+    })
+  })
+
+  test('an error of the query is "refused"', async () => {
+    serve(async () =>
+      Response.json({ errors: [{ message: 'Not in this mode' }] }),
+    )
+
+    expect(await failureOf(createCatalogue().products())).toMatchObject({
+      code: 'refused',
     })
   })
 
@@ -274,6 +432,38 @@ describe('when Centra fails', () => {
       new RegExp(`^00-${traceId}-[0-9a-f]{16}-01$`),
     )
   })
+})
+
+test('a category without a name has an empty one', async () => {
+  serve(async () =>
+    Response.json({
+      data: {
+        categories: {
+          list: [{ id: 1, name: null, uri: 'unnamed' }],
+          pagination: {
+            currentPage: 1,
+            lastPage: 1,
+            hasNextPage: false,
+            total: 1,
+          },
+          userErrors: [],
+        },
+      },
+    }),
+  )
+
+  expect((await createCatalogue().categories()).items).toEqual([
+    { id: 1, name: [], uri: 'unnamed' },
+  ])
+})
+
+test('no timer is left after an answer, which would keep a process open', async () => {
+  vi.useFakeTimers()
+  serve(answerStorefront)
+
+  await createCatalogue().products()
+
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 describe('when Centra is busy', () => {

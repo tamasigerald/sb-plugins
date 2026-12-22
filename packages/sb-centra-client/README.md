@@ -46,11 +46,11 @@ A failure of Centra is a `CatalogueError` with a `code`:
 |---|---|
 | `unreachable` | Centra didn't answer in 10 seconds, or the endpoint is wrong |
 | `unauthorized` | Centra didn't accept the token |
-| `busy` | Centra asked to wait more than 10 seconds. `retryAfter` says how many. Shorter waits are done for you |
+| `busy` | Centra asked to wait more than 10 seconds in all. `retryAfter` says how many are left. Shorter waits are done for you |
 | `refused` | Centra didn't run the query. The usual reason is a token in session mode |
 | `unexpected` | Centra failed, or the endpoint isn't its API |
 
-An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` instead, which Centra's support can look up.
+An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` for Centra's support, unless Centra answered without the list that was asked for.
 
 An ID, a page or a limit that can't exist is a `RangeError`, and nothing is sent.
 
