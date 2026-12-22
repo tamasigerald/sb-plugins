@@ -2,7 +2,13 @@
 // a plugin, or the packed file of an npm package. The piece is already built.
 // Usage: bun scripts/release-files.ts <plugins/name | packages/name> <folder>
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+} from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { PIECE_PATH } from './piece-path.ts'
 
@@ -32,6 +38,24 @@ if (kind === 'plugins') {
     copyFileSync(file, join(folder, basename(file)))
   }
 } else {
+  // `workspace:^` would become `^0.0.0`, a version that isn't on npm.
+  const readPackage = (path: string) =>
+    JSON.parse(readFileSync(join(path, 'package.json'), 'utf8'))
+  const { dependencies, peerDependencies, optionalDependencies } =
+    readPackage(piece)
+  const shipped: Record<string, string> = {
+    ...dependencies,
+    ...peerDependencies,
+    ...optionalDependencies,
+  }
+  for (const [name, version] of Object.entries(shipped)) {
+    if (
+      version.startsWith('workspace:') &&
+      readPackage(`packages/${name}`).version === '0.0.0'
+    ) {
+      throw new Error(`${name} was never released, and ${piece} depends on it`)
+    }
+  }
   const { status } = spawnSync(
     'bun',
     ['pm', 'pack', '--destination', resolve(folder)],

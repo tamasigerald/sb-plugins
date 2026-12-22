@@ -116,6 +116,35 @@ describe('a package', () => {
     expect(stdout).not.toMatch(/workspace:|catalog:/)
   })
 
+  test.each(['dependencies', 'peerDependencies', 'optionalDependencies'])(
+    'is refused when one of its %s was never released',
+    (field) => {
+      write('packages/apples/package.json', {
+        name: 'apples',
+        version: '0.0.0',
+      })
+      write('packages/juice/package.json', {
+        name: 'juice',
+        version: '0.1.0',
+        [field]: { apples: 'workspace:^' },
+      })
+      const result = collect('packages/juice')
+      expect(result.ok).toBe(false)
+      expect(result.output).toContain('apples was never released')
+    },
+  )
+
+  test('may use an unreleased package that it does not ship', () => {
+    write('packages/apples/package.json', { name: 'apples', version: '0.0.0' })
+    write('packages/juice/package.json', {
+      name: 'juice',
+      version: '0.1.0',
+      dependencies: { 'left-pad': 'catalog:' },
+      devDependencies: { apples: 'workspace:^' },
+    })
+    expect(collect('packages/juice').ok).toBe(true)
+  })
+
   test('is refused when it cannot be packed', () => {
     write('packages/juice/package.json', { name: 'juice' })
     const result = collect('packages/juice')
@@ -129,9 +158,13 @@ test.each([
   '../elsewhere',
   'packages/../..',
   'packages/nothing',
+  'packages/-x',
+  'other/packages/x',
   '',
 ])('a path that is not a piece is refused: "%s"', (piece) => {
   write('starters/proxy/package.json', { name: 'proxy', version: '0.1.0' })
+  write('packages/-x/package.json', { name: 'x', version: '0.1.0' })
+  write('other/packages/x/package.json', { name: 'x', version: '0.1.0' })
   const result = collect(piece)
   expect(result.ok).toBe(false)
   expect(result.output).toContain('is not a plugin or a package')
