@@ -77,6 +77,38 @@ test('a repository without pieces is accepted', () => {
   expect(check()).toEqual({ ok: true, output: '' })
 })
 
+test('a folder without a package.json is not a piece', () => {
+  mkdirSync(join(root, 'plugins/old/node_modules'), { recursive: true })
+  expect(check()).toEqual({ ok: true, output: '' })
+})
+
+test('a package without a build is accepted', () => {
+  write('packages/juice/package.json', {
+    name: 'juice',
+    scripts: { ...scripts, build: undefined },
+    repository,
+  })
+  expect(check()).toEqual({ ok: true, output: '' })
+})
+
+test('a plugin needs no repository, private or not', () => {
+  write('plugins/pears/package.json', { name: 'pears', scripts })
+  expect(check()).toEqual({ ok: true, output: '' })
+})
+
+test('a tsconfig may change what does not make it less strict', () => {
+  write('plugins/pears/tsconfig.json', {
+    ...tsconfig,
+    compilerOptions: { strictNullChecks: true, skipLibCheck: false },
+  })
+  expect(check()).toEqual({ ok: true, output: '' })
+})
+
+test('a piece without a tsconfig is refused', () => {
+  rmSync(join(root, 'plugins/pears/tsconfig.json'))
+  expect(check().output).toContain('plugins/pears: its tsconfig.json')
+})
+
 test('a private package needs no release', () => {
   write('packages/juice/package.json', {
     name: 'juice',
@@ -152,6 +184,10 @@ test.each([
   { ...tsconfig, compilerOptions: { strict: false } },
   { ...tsconfig, compilerOptions: { strictNullChecks: false } },
   { ...tsconfig, compilerOptions: { noImplicitAny: false } },
+  { ...tsconfig, compilerOptions: { noImplicitThis: false } },
+  { ...tsconfig, compilerOptions: { alwaysStrict: false } },
+  { ...tsconfig, compilerOptions: { useUnknownInCatchVariables: false } },
+  { ...tsconfig, compilerOptions: { noFallthroughCasesInSwitch: false } },
   { ...tsconfig, compilerOptions: { noUncheckedIndexedAccess: false } },
   { ...tsconfig, compilerOptions: { noImplicitOverride: false } },
   { compilerOptions: { strict: true }, include: ['src'] },
@@ -175,6 +211,23 @@ test.each(['plugins/pears', 'packages/juice'])(
     const result = check()
     expect(result.ok).toBe(false)
     expect(result.output).toContain(`${piece}: it is missing from`)
+  },
+)
+
+test.each(['release-please-config.json', '.release-please-manifest.json'])(
+  'a piece that is missing only from %s is refused',
+  (file) => {
+    write(
+      file,
+      file.startsWith('.')
+        ? { 'plugins/pears': '0.0.0' }
+        : { packages: { 'plugins/pears': {} } },
+    )
+    const result = check()
+    expect(result.ok).toBe(false)
+    expect(result.output).toContain(
+      `packages/juice: it is missing from ${file}`,
+    )
   },
 )
 

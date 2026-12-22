@@ -9,7 +9,7 @@ import { PIECE_PATH } from './piece-path.ts'
 const [piece = '', folder = ''] = process.argv.slice(2)
 const kind = PIECE_PATH.exec(piece)?.[1]
 
-if (!kind || !folder || !existsSync(join(piece, 'package.json'))) {
+if (!kind || !existsSync(join(piece, 'package.json'))) {
   throw new Error(`"${piece}" is not a plugin or a package of this repository`)
 }
 

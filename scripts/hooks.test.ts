@@ -163,6 +163,12 @@ describe('the name of a branch', () => {
     expect(run('git', 'push', 'origin', 'HEAD:my-stuff').ok).toBe(false)
   })
 
+  test('is not asked of main', () => {
+    const empty = join(sandbox, 'empty.git')
+    mustRun('git', 'init', '--bare', empty)
+    expect(run('git', 'push', empty, 'main').ok).toBe(true)
+  })
+
   test('is not asked of a tag', () => {
     mustRun('git', 'tag', 'v1')
     expect(run('git', 'push', 'origin', 'v1').ok).toBe(true)

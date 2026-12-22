@@ -72,6 +72,12 @@ describe('a plugin', () => {
     expect(result.output).toContain('chunk.js')
   })
 
+  test('is refused when what it built is not JavaScript', () => {
+    rmSync(join(root, 'plugins/pears/dist/index.js'))
+    write('plugins/pears/dist/index.css', 'a{}')
+    expect(collect('plugins/pears').ok).toBe(false)
+  })
+
   test('is refused when it is not built', () => {
     rmSync(join(root, 'plugins/pears/dist'), { recursive: true })
     expect(collect('plugins/pears').ok).toBe(false)
@@ -109,6 +115,13 @@ describe('a package', () => {
     })
     expect(stdout).not.toMatch(/workspace:|catalog:/)
   })
+
+  test('is refused when it cannot be packed', () => {
+    write('packages/juice/package.json', { name: 'juice' })
+    const result = collect('packages/juice')
+    expect(result.ok).toBe(false)
+    expect(result.output).toContain('packages/juice could not be packed')
+  })
 })
 
 test.each([
@@ -118,5 +131,8 @@ test.each([
   'packages/nothing',
   '',
 ])('a path that is not a piece is refused: "%s"', (piece) => {
-  expect(collect(piece).ok).toBe(false)
+  write('starters/proxy/package.json', { name: 'proxy', version: '0.1.0' })
+  const result = collect(piece)
+  expect(result.ok).toBe(false)
+  expect(result.output).toContain('is not a plugin or a package')
 })
