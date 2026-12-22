@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     include: ['scripts/**/*.test.ts'],
-    passWithNoTests: true,
+    // They start git, bun and the hooks, which are slow on a busy machine.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 })
