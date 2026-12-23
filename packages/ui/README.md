@@ -11,8 +11,12 @@ The controls that the plugins share: [shadcn](https://ui.shadcn.com) on Tailwind
 
 ```tsx
 import { Button } from 'ui/components/button'
+import { mount } from 'ui/lib/mount'
+
+mount(<App />)
 ```
 
+- Start the plugin with `mount`. Storyblok's page for a plugin has an old stylesheet that wins over Tailwind, and `mount` removes it. Storyblok's sandbox doesn't have it, so look at every plugin in a real space too.
 - The font is two files that Vite has to put inside the plugin: set `build.assetsInlineLimit` as `vite.config.ts` does here.
 - `src/styles/notices.css` has the licences of the font and of Storyblok's colours. They stay in the compiled file only while it is the first import of `globals.css`.
 

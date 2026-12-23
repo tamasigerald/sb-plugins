@@ -53,6 +53,8 @@ The theme doesn't write the colours of an alert: MUI works them out from the lig
 
 The values are in `packages/ui/src/styles/storyblok.css`, and the demo in `packages/ui/demo/` shows them working.
 
+**Storyblok's editor also has a dark theme**, but its React theme doesn't. The plugins stay light, on a white background, so that they can be read there. Storyblok gives the theme to a plugin as `theme` in its URL.
+
 ## Ours
 
 - **Form fields** are 36 px high. On touch screens, fields and main buttons are 44 px high, and the text of fields is 16 px so that iOS doesn't zoom.
