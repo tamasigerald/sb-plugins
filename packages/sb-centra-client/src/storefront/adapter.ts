@@ -10,6 +10,7 @@ import type {
   Price,
   Product,
   ProductDetails,
+  ProductFilter,
   ProductQuery,
 } from '../catalogue.ts'
 import { CatalogueError } from '../error.ts'
@@ -158,11 +159,40 @@ const toProductVariables = (details: ProductDetails) => {
   }
 }
 
-const toFilters = (filters: Record<string, number[] | undefined>) =>
-  Object.entries(filters).flatMap(([key, ids = []]) => {
+// Centra has the same names for them.
+const FILTERS: ProductFilter[] = ['categories', 'brands', 'collections']
+
+type Filter = { key: ProductFilter; values: string[] }
+
+const toFilters = (query: ProductQuery): Filter[] =>
+  FILTERS.flatMap((key) => {
+    const ids = query[key] ?? []
     checkIds('An ID', ids)
     return ids.length > 0 ? [{ key, values: ids.map(String) }] : []
   })
+
+/**
+ * Centra ignores a filter that the store doesn't offer, without an error, and
+ * returns the products as if they matched it. Its answer says what it applied.
+ */
+const checkFilters = (
+  sent: Filter[],
+  applied: { key: string; selectedValues: string[] }[] | null | undefined,
+) => {
+  const ignored = sent
+    .filter(({ key, values }) => {
+      const selected = applied?.find((filter) => filter.key === key)
+      return !values.every((value) => selected?.selectedValues.includes(value))
+    })
+    .map(({ key }) => key)
+  if (ignored.length > 0) {
+    throw new CatalogueError(
+      'unsupported',
+      `Centra didn't filter the products by ${ignored.join(' or ')}. The store may not offer that filter`,
+      { filters: ignored },
+    )
+  }
+}
 
 /** Also the products that aren't in stock, and every variant. */
 const inEveryState = (where: DisplayItemFilter): DisplayItemFilter => ({
@@ -276,12 +306,17 @@ export const createStorefrontCatalogue = (
   const languageCode = options.language ? [options.language] : undefined
 
   const readProducts = async (
-    where: DisplayItemFilter,
+    where: { id?: number[]; search?: string },
     page: Required<PageQuery>,
     details: ProductDetails,
+    filters: Filter[] = [],
   ): Promise<Result<Product>> => {
     const { displayItems, markets } = await request(ProductsQuery, {
-      where: inEveryState(where),
+      where: inEveryState({
+        ...where,
+        filters: filters.length > 0 ? filters : undefined,
+      }),
+      withFilters: filters.length > 0,
       sort: PRODUCT_ORDER,
       ...page,
       market,
@@ -289,6 +324,7 @@ export const createStorefrontCatalogue = (
       ...toProductVariables(details),
     })
     const { list, pagination } = checkList(displayItems)
+    checkFilters(filters, displayItems.filters)
     return {
       items: list.map((item) => toProduct(item, markets, details)),
       pagination,
@@ -339,16 +375,11 @@ export const createStorefrontCatalogue = (
     },
 
     async products(query: ProductQuery = {}) {
-      const filters = toFilters({
-        categories: query.categories,
-        brands: query.brands,
-        collections: query.collections,
-      })
-      const where = {
-        search: query.search?.trim() || undefined,
-        filters: filters.length > 0 ? filters : undefined,
-      }
-      return readPage(query, (page) => readProducts(where, page, query))
+      const filters = toFilters(query)
+      const search = query.search?.trim() || undefined
+      return readPage(query, (page) =>
+        readProducts({ search }, page, query, filters),
+      )
     },
 
     async categories(query = {}) {

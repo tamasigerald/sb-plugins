@@ -114,10 +114,11 @@ export type ProductsQueryVariables = Exact<{
   withAttributes: boolean;
   attributes: Array<string> | string;
   withPrice: boolean;
+  withFilters: boolean;
 }>;
 
 
-export type ProductsQuery = { displayItems: { list: Array<{ id: number, name: string, uri: string, productNumber: string, productVariant: { name: string | null }, media: Array<{ altText: string | null, source: { url: string } }>, markets: Array<{ id: number }>, bundle: { type: BundleType } | null, brand?: { id: number, name: string, uri: string } | null, collection?: { id: number, name: string, uri: string } | null, category?: { id: number, name: Array<string> | null, uri: string } | null, attributes?: Array<{ type: { name: string }, elements: Array<
+export type ProductsQuery = { displayItems: { filters?: Array<{ key: string, selectedValues: Array<string> }> | null, list: Array<{ id: number, name: string, uri: string, productNumber: string, productVariant: { name: string | null }, media: Array<{ altText: string | null, source: { url: string } }>, markets: Array<{ id: number }>, bundle: { type: BundleType } | null, brand?: { id: number, name: string, uri: string } | null, collection?: { id: number, name: string, uri: string } | null, category?: { id: number, name: Array<string> | null, uri: string } | null, attributes?: Array<{ type: { name: string }, elements: Array<
           | { key: string, choice: { name: string } }
           | { url: string | null, key: string }
           | { key: string, text: string }
@@ -317,7 +318,7 @@ export const NoSessionFragmentDoc = new TypedDocumentString(`
 }
     `, {"fragmentName":"NoSession"}) as unknown as TypedDocumentString<NoSessionFragment, unknown>;
 export const ProductsDocument = new TypedDocumentString(`
-    query Products($where: DisplayItemFilter!, $sort: [CustomSortInput!]!, $page: Int!, $limit: Int!, $market: [Int!], $languageCode: [String!], $withBrand: Boolean!, $withCollection: Boolean!, $withCategory: Boolean!, $withAttributes: Boolean!, $attributes: [String!]!, $withPrice: Boolean!) {
+    query Products($where: DisplayItemFilter!, $sort: [CustomSortInput!]!, $page: Int!, $limit: Int!, $market: [Int!], $languageCode: [String!], $withBrand: Boolean!, $withCollection: Boolean!, $withCategory: Boolean!, $withAttributes: Boolean!, $attributes: [String!]!, $withPrice: Boolean!, $withFilters: Boolean!) {
   displayItems(
     where: $where
     sort: $sort
@@ -326,6 +327,10 @@ export const ProductsDocument = new TypedDocumentString(`
     market: $market
     languageCode: $languageCode
   ) {
+    filters @include(if: $withFilters) {
+      key
+      selectedValues
+    }
     list {
       ...Product
     }

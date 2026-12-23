@@ -123,6 +123,21 @@ describe('what is sent', () => {
     expect(variables?.where).not.toHaveProperty('filters')
   })
 
+  test('asks which filters were applied only when it has one', async () => {
+    const catalogue = createCatalogue()
+
+    await catalogue.products()
+    await catalogue.productsById([101])
+    await catalogue.products({ brands: [5] })
+
+    const sent = await Promise.all(requests.map(variablesOf))
+    expect(sent.map((variables) => variables?.withFilters)).toEqual([
+      false,
+      false,
+      true,
+    ])
+  })
+
   test('has the markets that the catalogue was created with, in every request', async () => {
     const markets = [2]
     const catalogue = createCatalogue({ markets })
@@ -272,6 +287,29 @@ describe('a list that changes while its pages are read', () => {
   })
 })
 
+test.each([
+  ['only some of its values', [{ key: 'brands', selectedValues: ['5'] }]],
+  ['none of its values', [{ key: 'brands', selectedValues: [] }]],
+  ['only another filter', [{ key: 'categories', selectedValues: ['5', '6'] }]],
+  ['no filter', []],
+  ['nothing about it', null],
+])(
+  'a filter is "unsupported" when Centra says that it applied %s',
+  async (_, filters) => {
+    serve(async (request) => {
+      const answer = (await (await answerStorefront(request)).json()) as {
+        data: { displayItems: { filters: unknown } }
+      }
+      answer.data.displayItems.filters = filters
+      return Response.json(answer)
+    })
+
+    expect(
+      await failureOf(createCatalogue().products({ brands: [5, 6] })),
+    ).toMatchObject({ code: 'unsupported', filters: ['brands'] })
+  },
+)
+
 describe('settings that are refused', () => {
   test.each([
     ['an endpoint that is not a URL', { endpoint: 'centra' }],
@@ -401,7 +439,7 @@ describe('when Centra fails', () => {
     ['collections by ID', (catalogue) => catalogue.collectionsById([7])],
     ['a bundle', (catalogue) => catalogue.bundle(501)],
   ])('a token in session mode is "refused" for %s', async (_, read) => {
-    serve((request) => answerStorefront(request, 'SESSION'))
+    serve((request) => answerStorefront(request, { mode: 'SESSION' }))
 
     expect(await failureOf(read(createCatalogue()))).toMatchObject({
       code: 'refused',

@@ -6,10 +6,16 @@
  * `RangeError` when it is given an ID, a page or a limit that can't exist.
  */
 export type Catalogue = {
-  /** What this API can do. Hide the rest: what it can't return is missing or empty. */
+  /**
+   * What this API can do. Hide the rest: what it can't return is missing or
+   * empty. It doesn't say which filters the store offers.
+   */
   readonly supports: Readonly<Record<Feature, boolean>>
 
-  /** Newest first. */
+  /**
+   * Newest first. Rejects with the code `unsupported` when a filter isn't
+   * applied, because the products would seem to match it.
+   */
   products(query?: ProductQuery): Promise<Page<Product>>
   /** By name, like brands and collections. */
   categories(query?: PageQuery): Promise<Page<Category>>
@@ -60,13 +66,12 @@ export type Found<Item> = {
   missing: number[]
 }
 
+export type ProductFilter = 'categories' | 'brands' | 'collections'
+
 /** A product has to match every filter, with any of its IDs. An empty list filters nothing. */
 export type ProductQuery = PageQuery &
-  ProductDetails & {
-    search?: string
-    categories?: number[]
-    brands?: number[]
-    collections?: number[]
+  ProductDetails & { search?: string } & {
+    [filter in ProductFilter]?: number[]
   }
 
 /** What is read of each product only when it is asked for. */

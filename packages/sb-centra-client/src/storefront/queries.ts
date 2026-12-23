@@ -130,6 +130,7 @@ export const ProductsQuery = graphql(`
     $withAttributes: Boolean!
     $attributes: [String!]!
     $withPrice: Boolean!
+    $withFilters: Boolean!
   ) {
     displayItems(
       where: $where
@@ -139,6 +140,10 @@ export const ProductsQuery = graphql(`
       market: $market
       languageCode: $languageCode
     ) {
+      filters @include(if: $withFilters) {
+        key
+        selectedValues
+      }
       list {
         ...Product
       }

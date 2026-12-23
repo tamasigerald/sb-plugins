@@ -1,3 +1,5 @@
+import type { ProductFilter } from './catalogue.ts'
+
 export type CatalogueErrorCode =
   /** Centra didn't answer in time, or its address is wrong. */
   | 'unreachable'
@@ -7,6 +9,8 @@ export type CatalogueErrorCode =
   | 'busy'
   /** Centra understood the query and didn't run it, such as with a session token. */
   | 'refused'
+  /** Centra left out a filter, usually because the store doesn't offer it. `filters` says which. */
+  | 'unsupported'
   /** Centra failed, or what answers isn't its API. */
   | 'unexpected'
 
@@ -21,18 +25,26 @@ export class CatalogueError extends Error {
   readonly status?: number
   /** Seconds to wait before asking again. */
   readonly retryAfter?: number
+  /** The filters that Centra left out. The products can be read without them. */
+  readonly filters?: ProductFilter[]
   /** Finds the request in Centra's logs. Give it to Centra's support. */
   readonly traceId?: string
 
   constructor(
     code: CatalogueErrorCode,
     message: string,
-    details: { status?: number; retryAfter?: number; traceId?: string } = {},
+    details: {
+      status?: number
+      retryAfter?: number
+      filters?: ProductFilter[]
+      traceId?: string
+    } = {},
   ) {
     super(message)
     this.code = code
     this.status = details.status
     this.retryAfter = details.retryAfter
+    this.filters = details.filters
     this.traceId = details.traceId
   }
 }

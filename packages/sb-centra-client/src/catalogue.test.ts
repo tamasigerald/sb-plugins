@@ -5,6 +5,7 @@ import { serve } from '../test/network.ts'
 import { answerStorefront } from '../test/storefront-server.ts'
 import {
   type Catalogue,
+  CatalogueError,
   createStorefrontCatalogue,
   type PageQuery,
   type ProductQuery,
@@ -112,6 +113,68 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
       expect(await idsOf({ categories: [3], brands: [6] })).toEqual([102])
       expect(await idsOf({ categories: [3], search: 'outfit' })).toEqual([501])
       expect(await idsOf({ search: 'nothing like this' })).toEqual([])
+    })
+
+    test.each<[string, ProductQuery, string[], string[]]>([
+      ['brand', { brands: [5] }, ['categories', 'collections'], ['brands']],
+      ['category', { categories: [3] }, ['brands'], ['categories']],
+      ['collection', { collections: [7] }, [], ['collections']],
+      [
+        'brand, but by category,',
+        { categories: [3], brands: [6] },
+        ['categories'],
+        ['brands'],
+      ],
+      [
+        'brand or collection',
+        { brands: [5], collections: [7] },
+        ['categories'],
+        ['brands', 'collections'],
+      ],
+      [
+        'brand, when nothing matches,',
+        { brands: [5], search: 'nothing like this' },
+        ['categories'],
+        ['brands'],
+      ],
+      [
+        'brand, after the last page,',
+        { brands: [5], page: 99 },
+        ['categories'],
+        ['brands'],
+      ],
+    ])(
+      'of a store that cannot be filtered by %s are an error that says so',
+      async (_, query, offered, filters) => {
+        serve((request) => answer(request, { filters: offered }))
+
+        const error = await createCatalogue()
+          .products(query)
+          .catch((error: unknown) => error)
+
+        expect(error).toBeInstanceOf(CatalogueError)
+        expect(error).toMatchObject({ code: 'unsupported', filters })
+        for (const filter of filters) {
+          expect((error as CatalogueError).message).toContain(filter)
+        }
+      },
+    )
+
+    test('can be read without a filter, or by one that the store has, when it lacks another', async () => {
+      serve((request) => answer(request, { filters: ['categories'] }))
+      const catalogue = createCatalogue()
+
+      expect((await catalogue.products()).total).toBe(254)
+      expect((await catalogue.products({ brands: [] })).total).toBe(254)
+      expect((await catalogue.products({ categories: [3] })).total).toBe(3)
+    })
+
+    test('are none when the store has the filter and no product matches', async () => {
+      const { items, total } = await createCatalogue().products({
+        categories: [999],
+      })
+
+      expect({ items, total }).toEqual({ items: [], total: 0 })
     })
 
     test('are not filtered by an empty list or an empty search', async () => {

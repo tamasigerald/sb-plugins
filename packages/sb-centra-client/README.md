@@ -36,6 +36,7 @@ The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and fi
 - **The price is the one of the price list, before any campaign,** because each market can have its own campaigns.
 - **The products of a bundle come from the bundle.** One in Preview is there, but not in the list of products.
 - **`supports` says what the API can do,** so you can hide the rest.
+- **A store chooses which filters it offers.** Centra ignores the others and returns every product, so `products` gives an `unsupported` error instead.
 - **There is no cache.** A change in Centra can take about a minute to be returned.
 
 ## Errors
@@ -48,9 +49,10 @@ A failure of Centra is a `CatalogueError` with a `code`:
 | `unauthorized` | Centra didn't accept the token |
 | `busy` | Centra asked to wait more than 10 seconds in all. `retryAfter` says how many are left. Shorter waits are done for you |
 | `refused` | Centra didn't run the query. The usual reason is a token in session mode |
+| `unsupported` | Centra left out a filter, usually because the store doesn't offer it. `filters` says which: `categories`, `brands` or `collections` |
 | `unexpected` | Centra failed, or the endpoint isn't its API |
 
-An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` for Centra's support, unless Centra answered without the list that was asked for.
+An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` for Centra's support, unless Centra answered without the list or the filter that was asked for.
 
 An ID, a page or a limit that can't exist is a `RangeError`, and nothing is sent.
 

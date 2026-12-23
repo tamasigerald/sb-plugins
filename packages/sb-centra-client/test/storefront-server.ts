@@ -198,7 +198,10 @@ const FILTERS: Record<string, 'brand' | 'collection' | 'category'> = {
   categories: 'category',
 }
 
-const root = (store: Store) => ({
+/** What a store lets its shoppers filter by. Each one chooses it. */
+const EVERY_FILTER = Object.keys(FILTERS)
+
+const root = (store: Store, offered: string[]) => ({
   markets: ({ id }: { id?: number[] }) =>
     store.markets.filter((market) => !id || id.includes(market.id)),
 
@@ -207,6 +210,10 @@ const root = (store: Store) => ({
     sort,
     ...list
   }: ListArguments & { where: Where; sort: Sort[] }) => {
+    // Centra ignores a filter that the store doesn't offer, without an error.
+    const filters = (where.filters ?? []).filter(({ key }) =>
+      offered.includes(key),
+    )
     const found = store.products.filter(
       (product) =>
         product.state === 'active' &&
@@ -214,10 +221,9 @@ const root = (store: Store) => ({
         (!where.id || where.id.includes(product.id)) &&
         (!where.search ||
           product.name.toLowerCase().includes(where.search.toLowerCase())) &&
-        (where.filters ?? []).every(({ key, values }) => {
+        filters.every(({ key, values }) => {
           const field = FILTERS[key]
-          if (!field) throw new Error(`Centra has no filter "${key}"`)
-          return values.includes(String(product[field]))
+          return field && values.includes(String(product[field]))
         }),
     )
     const sorted = isCompleteOrder(sort)
@@ -228,7 +234,18 @@ const root = (store: Store) => ({
       toDisplayItem(store, product, list),
     )
     // Only this list is null when it has no items.
-    return { ...result, list: items.length > 0 ? items : null }
+    return {
+      ...result,
+      list: items.length > 0 ? items : null,
+      // Every filter that the store offers, also when nothing matches. Its
+      // argument `keys` doesn't make the list shorter.
+      filters: offered.map((key) => ({
+        key,
+        anyAvailable: found.length > 0,
+        selectedValues: filters.find((sent) => sent.key === key)?.values ?? [],
+        values: [],
+      })),
+    }
   },
 
   categories: ({
@@ -275,7 +292,10 @@ const root = (store: Store) => ({
 
 export const answerStorefront = async (
   request: Request,
-  mode: Mode = 'NO_SESSION',
+  {
+    mode = 'NO_SESSION',
+    filters = EVERY_FILTER,
+  }: { mode?: Mode; filters?: string[] } = {},
 ): Promise<Response> => {
   const { query, variables } = (await request.json()) as {
     query: string
@@ -285,7 +305,7 @@ export const answerStorefront = async (
     schema,
     source: query,
     variableValues: variables,
-    rootValue: root(store),
+    rootValue: root(store, filters),
     contextValue: mode,
   })
   return Response.json(result)
