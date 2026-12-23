@@ -299,3 +299,18 @@ export const labelOf = ({ id, product }: Item) =>
 
 export const plural = (count: number, one: string) =>
   `${count} ${one}${count === 1 ? '' : 's'}`
+
+/** "10 products, 3 new, 1 missing", without what there is none of. */
+export const summaryOf = (states: (Item['state'] | undefined)[]) => {
+  const count = (state: Item['state']) =>
+    states.filter((one) => one === state).length
+  const fresh = count('new')
+  const missing = count('missing')
+  return [
+    plural(states.length, 'product'),
+    fresh > 0 && `${fresh} new`,
+    missing > 0 && `${missing} missing`,
+  ]
+    .filter(Boolean)
+    .join(', ')
+}

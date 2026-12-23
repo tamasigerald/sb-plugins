@@ -8,14 +8,7 @@ import { SortableList } from '#components/sortable-list'
 import { EmptyState, ErrorState } from '#components/states'
 import { ToggleGroup, ToggleGroupItem } from '#components/toggle-group'
 import { ArrowLeftIcon, LayoutGridIcon, Rows3Icon } from '#lib/icons'
-import {
-  type Bundle,
-  type Item,
-  itemsOf,
-  labelOf,
-  plural,
-  type Section,
-} from './data'
+import { type Bundle, itemsOf, labelOf, type Section, summaryOf } from './data'
 import { useDemo } from './demo-context'
 import { BundleCard, BundleRow } from './products'
 
@@ -63,20 +56,6 @@ function LoadingSections({ bundle, view }: { bundle: Bundle; view: View }) {
   })
 }
 
-const summaryOf = (items: Item[]) => {
-  const count = (state: Item['state']) =>
-    items.filter((item) => item.state === state).length
-  const fresh = count('new')
-  const missing = count('missing')
-  return [
-    plural(items.length, 'product'),
-    fresh > 0 && `${fresh} new`,
-    missing > 0 && `${missing} missing`,
-  ]
-    .filter(Boolean)
-    .join(', ')
-}
-
 type SectionProps = { bundle: Bundle; section: Section; view: View }
 
 function ProductSection({ bundle, section, view }: SectionProps) {
@@ -87,7 +66,7 @@ function ProductSection({ bundle, section, view }: SectionProps) {
     <section aria-label={section.name}>
       <SectionHeader
         title={section.name}
-        summary={summaryOf(items)}
+        summary={summaryOf(items.map(({ state }) => state))}
         className="sticky top-0 z-1"
       />
       <SortableList

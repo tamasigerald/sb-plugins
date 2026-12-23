@@ -101,6 +101,32 @@ describe.each(SCREENS)('every component, at $width px', (screen) => {
   })
 })
 
+describe('the products of the page', () => {
+  beforeEach(async () => {
+    await page.viewport(1232, 800)
+    await openPage()
+  })
+
+  it('are found again with "Clear search", and the search has the focus', async () => {
+    const search = page.getByRole('searchbox')
+    await search.fill('zzz')
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await expect.element(search).toHaveValue('')
+    await expect
+      .element(page.getByText('No product matches'))
+      .not.toBeInTheDocument()
+    await expect.element(search).toHaveFocus()
+  })
+
+  it('are counted without what there is none of', async () => {
+    const summary = (text: string) =>
+      expect.element(page.getByText(text, { exact: true }))
+    await summary('300 products, 2 new, 1 missing').toBeVisible()
+    await page.getByRole('button', { name: 'Remove Product 9004' }).click()
+    await summary('299 products, 2 new').toBeVisible()
+  })
+})
+
 describe('the pointer', () => {
   const cursorsOf = (selector: string) =>
     new Set(

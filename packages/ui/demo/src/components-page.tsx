@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { Button } from '#components/button'
 import {
   MissingMark,
@@ -23,7 +23,7 @@ import { VersionLine } from '#components/version-line'
 import type { NewVersion } from '#lib/new-version'
 import { toast } from '#lib/toast'
 import { cn } from '#lib/utils'
-import { plural } from './data'
+import { summaryOf } from './data'
 import { useDemo } from './demo-context'
 import {
   HARD_PRODUCTS,
@@ -85,8 +85,6 @@ const labelOf = ({ name, detail }: HardProduct) =>
 function Sorting() {
   const [products, setProducts] = useState(HUNDREDS)
 
-  const countOf = (mark: HardProduct['mark']) =>
-    products.filter((product) => product.mark === mark).length
   const reorder = (ids: number[]) => {
     const byId = new Map(products.map((product) => [product.id, product]))
     setProducts(ids.flatMap((id) => byId.get(id) ?? []))
@@ -102,7 +100,7 @@ function Sorting() {
     <Box className="flex h-[32rem] flex-col">
       <SectionHeader
         title="Products"
-        summary={`${plural(products.length, 'product')}, ${countOf('new')} new, ${countOf('missing')} missing`}
+        summary={summaryOf(products.map(({ mark }) => mark))}
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SortableList
@@ -137,6 +135,7 @@ function Sorting() {
 
 function Searching() {
   const [query, setQuery] = useState('')
+  const field = useRef<HTMLInputElement>(null)
   const words = query.trim().toLowerCase()
   const found = HARD_PRODUCTS.filter((product) =>
     labelOf(product).toLowerCase().includes(words),
@@ -144,6 +143,7 @@ function Searching() {
   return (
     <>
       <Search
+        ref={field}
         label="Search products"
         value={query}
         onValueChange={setQuery}
@@ -166,7 +166,11 @@ function Searching() {
             action={
               <Button
                 variant="outline"
-                onClick={() => setQuery('')}
+                onClick={() => {
+                  setQuery('')
+                  // This button goes away, and the focus would go with it.
+                  field.current?.focus()
+                }}
               >
                 Clear search
               </Button>
