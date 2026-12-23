@@ -9,7 +9,7 @@ export type CatalogueErrorCode =
   | 'busy'
   /** Centra understood the query and didn't run it, such as with a session token. */
   | 'refused'
-  /** Centra left out a filter, usually because the store doesn't offer it. `filters` says which. */
+  /** Centra left out a filter, usually because the store's API plugin doesn't have it on. `filters` says which. */
   | 'unsupported'
   /** Centra failed, or what answers isn't its API. */
   | 'unexpected'

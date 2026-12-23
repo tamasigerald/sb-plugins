@@ -8,7 +8,7 @@
 export type Catalogue = {
   /**
    * What this API can do. Hide the rest: what it can't return is missing or
-   * empty. It doesn't say which filters the store offers.
+   * empty. It doesn't say which filters are on in the store's API plugin.
    */
   readonly supports: Readonly<Record<Feature, boolean>>
 

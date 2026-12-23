@@ -36,8 +36,16 @@ The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and fi
 - **The price is the one of the price list, before any campaign,** because each market can have its own campaigns.
 - **The products of a bundle come from the bundle.** One in Preview is there, but not in the list of products.
 - **`supports` says what the API can do,** so you can hide the rest.
-- **A store chooses which filters it offers.** Centra ignores the others and returns every product, so `products` gives an `unsupported` error instead.
+- **A filter works only when the store's API plugin has it on.** See [Filters](#filters).
 - **There is no cache.** A change in Centra can take about a minute to be returned.
+
+## Filters
+
+`products` can filter by `categories`, `brands` and `collections`, but each one works only when it is on in the settings of the store's API plugin. Centra ignores a filter that is off, and returns every product as if it matched.
+
+`products` gives an `unsupported` error instead of those products. The token and the query are right, so asking again doesn't help. Turn the filter on, or read the products without it.
+
+To turn one on, open Centra's Stores settings, then the Storefront API plugin, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, so it isn't confirmed that these three are in that list.
 
 ## Errors
 
@@ -49,7 +57,7 @@ A failure of Centra is a `CatalogueError` with a `code`:
 | `unauthorized` | Centra didn't accept the token |
 | `busy` | Centra asked to wait more than 10 seconds in all. `retryAfter` says how many are left. Shorter waits are done for you |
 | `refused` | Centra didn't run the query. The usual reason is a token in session mode |
-| `unsupported` | Centra left out a filter, usually because the store doesn't offer it. `filters` says which: `categories`, `brands` or `collections` |
+| `unsupported` | Centra left out a filter, usually because the store's API plugin doesn't have it on. `filters` says which: `categories`, `brands` or `collections`. See [Filters](#filters) |
 | `unexpected` | Centra failed, or the endpoint isn't its API |
 
 An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` for Centra's support, unless Centra answered without the list or the filter that was asked for.

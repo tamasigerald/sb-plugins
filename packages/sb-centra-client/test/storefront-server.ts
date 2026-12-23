@@ -198,7 +198,7 @@ const FILTERS: Record<string, 'brand' | 'collection' | 'category'> = {
   categories: 'category',
 }
 
-/** What a store lets its shoppers filter by. Each one chooses it. */
+/** The filters that can be on in the settings of the store's API plugin. */
 const EVERY_FILTER = Object.keys(FILTERS)
 
 const root = (store: Store, offered: string[]) => ({
@@ -210,7 +210,7 @@ const root = (store: Store, offered: string[]) => ({
     sort,
     ...list
   }: ListArguments & { where: Where; sort: Sort[] }) => {
-    // Centra ignores a filter that the store doesn't offer, without an error.
+    // Centra ignores a filter that isn't on, without an error.
     const filters = (where.filters ?? []).filter(({ key }) =>
       offered.includes(key),
     )
@@ -237,8 +237,8 @@ const root = (store: Store, offered: string[]) => ({
     return {
       ...result,
       list: items.length > 0 ? items : null,
-      // Every filter that the store offers, also when nothing matches. Its
-      // argument `keys` doesn't make the list shorter.
+      // Every filter that is on, also when nothing matches. Its argument `keys`
+      // doesn't make the list shorter.
       filters: offered.map((key) => ({
         key,
         anyAvailable: found.length > 0,

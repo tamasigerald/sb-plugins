@@ -172,8 +172,9 @@ const toFilters = (query: ProductQuery): Filter[] =>
   })
 
 /**
- * Centra ignores a filter that the store doesn't offer, without an error, and
- * returns the products as if they matched it. Its answer says what it applied.
+ * Centra ignores a filter that the store's API plugin doesn't have on, without an
+ * error, and returns the products as if they matched it. Its answer says what it
+ * applied.
  */
 const checkFilters = (
   sent: Filter[],
@@ -188,7 +189,7 @@ const checkFilters = (
   if (ignored.length > 0) {
     throw new CatalogueError(
       'unsupported',
-      `Centra didn't filter the products by ${ignored.join(' or ')}. The store may not offer that filter`,
+      `Centra didn't filter the products by ${ignored.join(' or ')}. The store's API plugin may not have that filter on`,
       { filters: ignored },
     )
   }
