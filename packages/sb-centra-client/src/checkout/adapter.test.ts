@@ -395,6 +395,27 @@ describe('a language that the store does not have', () => {
     expect(sent.map(({ language }) => language)).toEqual(['zz', undefined])
   })
 
+  test('is not sent again when an ID is left out too', async () => {
+    const requests = serve(answerCheckout)
+
+    await createCatalogue({ language: 'zz' }).products({
+      categories: [3, 999],
+      search: 'shirt',
+    })
+
+    const sent = await sentTo(requests, '/products')
+    expect(sent).toMatchObject([
+      { language: 'zz', categories: [3, 999], search: 'shirt' },
+      { categories: [3, 999], search: 'shirt' },
+      { categories: [3], search: 'shirt' },
+    ])
+    expect(sent.map(({ language }) => language)).toEqual([
+      'zz',
+      undefined,
+      undefined,
+    ])
+  })
+
   test.each([
     ['refuses it for another reason', 'zz', 'invalid'],
     ['refuses one that was not sent', undefined, 'not found'],

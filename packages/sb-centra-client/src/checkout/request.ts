@@ -10,6 +10,8 @@ type Refusal = Pick<Answer, 'status' | 'fail'> & {
    * so none of it goes into an error.
    */
   errors: Fields
+  /** The body, without the language when Centra had refused it. */
+  sent?: Fields
 }
 
 /** What to answer instead, or `undefined` when it is an error. */
@@ -75,7 +77,7 @@ export const createRequest = ({
       if (body?.language && errors.language === 'not found') {
         return request(path, { ...body, language: undefined }, onRefused)
       }
-      const instead = onRefused?.({ status, fail, errors })
+      const instead = onRefused?.({ status, fail, errors, sent: body })
       if (instead) return instead
       // A 404 about something that wasn't sent is about the address.
       if (status !== 404 || refused.some((field) => body?.[field])) {

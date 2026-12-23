@@ -169,13 +169,13 @@ export const createCheckoutCatalogue = (
    * doesn't have matches nothing, and the others still count.
    */
   const requestProducts = (body: Fields, filters: Filters): Promise<Fields> =>
-    request('products', { ...body, ...filters }, ({ errors, fail }) => {
+    request('products', { ...body, ...filters }, ({ errors, fail, sent }) => {
       checkFilters(filters, errors, fail)
       const left = withoutMissing(filters, errors)
       if (!left) return undefined
       return Object.values(left).some((ids) => ids.length === 0)
         ? NO_PRODUCTS
-        : requestProducts(body, left)
+        : requestProducts({ ...sent }, left)
     })
 
   const readProducts = async (
