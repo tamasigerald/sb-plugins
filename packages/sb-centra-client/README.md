@@ -46,9 +46,11 @@ The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and fi
 
 `products` can filter by `categories`, `brands` and `collections`. A product has to match every filter, with any of its IDs. An ID that the store doesn't have matches nothing, and isn't an error.
 
-When Centra can't apply a filter, `products` gives an `unsupported` error. The token and the query are right, so asking again doesn't help. Read the products without that filter or, in the Storefront API, turn it on.
+When Centra can't apply a filter, `products` gives an `unsupported` error. The token and the query are right, so asking again doesn't help. Read the products without that filter, or turn it on in the settings of the store's API plugin.
 
-In the Storefront API, each filter works only when it is on in the settings of the store's API plugin. Centra ignores one that is off, and returns every product as if it matched, so the adapter checks what Centra says that it applied. To turn one on, open Centra's Stores settings, then the plugin of the API, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, but the brand filter is in that list too.
+In the Storefront API, each filter works only when it is on in those settings. Centra ignores one that is off, and returns every product as if it matched, so the adapter checks what Centra says that it applied. To turn one on, open Centra's Stores settings, then the plugin of the API, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, but the brand filter is in that list too.
+
+In the Checkout API, Centra says that [the plugin's settings define filters](https://centra.dev/legacy/checkout-api/#functionality), brands among them. We haven't tried it.
 
 ## The Checkout API
 
@@ -64,8 +66,8 @@ const catalogue = createCheckoutCatalogue({
 It is one of Centra's [legacy APIs](https://centra.dev/legacy/), kept until Centra retires it ([ADR 6](../../docs/adr/0006-checkout-api-until-centra-retires-it.md)). These are the differences:
 
 - **It has no custom attributes.** `supports.attributes` is `false`, and `attributes` is an empty list. Centra mixes them with the product's own fields, and gives a choice without the text that a person reads.
-- **A filter that Centra doesn't know is `unsupported`.** Centra refuses a field that it doesn't know, so a filter that it accepts was applied. Its documents have the three filters, but a real store refused `brands`. We don't know whether that can be turned on.
-- **An ID or a language that the store doesn't have needs one more request.** Centra refuses the whole request because of a category, a collection or a language that it doesn't have. The adapter asks again without it, so the answer is the same as with the Storefront API.
+- **A filter that Centra doesn't know is `unsupported`.** Centra refuses a field that it doesn't know, so a filter that it accepts was applied. Its documents have the three filters, but a real store refused `brands`. Centra says that the plugin's settings [can define that filter](https://centra.dev/legacy/checkout-api/#functionality), and we haven't tried it.
+- **An ID or a language that the store doesn't have needs one more request.** Centra refuses the whole request because of a category, a collection or a language that it doesn't have. The adapter asks again without it, so the answer is the same as with the Storefront API. With both an ID and the language, that is two more requests.
 - **With `markets`, some lists are slow.** Centra takes one market or all of them, and gives no markets of a brand or of a collection. With several markets, `products` reads every product that matches the search and the filters. With any, brands and collections read every product, to keep the ones that are used.
 - **A product of a bundle can have only its `id`,** with an empty name, when Centra puts it in a section and doesn't describe it. It is left out when `markets` is set, because its own aren't known.
 
@@ -117,6 +119,6 @@ The Checkout API has no schema to generate types from. `src/checkout/answers.ts`
 
 To remove the Checkout API:
 
-- **In this package,** delete `src/checkout` with its lines in `src/index.ts`, `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`, and what this README says of it. The Storefront API's adapter doesn't change.
+- **In this package,** delete `src/checkout` with its lines in `src/index.ts`, `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`, and what this README says of it. Delete what only it uses in `src/send.ts` too: the `filters` that `fail` takes, and requests with GET or without a body. The Storefront API's adapter doesn't change.
 - **In `sb-centra-proxy`,** delete `src/checkout.test.ts`, the API's lines in `src/index.ts`, and what the README and `src/health.ts` say of it. Delete `api` of `Connection` in `src/settings.ts` too, with the line that sets it: only the check in `src/health.ts` reads it.
 - **In the root `README.md`,** take it out of "How it fits together", with its diagram and the proxy's settings, and out of the decisions.
