@@ -28,6 +28,19 @@
         "vitest": "catalog:",
       },
     },
+    "packages/sb-centra-proxy": {
+      "name": "sb-centra-proxy",
+      "version": "0.0.0",
+      "dependencies": {
+        "@storyblok/region-helper": "^1.7.0",
+        "sb-centra-client": "workspace:^",
+      },
+      "devDependencies": {
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:",
+      },
+    },
   },
   "catalog": {
     "@storyblok/field-plugin": "^1.7.2",
@@ -309,6 +322,8 @@
     "@simple-libs/child-process-utils": ["@simple-libs/child-process-utils@2.0.0", "", { "dependencies": { "@simple-libs/stream-utils": "^2.0.0" } }, "sha512-dvNoRKLijXnD0XoJAz94pbNuB5GQgDr55UhpSPhffDkTT0Cmcqh9jSCOtwfT2d4H6MI9E7c4SgtMuJXZ6F3c6A=="],
 
     "@simple-libs/stream-utils": ["@simple-libs/stream-utils@2.0.1", "", {}, "sha512-9UmAXNphfTtCuaecuE3TSfLxRL2v5Tc2N9DrAtGP0Zr/y6z3m3F/LytrO+8OvuxgV+W0vMrp2y7cOQEHmJAq3g=="],
+
+    "@storyblok/region-helper": ["@storyblok/region-helper@1.7.0", "", {}, "sha512-BPpceLaPUKiiyezFkdg/e6vw9FFgn1KfBHLdpqSxiusd2LjuginYw4S/5DBYOowuvb8z3stcHwPHiERGWYe2Nw=="],
 
     "@types/chai": ["@types/chai@5.2.3", "", { "dependencies": { "@types/deep-eql": "*", "assertion-error": "^2.0.1" } }, "sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA=="],
 
@@ -691,6 +706,8 @@
     "safer-buffer": ["safer-buffer@2.1.2", "", {}, "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg=="],
 
     "sb-centra-client": ["sb-centra-client@workspace:packages/sb-centra-client"],
+
+    "sb-centra-proxy": ["sb-centra-proxy@workspace:packages/sb-centra-proxy"],
 
     "semver": ["semver@7.8.6", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="],
 

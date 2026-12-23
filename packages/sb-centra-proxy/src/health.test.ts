@@ -1,0 +1,230 @@
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { answerStorefront } from '../../sb-centra-client/test/storefront-server.ts'
+import { answerCentra, codeOf, type Env, start } from '../test/world.ts'
+import type { Health } from './index.ts'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+const EVERYTHING = {
+  bundles: true,
+  brands: true,
+  collections: true,
+  productMarkets: true,
+  attributes: true,
+  prices: true,
+}
+
+/** Nobody has a token when the proxy is being set up. */
+const healthOf = async (
+  path: string,
+  options: Parameters<typeof start>[0] = {},
+) => {
+  const response = await start(options).get(path, { token: null })
+  const text = await response.text()
+  return { status: response.status, text, body: JSON.parse(text) as Health }
+}
+
+test.each(['/v1/health', '/qa/v1/health'])(
+  '%s says that everything is right, and what the connection supports',
+  async (path) => {
+    const { status, body } = await healthOf(path)
+
+    expect(status).toBe(200)
+    expect(body).toEqual({ ok: true, problems: [], supports: EVERYTHING })
+  },
+)
+
+test.each<[string, string, Env]>([
+  ['/v1/health', 'CENTRA_API', { CENTRA_API: undefined }],
+  ['/v1/health', 'CENTRA_ENDPOINT', { CENTRA_ENDPOINT: undefined }],
+  ['/v1/health', 'CENTRA_TOKEN', { CENTRA_TOKEN: undefined }],
+  ['/v1/health', 'CENTRA_TOKEN', { CENTRA_TOKEN: ' ' }],
+  ['/v1/health', 'STORYBLOK_SPACE_IDS', { STORYBLOK_SPACE_IDS: undefined }],
+  ['/qa/v1/health', 'CENTRA_API', { CENTRA_API: '' }],
+  ['/qa/v1/health', 'QA_CENTRA_ENDPOINT', { QA_CENTRA_ENDPOINT: undefined }],
+  ['/qa/v1/health', 'QA_CENTRA_TOKEN', { QA_CENTRA_TOKEN: undefined }],
+  ['/qa/v1/health', 'STORYBLOK_SPACE_IDS', { STORYBLOK_SPACE_IDS: '' }],
+])('%s says that %s is missing', async (path, variable, env) => {
+  const { status, body } = await healthOf(path, { env })
+
+  expect(status).toBe(503)
+  expect(body.ok).toBe(false)
+  expect(body.problems).toEqual([
+    { variable, problem: 'missing', message: expect.any(String) },
+  ])
+})
+
+test.each<[string, string, string]>([
+  ['/v1/health', 'CENTRA_API', 'secret-api'],
+  ['/v1/health', 'CENTRA_API', 'checkout'],
+  ['/v1/health', 'CENTRA_API', 'constructor'],
+  ['/v1/health', 'CENTRA_ENDPOINT', 'secret-address'],
+  ['/v1/health', 'CENTRA_ENDPOINT', 'http://secret.example.com/api'],
+  ['/v1/health', 'CENTRA_ENDPOINT', 'https://user:secret@example.com/api'],
+  ['/v1/health', 'CENTRA_TOKEN', 'secret token'],
+  ['/v1/health', 'STORYBLOK_SPACE_IDS', 'secret-space'],
+  ['/v1/health', 'STORYBLOK_SPACE_IDS', '1001,secret-space'],
+  ['/v1/health', 'STORYBLOK_SPACE_IDS', '1001,'],
+  ['/v1/health', 'STORYBLOK_SPACE_IDS', '98765432'],
+  ['/v1/health', 'CENTRA_MARKETS', 'secret-market'],
+  ['/v1/health', 'CENTRA_MARKETS', '1,98765432109'],
+  ['/v1/health', 'CENTRA_MARKETS', '0'],
+  ['/v1/health', 'CENTRA_LANGUAGE', 'secret language'],
+  ['/qa/v1/health', 'QA_CENTRA_ENDPOINT', 'secret-address'],
+  ['/qa/v1/health', 'QA_CENTRA_TOKEN', 'secret token'],
+  ['/qa/v1/health', 'CENTRA_MARKETS', 'secret-market'],
+])(
+  '%s says that %s is wrong and never its value, %s',
+  async (path, variable, value) => {
+    const { status, body, text } = await healthOf(path, {
+      env: { [variable]: value },
+    })
+
+    expect(status).toBe(503)
+    expect(body.problems).toEqual([
+      { variable, problem: 'wrong', message: expect.any(String) },
+    ])
+    expect(text).not.toContain('secret')
+    expect(text).not.toContain('98765432')
+  },
+)
+
+test('every problem is in the same answer', async () => {
+  const { body } = await healthOf('/v1/health', {
+    env: {
+      CENTRA_API: '',
+      CENTRA_ENDPOINT: '',
+      CENTRA_TOKEN: '',
+      STORYBLOK_SPACE_IDS: '',
+      CENTRA_MARKETS: 'all',
+      CENTRA_LANGUAGE: '?',
+    },
+  })
+
+  expect(body.problems.map(({ variable }) => variable).toSorted()).toEqual([
+    'CENTRA_API',
+    'CENTRA_ENDPOINT',
+    'CENTRA_LANGUAGE',
+    'CENTRA_MARKETS',
+    'CENTRA_TOKEN',
+    'STORYBLOK_SPACE_IDS',
+  ])
+  expect(body.supports).toBeNull()
+})
+
+test('each environment only has its own problems', async () => {
+  const env = {
+    QA_CENTRA_ENDPOINT: undefined,
+    QA_CENTRA_TOKEN: undefined,
+  }
+
+  expect((await healthOf('/v1/health', { env })).status).toBe(200)
+  const { status, body } = await healthOf('/qa/v1/health', { env })
+  expect(status).toBe(503)
+  expect(body.problems.map(({ variable }) => variable)).toEqual([
+    'QA_CENTRA_ENDPOINT',
+    'QA_CENTRA_TOKEN',
+  ])
+  expect(body.supports).toEqual(EVERYTHING)
+})
+
+describe('what only Centra knows', () => {
+  test.each<[string, string, () => Promise<Response>]>([
+    [
+      'the token is not accepted',
+      'CENTRA_TOKEN',
+      async () => new Response('', { status: 401 }),
+    ],
+    [
+      'nothing answers at the address',
+      'CENTRA_ENDPOINT',
+      () => Promise.reject(new TypeError('fetch failed')),
+    ],
+    [
+      'what answers at the address is not Centra',
+      'CENTRA_ENDPOINT',
+      async () => new Response('<html>', { status: 404 }),
+    ],
+  ])('is a problem when %s', async (_, variable, centra) => {
+    for (const [path, name] of [
+      ['/v1/health', variable],
+      ['/qa/v1/health', `QA_${variable}`],
+    ] as const) {
+      const { status, body } = await healthOf(path, { centra })
+
+      expect(status).toBe(503)
+      expect(body.problems).toEqual([
+        { variable: name, problem: 'wrong', message: expect.any(String) },
+      ])
+    }
+  })
+
+  test('is asked in each environment', async () => {
+    const { get } = start({
+      centra: async (request) =>
+        request.url.includes('qa.')
+          ? new Response('', { status: 401 })
+          : answerCentra(request),
+    })
+
+    expect((await get('/v1/health')).status).toBe(200)
+    expect((await get('/qa/v1/health')).status).toBe(503)
+  })
+
+  test('is a problem when the token is in session mode', async () => {
+    const { body } = await healthOf('/v1/health', {
+      centra: (request) => answerStorefront(request, { mode: 'SESSION' }),
+    })
+
+    expect(body.problems).toMatchObject([{ variable: 'CENTRA_TOKEN' }])
+  })
+
+  test('is not a problem of a variable when Centra is busy', async () => {
+    const { status } = await healthOf('/v1/health', {
+      centra: async () =>
+        new Response('', { status: 429, headers: { 'Retry-After': '60' } }),
+    })
+
+    expect(status).toBe(200)
+  })
+
+  test('is asked once a minute at most, because anyone can ask for the health', async () => {
+    vi.useFakeTimers()
+    let isDown = true
+    const { get, asked } = start({
+      centra: async (request) =>
+        isDown ? new Response('', { status: 401 }) : answerCentra(request),
+    })
+
+    expect((await get('/v1/health')).status).toBe(503)
+    isDown = false
+    vi.advanceTimersByTime(59_999)
+    expect((await get('/v1/health')).status).toBe(503)
+    expect(asked.centra).toHaveLength(1)
+
+    vi.advanceTimersByTime(1)
+    expect((await get('/v1/health')).status).toBe(200)
+    expect(asked.centra).toHaveLength(2)
+  })
+})
+
+test('it has no data of the store and never asks Storyblok', async () => {
+  const { get, asked } = start()
+
+  const text = await (await get('/v1/health', { token: null })).text()
+
+  expect(text).not.toMatch(/Category|North|1001/)
+  expect(asked.storyblok).toEqual([])
+})
+
+test('it has no parameters', async () => {
+  const { get } = start()
+
+  const response = await get('/v1/health?fresh=true', { token: null })
+
+  expect(response.status).toBe(400)
+  expect(await codeOf(response)).toBe('unknown_parameter')
+})
