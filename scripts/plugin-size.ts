@@ -10,10 +10,20 @@ const LIMIT = 323_000
 
 const kB = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`
 
-const plugins = ['packages', 'plugins']
-  .filter((folder) => existsSync(folder))
-  .flatMap((folder) => readdirSync(folder).map((name) => `${folder}/${name}`))
-  .filter((piece) => existsSync(join(piece, 'field-plugin.config.json')))
+const foldersIn = (parent: string) =>
+  existsSync(parent)
+    ? readdirSync(parent, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map(({ name }) => `${parent}/${name}`)
+    : []
+
+// In packages/, only the demo of packages/ui is compiled as a plugin.
+const plugins = [
+  ...foldersIn('packages').filter((piece) =>
+    existsSync(join(piece, 'field-plugin.config.json')),
+  ),
+  ...foldersIn('plugins'),
+]
 
 const problems: string[] = []
 const rows: string[] = []

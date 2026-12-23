@@ -81,6 +81,27 @@ test('refuses a plugin that is not built', () => {
   expect(measure()).toMatchObject({ ok: false })
 })
 
+test('refuses a heavy plugin without a field-plugin.config.json, next to a good one', () => {
+  write('plugins/plums/dist/index.js', randomBytes(323_000))
+  const { ok, output } = measure()
+  expect(ok).toBe(false)
+  expect(output).toContain('plugins/plums: it is 323.')
+  expect(output).not.toContain('plugins/pears: ')
+})
+
+test('measures a package that is compiled as a plugin', () => {
+  write('packages/apples/field-plugin.config.json', '{"options":[]}')
+  write('packages/apples/dist/index.js', randomBytes(323_000))
+  const { ok, output } = measure()
+  expect(ok).toBe(false)
+  expect(output).toContain('packages/apples: it is 323.')
+})
+
+test('skips a file next to the plugins', () => {
+  write('plugins/.DS_Store', '')
+  expect(measure()).toMatchObject({ ok: true })
+})
+
 test('refuses to measure nothing', () => {
   rmSync(join(root, 'plugins'), { recursive: true })
   expect(measure()).toMatchObject({ ok: false })
