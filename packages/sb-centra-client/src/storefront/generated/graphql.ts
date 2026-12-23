@@ -99,6 +99,8 @@ export type CollectionFragment = { id: number, name: string, uri: string };
 
 export type PaginationFragment = { currentPage: number, lastPage: number, hasNextPage: boolean, total: number };
 
+export type NoSessionFragment = { markets: Array<{ id: number }> };
+
 export type ProductsQueryVariables = Exact<{
   where: DisplayItemFilter;
   sort: Array<CustomSortInput> | CustomSortInput;
@@ -155,7 +157,7 @@ export type CategoriesQueryVariables = Exact<{
 }>;
 
 
-export type CategoriesQuery = { categories: { list: Array<{ id: number, name: Array<string> | null, uri: string }>, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> } | null };
+export type CategoriesQuery = { categories: { list: Array<{ id: number, name: Array<string> | null, uri: string }>, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> } | null, markets: Array<{ id: number }> };
 
 export type BrandsQueryVariables = Exact<{
   sort: Array<BrandSort> | BrandSort;
@@ -165,7 +167,7 @@ export type BrandsQueryVariables = Exact<{
 }>;
 
 
-export type BrandsQuery = { brands: { list: Array<{ id: number, name: string, uri: string }>, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> } | null };
+export type BrandsQuery = { brands: { list: Array<{ id: number, name: string, uri: string }>, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> } | null, markets: Array<{ id: number }> };
 
 export type CollectionsQueryVariables = Exact<{
   ids?: Array<number> | number | null | undefined;
@@ -176,7 +178,7 @@ export type CollectionsQueryVariables = Exact<{
 }>;
 
 
-export type CollectionsQuery = { collections: { list: Array<{ id: number, name: string, uri: string }>, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> } | null };
+export type CollectionsQuery = { collections: { list: Array<{ id: number, name: string, uri: string }>, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> } | null, markets: Array<{ id: number }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -307,6 +309,13 @@ export const PaginationFragmentDoc = new TypedDocumentString(`
   total
 }
     `, {"fragmentName":"Pagination"}) as unknown as TypedDocumentString<PaginationFragment, unknown>;
+export const NoSessionFragmentDoc = new TypedDocumentString(`
+    fragment NoSession on Query {
+  markets(id: $market) {
+    id
+  }
+}
+    `, {"fragmentName":"NoSession"}) as unknown as TypedDocumentString<NoSessionFragment, unknown>;
 export const ProductsDocument = new TypedDocumentString(`
     query Products($where: DisplayItemFilter!, $sort: [CustomSortInput!]!, $page: Int!, $limit: Int!, $market: [Int!], $languageCode: [String!], $withBrand: Boolean!, $withCollection: Boolean!, $withCategory: Boolean!, $withAttributes: Boolean!, $attributes: [String!]!, $withPrice: Boolean!) {
   displayItems(
@@ -559,6 +568,7 @@ export const CategoriesDocument = new TypedDocumentString(`
       message
     }
   }
+  ...NoSession
 }
     fragment Category on Category {
   id
@@ -570,6 +580,11 @@ fragment Pagination on PaginationInfo {
   lastPage
   hasNextPage
   total
+}
+fragment NoSession on Query {
+  markets(id: $market) {
+    id
+  }
 }`) as unknown as TypedDocumentString<CategoriesQuery, CategoriesQueryVariables>;
 export const BrandsDocument = new TypedDocumentString(`
     query Brands($sort: [BrandSort!]!, $page: Int!, $limit: Int!, $market: [Int!]) {
@@ -584,6 +599,7 @@ export const BrandsDocument = new TypedDocumentString(`
       message
     }
   }
+  ...NoSession
 }
     fragment Brand on Brand {
   id
@@ -595,6 +611,11 @@ fragment Pagination on PaginationInfo {
   lastPage
   hasNextPage
   total
+}
+fragment NoSession on Query {
+  markets(id: $market) {
+    id
+  }
 }`) as unknown as TypedDocumentString<BrandsQuery, BrandsQueryVariables>;
 export const CollectionsDocument = new TypedDocumentString(`
     query Collections($ids: [Int!], $sort: [CollectionSort!]!, $page: Int!, $limit: Int!, $market: [Int!]) {
@@ -609,6 +630,7 @@ export const CollectionsDocument = new TypedDocumentString(`
       message
     }
   }
+  ...NoSession
 }
     fragment Collection on Collection {
   id
@@ -620,4 +642,9 @@ fragment Pagination on PaginationInfo {
   lastPage
   hasNextPage
   total
+}
+fragment NoSession on Query {
+  markets(id: $market) {
+    id
+  }
 }`) as unknown as TypedDocumentString<CollectionsQuery, CollectionsQueryVariables>;

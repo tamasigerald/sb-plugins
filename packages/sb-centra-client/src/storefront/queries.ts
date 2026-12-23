@@ -105,6 +105,17 @@ graphql(`
   }
 `)
 
+// With a token in session mode, Centra answers a list with only the items of the
+// session's market, and no error. It refuses to read the markets with one, so a
+// query that has nothing else for no-session mode reads them too.
+graphql(`
+  fragment NoSession on Query {
+    markets(id: $market) {
+      id
+    }
+  }
+`)
+
 export const ProductsQuery = graphql(`
   query Products(
     $where: DisplayItemFilter!
@@ -218,6 +229,7 @@ export const CategoriesQuery = graphql(`
         message
       }
     }
+    ...NoSession
   }
 `)
 
@@ -239,6 +251,7 @@ export const BrandsQuery = graphql(`
         message
       }
     }
+    ...NoSession
   }
 `)
 
@@ -267,5 +280,6 @@ export const CollectionsQuery = graphql(`
         message
       }
     }
+    ...NoSession
   }
 `)

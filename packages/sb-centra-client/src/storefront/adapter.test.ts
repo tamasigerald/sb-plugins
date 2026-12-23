@@ -368,6 +368,24 @@ describe('when Centra fails', () => {
     })
   })
 
+  test.each<[string, (catalogue: Catalogue) => Promise<unknown>]>([
+    ['products', (catalogue) => catalogue.products()],
+    ['products by ID', (catalogue) => catalogue.productsById([101])],
+    ['categories', (catalogue) => catalogue.categories()],
+    ['categories by ID', (catalogue) => catalogue.categoriesById([3])],
+    ['brands', (catalogue) => catalogue.brands()],
+    ['brands by ID', (catalogue) => catalogue.brandsById([5])],
+    ['collections', (catalogue) => catalogue.collections()],
+    ['collections by ID', (catalogue) => catalogue.collectionsById([7])],
+    ['a bundle', (catalogue) => catalogue.bundle(501)],
+  ])('a token in session mode is "refused" for %s', async (_, read) => {
+    serve((request) => answerStorefront(request, 'SESSION'))
+
+    expect(await failureOf(read(createCatalogue()))).toMatchObject({
+      code: 'refused',
+    })
+  })
+
   test('an error of the query is "refused"', async () => {
     serve(async () =>
       Response.json({ errors: [{ message: 'Not in this mode' }] }),

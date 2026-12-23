@@ -2,7 +2,13 @@
 // against Centra's own schema, so a wrong field or argument fails here too, and
 // it repeats what issue #16 found on a real store.
 import { readFileSync } from 'node:fs'
-import { buildSchema, GraphQLSchema, graphql } from 'graphql'
+import {
+  buildSchema,
+  defaultFieldResolver,
+  GraphQLSchema,
+  graphql,
+  isObjectType,
+} from 'graphql'
 import {
   type Store,
   type StoreAttribute,
@@ -21,6 +27,24 @@ const schema = new GraphQLSchema({
   // `graphql` refuses to run a schema that has it, and no query here uses it.
   directives: published.directives.filter(({ name }) => name !== 'defer'),
 })
+
+/** The mode of the token. In a session, the lists aren't filtered by its market as Centra does. */
+type Mode = 'NO_SESSION' | 'SESSION'
+
+// The schema says which fields need a mode only in their descriptions.
+for (const type of published.types.filter(isObjectType)) {
+  for (const field of Object.values(type.getFields())) {
+    const needed = field.description?.match(
+      /Required \[operating mode]\(#operating-mode\): `(\w+)`/,
+    )?.[1]
+    field.resolve = (source, args, mode: Mode, info) => {
+      if (needed && needed !== mode) {
+        throw new Error(`"${field.name}" needs a token in ${needed} mode`)
+      }
+      return defaultFieldResolver(source, args, mode, info)
+    }
+  }
+}
 
 const MOST_PER_PAGE = 100
 
@@ -249,7 +273,10 @@ const root = (store: Store) => ({
     ),
 })
 
-export const answerStorefront = async (request: Request): Promise<Response> => {
+export const answerStorefront = async (
+  request: Request,
+  mode: Mode = 'NO_SESSION',
+): Promise<Response> => {
   const { query, variables } = (await request.json()) as {
     query: string
     variables: Record<string, unknown>
@@ -259,6 +286,7 @@ export const answerStorefront = async (request: Request): Promise<Response> => {
     source: query,
     variableValues: variables,
     rootValue: root(store),
+    contextValue: mode,
   })
   return Response.json(result)
 }
