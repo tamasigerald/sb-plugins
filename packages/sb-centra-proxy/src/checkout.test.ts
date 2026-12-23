@@ -59,6 +59,17 @@ test('attributes are refused, and the health says that they are not supported', 
   })
 })
 
+test('the health does not say that the shared secret is wrong when Centra refuses something else', async () => {
+  const response = await startCheckout(async () =>
+    Response.json({ errors: { market: 'invalid' } }, { status: 406 }),
+  ).get('/v1/health')
+
+  expect(response.status).toBe(503)
+  expect(await response.json()).toMatchObject({
+    problems: [{ variable: 'CENTRA_TOKEN', problem: 'unconfirmed' }],
+  })
+})
+
 describe('when Centra does not accept the shared secret and repeats it', () => {
   const refuse = async () =>
     Response.json({ errors: { [CENTRA_TOKEN]: CENTRA_TOKEN } }, { status: 401 })

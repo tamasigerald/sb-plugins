@@ -22,6 +22,8 @@ export type Problem = {
 
 /** Centra in one environment. */
 export type Connection = {
+  /** The value of `CENTRA_API`. Missing when no adapter has it. */
+  api?: string
   /** Only when all its variables are right. */
   catalogue?: Catalogue
   /** What Centra's API can do. Missing when `CENTRA_API` is. */
@@ -92,7 +94,8 @@ export const readSettings = (env: Variables, adapters: Adapters): Settings => {
   const checkOptional = (...[variable, ...rest]: Parameters<typeof check>) =>
     get(variable) ? check(variable, ...rest) : []
 
-  const create = new Map(Object.entries(adapters)).get(get('CENTRA_API') ?? '')
+  const api = get('CENTRA_API')
+  const create = new Map(Object.entries(adapters)).get(api ?? '')
 
   /** Each adapter knows which settings its API can have. */
   const accepts = (options: Partial<StorefrontOptions>) => {
@@ -137,6 +140,7 @@ export const readSettings = (env: Variables, adapters: Adapters): Settings => {
     const markets = get('CENTRA_MARKETS')
 
     return {
+      api: create && api,
       catalogue:
         problems.length === 0 && endpoint && token
           ? create?.({

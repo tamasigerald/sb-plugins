@@ -21,7 +21,7 @@ const REMEMBERED = 60
 const NO_ACCESS =
   "Centra doesn't accept it. For the Storefront API, it must be the one in no-session mode, and for the Checkout API the shared secret"
 const REFUSED =
-  "Centra refuses the query, and doesn't say if it is because of this variable. Check it. For the Storefront API, the token must be the one in no-session mode"
+  "Centra refuses the query, and doesn't say if it is because of this variable. Check it. For the Storefront API, the token must be the one in no-session mode. For the Checkout API, look at the settings of its plugin in Centra too"
 const NOT_CENTRA = "What answers there isn't Centra's API"
 const NO_ANSWER =
   "Centra's catalogue can't be read there now. Check it, or try again later if it is right"
@@ -42,11 +42,13 @@ const UNKNOWN: Record<StoreSetting, Omit<Problem, 'problem'>> = {
 /** What a failure to read Centra says about the settings. */
 const findProblems = (
   error: unknown,
-  { variables: { endpoint, token }, optional }: Connection,
+  { api, variables: { endpoint, token }, optional }: Connection,
 ): Problem[] => {
   const { code, status }: Partial<CatalogueError> =
     error instanceof CatalogueError ? error : {}
-  if (code === 'refused' && optional.length > 0) {
+  // Only the Storefront API refuses a query because of its token.
+  const isTokenRefused = api === 'storefront' && optional.length === 0
+  if (code === 'refused' && !isTokenRefused) {
     return [token, ...optional].map((variable) => ({
       variable,
       problem: 'unconfirmed',
