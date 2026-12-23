@@ -5,6 +5,9 @@ import {
   type DragOverEvent,
   type DragStartEvent,
   Feedback,
+  PointerActivationConstraints,
+  PointerSensor,
+  type Sensors,
 } from '@dnd-kit/dom'
 import { move } from '@dnd-kit/helpers'
 import { DragDropProvider } from '@dnd-kit/react'
@@ -36,6 +39,30 @@ type Layout = 'rows' | 'grid'
 
 /** On every handle, also one that a plugin made, so that it can be found. */
 const HANDLE_ATTRIBUTE = 'data-sortable-handle'
+
+/**
+ * A finger that moves over a card scrolls, so it has to hold the card first.
+ * Over a handle with `touch-action: none` it can only drag, so it doesn't wait.
+ */
+const sensors = (defaults: Sensors): Sensors => [
+  ...defaults.filter((sensor) => sensor !== PointerSensor),
+  PointerSensor.configure({
+    activationConstraints: (event, source) => {
+      const { activationConstraints: usual } = PointerSensor.defaults
+      const constraints =
+        typeof usual === 'function' ? usual(event, source) : usual
+      const isOnlyForDragging =
+        event.pointerType === 'touch' &&
+        source.handle &&
+        getComputedStyle(source.handle).touchAction === 'none'
+      if (!constraints || !isOnlyForDragging) return constraints
+      return [
+        ...constraints,
+        new PointerActivationConstraints.Distance({ value: 5 }),
+      ]
+    },
+  }),
+]
 
 type SortableListProps<Item extends { id: Id }> = Omit<
   React.ComponentProps<'ol'>,
@@ -102,6 +129,7 @@ function SortableList<Item extends { id: Id }>({
 
   return (
     <DragDropProvider
+      sensors={sensors}
       modifiers={layout === 'rows' ? [RestrictToVerticalAxis] : []}
       plugins={(defaults) => [
         ...defaults,
@@ -235,7 +263,8 @@ function SortableItem({
         ref={ref}
         data-slot="sortable-item"
         className={cn(
-          'bg-background',
+          // Without the menu that iOS opens for a held picture, which ends the drag.
+          'bg-background [-webkit-touch-callout:none]',
           layout === 'rows' ? ROW : 'relative flex flex-col rounded-lg',
           isDragging && 'rounded-lg border-transparent shadow-lift',
         )}
@@ -260,7 +289,7 @@ function SortableHandle({
       aria-label={`Move ${label}, ${placeIn(position, total)}`}
       className={cn(
         HANDLE,
-        'grid touch-none place-items-center rounded-lg text-faint transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        'grid touch-none select-none place-items-center rounded-lg text-faint transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         isDragging ? 'cursor-grabbing!' : 'cursor-grab!',
         className,
       )}
