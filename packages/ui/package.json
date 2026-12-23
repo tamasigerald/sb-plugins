@@ -21,7 +21,12 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@dnd-kit/abstract": "^0.5.4",
+    "@dnd-kit/dom": "^0.5.4",
+    "@dnd-kit/helpers": "^0.5.4",
+    "@dnd-kit/react": "^0.5.4",
     "@fontsource-variable/roboto": "^5.3.1",
+    "@storyblok/field-plugin": "catalog:",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.96.0",
@@ -32,11 +37,6 @@
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
-    "@dnd-kit/abstract": "^0.5.4",
-    "@dnd-kit/dom": "^0.5.4",
-    "@dnd-kit/helpers": "^0.5.4",
-    "@dnd-kit/react": "^0.5.4",
-    "@storyblok/field-plugin": "catalog:",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",

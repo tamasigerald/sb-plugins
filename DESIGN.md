@@ -37,14 +37,21 @@ The values come from [`@storyblok/mui`](https://github.com/storyblok/mui) 1.0.0,
 | Text | `#1b243f`, secondary `#5f616e` |
 | Borders | `#dbdde2`, of a form field `#c3c7cd` |
 | Backgrounds | `#ffffff`, soft `#f6f7f8`, selected `#ebecee` |
-| Error | `#c11c14`, soft `#faecec` |
-| Warning | `#fabd25`, soft `#fef9ed` with text `#645020` |
-| Information | `#e0e9f9` with text `#32449b` |
-| Success | `#d7f4e3` with text `#13523b` |
+| Error | `#c11c14`, in an alert `#faecec` with text `#521d1a` |
+| Warning | `#fabd25`, in an alert `#fef9ed` with text `#645020` |
+| Information | `#3751be`, in an alert `#eff1f9` with text `#262e51`, in a mark `#e0e9f9` with text `#32449b` |
+| Success | `#15674a`, in an alert `#ecf2f0` with text `#1a352c` |
+| Tabs | a 2 px line under the open one, with its text in the primary colour |
 | Font | Roboto, at 14 px, small text at 12 px. Weights 400 and 500 |
 | Corners | 5 px |
 | Button | 32 px high, 16 px of side padding |
 | Focus of a form field | border in the primary colour and a 3 px ring of it at 20% |
+
+The theme doesn't write the colours of an alert: MUI works them out from the light tone of each colour, 10% of it for the background and 40% for the text.
+
+**The font is inside the plugin's file**, so the browser asks no other server for it. Only the Latin and Latin Extended letters are there, 72 kB in all. Other alphabets use the system's font.
+
+The values are in `packages/ui/src/styles/storyblok.css`, and the demo in `packages/ui/demo/` shows them working.
 
 ## Ours
 

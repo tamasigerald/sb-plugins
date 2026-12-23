@@ -1,0 +1,97 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { Alone } from '../src/app'
+import { bundles, itemsOf, MISSING_PRODUCT, savedOrders } from '../src/data'
+import { FIELD_ERRORS, FIELD_STATES } from '../src/states'
+
+const start = () => {
+  render(<Alone />)
+  return userEvent.setup()
+}
+const field = () => screen.getByRole('button', { name: /custom orders/ })
+const chairs = () =>
+  within(screen.getByRole('region', { name: 'Chairs' }))
+    .getAllByRole('button', { name: /^Move / })
+    .map((button) => button.getAttribute('aria-label')?.slice(5))
+const choose = async (
+  user: ReturnType<typeof start>,
+  label: string,
+  option: string,
+) => {
+  await user.click(screen.getByRole('combobox', { name: label }))
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+describe('the order of a section', () => {
+  it('keeps saved products in place and puts new ones at the end', () => {
+    const bundle = bundles[0]
+    const section = bundle?.sections.find(({ name }) => name === 'Chairs')
+    if (!bundle || !section) throw new Error('The demo has no chairs')
+    const items = itemsOf(section, savedOrders[bundle.id]?.[section.id])
+
+    expect(items[1]).toMatchObject({ id: MISSING_PRODUCT, state: 'missing' })
+    expect(items.slice(-3).map(({ state }) => state)).toEqual([
+      'new',
+      'new',
+      'new',
+    ])
+  })
+})
+
+describe('the modal', () => {
+  it('opens on the search, and gives the focus back when Escape closes it', async () => {
+    const user = start()
+    await user.click(field())
+    expect(screen.getByRole('searchbox')).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    expect(field()).toHaveFocus()
+  })
+
+  it('moves a product to the position that is typed', async () => {
+    const user = start()
+    await user.click(field())
+    const [first] = chairs()
+    const position = screen.getByRole('textbox', {
+      name: `Position of ${first}`,
+    })
+    await user.clear(position)
+    await user.type(position, '4{Enter}')
+
+    expect(chairs()[3]).toBe(first)
+  })
+
+  it('removes a missing product, and undoes it', async () => {
+    const user = start()
+    await user.click(field())
+    const before = chairs()
+    const name = `Product ${MISSING_PRODUCT}`
+    await user.click(screen.getByRole('button', { name: `Remove ${name}` }))
+    expect(chairs()).not.toContain(name)
+
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(chairs()).toEqual(before)
+  })
+
+  it('says when no bundle matches, and clears the search', async () => {
+    const user = start()
+    await user.click(field())
+    await user.type(screen.getByRole('searchbox'), 'zzz')
+    await user.click(
+      await screen.findByRole('button', { name: 'Clear search and filters' }),
+    )
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(screen.queryByText('No bundle matches')).not.toBeInTheDocument()
+  })
+})
+
+describe('the field', () => {
+  it('shows what went wrong, and tries again', async () => {
+    const user = start()
+    await choose(user, 'Field', FIELD_STATES.down)
+    const error = screen.getByText(FIELD_ERRORS.down)
+    await user.click(error)
+    expect(error).not.toHaveTextContent(FIELD_ERRORS.down)
+  })
+})
