@@ -30,15 +30,15 @@ They are environment variables. `createProxy({ env })` takes them from another o
 
 | Variable | Value | Without it |
 |---|---|---|
-| `CENTRA_API` | `storefront`. The Checkout API isn't supported yet | Required |
+| `CENTRA_API` | `storefront`, or `checkout` for the [Checkout API](../sb-centra-client/README.md#the-checkout-api), which is legacy | Required |
 | `CENTRA_ENDPOINT` | URL of the Centra API, with `https://` | Required |
-| `CENTRA_TOKEN` | Server token of that API. For the Storefront API, one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode) | Required |
+| `CENTRA_TOKEN` | Server token of that API. For the Storefront API, one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode). For the Checkout API, its shared secret | Required |
 | `STORYBLOK_SPACE_IDS` | The spaces whose editors may use the proxy, separated by commas | Required |
 | `CENTRA_MARKETS` | The IDs of the markets whose products editors may see, separated by commas | All of them |
 | `CENTRA_LANGUAGE` | Code of the language of the names, such as `sv` | Centra's default |
 | `QA_CENTRA_ENDPOINT`, `QA_CENTRA_TOKEN` | The same two values, for Centra's QA. The other variables are shared | `/qa/v1` answers `qa_not_set_up` |
 
-**Open `/v1/health` after you set them.** It names each variable that is missing or wrong, never its value, and lists what the connection supports. It also asks Centra whether it accepts them, and whether the store has the markets and the language, once a minute at most. A market or a language that the store doesn't have is `wrong`. Centra doesn't refuse it, so the routes still answer, without that market's products or with the names in Centra's default language. `problem` is `unconfirmed` when Centra's answer doesn't tell whether the variable is right: Centra fails, is busy or doesn't answer, or it refuses the query while `CENTRA_MARKETS` or `CENTRA_LANGUAGE` is set. `/qa/v1/health` does the same for QA. Both are open to anyone, because you have no editor's token while you set the proxy up.
+**Open `/v1/health` after you set them.** It names each variable that is missing or wrong, never its value, and lists what the connection supports. It also asks Centra whether it accepts them, and whether the store has the markets and the language, once a minute at most. A market or a language that the store doesn't have is `wrong`. The routes still answer, without that market's products or with the names in Centra's default language. `problem` is `unconfirmed` when Centra's answer doesn't tell whether the variable is right: Centra fails, is busy or doesn't answer, or it refuses the query while `CENTRA_MARKETS` or `CENTRA_LANGUAGE` is set, or through the Checkout API, whose plugin can have a feature off. `/qa/v1/health` does the same for QA. Both are open to anyone, because you have no editor's token while you set the proxy up.
 
 It can't tell that a market of the store isn't the one you meant, or that a space isn't yours.
 
@@ -76,7 +76,7 @@ The answers have the types `Page`, `Found`, `Bundle` and `Product` of [`sb-centr
 | `search` | Products | Up to 200 characters |
 | `categories`, `brands`, `collections` | Products | Up to 100 IDs each. A product must match every filter, with any of its IDs |
 | `include` | Products, bundles | Any of `brand`, `collection`, `category` |
-| `attributes` | Products, bundles | Up to 20 names of custom attributes. Only those that the store [exposes in Centra](https://centra.dev/storefront-api/catalog/custom-attributes#setup) are returned |
+| `attributes` | Products, bundles | Up to 20 names of custom attributes. Only those that the store [exposes in Centra](https://centra.dev/storefront-api/catalog/custom-attributes#setup) are returned. The Checkout API doesn't support them |
 | `priceList` | Products, bundles | The ID of the price list whose price is read |
 | `fresh` | All of them, except the health | `true` asks Centra again, and remembers the new answer |
 
@@ -100,7 +100,7 @@ The body is `{ "error": { "code", "message" } }`, with the type `ErrorBody`. The
 | 500 | `misconfigured` | A variable is missing or wrong. See `/v1/health` |
 | 500 | `unexpected` | The proxy failed |
 | 501 | `qa_not_set_up` | The proxy has no variables for QA |
-| 501 | `unsupported` | The Centra API can't return `features`, or the store doesn't have `filters` [on](../sb-centra-client/README.md#filters) |
+| 501 | `unsupported` | The Centra API can't return `features`, or can't apply `filters` in this store. See [Filters](../sb-centra-client/README.md#filters) |
 | 502 | `centra_unreachable`, `centra_unauthorized`, `centra_refused`, `centra_unexpected` | Centra failed, as in the [errors of the client](../sb-centra-client/README.md#errors) |
 | 503 | `centra_busy` | Centra asks to wait `retryAfter` seconds |
 | 503 | `storyblok_unavailable` | The token couldn't be checked |

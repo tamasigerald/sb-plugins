@@ -3,9 +3,7 @@ import type {
   BundleType,
   Catalogue,
   Category,
-  Found,
   Market,
-  Page,
   PageQuery,
   Price,
   Product,
@@ -15,6 +13,16 @@ import type {
   StoreSetting,
 } from '../catalogue.ts'
 import { CatalogueError } from '../error.ts'
+import {
+  checkIds,
+  checkNumber,
+  findByIds,
+  inParts,
+  type Result,
+  readEveryPage,
+  readMarketSetting,
+  readPage,
+} from '../lists.ts'
 import type {
   CategoryFragment,
   BundleType as CentraBundleType,
@@ -51,15 +59,6 @@ const PRODUCT_ORDER: CustomSortInput[] = [
 ]
 
 const NAME_ORDER: ('name_ASC' | 'id_ASC')[] = ['name_ASC', 'id_ASC']
-
-/** The most that Centra returns at once in no-session mode. */
-const MOST_ITEMS = 100
-
-/** How many times a list is read when it changes meanwhile. */
-const MOST_READS = 3
-
-/** The highest number that Centra takes: a GraphQL `Int` has 32 bits. */
-const MOST_INT = 2 ** 31 - 1
 
 const BUNDLE_TYPES: Record<CentraBundleType, BundleType> = {
   FIXED: 'fixed',
@@ -133,16 +132,6 @@ const toProduct = (
       price: toPrice(item.priceByPricelist ?? [], details.priceList),
     }),
   }
-}
-
-const checkNumber = (name: string, value: number, most = MOST_INT) => {
-  if (!Number.isInteger(value) || value < 1 || value > most) {
-    throw new RangeError(`${name} must be a whole number from 1 to ${most}`)
-  }
-}
-
-const checkIds = (name: string, ids: number[]) => {
-  for (const id of ids) checkNumber(name, id)
 }
 
 /** The variables of the `Product` fragment. */
@@ -223,89 +212,11 @@ const checkList = <Item>(answer: List<Item> | null) => {
   throw new CatalogueError('unexpected', "Centra didn't return the list")
 }
 
-type Result<Item> = { items: Item[]; pagination: PaginationFragment }
-type ReadPage<Item> = (page: Required<PageQuery>) => Promise<Result<Item>>
-
-const readPage = async <Item>(
-  { page = 1, limit = 20 }: PageQuery,
-  read: ReadPage<Item>,
-): Promise<Page<Item>> => {
-  checkNumber('The page', page)
-  checkNumber('The limit', limit, MOST_ITEMS)
-  const { items, pagination } = await read({ page, limit })
-  return {
-    items,
-    page: pagination.currentPage,
-    lastPage: pagination.lastPage,
-    total: pagination.total,
-  }
-}
-
-/**
- * When the total changes while the pages are read, an item can move to a page
- * that was already read and seem missing. The list is then read again.
- */
-const readEveryPage = async <Item>(
-  read: ReadPage<Item>,
-  attempts = MOST_READS,
-): Promise<Item[]> => {
-  const all: Item[] = []
-  let total: number | undefined
-  for (let page = 1; ; page++) {
-    const { items, pagination } = await read({ page, limit: MOST_ITEMS })
-    total ??= pagination.total
-    if (pagination.total !== total && attempts > 1) {
-      return readEveryPage(read, attempts - 1)
-    }
-    all.push(...items)
-    // A page after the last one is empty and has no next page. The schema also
-    // allows another page than the one asked for, which could go on forever.
-    if (!pagination.hasNextPage || pagination.currentPage !== page) return all
-  }
-}
-
-const findByIds = async <Item extends { id: number }>(
-  ids: number[],
-  read: (ids: number[]) => Promise<Item[]>,
-): Promise<Found<Item>> => {
-  checkIds('An ID', ids)
-  const wanted = [...new Set(ids)]
-  const found = new Map<number, Item>()
-  // Without IDs, Centra would return everything.
-  if (wanted.length > 0) {
-    for (const item of await read(wanted)) found.set(item.id, item)
-  }
-  return {
-    items: wanted.flatMap((id) => found.get(id) ?? []),
-    missing: wanted.filter((id) => !found.has(id)),
-  }
-}
-
-/** Reads the items with these IDs, as many at a time as Centra returns at once. */
-const inParts =
-  <Item>(
-    read: (page: Required<PageQuery>, ids: number[]) => Promise<Result<Item>>,
-  ) =>
-  async (ids: number[]): Promise<Item[]> => {
-    const all: Item[] = []
-    for (let start = 0; start < ids.length; start += MOST_ITEMS) {
-      const part = ids.slice(start, start + MOST_ITEMS)
-      all.push(...(await readEveryPage((page) => read(page, part))))
-    }
-    return all
-  }
-
 export const createStorefrontCatalogue = (
   options: StorefrontOptions,
 ): Catalogue => {
   const request = createRequest(options)
-  const market = options.markets && [...options.markets]
-  if (market) {
-    checkIds('The ID of a market', market)
-    if (market.length === 0) {
-      throw new RangeError('The list of markets is empty. Leave it out for all')
-    }
-  }
+  const market = readMarketSetting(options.markets)
   const languageCode = options.language ? [options.language] : undefined
 
   const readProducts = async (
