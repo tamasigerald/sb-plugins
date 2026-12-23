@@ -77,7 +77,7 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
       expect({ page, lastPage }).toEqual({ page: 1, lastPage: 13 })
     })
 
-    test('after the last page are the ones of the last page, which says its number', async () => {
+    test('of a page that does not exist are those of another one, which says its number', async () => {
       const { items, page } = await createCatalogue().products({
         page: 9,
         limit: 100,

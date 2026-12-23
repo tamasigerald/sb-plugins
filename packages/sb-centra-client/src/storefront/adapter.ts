@@ -52,6 +52,9 @@ const NAME_ORDER: ('name_ASC' | 'id_ASC')[] = ['name_ASC', 'id_ASC']
 /** The most that Centra returns at once in no-session mode. */
 const MOST_ITEMS = 100
 
+/** How many times a list is read when it changes meanwhile. */
+const MOST_READS = 3
+
 /** The highest number that Centra takes: a GraphQL `Int` has 32 bits. */
 const MOST_INT = 2 ** 31 - 1
 
@@ -198,12 +201,11 @@ const readPage = async <Item>(
 
 /**
  * When the total changes while the pages are read, an item can move to a page
- * that was already read and seem missing. Everything is then read again, up to
- * three times in all.
+ * that was already read and seem missing. The list is then read again.
  */
 const readEveryPage = async <Item>(
   read: ReadPage<Item>,
-  attempts = 3,
+  attempts = MOST_READS,
 ): Promise<Item[]> => {
   const all: Item[] = []
   let total: number | undefined
@@ -214,7 +216,7 @@ const readEveryPage = async <Item>(
       return readEveryPage(read, attempts - 1)
     }
     all.push(...items)
-    // Centra can answer a page that doesn't exist with any other, even the first.
+    // Centra doesn't document which page it returns for one that doesn't exist.
     if (!pagination.hasNextPage || pagination.currentPage !== page) return all
   }
 }
@@ -236,7 +238,7 @@ const findByIds = async <Item extends { id: number }>(
   }
 }
 
-/** Reads as many IDs at a time as Centra returns at once. */
+/** Reads the items with these IDs, as many at a time as Centra returns at once. */
 const inParts =
   <Item>(
     read: (page: Required<PageQuery>, ids: number[]) => Promise<Result<Item>>,
@@ -295,9 +297,9 @@ export const createStorefrontCatalogue = (
     return { items: list.map(toCategory), pagination }
   }
 
-  const readBrands = async (page: Required<PageQuery>) => {
+  const readBrands = async (page: Required<PageQuery>, sort = NAME_ORDER) => {
     const { brands } = await request(BrandsQuery, {
-      sort: NAME_ORDER,
+      sort,
       ...page,
       market,
     })
@@ -362,9 +364,12 @@ export const createStorefrontCatalogue = (
       return findByIds(ids, inParts(readCategories))
     },
 
-    // Centra can't filter brands by ID, so all of them are read.
+    // Centra can't filter brands by ID, so all of them are read. In the order of
+    // their IDs, one that is renamed meanwhile stays in its page.
     async brandsById(ids) {
-      return findByIds(ids, () => readEveryPage(readBrands))
+      return findByIds(ids, () =>
+        readEveryPage((page) => readBrands(page, ['id_ASC'])),
+      )
     },
 
     async collectionsById(ids) {

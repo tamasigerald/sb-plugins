@@ -46,7 +46,7 @@ export type PageQuery = {
 
 export type Page<Item> = {
   items: Item[]
-  /** The page that Centra returned: the last one when the page asked for is after it. */
+  /** The page that Centra returned: another one when the page asked for doesn't exist. */
   page: number
   lastPage: number
   /** Items in all the pages. */

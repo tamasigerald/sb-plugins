@@ -98,7 +98,7 @@ describe('what is sent', () => {
     )
   })
 
-  test('asks for more data of a product only when it is wanted', async () => {
+  test('does not ask for more data of a product by default', async () => {
     const catalogue = createCatalogue()
 
     await catalogue.products()
@@ -165,7 +165,7 @@ describe('what is sent', () => {
 })
 
 describe('a list that changes while its pages are read', () => {
-  /** Answers each request with the first of these lists of brands, and the last one stays. */
+  /** Answers each request with the next of these lists of brands, and the last one stays. */
   const serveBrands = (...lists: number[][]) =>
     serve(async (request) => {
       const ids = (lists.length > 1 ? lists.shift() : lists[0]) ?? []
@@ -206,6 +206,17 @@ describe('a list that changes while its pages are read', () => {
     expect(missing).toEqual([1])
     // Two pages until the change is seen, and then the three of the new list.
     expect(requests).toHaveLength(5)
+  })
+
+  test('is read in the order of the IDs, so a brand that is renamed stays in its page', async () => {
+    const requests = serveBrands(brandsFrom(1))
+
+    await createCatalogue().brandsById([230])
+
+    const sent = await Promise.all(requests.map(variablesOf))
+    expect(sent.map((variables) => variables?.sort)).toEqual(
+      Array(3).fill(['id_ASC']),
+    )
   })
 
   test('is read three times at most', async () => {
