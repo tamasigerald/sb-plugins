@@ -1,4 +1,7 @@
-import { createStorefrontCatalogue } from 'sb-centra-client'
+import {
+  createCheckoutCatalogue,
+  createStorefrontCatalogue,
+} from 'sb-centra-client'
 import { createHandler } from './handler.ts'
 import type { Variables } from './settings.ts'
 
@@ -24,5 +27,8 @@ export const createProxy = ({
   createHandler({
     env,
     basePath,
-    adapters: { storefront: createStorefrontCatalogue },
+    adapters: {
+      storefront: createStorefrontCatalogue,
+      checkout: createCheckoutCatalogue,
+    },
   })

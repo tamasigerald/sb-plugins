@@ -37,7 +37,7 @@ Storyblok editor
 |---|---|
 | `CENTRA_API` | `storefront` or `checkout` |
 | `CENTRA_ENDPOINT` | URL of the Centra API |
-| `CENTRA_TOKEN` | Server token of that API. For the Storefront API, one in no-session mode |
+| `CENTRA_TOKEN` | Server token of that API. For the Storefront API, one in no-session mode. For the Checkout API, its shared secret |
 | `STORYBLOK_SPACE_IDS` | The spaces whose editors may use the proxy, separated by commas |
 
 These are optional:

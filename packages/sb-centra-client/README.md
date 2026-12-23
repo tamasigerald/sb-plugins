@@ -112,4 +112,4 @@ Neither is in the npm package.
 
 The tests run the queries against the first file, with an invented store. `src/catalogue.test.ts` has what every adapter must do, and `adapter.test.ts` in the folder of each one, what only that API has.
 
-The Checkout API has no schema to generate types from. `src/checkout/answers.ts` has the fields that are read, from [Centra's specification](https://demo-docs.centra.com/api/checkout/swagger). To remove the API, delete `src/checkout` with its line in `src/index.ts`, and `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`. The Storefront API's adapter doesn't change.
+The Checkout API has no schema to generate types from. `src/checkout/answers.ts` has the fields that are read, from [Centra's specification](https://demo-docs.centra.com/api/checkout/swagger). To remove the API, delete `src/checkout` with its line in `src/index.ts`, and `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`. `sb-centra-proxy` has its line in `src/index.ts` too. The Storefront API's adapter doesn't change.

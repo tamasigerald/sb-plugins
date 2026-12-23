@@ -19,7 +19,7 @@ export type Health = {
 const REMEMBERED = 60
 
 const NO_ACCESS =
-  "Centra doesn't accept it. For the Storefront API, it must be the one in no-session mode"
+  "Centra doesn't accept it. For the Storefront API, it must be the one in no-session mode, and for the Checkout API the shared secret"
 const REFUSED =
   "Centra refuses the query, and doesn't say if it is because of this variable. Check it. For the Storefront API, the token must be the one in no-session mode"
 const NOT_CENTRA = "What answers there isn't Centra's API"

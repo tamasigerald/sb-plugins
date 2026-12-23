@@ -30,9 +30,9 @@ They are environment variables. `createProxy({ env })` takes them from another o
 
 | Variable | Value | Without it |
 |---|---|---|
-| `CENTRA_API` | `storefront`. The Checkout API isn't supported yet | Required |
+| `CENTRA_API` | `storefront`, or `checkout` for the [Checkout API](../sb-centra-client/README.md#the-checkout-api), which is legacy | Required |
 | `CENTRA_ENDPOINT` | URL of the Centra API, with `https://` | Required |
-| `CENTRA_TOKEN` | Server token of that API. For the Storefront API, one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode) | Required |
+| `CENTRA_TOKEN` | Server token of that API. For the Storefront API, one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode). For the Checkout API, its shared secret | Required |
 | `STORYBLOK_SPACE_IDS` | The spaces whose editors may use the proxy, separated by commas | Required |
 | `CENTRA_MARKETS` | The IDs of the markets whose products editors may see, separated by commas | All of them |
 | `CENTRA_LANGUAGE` | Code of the language of the names, such as `sv` | Centra's default |
@@ -76,7 +76,7 @@ The answers have the types `Page`, `Found`, `Bundle` and `Product` of [`sb-centr
 | `search` | Products | Up to 200 characters |
 | `categories`, `brands`, `collections` | Products | Up to 100 IDs each. A product must match every filter, with any of its IDs |
 | `include` | Products, bundles | Any of `brand`, `collection`, `category` |
-| `attributes` | Products, bundles | Up to 20 names of custom attributes. Only those that the store [exposes in Centra](https://centra.dev/storefront-api/catalog/custom-attributes#setup) are returned |
+| `attributes` | Products, bundles | Up to 20 names of custom attributes. Only those that the store [exposes in Centra](https://centra.dev/storefront-api/catalog/custom-attributes#setup) are returned. The Checkout API doesn't support them |
 | `priceList` | Products, bundles | The ID of the price list whose price is read |
 | `fresh` | All of them, except the health | `true` asks Centra again, and remembers the new answer |
 
