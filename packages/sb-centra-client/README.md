@@ -45,7 +45,7 @@ The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and fi
 
 `products` gives an `unsupported` error instead of those products. The token and the query are right, so asking again doesn't help. Turn the filter on, or read the products without it.
 
-To turn one on, open Centra's Stores settings, then the Storefront API plugin, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, so it isn't confirmed that these three are in that list.
+To turn one on, open Centra's Stores settings, then the Storefront API plugin, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, but the brand filter is in that list too.
 
 ## Errors
 
