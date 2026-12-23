@@ -1,4 +1,8 @@
-import { type Catalogue, CatalogueError } from 'sb-centra-client'
+import {
+  type Catalogue,
+  CatalogueError,
+  type StoreSetting,
+} from 'sb-centra-client'
 import { createCache } from './cache.ts'
 import type { Connection, Environment, Problem, Settings } from './settings.ts'
 
@@ -21,6 +25,19 @@ const REFUSED =
 const NOT_CENTRA = "What answers there isn't Centra's API"
 const NO_ANSWER =
   "Centra's catalogue can't be read there now. Check it, or try again later if it is right"
+
+/** What to say of a setting that the store doesn't have. */
+const UNKNOWN: Record<StoreSetting, Omit<Problem, 'problem'>> = {
+  markets: {
+    variable: 'CENTRA_MARKETS',
+    message: "Centra doesn't have one or more of these markets",
+  },
+  language: {
+    variable: 'CENTRA_LANGUAGE',
+    message:
+      "Centra doesn't have this language, so the names are in its default one",
+  },
+}
 
 /** What a failure to read Centra says about the settings. */
 const findProblems = (
@@ -47,11 +64,15 @@ const findProblems = (
   return [{ variable: endpoint, problem: 'unconfirmed', message: NO_ANSWER }]
 }
 
-/** Reads something small, to know whether Centra accepts the settings. */
+/** Reads something small, to know whether Centra accepts and has the settings. */
 const tryCatalogue = async (connection: Connection): Promise<Problem[]> => {
+  const { catalogue, optional } = connection
+  if (!catalogue) return []
   try {
-    await connection.catalogue?.categories({ limit: 1 })
-    return []
+    await catalogue.categories({ limit: 1 })
+    // Centra answers as normal with a market or a language that it doesn't have.
+    const unknown = optional.length > 0 ? await catalogue.unknownSettings() : []
+    return unknown.map((setting) => ({ ...UNKNOWN[setting], problem: 'wrong' }))
   } catch (error) {
     return findProblems(error, connection)
   }

@@ -38,9 +38,9 @@ They are environment variables. `createProxy({ env })` takes them from another o
 | `CENTRA_LANGUAGE` | Code of the language of the names, such as `sv` | Centra's default |
 | `QA_CENTRA_ENDPOINT`, `QA_CENTRA_TOKEN` | The same two values, for Centra's QA. The other variables are shared | `/qa/v1` answers `qa_not_set_up` |
 
-**Open `/v1/health` after you set them.** It names each variable that is missing or wrong, never its value, and lists what the connection supports. It also asks Centra whether it accepts them, once a minute at most. `problem` is `unconfirmed` when that doesn't tell whether the variable is right: Centra fails, is busy or doesn't answer, or it refuses the query while `CENTRA_MARKETS` or `CENTRA_LANGUAGE` is set. `/qa/v1/health` does the same for QA. Both are open to anyone, because you have no editor's token while you set the proxy up.
+**Open `/v1/health` after you set them.** It names each variable that is missing or wrong, never its value, and lists what the connection supports. It also asks Centra whether it accepts them, and whether the store has the markets and the language, once a minute at most. Centra doesn't refuse one that it doesn't have: the routes answer without that market's products, or with the names in Centra's default language. `problem` is `unconfirmed` when that doesn't tell whether the variable is right: Centra fails, is busy or doesn't answer, or it refuses the query while `CENTRA_MARKETS` or `CENTRA_LANGUAGE` is set. `/qa/v1/health` does the same for QA. Both are open to anyone, because you have no editor's token while you set the proxy up.
 
-It can't tell that a market or a space with a valid ID isn't the right one, and it may not tell that Centra doesn't have the language.
+It can't tell that a market of the store isn't the one you meant, or that a space isn't yours.
 
 A space in China works only if its ID has the [new long format](https://www.storyblok.com/mp/upcoming-update-to-the-id-format-of-spaces-and-entities). The short ones are the same numbers as in Europe, so they are checked there.
 

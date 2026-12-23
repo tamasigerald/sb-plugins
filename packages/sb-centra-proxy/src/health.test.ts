@@ -255,6 +255,56 @@ describe('what only Centra knows', () => {
     },
   )
 
+  test.each<[string, Env, string[]]>([
+    ['a language that it has', { CENTRA_LANGUAGE: 'sv' }, []],
+    ['its language in capital letters', { CENTRA_LANGUAGE: 'SV' }, []],
+    ['markets that it has', { CENTRA_MARKETS: '1, 3' }, []],
+    ['another language', { CENTRA_LANGUAGE: 'zz' }, ['CENTRA_LANGUAGE']],
+    ['another market', { CENTRA_MARKETS: '98765' }, ['CENTRA_MARKETS']],
+    [
+      'another market among its own',
+      { CENTRA_MARKETS: '1,98765', CENTRA_LANGUAGE: 'sv' },
+      ['CENTRA_MARKETS'],
+    ],
+    [
+      'another market and another language',
+      { CENTRA_MARKETS: '98765', CENTRA_LANGUAGE: 'zz' },
+      ['CENTRA_MARKETS', 'CENTRA_LANGUAGE'],
+    ],
+  ])(
+    'is whether the store has the markets and the language: %s',
+    async (_, env, variables) => {
+      for (const path of ['/v1/health', '/qa/v1/health']) {
+        const { status, body, text } = await healthOf(path, { env })
+
+        expect(status).toBe(variables.length > 0 ? 503 : 200)
+        expect(body.problems).toEqual(
+          variables.map((variable) => ({
+            variable,
+            problem: 'wrong',
+            message: expect.any(String),
+          })),
+        )
+        expect(text).not.toMatch(/zz|98765/)
+      }
+    },
+  )
+
+  test('is not that a language is right when Centra stops answering', async () => {
+    let answers = 0
+    const { body } = await healthOf('/v1/health', {
+      env: { CENTRA_LANGUAGE: 'zz' },
+      centra: async (request) =>
+        ++answers === 1
+          ? answerCentra(request)
+          : new Response('', { status: 500 }),
+    })
+
+    expect(body.problems).toMatchObject([
+      { variable: 'CENTRA_ENDPOINT', problem: 'unconfirmed' },
+    ])
+  })
+
   test('is only the token when Centra does not accept it, whatever else is set', async () => {
     const { body } = await healthOf('/v1/health', {
       env: { CENTRA_MARKETS: '1', CENTRA_LANGUAGE: 'sv' },
