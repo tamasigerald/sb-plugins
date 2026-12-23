@@ -38,17 +38,17 @@ The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and fi
 - **The price is the one of the price list, before any campaign,** because each market can have its own campaigns.
 - **The products of a bundle come from the bundle.** One in Preview is there, but not in the list of products.
 - **`supports` says what the API can do,** so you can hide the rest.
-- **A filter works only when the store's API plugin has it on.** See [Filters](#filters).
-- **Centra doesn't refuse a market or a language that the store doesn't have.** It returns nothing of that market, and the names in its default language. `unknownSettings` says whether `markets` or `language` has one.
+- **A filter may not work in every store.** See [Filters](#filters).
+- **A market or a language that the store doesn't have isn't an error.** Nothing of that market is returned, and the names are in Centra's default language. `unknownSettings` says whether `markets` or `language` has one.
 - **There is no cache.** A change in Centra can take about a minute to be returned.
 
 ## Filters
 
-`products` can filter by `categories`, `brands` and `collections`, but each one works only when it is on in the settings of the store's API plugin. Centra ignores a filter that is off, and returns every product as if it matched.
+`products` can filter by `categories`, `brands` and `collections`. A product has to match every filter, with any of its IDs. An ID that the store doesn't have matches nothing, and isn't an error.
 
-`products` gives an `unsupported` error instead of those products. The token and the query are right, so asking again doesn't help. Turn the filter on, or read the products without it.
+When Centra can't apply a filter, `products` gives an `unsupported` error. The token and the query are right, so asking again doesn't help. Read the products without that filter or, in the Storefront API, turn it on.
 
-To turn one on, open Centra's Stores settings, then the plugin of the API, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, but the brand filter is in that list too.
+In the Storefront API, each filter works only when it is on in the settings of the store's API plugin. Centra ignores one that is off, and returns every product as if it matched, so the adapter checks what Centra says that it applied. To turn one on, open Centra's Stores settings, then the plugin of the API, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, but the brand filter is in that list too.
 
 ## The Checkout API
 
@@ -64,7 +64,8 @@ const catalogue = createCheckoutCatalogue({
 It is one of Centra's [legacy APIs](https://centra.dev/legacy/), kept until Centra retires it ([ADR 6](../../docs/adr/0006-checkout-api-until-centra-retires-it.md)). These are the differences:
 
 - **It has no custom attributes.** `supports.attributes` is `false`, and `attributes` is an empty list. Centra mixes them with the product's own fields, and gives a choice without the text that a person reads.
-- **A filter that Centra doesn't list in its answer is `unsupported`,** because nothing else says whether it was applied.
+- **A filter that Centra doesn't know is `unsupported`.** Centra refuses a field that it doesn't know, so a filter that it accepts was applied. Its documents have the three filters, but a real store refused `brands`. We don't know whether that can be turned on.
+- **An ID or a language that the store doesn't have needs one more request.** Centra refuses the whole request because of a category, a collection or a language that it doesn't have. The adapter asks again without it, so the answer is the same as with the Storefront API.
 - **With `markets`, some lists are slow.** Centra takes one market or all of them, and gives no markets of a brand or of a collection. With several markets, `products` reads every product that matches the search and the filters. With any, brands and collections read every product, to keep the ones that are used.
 - **A product of a bundle can have only its `id`,** with an empty name, when Centra puts it in a section and doesn't describe it. It is left out when `markets` is set, because its own aren't known.
 
@@ -78,7 +79,7 @@ A failure of Centra is a `CatalogueError` with a `code`:
 | `unauthorized` | Centra didn't accept the token |
 | `busy` | Centra asked to wait more than 10 seconds in all. `retryAfter` says how many are left. Shorter waits are done for you |
 | `refused` | Centra didn't run the query. In the Storefront API, the usual reason is a token in session mode. In the Checkout API, the usual reason is a feature that the store's plugin has off, and not the shared secret |
-| `unsupported` | Centra left out a filter, usually because the store's API plugin doesn't have it on. `filters` says which: `categories`, `brands` or `collections`. See [Filters](#filters) |
+| `unsupported` | Centra can't filter the store's products by something. `filters` says what: `categories`, `brands` or `collections`. See [Filters](#filters) |
 | `unexpected` | Centra failed, or the endpoint isn't its API |
 
 An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` for Centra's support, unless Centra answered, but without something that was asked for.

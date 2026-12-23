@@ -72,7 +72,7 @@ const tryCatalogue = async (connection: Connection): Promise<Problem[]> => {
   if (!catalogue) return []
   try {
     await catalogue.categories({ limit: 1 })
-    // Centra answers as normal with a market or a language that it doesn't have.
+    // It is read as normal with a market or a language that the store doesn't have.
     const unknown = optional.length > 0 ? await catalogue.unknownSettings() : []
     return unknown.map((setting) => ({ ...UNKNOWN[setting], problem: 'wrong' }))
   } catch (error) {

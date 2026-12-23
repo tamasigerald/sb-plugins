@@ -36,8 +36,8 @@ export type Catalogue = {
 
   /**
    * The settings of this catalogue that the store doesn't have: its language, or
-   * any of its markets. Centra doesn't refuse them. It gives the default names,
-   * and nothing of that market.
+   * any of its markets. The rest is still read, with the names in Centra's
+   * default language, and with nothing of that market.
    */
   unknownSettings(): Promise<StoreSetting[]>
 }

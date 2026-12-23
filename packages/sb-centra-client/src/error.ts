@@ -9,7 +9,7 @@ export type CatalogueErrorCode =
   | 'busy'
   /** Centra understood the query and didn't run it, such as with a session token. */
   | 'refused'
-  /** Centra left out a filter, usually because the store's API plugin doesn't have it on. `filters` says which. */
+  /** Centra can't filter the store's products by something, as when its API plugin doesn't have that filter on. `filters` says which. */
   | 'unsupported'
   /** Centra failed, or what answers isn't its API. */
   | 'unexpected'
@@ -25,7 +25,7 @@ export class CatalogueError extends Error {
   readonly status?: number
   /** Seconds to wait before asking again. */
   readonly retryAfter?: number
-  /** The filters that Centra left out. The products can be read without them. */
+  /** The filters that Centra can't apply. The products can be read without them. */
   readonly filters?: ProductFilter[]
   /** Finds the request in Centra's logs. Give it to Centra's support. */
   readonly traceId?: string
