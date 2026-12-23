@@ -93,11 +93,11 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 - **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
-- **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. It is inside what it surrounds only where a list or tabs that scroll would cut it. There, what is selected has the system's highlight or an outline.
+- **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline. Where a list or tabs that scroll would cut the outline, it is inside.
 - **What can be touched** is at least 44 px in both directions on a touch screen.
 - **One primary button** per screen. In the modal it is "Done".
 - **Tabs that don't fit** scroll sideways, and fade at the end that has more. The fade follows the scroll, so it isn't motion.
-- **The cursor** is a hand on what can be pressed, a grabbing hand on what can be dragged, and an arrow on what is disabled.
+- **The cursor** is a hand on what can be pressed, an open hand on what can be dragged, which closes while it moves, and an arrow on what is disabled.
 
 ## Motion
 
