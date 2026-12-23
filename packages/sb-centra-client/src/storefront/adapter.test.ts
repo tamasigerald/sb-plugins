@@ -456,6 +456,7 @@ describe('when Centra fails', () => {
     ['collections', (catalogue) => catalogue.collections()],
     ['collections by ID', (catalogue) => catalogue.collectionsById([7])],
     ['a bundle', (catalogue) => catalogue.bundle(501)],
+    ['the settings', (catalogue) => catalogue.unknownSettings()],
   ])('a token in session mode is "refused" for %s', async (_, read) => {
     serve((request) => answerStorefront(request, { mode: 'SESSION' }))
 

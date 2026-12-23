@@ -33,7 +33,17 @@ export type Catalogue = {
    * `productsById` don't return, such as one in Preview.
    */
   bundle(id: number, details?: ProductDetails): Promise<Bundle | null>
+
+  /**
+   * The settings of this catalogue that the store doesn't have: its language, or
+   * any of its markets. Centra doesn't refuse them. It gives the default names,
+   * and nothing of that market.
+   */
+  unknownSettings(): Promise<StoreSetting[]>
 }
+
+/** A setting whose value has to be in the store. */
+export type StoreSetting = 'markets' | 'language'
 
 export type Feature =
   | 'bundles'

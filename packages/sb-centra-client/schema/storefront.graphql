@@ -184,6 +184,10 @@ type FilterOption {
   selectedValues: [String!]!
 }
 
+type Language {
+  code: String!
+}
+
 type MappedAttribute implements Attribute {
   elements: [AttributeElement!]!
   type: AttributeType!
@@ -282,6 +286,7 @@ type Query {
   categories(id: [Int!], languageCode: [String!], limit: Int! = 20, market: [Int!], page: Int! = 1, sort: [CategorySort!]! = []): CategoryList
   collections(ids: [Int!], limit: Int! = 20, market: [Int!], page: Int! = 1, sort: [CollectionSort!]! = []): CollectionList
   displayItems(languageCode: [String!], limit: Int! = 20, market: [Int!], page: Int! = 1, sort: [CustomSortInput!]! = [], where: DisplayItemFilter = null): DisplayItemList!
+  languages: [Language!]!
   markets(id: [Int!]): [Market!]! @needsMode(mode: "NO_SESSION")
 }
 

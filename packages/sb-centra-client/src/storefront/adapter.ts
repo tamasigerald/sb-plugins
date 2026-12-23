@@ -12,6 +12,7 @@ import type {
   ProductDetails,
   ProductFilter,
   ProductQuery,
+  StoreSetting,
 } from '../catalogue.ts'
 import { CatalogueError } from '../error.ts'
 import type {
@@ -28,6 +29,7 @@ import {
   CategoriesQuery,
   CollectionsQuery,
   ProductsQuery,
+  SettingsQuery,
 } from './queries.ts'
 import { createRequest } from './request.ts'
 
@@ -440,6 +442,23 @@ export const createStorefrontCatalogue = (
           ),
         })),
       }
+    },
+
+    async unknownSettings() {
+      const { languages, markets } = await request(SettingsQuery, { market })
+      const unknown: StoreSetting[] = []
+      if (market?.some((id) => !markets.some((known) => known.id === id))) {
+        unknown.push('markets')
+      }
+      // Centra takes the code with capital letters too.
+      const language = options.language?.toLowerCase()
+      if (
+        language &&
+        !languages.some(({ code }) => code.toLowerCase() === language)
+      ) {
+        unknown.push('language')
+      }
+      return unknown
     },
   }
 }

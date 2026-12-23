@@ -91,6 +91,13 @@ export type PaginationFragment = { currentPage: number, lastPage: number, hasNex
 
 export type NoSessionFragment = { markets: Array<{ id: number }> };
 
+export type SettingsQueryVariables = Exact<{
+  market?: Array<number> | number | null | undefined;
+}>;
+
+
+export type SettingsQuery = { languages: Array<{ code: string }>, markets: Array<{ id: number }> };
+
 export type ProductsQueryVariables = Exact<{
   where: DisplayItemFilter;
   sort: Array<CustomSortInput> | CustomSortInput;
@@ -307,6 +314,18 @@ export const NoSessionFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"NoSession"}) as unknown as TypedDocumentString<NoSessionFragment, unknown>;
+export const SettingsDocument = new TypedDocumentString(`
+    query Settings($market: [Int!]) {
+  languages {
+    code
+  }
+  ...NoSession
+}
+    fragment NoSession on Query {
+  markets(id: $market) {
+    id
+  }
+}`) as unknown as TypedDocumentString<SettingsQuery, SettingsQueryVariables>;
 export const ProductsDocument = new TypedDocumentString(`
     query Products($where: DisplayItemFilter!, $sort: [CustomSortInput!]!, $page: Int!, $limit: Int!, $market: [Int!], $languageCode: [String!], $withBrand: Boolean!, $withCollection: Boolean!, $withCategory: Boolean!, $withAttributes: Boolean!, $attributes: [String!]!, $withPrice: Boolean!, $withFilters: Boolean!) {
   displayItems(

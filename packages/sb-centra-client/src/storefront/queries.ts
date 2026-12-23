@@ -116,6 +116,15 @@ graphql(`
   }
 `)
 
+export const SettingsQuery = graphql(`
+  query Settings($market: [Int!]) {
+    languages {
+      code
+    }
+    ...NoSession
+  }
+`)
+
 export const ProductsQuery = graphql(`
   query Products(
     $where: DisplayItemFilter!

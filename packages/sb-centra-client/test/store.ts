@@ -38,6 +38,8 @@ export type StoreAttribute = {
 type StoreItem = { id: number; name: string; uri: string; markets: number[] }
 
 export type Store = {
+  /** Their codes, without capital letters. */
+  languages: string[]
   markets: { id: number; name: string }[]
   products: StoreProduct[]
   categories: (Omit<StoreItem, 'name'> & { name: string[] })[]
@@ -77,6 +79,8 @@ const items = (count: number, name: string): StoreItem[] =>
 
 /** 250 plain products, more than two of Centra's longest pages, and the ones below. */
 export const store: Store = {
+  // ISO 639 keeps the first one for private use.
+  languages: ['qaa', 'sv'],
   markets: [
     { id: 1, name: 'North' },
     { id: 2, name: 'South' },

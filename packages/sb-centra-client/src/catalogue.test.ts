@@ -15,7 +15,9 @@ const adapters = [
   {
     api: 'Storefront API',
     answer: answerStorefront,
-    createCatalogue: (options: { markets?: number[] } = {}) =>
+    createCatalogue: (
+      options: { markets?: number[]; language?: string } = {},
+    ) =>
       createStorefrontCatalogue({
         endpoint: 'https://centra.example.com/api',
         token: 'invented-token-0001',
@@ -30,6 +32,20 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     requests = serve(answer)
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  describe('the settings that the store does not have', () => {
+    test.each([
+      ['none without markets or a language', {}, []],
+      ['none when it has them', { markets: [1, 3], language: 'sv' }, []],
+      ['none for a language in capital letters', { language: 'SV' }, []],
+      ['the language', { markets: [1], language: 'zz' }, ['language']],
+      ['a market', { markets: [999], language: 'sv' }, ['markets']],
+      ['a market among others', { markets: [1, 999, 2] }, ['markets']],
+      ['both', { markets: [999], language: 'zz' }, ['markets', 'language']],
+    ])('are %s', async (_, options, expected) => {
+      expect(await createCatalogue(options).unknownSettings()).toEqual(expected)
+    })
+  })
 
   describe('products', () => {
     test('come with their picture, name, variant, product number, URI and hidden markets', async () => {
