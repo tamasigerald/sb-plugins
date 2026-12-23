@@ -14,8 +14,8 @@
     "components": "#components",
     "ui": "#components",
     "lib": "#lib",
-    "hooks": "#hooks",
-    "utils": "#lib/utils"
+    "utils": "#lib/utils",
+    "hooks": "#hooks"
   },
   "rtl": false,
   "menuColor": "default",
