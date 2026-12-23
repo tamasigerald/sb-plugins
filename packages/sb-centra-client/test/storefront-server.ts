@@ -112,7 +112,7 @@ const sortItems = <T extends { id: number; name: string | string[] }>(
 
 const money = (value: number) => ({
   value,
-  formattedValue: `${value.toFixed(2)} EUR`,
+  formatted: `${value.toFixed(2)} EUR`,
   currency: { code: 'EUR' },
 })
 

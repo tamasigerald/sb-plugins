@@ -97,7 +97,7 @@ const toPrice = (
     ? {
         value: price.value,
         currency: price.currency.code,
-        formatted: price.formattedValue,
+        formatted: price.formatted,
       }
     : null
 }

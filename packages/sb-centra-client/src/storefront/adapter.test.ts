@@ -1,5 +1,7 @@
 // What only the Storefront API has: what is sent to it, and how it fails.
+import { readFileSync } from 'node:fs'
 import { inspect } from 'node:util'
+import { buildSchema, NoDeprecatedCustomRule, parse, validate } from 'graphql'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { serve } from '../../test/network.ts'
 import { answerStorefront } from '../../test/storefront-server.ts'
@@ -9,6 +11,7 @@ import {
   createStorefrontCatalogue,
   type StorefrontOptions,
 } from '../index.ts'
+import * as queries from './queries.ts'
 
 const TOKEN = 'invented-token-0001'
 const ENDPOINT = 'https://centra.example.com/api'
@@ -177,6 +180,21 @@ describe('what is sent', () => {
     expect(items[0]?.name).toBe('Exempelskjorta')
     expect(bundle?.sections[0]?.products[2]?.name).toBe('Exempelskjorta')
   })
+})
+
+test('no query reads a field that Centra is going to remove', () => {
+  const schema = buildSchema(
+    readFileSync(
+      new URL('../../schema/storefront.graphql', import.meta.url),
+      'utf8',
+    ),
+  )
+
+  const deprecated = Object.values(queries).flatMap((query) =>
+    validate(schema, parse(query.toString()), [NoDeprecatedCustomRule]),
+  )
+
+  expect(deprecated.map(({ message }) => message)).toEqual([])
 })
 
 describe('a list that changes while its pages are read', () => {

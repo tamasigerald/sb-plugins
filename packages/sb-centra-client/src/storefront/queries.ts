@@ -62,7 +62,7 @@ graphql(`
       priceByMarket {
         originalPrice {
           value
-          formattedValue
+          formatted
           currency {
             code
           }

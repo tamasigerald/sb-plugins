@@ -89,7 +89,7 @@ export type ProductFragment = { id: number, name: string, uri: string, productNu
       | { key: string, choice: { name: string } }
       | { url: string | null, key: string }
       | { key: string, text: string }
-    > }>, priceByPricelist?: Array<{ pricelist: { id: number }, priceByMarket: Array<{ originalPrice: { value: number, formattedValue: string, currency: { code: string } } }> }> };
+    > }>, priceByPricelist?: Array<{ pricelist: { id: number }, priceByMarket: Array<{ originalPrice: { value: number, formatted: string, currency: { code: string } } }> }> };
 
 export type CategoryFragment = { id: number, name: Array<string> | null, uri: string };
 
@@ -122,7 +122,7 @@ export type ProductsQuery = { displayItems: { filters?: Array<{ key: string, sel
           | { key: string, choice: { name: string } }
           | { url: string | null, key: string }
           | { key: string, text: string }
-        > }>, priceByPricelist?: Array<{ pricelist: { id: number }, priceByMarket: Array<{ originalPrice: { value: number, formattedValue: string, currency: { code: string } } }> }> }> | null, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> }, markets: Array<{ id: number, name: string }> };
+        > }>, priceByPricelist?: Array<{ pricelist: { id: number }, priceByMarket: Array<{ originalPrice: { value: number, formatted: string, currency: { code: string } } }> }> }> | null, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> }, markets: Array<{ id: number, name: string }> };
 
 export type BundleQueryVariables = Exact<{
   where: DisplayItemFilter;
@@ -142,11 +142,11 @@ export type BundleQuery = { displayItems: { list: Array<{ id: number, name: stri
                 | { key: string, choice: { name: string } }
                 | { url: string | null, key: string }
                 | { key: string, text: string }
-              > }>, priceByPricelist?: Array<{ pricelist: { id: number }, priceByMarket: Array<{ originalPrice: { value: number, formattedValue: string, currency: { code: string } } }> }> }> }> } | null, productVariant: { name: string | null }, media: Array<{ altText: string | null, source: { url: string } }>, markets: Array<{ id: number }>, brand?: { id: number, name: string, uri: string } | null, collection?: { id: number, name: string, uri: string } | null, category?: { id: number, name: Array<string> | null, uri: string } | null, attributes?: Array<{ type: { name: string }, elements: Array<
+              > }>, priceByPricelist?: Array<{ pricelist: { id: number }, priceByMarket: Array<{ originalPrice: { value: number, formatted: string, currency: { code: string } } }> }> }> }> } | null, productVariant: { name: string | null }, media: Array<{ altText: string | null, source: { url: string } }>, markets: Array<{ id: number }>, brand?: { id: number, name: string, uri: string } | null, collection?: { id: number, name: string, uri: string } | null, category?: { id: number, name: Array<string> | null, uri: string } | null, attributes?: Array<{ type: { name: string }, elements: Array<
           | { key: string, choice: { name: string } }
           | { url: string | null, key: string }
           | { key: string, text: string }
-        > }>, priceByPricelist?: Array<{ pricelist: { id: number }, priceByMarket: Array<{ originalPrice: { value: number, formattedValue: string, currency: { code: string } } }> }> }> | null, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> }, markets: Array<{ id: number, name: string }> };
+        > }>, priceByPricelist?: Array<{ pricelist: { id: number }, priceByMarket: Array<{ originalPrice: { value: number, formatted: string, currency: { code: string } } }> }> }> | null, pagination: { currentPage: number, lastPage: number, hasNextPage: boolean, total: number }, userErrors: Array<{ message: string }> }, markets: Array<{ id: number, name: string }> };
 
 export type CategoriesQueryVariables = Exact<{
   id?: Array<number> | number | null | undefined;
@@ -279,7 +279,7 @@ export const ProductFragmentDoc = new TypedDocumentString(`
     priceByMarket {
       originalPrice {
         value
-        formattedValue
+        formatted
         currency {
           code
         }
@@ -404,7 +404,7 @@ export const ProductsDocument = new TypedDocumentString(`
     priceByMarket {
       originalPrice {
         value
-        formattedValue
+        formatted
         currency {
           code
         }
@@ -524,7 +524,7 @@ export const BundleDocument = new TypedDocumentString(`
     priceByMarket {
       originalPrice {
         value
-        formattedValue
+        formatted
         currency {
           code
         }

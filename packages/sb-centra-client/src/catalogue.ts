@@ -146,6 +146,6 @@ export type Price = {
   value: number
   /** Such as "EUR". */
   currency: string
-  /** As Centra writes it, such as "10.00 EUR". */
+  /** As Centra writes it for people, such as "10.00 EUR" or "1 000 EUR". Calculate with `value`. */
   formatted: string
 }

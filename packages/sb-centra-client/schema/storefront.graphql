@@ -1,3 +1,6 @@
+# The schema of Centra's Storefront API, as the API describes itself.
+# `bun run schema` writes this file, so don't edit it.
+
 directive @captchaProtected(type: CAPTCHA_CALL_TYPE!) on FIELD_DEFINITION
 
 """
@@ -11,29 +14,60 @@ directive @defer(
   label: String
 ) on FRAGMENT_SPREAD | INLINE_FRAGMENT
 
-directive @maxLimit(limit: Int!, scope: SCOPE!) on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
+directive @feature(flag: String!) repeatable on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
+
+directive @maxLimit(limit: Int!, scope: SCOPE!) repeatable on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
+
+directive @noDocs on ARGUMENT_DEFINITION | ENUM | ENUM_VALUE | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INPUT_OBJECT | INTERFACE | OBJECT | SCALAR | UNION
 
 directive @nolock on FIELD_DEFINITION
 
 directive @notEmpty on FIELD_DEFINITION | SCALAR
 
-directive @operationCategory(category: OPERATION_CATEGORY) on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
+directive @operationCategory(category: OPERATION_CATEGORY) repeatable on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
 
-directive @permission(permission: String!) on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
+directive @permission(permission: String!) repeatable on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
 
-directive @scope(scope: SCOPE!) on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
+directive @redacted repeatable on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION
 
-directive @sensitive on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION
+directive @scope(scope: SCOPE!) repeatable on ARGUMENT_DEFINITION | FIELD_DEFINITION | INPUT_FIELD_DEFINITION | INTERFACE | OBJECT
+
+directive @sensitive repeatable on ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION
 
 type AddItemPayload implements Payload & SelectionMutationPayload {
   line: Line
   selection(voucherMode: VOUCHER_MODE! = LINES): Selection
   userErrors: [UserError!]!
+  userWarnings: [UserWarning!]!
 }
 
 type AddWishlistItemPayload implements Payload {
   userErrors: [UserError!]!
+  userWarnings: [UserWarning!]!
   wishlist: Wishlist
+}
+
+input AddonItemInput {
+  comment: String
+
+  """
+  Inject a custom unit price for this add-on.
+  Required permissions: SHARED_SECRET and priceInjections enabled in the plugin.
+  customPrice.quantity must be at least the add-on quantity (partial splits are not supported for add-ons).
+  """
+  customPrice: CustomPriceInput
+  dynamicAttributes: [DynamicLineAttributeSetInput!]
+  item: String!
+  mappedAttributes: [MappedLineAttributeSetInput!]
+  productExternalUrl: String
+
+  """
+  Quantity of the add-on line. Defaults to 1.
+  
+  - For `addItem`: quantity is added incrementally to any existing add-on line for the same item.
+  - For `setLineAddons`: quantity is set directly, replacing the existing add-on line quantity.
+  """
+  quantity: Int! = 1
 }
 
 type Address {
@@ -63,8 +97,38 @@ interface AddressField {
 
 type AddressFieldList {
   newsletter: CheckboxAddressField!
-  separateBillingAddress(sort: [AddressSortKey!] = [EMAIL, COMPANY, FIRSTNAME, LASTNAME, ADDRESS1, ADDRESS2, ZIPCODE, CITY, STATE, COUNTRY, PHONE_NUMBER, IDENTITY_NUMBER, HOUSE_NUMBER, HOUSE_EXTENSION]): [AddressField!]!
-  shippingAddress(sort: [AddressSortKey!] = [EMAIL, COMPANY, FIRSTNAME, LASTNAME, ADDRESS1, ADDRESS2, ZIPCODE, CITY, STATE, COUNTRY, PHONE_NUMBER, VAT_NUMBER, HOUSE_NUMBER, HOUSE_EXTENSION]): [AddressField!]!
+  separateBillingAddress(sort: [AddressSortKey!] = [
+  EMAIL
+  COMPANY
+  FIRSTNAME
+  LASTNAME
+  ADDRESS1
+  ADDRESS2
+  ZIPCODE
+  CITY
+  STATE
+  COUNTRY
+  PHONE_NUMBER
+  IDENTITY_NUMBER
+  HOUSE_NUMBER
+  HOUSE_EXTENSION
+]): [AddressField!]!
+  shippingAddress(sort: [AddressSortKey!] = [
+  EMAIL
+  COMPANY
+  FIRSTNAME
+  LASTNAME
+  ADDRESS1
+  ADDRESS2
+  ZIPCODE
+  CITY
+  STATE
+  COUNTRY
+  PHONE_NUMBER
+  VAT_NUMBER
+  HOUSE_NUMBER
+  HOUSE_EXTENSION
+]): [AddressField!]!
   termsAndConditions: CheckboxAddressField!
 }
 
@@ -242,11 +306,6 @@ type AttributeStringElement implements AttributeElement {
   key: String!
   kind: AttributeElementKind!
   translations: [AttributeStringElementTranslation!]
-  value: String!
-}
-
-input AttributeStringElementInput {
-  key: String!
   value: String!
 }
 
@@ -576,6 +635,13 @@ type CheckboxAddressField implements AddressField {
 
 type CheckoutSelection {
   addressFields: AddressFieldList!
+
+  """
+  Whether shipping widgets (e.g. Ingrid) are force-disabled on this selection via
+  `disableShippingWidgets`. Read this instead of querying `widgets` just to check state, since
+  querying `widgets` switches the selection to the old widget-driven methodology.
+  """
+  areShippingWidgetsDisabled: Boolean
   checkoutScript: String
   deliveryGroups: [SelectionDeliveryGroup!]!
   hasSeparateBillingAddress: Boolean!
@@ -584,7 +650,12 @@ type CheckoutSelection {
   separateBillingAddress: Address
   shippingAddress: Address!
   shippingMethod: ShippingMethod
-  shippingMethods: [ShippingMethod!]
+
+  """
+  optimizeFor signals which display context this is being requested for, letting the Shipping
+  Engine return a tailored set of options. Omit for the full standard set.
+  """
+  shippingMethods(optimizeFor: ShippingMethodsOptimizeFor): [ShippingMethod!]
   totals: [SelectionTotalRow!]!
   widgets: [Widget!]
 }
@@ -688,11 +759,6 @@ type CountryAddressField implements AddressField {
   visible: Boolean!
 }
 
-input CountryInput {
-  code: String
-  id: Int
-}
-
 type CountryState {
   code: String!
   name: String!
@@ -720,6 +786,35 @@ type Currency {
 input CustomAttributeInput {
   dynamicAttributes: [DynamicAttributeInput!]
   mappedAttributes: [MappedAttributeInput!]
+}
+
+type CustomLinePriceChange implements UserWarning {
+  lineId: String!
+  message: String!
+  path: [String!]
+}
+
+"""
+CustomPriceInput allows you to enter a price injection when adding to cart or on an existing line
+"""
+input CustomPriceInput {
+  """
+  A comment specifying where the price injection came from or why it happened. For traceability.
+  """
+  comment: String!
+
+  """
+  The custom original price, i.e. if you want to override the price list price on the added line
+  """
+  originalPrice: PriceInput
+
+  """
+  Quantity specifies for how many units the custom price is valid for, if the quantity of the line is greater than specified Centra will add additional units using the built-in pricing logic.
+  """
+  quantity: Int!
+
+  """The custom unitPrice"""
+  unitPrice: PriceInput!
 }
 
 input CustomSortInput {
@@ -779,8 +874,10 @@ input CustomerRegisterInput {
   consents: [ConsentInput!]
   customAttributes: CustomAttributeInput
   gender: Gender
+  languageCode: String
   loginOnSuccess: Boolean!
   password: String!
+  sendEmail: Boolean
 }
 
 type CustomerRegisterPayload implements Payload {
@@ -811,6 +908,7 @@ input CustomerUpdateInput {
   consents: [ConsentInput!]
   customAttributes: CustomAttributeInput
   gender: Gender
+  languageCode: String
   password: PasswordUpdateInput
 }
 
@@ -848,6 +946,14 @@ type DeliveryGroup {
 type DeliveryGroupLine {
   line: Line!
   quantity: Int!
+}
+
+enum DeliveryType {
+  LOCKER
+  MAILBOX
+  OTHER
+  PICKUP
+  TO_DOOR
 }
 
 type DisplayItem {
@@ -953,7 +1059,20 @@ input DisplayItemFilter {
   search: String
 
   """Fields to include in full-text search."""
-  searchInFields: [SearchField!]! = [NAME, FUZZY_NAME, BRAND_NAME, COLLECTION_NAME, PRODUCT_VARIANT_NAME, FUZZY_PRODUCT_VARIANT_NAME, PRODUCT_NUMBER, SIZE_NUMBER, GTIN, SHORT_DESCRIPTION, DESCRIPTION, CATEGORY_NAME]
+  searchInFields: [SearchField!]! = [
+  NAME
+  FUZZY_NAME
+  BRAND_NAME
+  COLLECTION_NAME
+  PRODUCT_VARIANT_NAME
+  FUZZY_PRODUCT_VARIANT_NAME
+  PRODUCT_NUMBER
+  SIZE_NUMBER
+  GTIN
+  SHORT_DESCRIPTION
+  DESCRIPTION
+  CATEGORY_NAME
+]
 }
 
 type DisplayItemList implements Payload {
@@ -1122,6 +1241,7 @@ enum Gender {
 type GenericSelectionMutationPayload implements Payload & SelectionMutationPayload {
   selection(voucherMode: VOUCHER_MODE! = LINES): Selection
   userErrors: [UserError!]!
+  userWarnings: [UserWarning!]!
 }
 
 input GeoPositionInput {
@@ -1206,6 +1326,11 @@ type JavascriptPaymentAction implements PaymentAction {
   formFields: Map
   formType: String!
   script: String!
+}
+
+type KeyValue {
+  key: String!
+  value: String!
 }
 
 type KlarnaCheckoutWidget implements Widget {
@@ -1427,7 +1552,8 @@ enum MediaType {
 
 type MonetaryValue {
   currency: Currency!
-  formattedValue: String!
+  formatted: String!
+  formattedValue: String @deprecated(reason: "Use `formatted` - this field will be removed in the future.")
   value: Float!
 }
 
@@ -1444,7 +1570,24 @@ type Mutation {
   
   Required [operating mode](#operating-mode): `SESSION`
   """
-  addItem(categoryId: Int, comment: String! = "", dynamicAttributes: [DynamicLineAttributeSetInput!], item: String!, localizedProdSize: LocalizedProdSizeInput, mappedAttributes: [MappedLineAttributeSetInput!], productExternalUrl: String! = "", quantity: Int! = 1, subscriptionPlan: Int): AddItemPayload!
+  addItem(
+    addons: [AddonItemInput!]
+    categoryId: Int
+    comment: String! = ""
+
+    """
+    customPrice allows you to override Centra's pricing logic for the item.
+    Required permissions: SHARED_SECRET and must have price injections allowed in the Storefront API plugin
+    """
+    customPrice: CustomPriceInput
+    dynamicAttributes: [DynamicLineAttributeSetInput!]
+    item: String!
+    localizedProdSize: LocalizedProdSizeInput
+    mappedAttributes: [MappedLineAttributeSetInput!]
+    productExternalUrl: String! = ""
+    quantity: Int! = 1
+    subscriptionPlan: Int
+  ): AddItemPayload!
 
   """
   Add a subscription to an existing subscription contract.
@@ -1514,6 +1657,15 @@ type Mutation {
   ): SelectionMutationPayload!
 
   """
+  Remove a previously applied custom price from a selection line, restoring the
+  pricelist price for the affected units.
+  
+  Required [operating mode](#operating-mode): `SHARED_SECRET`
+  Required permissions: must have price injections allowed in the Storefront API plugin.
+  """
+  clearCustomPrice(lineId: String!): SelectionMutationPayload!
+
+  """
   Delete selection line by its id.
   
   Required [operating mode](#operating-mode): `SESSION`
@@ -1560,7 +1712,7 @@ type Mutation {
     """
     Controls how the login should affect the selection and session on successful login.
     """
-    loginOptions: LoginOptions! = {applyCustomerMarket: false, applyCustomerPricelist: false}
+    loginOptions: LoginOptions! = {  }
     password: String!
   ): LoginPayload!
 
@@ -1659,7 +1811,7 @@ type Mutation {
   
   Required [operating mode](#operating-mode): `SESSION`
   """
-  requestPasswordResetEmail(email: String!, resetPasswordExternalUrl: String!): RequestPasswordResetEmailPayload!
+  requestPasswordResetEmail(email: String!, languageCode: String, resetPasswordExternalUrl: String!): RequestPasswordResetEmailPayload!
 
   """
   Finalize reset password flow providing new password.
@@ -1740,6 +1892,16 @@ type Mutation {
   setLanguage(code: String!): SessionPayload!
 
   """
+  Set add-ons on a selection line.
+  
+  Add-ons not present in the input are left unchanged. For add-ons already on the line,
+  `quantity` is set directly (not incrementally).
+  
+  Required [operating mode](#operating-mode): `SESSION`
+  """
+  setLineAddons(addons: [AddonItemInput!]!, lineId: String!): SelectionMutationPayload!
+
+  """
   Set dynamic and mapped attributes on a selection line.
   If `quantity` is less than the line's quantity, the line will be split based on checksum:
   - Original line quantity is reduced
@@ -1758,6 +1920,16 @@ type Mutation {
     """
     quantity: Int
   ): SelectionMutationPayload!
+
+  """
+  Apply a custom price to an existing selection line, overriding Centra's
+  pricing logic for the units covered by `customPrice.quantity`. If
+  `customPrice.quantity` is less than the line's quantity, the line is split.
+  
+  Required [operating mode](#operating-mode): `SHARED_SECRET`
+  Required permissions: must have price injections allowed in the Storefront API plugin.
+  """
+  setLinePrice(customPrice: CustomPriceInput!, lineId: String!): SelectionMutationPayload!
 
   """
   Set the market on the current selection.
@@ -1800,6 +1972,30 @@ type Mutation {
   Required [operating mode](#operating-mode): `SESSION`
   """
   setShippingMethod(id: Int!): SelectionMutationPayload!
+
+  """
+  Login using Social Login.
+  
+  Called after [socialLoginVerify](/mutations/socialLoginVerify).
+  
+  See: [login](/mutations/login)
+  
+  Required [operating mode](#operating-mode): `SHARED_SECRET`
+  """
+  socialLogin(input: SocialLoginInput!, loginOptions: LoginOptions): LoginPayload!
+
+  """
+  Verifies an ID token.
+  
+  ID tokens can only be used once, within a 30 second window.
+  
+  Called after [socialLoginList](/queries/socialLoginList).
+  
+  See: [socialLogin](/mutations/socialLogin).
+  
+  Required [operating mode](#operating-mode): `SHARED_SECRET`
+  """
+  socialLoginVerify(input: SocialLoginVerifyInput!): SocialLoginVerifyPayload!
 
   """
   Subscribe to back in stock notification.
@@ -1864,7 +2060,7 @@ type Mutation {
   
   Required [operating mode](#operating-mode): `SESSION`
   """
-  updateLine(comment: String, lineId: String!, quantity: Int, subscriptionPlanId: Int): SelectionMutationPayload!
+  updateLine(comment: String, lineId: String!, quantity: Int, subscriptionPlanId: Int, updateQuantityStrategy: UpdateQuantityStrategy): SelectionMutationPayload!
 
   """
   Update the interval for a subscription owned by the logged in customer.
@@ -1996,41 +2192,6 @@ type Order {
   userIP: String
 }
 
-input OrderBillingAddressCreateInput {
-  address1: String!
-  address2: String
-  attention: String
-  city: String!
-  companyName: String
-  country: CountryInput!
-  email: String
-  faxNumber: String
-  firstName: String
-  lastName: String
-  phoneNumber: String
-  stateOrProvince: String
-  vatNumber: String
-  zipCode: String!
-}
-
-input OrderShippingAddressCreateInput {
-  address1: String!
-  address2: String
-  attention: String
-  cellPhoneNumber: String
-  city: String!
-  companyName: String
-  country: CountryInput!
-  email: String!
-  faxNumber: String
-  firstName: String
-  lastName: String
-  phoneNumber: String
-  registerCustomer: Boolean
-  stateOrProvince: String
-  zipCode: String!
-}
-
 enum OrderStatus {
   ARCHIVED
   CONFIRMED
@@ -2054,6 +2215,61 @@ type PaginationInfo {
   total: Int!
 }
 
+type PasswordCannotContainNewline implements UserError {
+  message: String!
+  path: [String!]!
+}
+
+type PasswordCannotStartOrEndWithWhitespace implements UserError {
+  message: String!
+  path: [String!]!
+}
+
+type PasswordIsLeaked implements UserError {
+  message: String!
+  occurrences: Int!
+  path: [String!]!
+}
+
+type PasswordIsTooLong implements UserError {
+  maxPasswordLength: Int!
+  message: String!
+  path: [String!]!
+}
+
+type PasswordIsTooShort implements UserError {
+  message: String!
+  minPasswordLength: Int!
+  path: [String!]!
+}
+
+type PasswordNeedsChange implements UserError {
+  message: String!
+  path: [String!]!
+  resetI: String!
+  resetId: String!
+}
+
+type PasswordRequiresLowercaseLetter implements UserError {
+  message: String!
+  path: [String!]!
+}
+
+type PasswordRequiresNumber implements UserError {
+  message: String!
+  path: [String!]!
+}
+
+type PasswordRequiresSymbol implements UserError {
+  message: String!
+  path: [String!]!
+}
+
+type PasswordRequiresUppercaseLetter implements UserError {
+  message: String!
+  path: [String!]!
+}
+
 input PasswordUpdateInput {
   confirmNewPassword: String
   newPassword: String!
@@ -2073,6 +2289,17 @@ enum PaymentActionType {
   JAVASCRIPT
   REDIRECT
   SUCCESS
+}
+
+type PaymentError implements UserError {
+  code: PaymentErrorCode!
+  message: String!
+  path: [String!]
+}
+
+enum PaymentErrorCode {
+  CANCELLED
+  FAILED
 }
 
 input PaymentInstructionsInput {
@@ -2154,6 +2381,14 @@ enum PaymentResultType {
   SUCCESS
 }
 
+input PriceInput {
+  """CurrencyCode must match the currency code of the session"""
+  currencyCode: String!
+
+  """The price value"""
+  price: Float!
+}
+
 type Pricelist {
   comment: String
 
@@ -2201,6 +2436,38 @@ type ProductLine implements Line {
   unitPriceReduction(includingTax: Boolean! = true): MonetaryValue!
 }
 
+type ProductLineWithAddons implements Line {
+  addedFromCategory: Category
+  addons: [ProductLine!]!
+  appliedPromotions: [AppliedPromotion!]!
+  attributes: [Attribute!]!
+  brand: Brand
+  comment: String!
+  discountPercent: Float!
+  displayItem: DisplayItem!
+  hasDiscount: Boolean!
+  id: String!
+  item: Item!
+  lineOriginalValueWithAddons(includingTax: Boolean! = true): MonetaryValue!
+  lineValue(includingTax: Boolean! = true): MonetaryValue!
+  lineValueWithAddons(includingTax: Boolean! = true): MonetaryValue!
+  localizedSize: LocalizedProdSize
+  name: String!
+  originalLineValue(includingTax: Boolean! = true): MonetaryValue!
+  productExternalUrl: String
+  productNumber: String!
+  productVariantName: String!
+  quantity: Int!
+  size: String!
+  subscriptionId: Int
+  taxPercent: Float!
+  unitOriginalPrice(includingTax: Boolean! = true): MonetaryValue!
+  unitOriginalPriceWithAddons(includingTax: Boolean! = true): MonetaryValue!
+  unitPrice(includingTax: Boolean! = true): MonetaryValue!
+  unitPriceReduction(includingTax: Boolean! = true): MonetaryValue!
+  unitPriceWithAddons(includingTax: Boolean! = true): MonetaryValue!
+}
+
 type ProductMedia {
   altText: String
   attributes(keys: [String!]! = []): [Attribute!]!
@@ -2215,27 +2482,6 @@ type ProductVariant {
   name: String
   number: String
   translations: [TranslatedProductVariant!]
-}
-
-"""
-A promotion is information about how you can trigger certain deals by adding an item to cart.
-
-E.g. add to cart and get 50% off on your cheapest product, save 20% when bought with X.
-
-It interacts with auto vouchers.
-"""
-interface Promotion {
-  action: PromotionAction!
-  result: PromotionResult!
-}
-
-enum PromotionAction {
-  ADD_ME_TO_CART
-  ADD_RELATED_ITEM_TO_CART
-}
-
-enum PromotionResult {
-  FREE_SHIPPING
 }
 
 type Query {
@@ -2383,7 +2629,7 @@ type Query {
   """Get a list of countries."""
   countries(
     """if true, returns only countries that can be shipped to."""
-    onlyShipTo: Boolean!
+    onlyShipTo: Boolean! = false
   ): [Country!]!
 
   """
@@ -2505,6 +2751,19 @@ type Query {
   session: Session!
 
   """
+  Only returns active providers.
+  
+  Can be used to hide inactive providers/login buttons.
+  
+  The returned IDs need to be mapped in the application.
+  
+  Called before [socialLoginVerify](/mutations/socialLoginVerify).
+  
+  Required [operating mode](#operating-mode): `SHARED_SECRET`
+  """
+  socialLoginList: SocialLoginProviderList!
+
+  """
   Get payment methods supporting recurring payment.
   
   Filters by session market, pricelist and country code by default.
@@ -2614,9 +2873,10 @@ type SelectionDeliveryGroup {
   shippingPrice: MonetaryValue!
 }
 
-interface SelectionMutationPayload {
+interface SelectionMutationPayload implements Payload {
   selection(voucherMode: VOUCHER_MODE! = LINES): Selection
   userErrors: [UserError!]!
+  userWarnings: [UserWarning!]!
 }
 
 interface SelectionTotalRow {
@@ -2626,6 +2886,11 @@ interface SelectionTotalRow {
 
 type SelectionTotalRowBase implements SelectionTotalRow {
   price: MonetaryValue!
+
+  """
+  SHIPPING and HANDLING only. Total tax for the row; taxPercent is the effective rate.
+  """
+  tax: SelectionTotalTaxRow
   type: SelectionTotalRowType!
 }
 
@@ -2663,14 +2928,31 @@ type SessionPayload implements Payload & SelectionMutationPayload {
   selection(voucherMode: VOUCHER_MODE! = LINES): Selection
   session: Session!
   userErrors: [UserError!]!
+  userWarnings: [UserWarning!]!
 }
 
 type ShippingMethod {
-  comment: String
+  comment: String!
   id: Int!
   name: String!
   price: MonetaryValue!
   selected: Boolean!
+  uri: String!
+}
+
+input ShippingMethodCustomerChoiceValueInput {
+  id: String!
+  value: String!
+}
+
+"""
+Display context to optimize shippingMethods for — lets the Shipping Engine return a tailored
+set of options (e.g. fewer options, no location picker, no customer choices).
+"""
+enum ShippingMethodsOptimizeFor {
+  AMS
+  APPLEPAY
+  GOOGLEPAY
 }
 
 type SizeChart {
@@ -2697,6 +2979,72 @@ type SizeNameFilterValue implements FilterValue {
   """The number of items in total available, independent of filtering."""
   totalCount: Int!
   value: String!
+}
+
+input SocialLoginInput {
+  """
+  Whether the user has confirmed.
+  See: [SocialLoginVerifyPayload](/types/SocialLoginVerifyPayload)
+  """
+  confirmed: Boolean! = false
+
+  """The nonce from [socialLoginVerify](/mutations/socialLoginVerify)."""
+  nonce: String!
+}
+
+input SocialLoginOverrides {
+  firstName: String! = ""
+  lastName: String! = ""
+}
+
+type SocialLoginProvider {
+  id: String!
+
+  """
+  Back office display name, e.g.: "My Social Login 5".
+  This value can change.
+  """
+  name: String!
+}
+
+type SocialLoginProviderList implements Payload {
+  list: [SocialLoginProvider!]!
+  userErrors: [UserError!]!
+}
+
+input SocialLoginVerifyInput {
+  """
+  The ID token from the provider.
+  Sent to us in an Auth.js hook or similar.
+  """
+  idToken: String!
+
+  """
+  If a provider returns the user's name outside the ID token,
+  or only on the first authorization, e.g.: Apple, this allows the
+  `firstName` and `lastName` to be overridden.
+  Subsequent authorizations with the provider may not return these values.
+  If a value exists in the token it takes precedence.
+  """
+  overrides: SocialLoginOverrides
+
+  """From [socialLoginList](/queries/socialLoginList)."""
+  providerId: String!
+}
+
+type SocialLoginVerifyPayload {
+  """
+  Whether the user is required to confirm that they would like to use Social Login.
+  Some existing customers may have their password invalidated.
+  They will have to reset their password on next login if they choose to use email/password again.
+  """
+  confirmationRequired: Boolean!
+
+  """
+  A single-use nonce sent in the following [socialLogin](/mutations/socialLogin) mutation.
+  """
+  nonce: String!
+  userErrors: [UserError!]!
 }
 
 enum SortKey {
@@ -2932,9 +3280,10 @@ type TranslatedProductVariant {
 type TriggerSelectionActionPayload implements Payload & SelectionMutationPayload {
   selection(voucherMode: VOUCHER_MODE! = LINES): Selection
   userErrors: [UserError!]!
+  userWarnings: [UserWarning!]!
 }
 
-interface URILookupPayload {
+interface URILookupPayload implements Payload {
   found: UriLookupType!
   userErrors: [UserError!]!
 }
@@ -2947,6 +3296,10 @@ type UnavailableItem implements UserError {
   originalQuantity: Int!
   path: [String!]
   unavailableQuantity: Int!
+}
+
+enum UpdateQuantityStrategy {
+  INCLUDE_ADDONS
 }
 
 enum UriLookupType {
@@ -3005,6 +3358,16 @@ type UserErrorBase implements UserError {
   path: [String!]
 }
 
+interface UserWarning {
+  message: String!
+  path: [String!]
+}
+
+type UserWarningBase implements UserWarning {
+  message: String!
+  path: [String!]
+}
+
 enum VOUCHER_MODE {
   LINES
   TOTAL
@@ -3034,11 +3397,6 @@ interface Voucher {
 
 interface VoucherAction {
   type: AppliedActionType!
-}
-
-enum VoucherActionType {
-  CREDIT
-  DISCOUNT
 }
 
 enum VoucherAppliedOn {
