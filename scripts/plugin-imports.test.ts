@@ -59,6 +59,13 @@ describe('a plugin', () => {
     '@floating-ui/react',
     'react-select',
     'react-dnd',
+    '@shadcn/react/message-scroller',
+    'embla-carousel-react',
+    'input-otp',
+    'react-day-picker',
+    'react-day-picker/locale',
+    'react-resizable-panels',
+    'recharts',
   ])('can’t import %s', (source) => {
     expect(refuses(PLUGIN, source)).toBe(true)
   })
