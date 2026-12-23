@@ -7,6 +7,9 @@ export const MOTION = {
   easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
 }
 
+export const placeIn = (position: number, total: number) =>
+  `position ${position} of ${total}`
+
 export const prefersReducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
 

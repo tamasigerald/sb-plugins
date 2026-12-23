@@ -26,12 +26,15 @@ export function QaMark() {
 export function NotSoldIn({ markets }: { markets?: string[] }) {
   if (!markets) return null
   return (
-    <span className="flex items-center gap-1 text-info-ink text-xs">
-      <GlobeIcon
-        aria-hidden
-        className="size-3 shrink-0"
-      />
-      Not sold in {markets.join(' and ')}
+    // A block, so that Safari separates it from the name when it reads a button.
+    <span className="block">
+      <span className="flex items-center gap-1 text-info-ink text-xs">
+        <GlobeIcon
+          aria-hidden
+          className="size-3 shrink-0"
+        />
+        Not sold in {markets.join(' and ')}
+      </span>
     </span>
   )
 }

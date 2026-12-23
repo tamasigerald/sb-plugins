@@ -18,6 +18,7 @@ import { NotSoldIn } from './marks'
 import { Message } from './message'
 import { ProductCard, ProductRow } from './products'
 import { SortArea } from './sort-area'
+import { placeIn } from './sorting'
 
 export type View = 'rows' | 'pictures'
 
@@ -99,7 +100,7 @@ function ProductSection({ bundle, section, view }: SectionProps) {
       section.id,
       ids.filter((one) => one !== id).toSpliced(to, 0, id),
     )
-    announce(`${labelOf(item)} moved to position ${to + 1} of ${items.length}`)
+    announce(`${labelOf(item)} moved to ${placeIn(to + 1, items.length)}`)
     // React moves the row, and a row that moves loses its focus.
     requestAnimationFrame(() =>
       list.current
@@ -133,6 +134,7 @@ function ProductSection({ bundle, section, view }: SectionProps) {
               section={section.id}
               item={item}
               index={index}
+              total={items.length}
               onPlace={place}
             />
           ))}

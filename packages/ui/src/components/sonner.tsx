@@ -13,7 +13,7 @@ function Toaster(props: ToasterProps) {
     <Sonner
       // The colours below change with the theme by themselves.
       theme="light"
-      className="toaster group"
+      className="toaster group font-sans!"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

@@ -13,7 +13,7 @@ const field = () => screen.getByRole('button', { name: /custom orders/ })
 const chairs = () =>
   within(screen.getByRole('region', { name: 'Chairs' }))
     .getAllByRole('button', { name: /^Move / })
-    .map((button) => button.getAttribute('aria-label')?.slice(5))
+    .map((button) => /^Move (.+), position/.exec(button.ariaLabel ?? '')?.[1])
 const choose = async (
   user: ReturnType<typeof start>,
   label: string,
@@ -75,6 +75,12 @@ describe('the modal', () => {
     await user.type(position, '4{Enter}')
 
     expect(chairs()[3]).toBe(first)
+    // What a screen reader says when a drag ends and the handle has the focus.
+    expect(
+      screen.getByRole('button', {
+        name: `Move ${first}, position 4 of ${chairs().length}`,
+      }),
+    ).toBeVisible()
   })
 
   it('removes a missing product, and undoes it', async () => {

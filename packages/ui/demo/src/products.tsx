@@ -6,13 +6,15 @@ import { type Bundle, type Item, labelOf } from './data'
 import { useDemo } from './demo-context'
 import { MissingMark, MissingReason, NewMark, NotSoldIn } from './marks'
 import { Picture } from './picture'
-import { useSortableItem } from './sorting'
+import { placeIn, useSortableItem } from './sorting'
 
 export type ProductProps = {
   bundle: Bundle
   section: number
   item: Item
   index: number
+  /** How many products its section has. */
+  total: number
   /** Moves it to the position that was typed, counted from 1. */
   onPlace: (id: number, position: number) => void
 }
@@ -79,7 +81,7 @@ function Remove({
   bundle,
   section,
   item,
-}: Omit<ProductProps, 'onPlace' | 'index'>) {
+}: Omit<ProductProps, 'onPlace' | 'index' | 'total'>) {
   const { removeProduct } = useDemo()
   return (
     <Button
@@ -94,7 +96,7 @@ function Remove({
 }
 
 export function ProductRow(props: ProductProps) {
-  const { item, index, onPlace } = props
+  const { item, index, total, onPlace } = props
   const { product } = item
   const { ref, handleRef, isDragging, position } = useSortableItem(
     item.id,
@@ -111,7 +113,7 @@ export function ProductRow(props: ProductProps) {
       <button
         ref={handleRef}
         type="button"
-        aria-label={`Move ${labelOf(item)}`}
+        aria-label={`Move ${labelOf(item)}, ${placeIn(position, total)}`}
         className={cn(
           'grid h-10 w-8 shrink-0 touch-none place-items-center rounded-lg text-faint transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11',
           isDragging ? 'cursor-grabbing!' : 'cursor-grab!',
@@ -159,7 +161,7 @@ export function ProductRow(props: ProductProps) {
 }
 
 export function ProductCard(props: ProductProps) {
-  const { item, index, onPlace } = props
+  const { item, index, total, onPlace } = props
   const { product } = item
   const { ref, handleRef, isDragging, position } = useSortableItem(
     item.id,
@@ -204,6 +206,7 @@ export function ProductCard(props: ProductProps) {
           )}
           <NotSoldIn markets={product?.notIn} />
         </span>
+        <span className="sr-only">, {placeIn(position, total)}</span>
       </button>
       <Position
         item={item}
