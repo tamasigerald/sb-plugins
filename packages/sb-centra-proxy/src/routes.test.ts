@@ -320,9 +320,11 @@ describe('what is refused', () => {
     '/',
     '/v1',
     '/v1/',
-    '/v1/products/',
+    '/v1//',
+    '/v1/products//',
     '/v1/products/101',
     '/v1/bundles',
+    '/v1/bundles/',
     '/v1/bundles/501/sections',
     '/v1/orders',
     '/v1/constructor',
@@ -516,5 +518,23 @@ describe('inside another app', () => {
 
     expect((await get('/api/v1/qa/v1/products')).status).toBe(200)
     expect((await get('/api/v1/products')).status).toBe(404)
+  })
+
+  // A Next.js store with `trailingSlash` can only give it addresses like these.
+  test.each([
+    '/v1/products',
+    '/v1/bundles/501',
+    '/qa/v1/categories',
+    '/v1/health',
+    '/qa/v1/health',
+  ])('%s has the same answer with a slash at the end', async (path) => {
+    const { get } = start({ basePath: '/api/centra' })
+
+    const response = await get(`/api/centra${path}/`)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(
+      await (await get(`/api/centra${path}`)).json(),
+    )
   })
 })

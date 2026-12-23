@@ -71,10 +71,13 @@ const toResponse = (error: unknown) => {
   })
 }
 
-/** `path` is what comes after `/v1/`, and is empty when the address has no `/v1/`. */
+/**
+ * `path` is what comes after `/v1/`, without a slash at the end: a Next.js store
+ * with `trailingSlash` adds one. It is empty when the address has no `/v1/`.
+ */
 const readPath = ({ pathname }: URL, base: string) => {
   const ours = pathname.startsWith(base) ? pathname.slice(base.length) : ''
-  const [, qa, path = ''] = /^(\/qa)?\/v1\/(.+)$/.exec(ours) ?? []
+  const [, qa, path = ''] = /^(\/qa)?\/v1\/(.+?)\/?$/.exec(ours) ?? []
   const environment: Environment = qa ? 'qa' : 'production'
   return { environment, path }
 }

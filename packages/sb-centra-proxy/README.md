@@ -22,6 +22,8 @@ const proxy = createProxy({ basePath: '/api/centra' })
 export { proxy as GET, proxy as OPTIONS }
 ```
 
+If the store has [`trailingSlash: true`](https://nextjs.org/docs/app/api-reference/config/next-config-js/trailingSlash), Next.js redirects every address without a slash at the end, and browsers don't follow a redirect of the `OPTIONS` request that they send first. The plugins can't reach the proxy until `next.config.js` also has [`skipTrailingSlashRedirect: true`](https://nextjs.org/docs/app/api-reference/config/next-config-js/skipTrailingSlashRedirect). That turns off the same redirects in the store's own pages. A store that can't do without them can still ask the proxy with a slash at the end, as in `/api/centra/v1/products/`.
+
 ## Settings
 
 They are environment variables. `createProxy({ env })` takes them from another object.
