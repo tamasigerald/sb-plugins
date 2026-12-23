@@ -48,6 +48,7 @@ const FIELDS = {
   categories: SCOPE,
 }
 
+/** A market that the store doesn't have has nothing, and the real store doesn't refuse it. */
 const isSoldIn = (item: { markets: number[] }, market?: number | 'all') =>
   market === 'all' || market === undefined || item.markets.includes(market)
 

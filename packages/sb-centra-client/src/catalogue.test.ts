@@ -66,6 +66,23 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     })
   })
 
+  test('with a market that the store does not have, nothing of it is returned, and it is not an error', async () => {
+    const read = async (markets: number[]) => {
+      const catalogue = createCatalogue({ markets })
+      return [
+        await catalogue.products({ limit: 100 }),
+        await catalogue.categories(),
+      ]
+    }
+
+    for (const page of await read([999])) {
+      expect(page).toMatchObject({ items: [], total: 0 })
+    }
+    const both = await read([1, 999])
+    expect(both).toEqual(await read([1]))
+    for (const { items } of both) expect(items).not.toEqual([])
+  })
+
   test('with a language that the store does not have, everything comes with the default names', async () => {
     const read = async (language?: string) => {
       const catalogue = createCatalogue({ language, markets: [1, 2] })
