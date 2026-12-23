@@ -82,13 +82,15 @@ test('an interface keeps every type that can be in an answer, and a union those 
       type Value { name: String }
       type Query { elements: [Element!]! found: [Found!]! }
       type Brand { name: String }
+      type Category { uri: String }
       type Shop { name: String }
-      union Found = Brand | Shop
+      union Found = Brand | Category | Shop
     `,
     `{
       elements { key(in: 1) ... on Choice { value { name } } }
-      found { ... on Brand { name } }
-    }`,
+      found { ... on Brand { name } ...Category }
+    }
+    fragment Category on Category { uri }`,
   )
 
   expect(contentOf(extract)).toBe(`${DIRECTIVE}
@@ -119,7 +121,11 @@ type Brand {
   name: String
 }
 
-union Found = Brand`)
+type Category {
+  uri: String
+}
+
+union Found = Brand | Category`)
 })
 
 const DESCRIBED = `

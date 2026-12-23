@@ -57,7 +57,7 @@ const findUsed = (schema: GraphQLSchema, queries: DocumentNode) => {
   const paths = new Set<string>()
   const typeInfo = new TypeInfo(schema)
   const addType = () => {
-    const type = getNamedType(typeInfo.getType() ?? typeInfo.getInputType())
+    const type = getNamedType(typeInfo.getType())
     if (type) types.add(type)
   }
   visit(
@@ -66,7 +66,6 @@ const findUsed = (schema: GraphQLSchema, queries: DocumentNode) => {
       OperationDefinition: addType,
       FragmentDefinition: addType,
       InlineFragment: addType,
-      VariableDefinition: addType,
       Field(node) {
         const path = `${typeInfo.getParentType()?.name}.${node.name.value}`
         paths.add(path)
@@ -175,8 +174,7 @@ export const extractSchema = (source: string, queries: string): string => {
       definitions: definitions.definitions.filter(
         (definition) =>
           definition.kind === Kind.SCHEMA_DEFINITION ||
-          (definition.kind !== Kind.DIRECTIVE_DEFINITION &&
-            'name' in definition &&
+          ('name' in definition &&
             definition.name !== undefined &&
             isTypeUsed(definition.name.value)),
       ),
