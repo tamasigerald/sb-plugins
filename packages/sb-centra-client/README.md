@@ -17,12 +17,14 @@ const bundle = await catalogue.bundle(501)
 
 **Never use it in a browser.** The token is the Storefront API's one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode), which can read every market, and Centra only allows it on a server.
 
+A store that is still on the Checkout API uses `createCheckoutCatalogue`, which has the same methods and returns the same. See [The Checkout API](#the-checkout-api).
+
 ## Settings
 
 | Setting | Value | Without it |
 |---|---|---|
-| `endpoint` | URL of the Storefront API, with `https://` | Required |
-| `token` | Its token in no-session mode | Required |
+| `endpoint` | URL of the API, with `https://` | Required |
+| `token` | The Storefront API's token in no-session mode, or the Checkout API's shared secret | Required |
 | `markets` | The IDs of the markets that can be read | All of them |
 | `language` | Code of the language of the names of products and categories, such as `sv` | Centra's default |
 
@@ -46,7 +48,25 @@ The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and fi
 
 `products` gives an `unsupported` error instead of those products. The token and the query are right, so asking again doesn't help. Turn the filter on, or read the products without it.
 
-To turn one on, open Centra's Stores settings, then the Storefront API plugin, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, but the brand filter is in that list too.
+To turn one on, open Centra's Stores settings, then the plugin of the API, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, but the brand filter is in that list too.
+
+## The Checkout API
+
+```ts
+import { createCheckoutCatalogue } from 'sb-centra-client'
+
+const catalogue = createCheckoutCatalogue({
+  endpoint: 'https://example.centra.com/api/checkout',
+  token: process.env.CENTRA_TOKEN!, // The shared secret of the API's plugin
+})
+```
+
+It is one of Centra's [legacy APIs](https://centra.dev/legacy/), kept until Centra retires it ([ADR 6](../../docs/adr/0006-checkout-api-until-centra-retires-it.md)). These are the differences:
+
+- **It has no custom attributes.** `supports.attributes` is `false`, and `attributes` is an empty list. Centra mixes them with the product's own fields, and gives a choice without the text that a person reads.
+- **A filter that Centra doesn't list in its answer is `unsupported`,** because nothing else says whether it was applied.
+- **With `markets`, some lists are slow.** Centra takes one market or all of them, and gives no markets of a brand or of a collection. With several markets, `products` reads every product that matches the search and the filters. With any, brands and collections read every product, to keep the ones that are used.
+- **A product of a bundle can have only its `id`,** with an empty name, when Centra puts it in a section and doesn't describe it. It is left out when `markets` is set, because its own aren't known.
 
 ## Errors
 
@@ -57,7 +77,7 @@ A failure of Centra is a `CatalogueError` with a `code`:
 | `unreachable` | Centra didn't answer in 10 seconds, or the endpoint is wrong |
 | `unauthorized` | Centra didn't accept the token |
 | `busy` | Centra asked to wait more than 10 seconds in all. `retryAfter` says how many are left. Shorter waits are done for you |
-| `refused` | Centra didn't run the query. The usual reason is a token in session mode |
+| `refused` | Centra didn't run the query. In the Storefront API, the usual reason is a token in session mode |
 | `unsupported` | Centra left out a filter, usually because the store's API plugin doesn't have it on. `filters` says which: `categories`, `brands` or `collections`. See [Filters](#filters) |
 | `unexpected` | Centra failed, or the endpoint isn't its API |
 
@@ -90,4 +110,6 @@ It reads Centra's full schema from the API ([introspection](https://graphql.org/
 
 Neither is in the npm package.
 
-The tests run the queries against the first file, with an invented store. `src/catalogue.test.ts` has what every adapter must do, and `src/storefront/adapter.test.ts` what only this API has.
+The tests run the queries against the first file, with an invented store. `src/catalogue.test.ts` has what every adapter must do, and `adapter.test.ts` in the folder of each one, what only that API has.
+
+The Checkout API has no schema to generate types from. `src/checkout/answers.ts` has the fields that are read, from [Centra's specification](https://demo-docs.centra.com/api/checkout/swagger). To remove the API, delete `src/checkout` with its line in `src/index.ts`, and `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`. The Storefront API's adapter doesn't change.

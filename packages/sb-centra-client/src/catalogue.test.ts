@@ -1,11 +1,13 @@
-// What every adapter must do. The one for the Checkout API (#18) is added to the
-// list below, with a server that answers from the same store.
+// What every adapter must do. Each one has a server that answers from the same
+// invented store, so they have to return the same.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { answerCheckout } from '../test/checkout-server.ts'
 import { serve } from '../test/network.ts'
 import { answerStorefront } from '../test/storefront-server.ts'
 import {
   type Catalogue,
   CatalogueError,
+  createCheckoutCatalogue,
   createStorefrontCatalogue,
   type PageQuery,
   type ProductQuery,
@@ -20,6 +22,18 @@ const adapters = [
     ) =>
       createStorefrontCatalogue({
         endpoint: 'https://centra.example.com/api',
+        token: 'invented-token-0001',
+        ...options,
+      }),
+  },
+  {
+    api: 'Checkout API',
+    answer: answerCheckout,
+    createCatalogue: (
+      options: { markets?: number[]; language?: string } = {},
+    ) =>
+      createCheckoutCatalogue({
+        endpoint: 'https://centra.example.com/api/checkout',
         token: 'invented-token-0001',
         ...options,
       }),
@@ -221,7 +235,8 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     })
 
     test('have brand, collection, category, attributes and price only when they are asked for', async () => {
-      const { items } = await createCatalogue().products({
+      const catalogue = createCatalogue()
+      const { items } = await catalogue.products({
         search: 'shirt',
         brand: true,
         collection: true,
@@ -234,16 +249,19 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
         brand: { id: 5, name: 'Brand 005', uri: 'brand-5' },
         collection: { id: 7, name: 'Collection 007', uri: 'collection-7' },
         category: { id: 3, name: ['Women', 'Shirts'], uri: 'women/shirts' },
-        attributes: [
-          {
-            name: 'swatch',
-            elements: [
-              { key: 'hex', value: '#0000ff' },
-              { key: 'image', value: 'https://example.com/blue.png' },
-              { key: 'dark', value: 'Yes' },
-            ],
-          },
-        ],
+        // Empty when the API can't return them.
+        attributes: catalogue.supports.attributes
+          ? [
+              {
+                name: 'swatch',
+                elements: [
+                  { key: 'hex', value: '#0000ff' },
+                  { key: 'image', value: 'https://example.com/blue.png' },
+                  { key: 'dark', value: 'Yes' },
+                ],
+              },
+            ]
+          : [],
         price: { value: 10, currency: 'EUR', formatted: '10.00 EUR' },
       })
     })
