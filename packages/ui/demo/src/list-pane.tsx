@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import type { RefObject } from 'react'
 import { Button } from '#components/button'
 import { MissingMark, MissingReason, NotSoldIn } from '#components/marks'
 import { Picture } from '#components/picture'
@@ -221,7 +221,7 @@ function BundleRow({ row, isOpen, onOpen }: RowProps) {
   )
 }
 
-function Rows({ list, open, onOpen }: Omit<Props, 'searchRef' | 'className'>) {
+function Rows({ list, open, onOpen, searchRef }: Omit<Props, 'className'>) {
   if (list.state === 'loading') return <LoadingRows />
   if (list.state === 'empty') {
     return (
@@ -247,7 +247,11 @@ function Rows({ list, open, onOpen }: Omit<Props, 'searchRef' | 'className'>) {
         action={
           <Button
             variant="outline"
-            onClick={list.clear}
+            onClick={() => {
+              list.clear()
+              // This button goes away, and the focus would go with it.
+              searchRef.current?.focus()
+            }}
           >
             Clear search and filters
           </Button>
@@ -287,7 +291,7 @@ function Rows({ list, open, onOpen }: Omit<Props, 'searchRef' | 'className'>) {
 type Props = ListProps & {
   open: number | null
   onOpen: (id: number) => void
-  searchRef: Ref<HTMLInputElement>
+  searchRef: RefObject<HTMLInputElement | null>
   className?: string
 }
 
@@ -324,6 +328,7 @@ export function ListPane({ list, open, onOpen, searchRef, className }: Props) {
           list={list}
           open={open}
           onOpen={onOpen}
+          searchRef={searchRef}
         />
       </div>
     </div>

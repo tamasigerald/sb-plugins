@@ -95,7 +95,7 @@ describe('the modal', () => {
     expect(chairs()).toEqual(before)
   })
 
-  it('says when no bundle matches, and clears the search', async () => {
+  it('says when no bundle matches, clears the search and gives it the focus', async () => {
     const user = start()
     await user.click(field())
     await user.type(screen.getByRole('searchbox'), 'zzz')
@@ -104,6 +104,7 @@ describe('the modal', () => {
     )
     expect(screen.getByRole('searchbox')).toHaveValue('')
     expect(screen.queryByText('No bundle matches')).not.toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveFocus()
   })
 })
 
