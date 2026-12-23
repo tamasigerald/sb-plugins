@@ -1,9 +1,9 @@
-import { cn } from 'cn'
-import { ChevronRightIcon, LayersIcon, TriangleAlertIcon } from 'lucide-react'
 import type { Ref } from 'react'
+import { QaMark } from '#components/marks'
+import { ChevronRightIcon, LayersIcon, TriangleAlertIcon } from '#lib/icons'
+import { cn } from '#lib/utils'
 import { plural } from './data'
 import { useDemo } from './demo-context'
-import { QaMark } from './marks'
 import { FIELD_ERRORS } from './states'
 
 /** The whole field is one button. Its height is the same with an error. */
@@ -23,7 +23,7 @@ export function Field({ ref }: { ref?: Ref<HTMLButtonElement> }) {
       <button
         ref={ref}
         type="button"
-        onClick={error ? retry : openModal}
+        onClick={error ? retry : () => openModal()}
         className="flex min-h-[86px] w-full items-center gap-3 rounded-lg border border-input bg-background py-2 pr-2 pl-3 text-left transition-[border-color] duration-150 hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span
@@ -40,7 +40,7 @@ export function Field({ ref }: { ref?: Ref<HTMLButtonElement> }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 font-medium tabular-nums">
             {count ? plural(count, 'custom order') : 'Order the first bundle'}
-            <QaMark />
+            {states.qa && <QaMark />}
           </span>
           <span
             className={cn(

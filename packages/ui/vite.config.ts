@@ -36,6 +36,11 @@ export default defineConfig({
       },
       {
         // What needs a layout: dragging, touching, and the colours that are seen.
+        // Found before the tests start, because finding one later restarts them.
+        optimizeDeps: {
+          entries: ['demo/src/main.tsx', 'demo/test/*.browser.test.tsx'],
+          include: ['axe-core', 'vitest-browser-react'],
+        },
         test: {
           name: 'browser',
           include: ['demo/test/**/*.browser.test.tsx'],

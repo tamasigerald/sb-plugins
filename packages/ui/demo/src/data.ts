@@ -1,5 +1,5 @@
 // Invented products. Nothing here comes from a real store.
-import type { Shape } from './picture'
+import { pictureOf, type Shape } from './art'
 
 export type Product = {
   id: number
@@ -7,7 +7,7 @@ export type Product = {
   variant: string
   number: string
   price: string
-  picture?: { shape: Shape; colour: string }
+  picture?: string
   /** The markets where it isn't sold. */
   notIn?: string[]
 }
@@ -84,7 +84,7 @@ const productsOf = (shape: Shape, firstId: number): Product[] =>
       variant,
       number: `${shape.slice(0, 2).toUpperCase()}-${10 + line}${index}0`,
       price: `€${price}.00`,
-      picture: { shape, colour },
+      picture: pictureOf(shape, colour),
     })),
   )
 
@@ -287,6 +287,12 @@ export const itemsOf = (section: Section, saved?: number[]): Item[] => {
       .map((product): Item => ({ id: product.id, product, state: 'new' })),
   ]
 }
+
+export const nameOf = ({ id, product }: Item) =>
+  product?.name ?? `Product ${id}`
+
+export const detailOf = ({ product }: Item) =>
+  product && `${product.variant}, ${product.number}`
 
 export const labelOf = ({ id, product }: Item) =>
   product ? `${product.name}, ${product.variant}` : `Product ${id}`

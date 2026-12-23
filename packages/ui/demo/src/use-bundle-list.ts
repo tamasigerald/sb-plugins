@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from 'react'
-import { announce } from './announce'
+import { announce } from '#lib/announce'
 import { type Bundle, bundles } from './data'
 import { useDemo } from './demo-context'
 

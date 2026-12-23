@@ -1,0 +1,17 @@
+/* The modal opens from 98% of its size. With reduced motion it only fades. */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    scale: var(--from, 0.98);
+  }
+}
+
+.modal-in {
+  animation: modal-in 200ms var(--ease-settle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-in {
+    --from: 1;
+  }
+}
