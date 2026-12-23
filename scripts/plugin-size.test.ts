@@ -68,6 +68,14 @@ test('refuses a plugin of more than one file', () => {
   expect(output).toContain('roboto.woff2')
 })
 
+test('refuses a plugin whose one file is not JavaScript', () => {
+  rmSync(join(root, 'plugins/pears/dist/index.js'))
+  write('plugins/pears/dist/style.css', 'a{}')
+  const { ok, output } = measure()
+  expect(ok).toBe(false)
+  expect(output).toContain('style.css')
+})
+
 test('refuses a plugin that is not built', () => {
   rmSync(join(root, 'plugins/pears/dist'), { recursive: true })
   expect(measure()).toMatchObject({ ok: false })

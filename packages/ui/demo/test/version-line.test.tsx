@@ -143,6 +143,53 @@ describe('who GitHub is asked for', () => {
   })
 })
 
+describe('updates turned off while it is asking', () => {
+  it('asks GitHub nothing when the SDK answers after that', async () => {
+    release('0.1.1')
+    let answerAdmin = (_: { isSpaceAdmin: boolean }) => {}
+    const requestUserContext = () =>
+      new Promise<{ isSpaceAdmin: boolean }>((resolve) => {
+        answerAdmin = resolve
+      })
+    const { rerender } = render(
+      <Plugin requestUserContext={requestUserContext} />,
+    )
+    rerender(
+      <Plugin
+        requestUserContext={requestUserContext}
+        updates="off"
+      />,
+    )
+    answerAdmin({ isSpaceAdmin: true })
+    await settle()
+    expect(github).not.toHaveBeenCalled()
+  })
+
+  it('shows no notice when GitHub answers after that', async () => {
+    let answerGithub = (_: Response) => {}
+    github.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerGithub = resolve
+        }),
+    )
+    const { rerender } = render(<Plugin />)
+    await vi.waitFor(() => expect(github).toHaveBeenCalledOnce())
+    rerender(<Plugin updates="off" />)
+    answerGithub(Response.json({ 'plugins/centra-bundles': '0.1.1' }))
+    await settle()
+    expect(line()).toBe('v0.1.0')
+  })
+
+  it('takes away the notice that was there', async () => {
+    release('0.1.1')
+    const { rerender } = render(<Plugin />)
+    await screen.findByRole('link')
+    rerender(<Plugin updates="off" />)
+    expect(line()).toBe('v0.1.0')
+  })
+})
+
 describe('how often GitHub is asked', () => {
   /** Storyblok loads the plugin again, such as when a block is opened. */
   const loadAgain = (props: PluginProps) => {
@@ -246,6 +293,7 @@ describe('a file that says nothing useful', () => {
     ['nothing', () => answer('null')],
     ['a number', () => release(9)],
     ['an object', () => release({ version: '9.0.0' })],
+    ['a version in a list', () => release(['9.0.0'])],
     ['a word', () => release('latest')],
     ['an empty version', () => release('')],
     ['half a version', () => release('9.0')],

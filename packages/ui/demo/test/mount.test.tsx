@@ -11,6 +11,8 @@ it('removes the stylesheet that Storyblok adds, and keeps the plugin’s own', a
   expect(screen.getByText('The plugin')).toBeInTheDocument()
   expect(document.querySelector('link')).toBeNull()
   expect(document.querySelector('#own')).not.toBeNull()
+  // A screen reader follows it only when it was there before its first text.
+  expect(document.querySelector('[aria-live="polite"]')).toBeEmptyDOMElement()
 })
 
 it('keeps an Escape that was already used from Storyblok’s SDK', async () => {
