@@ -169,7 +169,7 @@ export const createCheckoutCatalogue = (
    * doesn't have matches nothing, and the others still count.
    */
   const requestProducts = (body: Fields, filters: Filters): Promise<Fields> =>
-    request('products', { ...body, ...filters }, (errors, fail) => {
+    request('products', { ...body, ...filters }, ({ errors, fail }) => {
       checkFilters(filters, errors, fail)
       const left = withoutMissing(filters, errors)
       if (!left) return undefined
@@ -374,7 +374,13 @@ export const createCheckoutCatalogue = (
             language,
             includeSectionProducts: true,
           },
-          ({ bundle }) => (bundle ? NOTHING : undefined),
+          // Any other refusal says nothing of whether the store has the bundle.
+          ({ status, errors }) =>
+            status === 404 &&
+            errors.bundle === 'not found' &&
+            Object.keys(errors).length === 1
+              ? NOTHING
+              : undefined,
         ),
       ])
       if (answer === NOTHING) return null

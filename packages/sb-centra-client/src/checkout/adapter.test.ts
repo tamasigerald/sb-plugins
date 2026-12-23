@@ -630,18 +630,31 @@ describe('a bundle', () => {
     ])
   })
 
-  test('is an error, and not missing, when Centra refuses the request', async () => {
-    serve(async (request) =>
-      request.method === 'GET'
-        ? answerCheckout(request)
-        : Response.json({ errors: { market: 'invalid' } }, { status: 406 }),
-    )
+  test.each<[string, number, Record<string, string>, string]>([
+    ['the request', 406, { market: 'invalid' }, 'refused'],
+    ['its ID for another reason', 404, { bundle: 'invalid' }, 'unexpected'],
+    ['its ID with another status', 400, { bundle: 'not found' }, 'refused'],
+    [
+      'the market too',
+      404,
+      { bundle: 'not found', market: 'not found' },
+      'refused',
+    ],
+  ])(
+    'is an error, and not missing, when Centra refuses %s',
+    async (_, status, errors, code) => {
+      serve(async (request) =>
+        request.method === 'GET'
+          ? answerCheckout(request)
+          : Response.json({ errors }, { status }),
+      )
 
-    expect(await failureOf(createCatalogue().bundle(501))).toMatchObject({
-      code: 'refused',
-      status: 406,
-    })
-  })
+      expect(await failureOf(createCatalogue().bundle(501))).toMatchObject({
+        code,
+        status,
+      })
+    },
+  )
 
   test('is null when Centra describes a product that is not one', async () => {
     serveChanged('/bundles/501', () => ({
