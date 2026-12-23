@@ -6,7 +6,6 @@ import { bundles, isFixed } from './data'
 import { useDemo } from './demo-context'
 import { ListPane } from './list-pane'
 import { QaMark } from './marks'
-import { drag } from './sorting'
 import { useBundleList } from './use-bundle-list'
 
 const isTouch = () => matchMedia('(pointer: coarse)').matches
@@ -36,10 +35,8 @@ export function Modal() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      // The drag and an open select take their own Escape.
-      if (drag.isActive || document.querySelector('[role="listbox"]')) return
-      closeModal()
+      // A drag and an open select take their own Escape.
+      if (event.key === 'Escape' && !event.defaultPrevented) closeModal()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)

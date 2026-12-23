@@ -11,7 +11,7 @@ import { DragDropProvider } from '@dnd-kit/react'
 import { isSortable } from '@dnd-kit/react/sortable'
 import type { ReactNode } from 'react'
 import { type Item, labelOf } from './data'
-import { drag, MOTION, prefersReducedMotion } from './sorting'
+import { MOTION, prefersReducedMotion } from './sorting'
 
 type Source = NonNullable<DragStartEvent['operation']['source']>
 
@@ -62,13 +62,7 @@ export function SortArea({ items, onOrder, isVertical, children }: Props) {
           },
         }),
       ]}
-      onDragStart={() => {
-        drag.isActive = true
-      }}
       onDragEnd={(event) => {
-        setTimeout(() => {
-          drag.isActive = false
-        })
         if (event.canceled) return
         const ids = items.map(({ id }) => id)
         const next = move(ids, event)

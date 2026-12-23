@@ -10,9 +10,6 @@ export const MOTION = {
 export const prefersReducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Escape cancels a drag, and must not close the modal too. */
-export const drag = { isActive: false }
-
 export function useSortableItem(id: number, index: number) {
   const { ref, handleRef, isDragging, sortable } = useSortable({
     id,
