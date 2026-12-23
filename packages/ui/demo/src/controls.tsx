@@ -1,4 +1,3 @@
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react'
 import { useId } from 'react'
 import {
   Alert,
@@ -16,6 +15,7 @@ import {
   SelectValue,
 } from '#components/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#components/tabs'
+import { CircleCheckIcon, InfoIcon, TriangleAlertIcon } from '#lib/icons'
 import { useDemo } from './demo-context'
 import { DATA_STATES, FIELD_STATES } from './states'
 
@@ -100,6 +100,7 @@ function States() {
 }
 
 function Controls() {
+  const { openModal } = useDemo()
   const id = useId()
   return (
     <>
@@ -142,6 +143,13 @@ function Controls() {
         <Button variant="destructive">Delete</Button>
         <Button disabled>Disabled</Button>
       </div>
+      <Button
+        variant="link"
+        className="justify-self-start px-0"
+        onClick={() => openModal('components')}
+      >
+        Open every shared component
+      </Button>
     </>
   )
 }

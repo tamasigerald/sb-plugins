@@ -12,6 +12,9 @@ _Avoid_: User
 The developer or agency that adds a plugin to a Storyblok space, sets its options and deploys the proxy.
 _Avoid_: Admin, maintainer
 
+**Space admin**:
+A person with the admin role in a Storyblok space, as Storyblok's SDK says. Only they are told about a new version of a plugin. It can be someone other than the **Installer**.
+
 **Store**:
 The shop that shows shoppers what its **Editors** chose. It has its own Centra catalogue and at least one Storyblok space.
 _Avoid_: Tenant, client

@@ -1,5 +1,5 @@
 // Invented products. Nothing here comes from a real store.
-import type { Shape } from './picture'
+import { pictureOf, type Shape } from './art'
 
 export type Product = {
   id: number
@@ -7,7 +7,7 @@ export type Product = {
   variant: string
   number: string
   price: string
-  picture?: { shape: Shape; colour: string }
+  picture?: string
   /** The markets where it isn't sold. */
   notIn?: string[]
 }
@@ -84,7 +84,7 @@ const productsOf = (shape: Shape, firstId: number): Product[] =>
       variant,
       number: `${shape.slice(0, 2).toUpperCase()}-${10 + line}${index}0`,
       price: `€${price}.00`,
-      picture: { shape, colour },
+      picture: pictureOf(shape, colour),
     })),
   )
 
@@ -288,8 +288,29 @@ export const itemsOf = (section: Section, saved?: number[]): Item[] => {
   ]
 }
 
+export const nameOf = ({ id, product }: Item) =>
+  product?.name ?? `Product ${id}`
+
+export const detailOf = ({ product }: Pick<Item, 'product'>) =>
+  product && `${product.variant}, ${product.number}`
+
 export const labelOf = ({ id, product }: Item) =>
   product ? `${product.name}, ${product.variant}` : `Product ${id}`
 
 export const plural = (count: number, one: string) =>
   `${count} ${one}${count === 1 ? '' : 's'}`
+
+/** "10 products, 3 new, 1 missing", without what there is none of. */
+export const summaryOf = (states: (Item['state'] | undefined)[]) => {
+  const count = (state: Item['state']) =>
+    states.filter((one) => one === state).length
+  const fresh = count('new')
+  const missing = count('missing')
+  return [
+    plural(states.length, 'product'),
+    fresh > 0 && `${fresh} new`,
+    missing > 0 && `${missing} missing`,
+  ]
+    .filter(Boolean)
+    .join(', ')
+}

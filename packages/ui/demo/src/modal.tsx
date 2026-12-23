@@ -1,20 +1,18 @@
-import { cn } from 'cn'
-import { useEffect, useRef, useState } from 'react'
-import { Button } from '#components/button'
+import { useRef, useState } from 'react'
+import { QaMark } from '#components/marks'
+import { ModalFrame } from '#components/modal-frame'
+import { VersionLine } from '#components/version-line'
+import { cn } from '#lib/utils'
 import { BundlePane, type View } from './bundle-pane'
 import { bundles, isFixed } from './data'
 import { useDemo } from './demo-context'
 import { ListPane } from './list-pane'
-import { QaMark } from './marks'
 import { useBundleList } from './use-bundle-list'
 
-const isTouch = () => matchMedia('(pointer: coarse)').matches
-
-/** Fills the page: in Storyblok, the page of the plugin is the modal. */
 export function Modal() {
-  const { closeModal } = useDemo()
+  const { closeModal, states, version, newVersion } = useDemo()
   const list = useBundleList()
-  const root = useRef<HTMLElement>(null)
+  const panes = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const [view, setView] = useState<View>('rows')
@@ -27,23 +25,8 @@ export function Modal() {
     ? (bundles.find(({ id }) => id === opened) ?? first)
     : undefined
 
-  useEffect(() => {
-    // On a phone, the focus on the search would open its keyboard.
-    const target = isTouch() ? root.current : search.current
-    target?.focus()
-  }, [])
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      // A drag and an open select take their own Escape.
-      if (event.key === 'Escape' && !event.defaultPrevented) closeModal()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [closeModal])
-
   const rowOf = (id: number | null) =>
-    root.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
+    panes.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
 
   const openBundle = (id: number) => {
     setOpened(id)
@@ -58,28 +41,22 @@ export function Modal() {
   }
 
   return (
-    <main
-      ref={root}
-      tabIndex={-1}
-      aria-labelledby="modal-title"
-      className="modal-in @container flex h-dvh flex-col bg-background outline-none"
+    <ModalFrame
+      title="Bundle orders"
+      mark={states.qa && <QaMark />}
+      initialFocus={search}
+      onClose={closeModal}
+      footer={
+        <VersionLine
+          version={version}
+          newVersion={newVersion}
+        />
+      }
     >
-      <header className="flex h-12 pointer-coarse:h-14 shrink-0 items-center gap-2 border-b px-4">
-        <h1
-          id="modal-title"
-          className="font-medium text-base"
-        >
-          Bundle orders
-        </h1>
-        <QaMark />
-        <Button
-          className="ml-auto"
-          onClick={closeModal}
-        >
-          Done
-        </Button>
-      </header>
-      <div className="flex min-h-0 flex-1">
+      <div
+        ref={panes}
+        className="flex min-w-0 flex-1"
+      >
         <ListPane
           list={list}
           open={bundle?.id ?? null}
@@ -116,6 +93,6 @@ export function Modal() {
           )}
         </div>
       </div>
-    </main>
+    </ModalFrame>
   )
 }

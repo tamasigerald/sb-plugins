@@ -18,3 +18,4 @@ window.matchMedia ??= (query) =>
   }) as unknown as MediaQueryList
 document.getAnimations ??= () => []
 Element.prototype.getAnimations ??= () => []
+Element.prototype.scrollIntoView ??= () => {}

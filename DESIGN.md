@@ -18,8 +18,9 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 - **Panes:** the list is 320 px wide. When the modal is narrower than 768 px, one pane is shown at a time, with a button that goes back to the list.
 - **Phone:** Storyblok leaves only 250 to 290 px for the modal. Below 384 px, the price and the buttons of a row go under its name, and below 320 px the filters are one under the other.
 - **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
-- **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. While something is dragged, every number shows where its product would land.
-- **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section.
+- **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. After Enter, the list shows it there. While something is dragged, every number shows where its product would land.
+- **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section. Where they don't fit next to its name, they go under it, in the same height.
+- **Version:** the last line of the modal has the plugin's version, under both panes. The pictures are older and don't show it there. For a space admin the same line also says "New version: v0.2.0", with a link to its changes. A plugin without a modal has the line at the bottom of its field.
 - **Variant and product number:** under the name, so that products with the same name can be told apart.
 
 ### Rejected
@@ -92,9 +93,11 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 - **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
-- **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline.
+- **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline. Where a list or tabs that scroll would cut the outline, it is inside.
 - **What can be touched** is at least 44 px in both directions on a touch screen.
 - **One primary button** per screen. In the modal it is "Done".
+- **Tabs that don't fit** scroll sideways, and fade at the end that has more. The fade follows the scroll, so it isn't motion.
+- **The cursor** is a hand on what can be pressed, an open hand on what can be dragged, which closes while it moves, and an arrow on what is disabled.
 
 ## Motion
 
@@ -115,10 +118,12 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 ## States
 
 - **Nothing jumps.** What arrives by itself takes the place of something with the same height. The field has the same height with and without an error, and the list has one line for its count, its progress and its error.
-- **Loading** has the shape of what is coming: rows or cards, in their sections.
+- **Loading** has the shape of what is coming: rows or cards, in their sections. A loading row is as high as a product with a name of one line.
+- **The version line** has room for the notice of a new version before it arrives: two lines where it is narrow.
 - **Empty** says what belongs there and has a button for the next step.
 - **Error** says what happened and who can fix it, and has "Try again". What was loaded stays on the screen, and the saved order isn't touched.
-- **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds.
+- **Removing a product** with the keyboard gives the focus to the one that takes its place.
+- **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds. When a notice goes away with the focus, the focus goes back at once to where it was before the notice, also while other notices stay. A press, or Tab, takes it out of a notice as out of anything else.
 - **Missing** items keep their place, with their ID as the name, because only IDs are saved.
 - **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. Opening a bundle takes the focus to its title, and Shift and Tab from there go back to its row. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position. The name of the handle ends with that position: after a drop the focus goes back to the handle, and VoiceOver reads it instead of the notice.
 
@@ -129,4 +134,5 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - Use "New", "Missing in Centra" and "QA" for the marks.
 - A missing item adds: "It may be inactive, or outside the markets that the proxy allows."
 - A button says what it does: "Remove order", "Reset to Centra's order", "Clear search and filters".
+- A new major version adds this, and below 1.0.0 a new minor one too: "The store may need changes."
 - Name the person who can fix a problem: "Ask your developer to check the option proxyUrl."

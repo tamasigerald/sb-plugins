@@ -1,24 +1,16 @@
-import { cn } from 'cn'
-import { ArrowLeftIcon, LayoutGridIcon, Rows3Icon } from 'lucide-react'
-import { type KeyboardEvent, type Ref, useRef } from 'react'
+import type { KeyboardEvent, Ref } from 'react'
 import { Button } from '#components/button'
+import { NotSoldIn } from '#components/marks'
+import { Placeholder } from '#components/placeholder'
+import { SectionHeader } from '#components/section-header'
 import { Skeleton } from '#components/skeleton'
+import { SortableList } from '#components/sortable-list'
+import { EmptyState, ErrorState } from '#components/states'
 import { ToggleGroup, ToggleGroupItem } from '#components/toggle-group'
-import { announce } from './announce'
-import {
-  type Bundle,
-  type Item,
-  itemsOf,
-  labelOf,
-  plural,
-  type Section,
-} from './data'
+import { ArrowLeftIcon, LayoutGridIcon, Rows3Icon } from '#lib/icons'
+import { type Bundle, itemsOf, labelOf, type Section, summaryOf } from './data'
 import { useDemo } from './demo-context'
-import { NotSoldIn } from './marks'
-import { Message } from './message'
-import { ProductCard, ProductRow } from './products'
-import { SortArea } from './sort-area'
-import { placeIn } from './sorting'
+import { BundleCard, BundleRow } from './products'
 
 export type View = 'rows' | 'pictures'
 
@@ -27,18 +19,6 @@ const GRID =
 
 /** As many products as fit on the screen while they load. */
 const LOADING = 8
-
-function LoadingRow() {
-  return (
-    <div className="flex h-14 items-center gap-3 border-b pl-24">
-      <Skeleton className="size-10" />
-      <div className="grid min-w-0 flex-1 gap-1.5 pr-4">
-        <Skeleton className="h-3.5 w-44 max-w-full" />
-        <Skeleton className="h-3 w-24" />
-      </div>
-    </div>
-  )
-}
 
 function LoadingCard() {
   return (
@@ -51,95 +31,59 @@ function LoadingCard() {
 }
 
 function LoadingSections({ bundle, view }: { bundle: Bundle; view: View }) {
-  const Product = view === 'rows' ? LoadingRow : LoadingCard
-  return bundle.sections.map((section) => (
-    <div
-      key={section.id}
-      aria-hidden
-    >
-      <div className="flex h-10 items-center border-b bg-accent px-4 @3xl:px-6">
-        <Skeleton className="h-3.5 w-24" />
+  return bundle.sections.map((section) => {
+    const count = Math.min(section.products.length, LOADING)
+    return (
+      <div key={section.id}>
+        <SectionHeader />
+        {view === 'rows' ? (
+          <Placeholder
+            label="Getting the products…"
+            rows={count}
+          />
+        ) : (
+          <div
+            aria-hidden
+            className={GRID}
+          >
+            {section.products.slice(0, count).map(({ id }) => (
+              <LoadingCard key={id} />
+            ))}
+          </div>
+        )}
       </div>
-      <div className={cn(view === 'pictures' && GRID)}>
-        {section.products.slice(0, LOADING).map((product) => (
-          <Product key={product.id} />
-        ))}
-      </div>
-    </div>
-  ))
-}
-
-const summaryOf = (items: Item[]) => {
-  const count = (state: Item['state']) =>
-    items.filter((item) => item.state === state).length
-  const fresh = count('new')
-  const missing = count('missing')
-  return [
-    plural(items.length, 'product'),
-    fresh > 0 && `${fresh} new`,
-    missing > 0 && `${missing} missing`,
-  ]
-    .filter(Boolean)
-    .join(', ')
+    )
+  })
 }
 
 type SectionProps = { bundle: Bundle; section: Section; view: View }
 
 function ProductSection({ bundle, section, view }: SectionProps) {
   const { orders, setSection } = useDemo()
-  const list = useRef<HTMLOListElement>(null)
   const items = itemsOf(section, orders[bundle.id]?.[section.id])
-  const ids = items.map((item) => item.id)
-
-  const place = (id: number, position: number) => {
-    const item = items.find((one) => one.id === id)
-    const to = Math.max(1, Math.min(items.length, position)) - 1
-    if (!item || ids[to] === id) return
-    setSection(
-      bundle,
-      section.id,
-      ids.filter((one) => one !== id).toSpliced(to, 0, id),
-    )
-    announce(`${labelOf(item)} moved to ${placeIn(to + 1, items.length)}`)
-    // React moves the row, and a row that moves loses its focus.
-    requestAnimationFrame(() =>
-      list.current
-        ?.querySelector<HTMLElement>(`[data-position="${id}"]`)
-        ?.focus(),
-    )
-  }
-
-  const Product = view === 'rows' ? ProductRow : ProductCard
+  const Product = view === 'rows' ? BundleRow : BundleCard
   return (
     <section aria-label={section.name}>
-      <div className="sticky top-0 z-1 flex h-10 items-center gap-2 border-b bg-accent px-4 @3xl:px-6">
-        <h3 className="font-medium">{section.name}</h3>
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {summaryOf(items)}
-        </span>
-      </div>
-      <SortArea
+      <SectionHeader
+        title={section.name}
+        summary={summaryOf(items.map(({ state }) => state))}
+        className="sticky top-0 z-1"
+      />
+      <SortableList
         items={items}
-        isVertical={view === 'rows'}
-        onOrder={(next) => setSection(bundle, section.id, next)}
+        labelOf={labelOf}
+        layout={view === 'rows' ? 'rows' : 'grid'}
+        onReorder={(ids) => setSection(bundle, section.id, ids)}
+        className={view === 'pictures' ? GRID : undefined}
       >
-        <ol
-          ref={list}
-          className={cn(view === 'pictures' && GRID)}
-        >
-          {items.map((item, index) => (
-            <Product
-              key={item.id}
-              bundle={bundle}
-              section={section.id}
-              item={item}
-              index={index}
-              total={items.length}
-              onPlace={place}
-            />
-          ))}
-        </ol>
-      </SortArea>
+        {(item) => (
+          <Product
+            bundle={bundle}
+            section={section.id}
+            item={item}
+          />
+        )}
+      </SortableList>
     </section>
   )
 }
@@ -156,22 +100,30 @@ function Products({ bundle, view }: { bundle: Bundle; view: View }) {
   }
   if (states.bundle === 'empty') {
     return (
-      <Message
+      <EmptyState
         title="This bundle has no products yet"
-        text="Add products to its sections in Centra. They appear here, ready to order."
-        action="Get fresh data"
-        onAction={retry}
-      />
+        action={
+          <Button
+            variant="outline"
+            onClick={retry}
+          >
+            Get fresh data
+          </Button>
+        }
+      >
+        Add products to its sections in Centra. They appear here, ready to
+        order.
+      </EmptyState>
     )
   }
   if (states.bundle === 'error') {
     return (
-      <Message
+      <ErrorState
         title="The bundle can’t be loaded"
-        text="Centra didn’t answer. The order you saved is safe."
-        action="Try again"
-        onAction={retry}
-      />
+        onRetry={retry}
+      >
+        Centra didn’t answer. The order you saved is safe.
+      </ErrorState>
     )
   }
   return bundle.sections.map((section) => (
@@ -226,7 +178,7 @@ export function BundlePane({
           >
             {bundle.name}
           </h2>
-          <NotSoldIn markets={bundle.notIn} />
+          <NotSoldIn markets={bundle.notIn ?? []} />
         </div>
         <ToggleGroup
           aria-label="Show products as"
@@ -252,7 +204,8 @@ export function BundlePane({
       </div>
       <div
         aria-busy={states.bundle === 'loading'}
-        className="min-h-0 flex-1 overflow-y-auto pb-6"
+        // What gets the focus isn't left under the name of its section.
+        className="min-h-0 flex-1 scroll-pt-10 overflow-y-auto pb-6"
       >
         <Products
           bundle={bundle}

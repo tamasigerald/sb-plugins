@@ -1,7 +1,3 @@
-import { cn } from 'cn'
-import { ImageOffIcon } from 'lucide-react'
-import type { Product } from './data'
-
 export type Shape =
   | 'chair'
   | 'table'
@@ -17,8 +13,8 @@ export type Shape =
 type Part = [path: string, tone?: 'dark' | 'light']
 
 const TONES = {
-  dark: { fill: '#000', opacity: 0.16 },
-  light: { fill: '#fff', opacity: 0.22 },
+  dark: 'fill="#000" opacity="0.16"',
+  light: 'fill="#fff" opacity="0.22"',
 }
 
 const ART: Record<Shape, Part[]> = {
@@ -85,40 +81,12 @@ const ART: Record<Shape, Part[]> = {
   ],
 }
 
-type Props = { product?: Product; className?: string }
-
-/** Decorative: the name is always next to it. */
-export function Picture({ product, className }: Props) {
-  const picture = product?.picture
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'relative block shrink-0 overflow-hidden rounded-md bg-muted outline-1 outline-black/10 -outline-offset-1',
-        className,
-      )}
-    >
-      {picture ? (
-        <svg
-          viewBox="0 0 96 96"
-          aria-hidden="true"
-          className="size-full bg-[#f1f0ed]"
-          style={{ color: picture.colour }}
-          fill="currentColor"
-        >
-          {ART[picture.shape].map(([path, tone]) => (
-            <path
-              key={path}
-              d={path}
-              {...(tone && TONES[tone])}
-            />
-          ))}
-        </svg>
-      ) : (
-        <span className="grid size-full place-items-center text-faint">
-          <ImageOffIcon className="size-[min(1.25rem,50%)]" />
-        </span>
-      )}
-    </span>
+/** A drawing instead of a photo, as an address that an `img` can load. */
+export const pictureOf = (shape: Shape, colour: string) => {
+  const parts = ART[shape].map(
+    ([path, tone]) => `<path d="${path}" ${tone ? TONES[tone] : ''}/>`,
   )
+  return `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="${colour}"><path fill="#f1f0ed" d="M0 0h96v96H0z"/>${parts.join('')}</svg>`,
+  )}`
 }

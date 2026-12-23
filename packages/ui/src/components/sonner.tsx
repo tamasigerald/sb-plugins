@@ -7,10 +7,50 @@ import {
 } from 'lucide-react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
+/**
+ * Sonner takes the focus back whenever it leaves the notices, also from what the
+ * editor has just pressed or reached with Tab. So Sonner never hears that they
+ * have it, and it is given back here, only from a notice that goes away.
+ */
+function returnFocus(notices: HTMLElement) {
+  let before: EventTarget | null = null
+  const isInside = (target: EventTarget | null) =>
+    notices.contains(target as Node | null)
+
+  const giveBack = () => {
+    const isGoing = document.activeElement?.closest('[data-removed=true]')
+    if (isGoing && before instanceof HTMLElement)
+      before.focus({ preventScroll: true })
+  }
+  const enter = (event: FocusEvent) => {
+    event.stopPropagation()
+    if (!isInside(event.relatedTarget)) before = event.relatedTarget ?? before
+    giveBack()
+  }
+  const leave = (event: FocusEvent) => {
+    // When the editor goes to another window, it comes back to the same notice.
+    if (document.hasFocus() && !isInside(event.relatedTarget)) before = null
+  }
+  const observer = new MutationObserver(giveBack)
+
+  notices.addEventListener('focusin', enter)
+  notices.addEventListener('focusout', leave)
+  observer.observe(notices, {
+    subtree: true,
+    attributeFilter: ['data-removed'],
+  })
+  return () => {
+    notices.removeEventListener('focusin', enter)
+    notices.removeEventListener('focusout', leave)
+    observer.disconnect()
+  }
+}
+
 /** Notices, most of them with Undo, stay for 6 seconds. */
 function Toaster(props: ToasterProps) {
   return (
     <Sonner
+      ref={returnFocus}
       // The colours below change with the theme by themselves.
       theme="light"
       className="toaster group font-sans!"

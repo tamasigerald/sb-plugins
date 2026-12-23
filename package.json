@@ -41,6 +41,7 @@
     "typecheck": "tsc && bun run --filter '*' --if-present typecheck",
     "test": "vitest run && bun run --filter '*' --if-present test",
     "build": "bun run --filter '*' --if-present build",
+    "size": "bun scripts/plugin-size.ts",
     "audit": "bun audit --prod --audit-level=high"
   },
   "devDependencies": {

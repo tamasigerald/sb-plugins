@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { addAnnouncements } from './announce'
 import { showTheme } from './theme'
 
 /**
@@ -30,5 +31,6 @@ export const mount = (plugin: ReactNode) => {
   // editor changes its theme, because the plugin only knows the first one.
   root.className = 'bg-page'
   document.body.append(root)
+  addAnnouncements()
   createRoot(root).render(plugin)
 }

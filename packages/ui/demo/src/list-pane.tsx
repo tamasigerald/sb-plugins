@@ -1,13 +1,8 @@
-import { cn } from 'cn'
-import {
-  RefreshCwIcon,
-  SearchIcon,
-  TriangleAlertIcon,
-  XIcon,
-} from 'lucide-react'
-import { type Ref, useRef } from 'react'
+import type { RefObject } from 'react'
 import { Button } from '#components/button'
-import { Input } from '#components/input'
+import { MissingMark, MissingReason, NotSoldIn } from '#components/marks'
+import { Picture } from '#components/picture'
+import { Search } from '#components/search'
 import {
   Select,
   SelectContent,
@@ -16,11 +11,11 @@ import {
   SelectValue,
 } from '#components/select'
 import { Skeleton } from '#components/skeleton'
+import { EmptyState } from '#components/states'
+import { RefreshCwIcon, TriangleAlertIcon } from '#lib/icons'
+import { cn } from '#lib/utils'
 import { categories, isFixed, plural } from './data'
 import { useDemo } from './demo-context'
-import { MissingMark, MissingReason, NotSoldIn } from './marks'
-import { Message } from './message'
-import { Picture } from './picture'
 import {
   type BundleList,
   ORDER_FILTERS,
@@ -29,52 +24,6 @@ import {
 } from './use-bundle-list'
 
 type ListProps = { list: BundleList }
-
-function Search({ list, ref }: ListProps & { ref: Ref<HTMLInputElement> }) {
-  const box = useRef<HTMLDivElement>(null)
-  return (
-    <div
-      ref={box}
-      className="relative flex-1"
-    >
-      <SearchIcon
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-      <Input
-        ref={ref}
-        type="search"
-        aria-label="Search bundles"
-        placeholder="Search bundles"
-        autoComplete="off"
-        spellCheck={false}
-        data-1p-ignore
-        className="px-9 [&::-webkit-search-cancel-button]:hidden"
-        value={list.query}
-        onChange={(event) => list.setQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape' || !list.query) return
-          event.stopPropagation()
-          list.setQuery('')
-        }}
-      />
-      {list.query && (
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label="Clear the search"
-          className="absolute top-1/2 right-1 size-7 -translate-y-1/2 pointer-coarse:right-0"
-          onClick={() => {
-            list.setQuery('')
-            box.current?.querySelector('input')?.focus()
-          }}
-        >
-          <XIcon />
-        </Button>
-      )}
-    </div>
-  )
-}
 
 function Filters({ list }: ListProps) {
   return (
@@ -228,7 +177,7 @@ function BundleRow({ row, isOpen, onOpen }: RowProps) {
   const content = (
     <>
       <Picture
-        product={bundle.sections[0]?.products[0]}
+        src={bundle.sections[0]?.products[0]?.picture}
         className="size-8"
       />
       <span className="min-w-0 flex-1">
@@ -238,7 +187,7 @@ function BundleRow({ row, isOpen, onOpen }: RowProps) {
             Nothing to order: one product per section
           </span>
         )}
-        <NotSoldIn markets={bundle.notIn} />
+        <NotSoldIn markets={bundle.notIn ?? []} />
       </span>
       {row.hasOrder && (
         <span className="shrink-0 font-medium text-success text-xs">
@@ -272,26 +221,44 @@ function BundleRow({ row, isOpen, onOpen }: RowProps) {
   )
 }
 
-function Rows({ list, open, onOpen }: Omit<Props, 'searchRef' | 'className'>) {
+function Rows({ list, open, onOpen, searchRef }: Omit<Props, 'className'>) {
   if (list.state === 'loading') return <LoadingRows />
   if (list.state === 'empty') {
     return (
-      <Message
+      <EmptyState
         title="Centra has no bundles yet"
-        text="Create a bundle in Centra, then get fresh data here."
-        action="Get fresh data"
-        onAction={list.refresh}
-      />
+        action={
+          <Button
+            variant="outline"
+            onClick={list.refresh}
+          >
+            Get fresh data
+          </Button>
+        }
+      >
+        Create a bundle in Centra, then get fresh data here.
+      </EmptyState>
     )
   }
   if (list.total === 0) {
     return (
-      <Message
+      <EmptyState
         title="No bundle matches"
-        text="Try another word, or remove the filters."
-        action="Clear search and filters"
-        onAction={list.clear}
-      />
+        action={
+          <Button
+            variant="outline"
+            onClick={() => {
+              list.clear()
+              // This button goes away, and the focus would go with it.
+              searchRef.current?.focus()
+            }}
+          >
+            Clear search and filters
+          </Button>
+        }
+      >
+        Try another word, or remove the filters.
+      </EmptyState>
     )
   }
   return (
@@ -324,7 +291,7 @@ function Rows({ list, open, onOpen }: Omit<Props, 'searchRef' | 'className'>) {
 type Props = ListProps & {
   open: number | null
   onOpen: (id: number) => void
-  searchRef: Ref<HTMLInputElement>
+  searchRef: RefObject<HTMLInputElement | null>
   className?: string
 }
 
@@ -335,7 +302,9 @@ export function ListPane({ list, open, onOpen, searchRef, className }: Props) {
         <div className="flex gap-2 @xs:col-span-2">
           <Search
             ref={searchRef}
-            list={list}
+            label="Search bundles"
+            value={list.query}
+            onValueChange={list.setQuery}
           />
           <Button
             size="icon-field"
@@ -359,11 +328,9 @@ export function ListPane({ list, open, onOpen, searchRef, className }: Props) {
           list={list}
           open={open}
           onOpen={onOpen}
+          searchRef={searchRef}
         />
       </div>
-      <footer className="flex h-8 shrink-0 items-center border-t px-4 text-muted-foreground text-xs tabular-nums">
-        v0.1.0
-      </footer>
     </div>
   )
 }

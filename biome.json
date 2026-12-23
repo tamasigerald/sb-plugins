@@ -50,5 +50,106 @@
         }
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useComponentExportOnlyModules": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["plugins/**", "packages/ui/demo/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ariakit/**",
+                      "@base-ui/**",
+                      "@base-ui-components/**",
+                      "@chakra-ui/**",
+                      "@dnd-kit/**",
+                      "@emotion/**",
+                      "@floating-ui/**",
+                      "@fontsource/**",
+                      "@fontsource-variable/**",
+                      "@headlessui/**",
+                      "@heroicons/**",
+                      "@hello-pangea/**",
+                      "@heroui/**",
+                      "@mantine/**",
+                      "@mui/**",
+                      "@phosphor-icons/**",
+                      "@radix-ui/**",
+                      "@react-aria/**",
+                      "@shadcn/**",
+                      "@storyblok/mui",
+                      "@storyblok/mui/**",
+                      "@tabler/**",
+                      "antd",
+                      "antd/**",
+                      "class-variance-authority",
+                      "class-variance-authority/**",
+                      "clsx",
+                      "clsx/**",
+                      "cmdk",
+                      "cmdk/**",
+                      "cn",
+                      "cn/**",
+                      "embla-carousel-react",
+                      "embla-carousel-react/**",
+                      "input-otp",
+                      "input-otp/**",
+                      "lucide-react",
+                      "lucide-react/**",
+                      "radix-ui",
+                      "radix-ui/**",
+                      "react-aria",
+                      "react-aria/**",
+                      "react-aria-components",
+                      "react-aria-components/**",
+                      "react-bootstrap",
+                      "react-bootstrap/**",
+                      "react-day-picker",
+                      "react-day-picker/**",
+                      "react-dnd",
+                      "react-dnd/**",
+                      "react-icons",
+                      "react-icons/**",
+                      "react-resizable-panels",
+                      "react-resizable-panels/**",
+                      "react-select",
+                      "react-select/**",
+                      "recharts",
+                      "recharts/**",
+                      "shadcn",
+                      "shadcn/**",
+                      "sonner",
+                      "sonner/**",
+                      "tailwind-merge",
+                      "tailwind-merge/**",
+                      "tw-animate-css",
+                      "tw-animate-css/**",
+                      "vaul",
+                      "vaul/**"
+                    ],
+                    "message": "A plugin takes its components, icons and styles from the ui package only. If something is missing there, add it to packages/ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

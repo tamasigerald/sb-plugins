@@ -4,6 +4,7 @@
 @import "shadcn/tailwind.css";
 @import "./font.css";
 @import "./storyblok.css";
+@import "./motion.css";
 
 @source "../**/*.{ts,tsx}";
 

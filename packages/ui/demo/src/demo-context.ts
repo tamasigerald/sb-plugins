@@ -1,4 +1,5 @@
 import { createContext, use } from 'react'
+import type { NewVersion } from '#lib/new-version'
 import type { Bundle, Orders } from './data'
 import type { States } from './states'
 
@@ -12,7 +13,9 @@ export type Demo = {
   changeStates: (changes: Partial<States>) => void
   retry: () => void
 
-  openModal: () => void
+  version: string
+  newVersion?: NewVersion
+  openModal: (which?: 'bundles' | 'components') => void
   closeModal: () => void
 }
 

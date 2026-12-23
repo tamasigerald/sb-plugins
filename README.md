@@ -64,7 +64,7 @@ Each plugin has a README for the developers and agencies that install it. It is 
 
 ## Development
 
-You need the version of [Node](https://nodejs.org) in `.node-version` and the version of [bun](https://bun.com) in `package.json`. Then, at the root:
+You need the version of [Node](https://nodejs.org) in `.node-version` and the version of [bun](https://bun.com) in `package.json`. The tests of `packages/ui` also need [Google Chrome](https://www.google.com/chrome/) installed. Then, at the root:
 
 ```shell
 bun install        # also installs the git hooks

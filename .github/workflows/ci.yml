@@ -38,8 +38,12 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run test
       - name: Build
+        id: build
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run build
+      - name: Size of the compiled plugins
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: bun run size
 
   vulnerabilities:
     name: Vulnerabilities

@@ -1,6 +1,29 @@
 import { useFieldPlugin } from '@storyblok/field-plugin/react'
 import { useState } from 'react'
+import { useNewVersion } from '#hooks/use-new-version'
 import { Demo } from './demo'
+
+/** What a real plugin reads from its `package.json`. */
+const PLUGIN = { plugin: 'centra-bundles', version: '0.1.0' }
+
+type Loaded = Extract<ReturnType<typeof useFieldPlugin>, { type: 'loaded' }>
+
+function Plugin({ data, actions }: Pick<Loaded, 'data' | 'actions'>) {
+  const newVersion = useNewVersion({
+    ...PLUGIN,
+    updates: data.options.updates,
+    storyId: data.storyId,
+    requestUserContext: actions.requestUserContext,
+  })
+  return (
+    <Demo
+      version={PLUGIN.version}
+      newVersion={newVersion}
+      isModalOpen={data.isModalOpen}
+      setModalOpen={actions.setModalOpen}
+    />
+  )
+}
 
 function InStoryblok() {
   // Without the SDK's enablePortalModal: with it, Storyblok loads the plugin
@@ -9,19 +32,20 @@ function InStoryblok() {
   if (type === 'error') return <p role="alert">{error.message}</p>
   if (type === 'loading') return null
   return (
-    <Demo
-      isModalOpen={data.isModalOpen}
-      setModalOpen={actions.setModalOpen}
+    <Plugin
+      data={data}
+      actions={actions}
     />
   )
 }
 
 /** Outside Storyblok, such as on a phone: a column as wide as an editor's. */
 export function Alone() {
-  const [isModalOpen, setModalOpen] = useState(false)
+  const [isModalOpen, setModalOpen] = useState(location.hash === '#components')
   return (
     <div className={isModalOpen ? undefined : 'mx-auto max-w-[450px] p-5'}>
       <Demo
+        version={PLUGIN.version}
         isModalOpen={isModalOpen}
         setModalOpen={setModalOpen}
       />
