@@ -38,7 +38,7 @@ They are environment variables. `createProxy({ env })` takes them from another o
 
 **Open `/v1/health` after you set them.** It names each variable that is missing or wrong, never its value, and lists what the connection supports. It also asks Centra whether it accepts the token, once a minute at most, and `problem` is `unconfirmed` when Centra fails or doesn't answer. `/qa/v1/health` does the same for QA. Both are open to anyone, because you have no editor's token while you set the proxy up.
 
-It can't tell that a market or a space with a valid ID isn't the right one, or that Centra doesn't have the language.
+It can't tell that a market or a space with a valid ID isn't the right one, and it may not tell that Centra doesn't have the language.
 
 A space in China works only if its ID has the [new long format](https://www.storyblok.com/mp/upcoming-update-to-the-id-format-of-spaces-and-entities). The short ones are the same numbers as in Europe, so they are checked there.
 

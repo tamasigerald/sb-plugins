@@ -114,6 +114,21 @@ test('fresh data comes from Centra, and is what the next request gets', async ()
   expect(asked.centra).toHaveLength(2)
 })
 
+test('when fresh data fails, the next request asks Centra again', async () => {
+  let isDown = false
+  const { get, asked } = start({
+    centra: async (request) =>
+      isDown ? new Response('', { status: 500 }) : answerCentra(request),
+  })
+
+  await get('/v1/products')
+  isDown = true
+  expect((await get('/v1/products?fresh=true')).status).toBe(502)
+  isDown = false
+  expect((await get('/v1/products')).status).toBe(200)
+  expect(asked.centra).toHaveLength(3)
+})
+
 test('a failure is not remembered', async () => {
   let isDown = true
   const { get } = start({

@@ -26,6 +26,9 @@ export const createCache = <Value>(mostEntries: number) => {
       if (known && known.expires > Date.now()) return known.value
     }
 
+    // It is too old, or someone asked for a newer one. A `Map` would also keep
+    // the place of a key that it already had, and the oldest goes first.
+    entries.delete(key)
     const expires = Date.now() + seconds * 1000
     const current = read()
     reads.set(key, current)
@@ -34,8 +37,6 @@ export const createCache = <Value>(mostEntries: number) => {
     try {
       const value = await current
       if (isLatest()) {
-        // A `Map` keeps the place of a key that it already had, and the oldest goes first.
-        entries.delete(key)
         entries.set(key, { value, expires })
         const [oldest] = entries.keys()
         if (entries.size > mostEntries && oldest !== undefined) {

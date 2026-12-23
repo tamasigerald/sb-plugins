@@ -71,7 +71,7 @@ const toResponse = (error: unknown) => {
   })
 }
 
-/** `path` is empty when the address isn't one of the proxy. */
+/** `path` is what comes after `/v1/`, and is empty when the address has no `/v1/`. */
 const readPath = ({ pathname }: URL, base: string) => {
   const ours = pathname.startsWith(base) ? pathname.slice(base.length) : ''
   const [, qa, path = ''] = /^(\/qa)?\/v1\/(.+)$/.exec(ours) ?? []

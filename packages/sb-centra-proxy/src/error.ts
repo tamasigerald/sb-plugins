@@ -17,7 +17,7 @@ export type ErrorCode =
   | 'method_not_allowed'
   /**
    * 500. `variables` are missing or wrong. `/v1/health` says why. It has no
-   * `variables` when the list of spaces is wrong, because no token can be checked.
+   * `variables` when the list of spaces is missing or wrong, because no token can be checked.
    */
   | 'misconfigured'
   /** 500. The proxy failed. */
