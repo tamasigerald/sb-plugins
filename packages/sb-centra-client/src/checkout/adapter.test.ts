@@ -354,6 +354,8 @@ describe('a product', () => {
     [{ altText: 'A blue shirt' }, 'A blue shirt'],
     [[null], null],
     ['shirt', null],
+    [[{ altText: { en: 'A blue shirt' } }], null],
+    [[{ altText: '' }], null],
   ])(
     'is right with its picture when mediaObjects is %o',
     async (mediaObjects, alt) => {

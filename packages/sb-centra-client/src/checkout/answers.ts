@@ -159,7 +159,8 @@ export const toMarket = ({ market, name }: CentraMarket): Market => ({
  */
 const readAlt = (mediaObjects: unknown) => {
   const first: unknown = [mediaObjects].flat()[0]
-  return (first as { altText?: string } | null | undefined)?.altText || null
+  const text = (first as { altText?: unknown } | null | undefined)?.altText
+  return typeof text === 'string' && text ? text : null
 }
 
 const toPicture = ({ media, mediaObjects }: CentraProduct) => {

@@ -77,7 +77,7 @@ A failure of Centra is a `CatalogueError` with a `code`:
 | `unreachable` | Centra didn't answer in 10 seconds, or the endpoint is wrong |
 | `unauthorized` | Centra didn't accept the token |
 | `busy` | Centra asked to wait more than 10 seconds in all. `retryAfter` says how many are left. Shorter waits are done for you |
-| `refused` | Centra didn't run the query. In the Storefront API, the usual reason is a token in session mode. In the Checkout API, it is never the shared secret: the store's plugin can have that feature off |
+| `refused` | Centra didn't run the query. In the Storefront API, the usual reason is a token in session mode. In the Checkout API, the usual reason is a feature that the store's plugin has off, and not the shared secret |
 | `unsupported` | Centra left out a filter, usually because the store's API plugin doesn't have it on. `filters` says which: `categories`, `brands` or `collections`. See [Filters](#filters) |
 | `unexpected` | Centra failed, or the endpoint isn't its API |
 
