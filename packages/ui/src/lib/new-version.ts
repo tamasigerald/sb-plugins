@@ -72,9 +72,19 @@ const remember = (key: string, value: string) => {
   }
 }
 
-/** One at a time, also between the fields of a story, which are separate pages. */
-const inTurn = <Result>(name: string, work: () => Promise<Result>) =>
-  navigator.locks ? navigator.locks.request(name, work) : work()
+/**
+ * One at a time, also between the fields of a story, which are separate pages.
+ * Without a turn where there are no locks, or where the browser refuses them:
+ * Chrome does it in the same places as the storage. Work that failed runs again
+ * too, so it must not repeat what it already asked.
+ */
+const inTurn = async <Result>(name: string, work: () => Promise<Result>) => {
+  try {
+    return await navigator.locks.request(name, work)
+  } catch {
+    return work()
+  }
+}
 
 type Question = {
   plugin: string
