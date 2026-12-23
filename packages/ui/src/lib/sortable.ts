@@ -2,15 +2,12 @@ import { createContext, use } from 'react'
 
 export type Id = number | string
 
-/** The values of DESIGN.md. */
+/** The values of DESIGN.md. With reduced motion, the drag library skips them. */
 export const MOTION = {
   settle: 220,
   makeRoom: 260,
   easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
 }
-
-export const prefersReducedMotion = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** A row of a `SortableList`, also while it loads. */
 export const ROW =
@@ -22,7 +19,6 @@ export const placeIn = (position: number, total: number) =>
   `position ${position} of ${total}`
 
 export type SortableItemState = {
-  id: Id
   label: string
   /** Counted from 1. While something is dragged, it is where this would land. */
   position: number

@@ -7,15 +7,38 @@ import {
   SortableList,
   SortablePosition,
 } from '#components/sortable-list'
+import { useSortableItem } from '#lib/sortable'
 import '../src/style.css'
 
 const NAMES = ['Alder', 'Birch', 'Cedar', 'Daphne']
 const reordered = vi.fn<(ids: number[]) => void>()
 
-function List({ canRemove = false }) {
-  const [items, setItems] = useState(NAMES.map((name, id) => ({ id, name })))
+/** A plugin's own, such as a card that is dragged as a whole. */
+function OwnHandle() {
+  const { label, handleRef } = useSortableItem()
   return (
+    <button
+      ref={handleRef}
+      type="button"
+    >
+      Card of {label}
+    </button>
+  )
+}
+
+type ListProps = {
+  canRemove?: boolean
+  hasOwnHandle?: boolean
+  /** A notice about what was removed takes the focus. */
+  hasNotice?: boolean
+  layout?: 'rows' | 'grid'
+}
+
+function List({ canRemove, hasOwnHandle, hasNotice, layout }: ListProps) {
+  const [items, setItems] = useState(NAMES.map((name, id) => ({ id, name })))
+  const list = (
     <SortableList
+      layout={layout}
       items={items}
       labelOf={({ name }) => name}
       onReorder={(ids) => {
@@ -27,7 +50,7 @@ function List({ canRemove = false }) {
     >
       {({ name }) => (
         <>
-          <SortableHandle />
+          {hasOwnHandle ? <OwnHandle /> : <SortableHandle />}
           <SortablePosition />
           <span>{name}</span>
           {canRemove && (
@@ -43,6 +66,18 @@ function List({ canRemove = false }) {
         </>
       )}
     </SortableList>
+  )
+  return (
+    <>
+      {hasNotice && items.length < NAMES.length && (
+        <input
+          // biome-ignore lint/a11y/noAutofocus: this is what is tested.
+          autoFocus
+          aria-label="Notice"
+        />
+      )}
+      {list}
+    </>
   )
 }
 
@@ -176,6 +211,26 @@ describe('with the pointer', () => {
   })
 })
 
+describe('sideways', () => {
+  it.each([
+    ['rows', false],
+    ['grid', true],
+  ] as const)('an item of %s moves: %s', async (layout, moves) => {
+    await cleanup()
+    await render(<List layout={layout} />)
+    await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
+    const from = middleOf('Alder')
+    const to = { x: from.x + 100, y: from.y + 20 }
+    await mouse.down(from)
+    await slide(mouse, from, to)
+    await vi.waitFor(() =>
+      expect(Math.round(middleOf('Alder').x - from.x)).toBe(moves ? 100 : 0),
+    )
+    await userEvent.keyboard('{Escape}')
+    await mouse.up(to)
+  })
+})
+
 describe('with reduced motion', () => {
   const prefer = (value: 'reduce' | '') =>
     send('Emulation.setEmulatedMedia', {
@@ -192,39 +247,36 @@ describe('with reduced motion', () => {
   afterEach(() => prefer(''))
 
   it.each([
-    ['', true],
-    ['reduce', false],
-  ] as const)(
-    'moves the other rows by themselves with "%s": %s',
-    async (value, moves) => {
-      await prefer(value)
-      await cleanup()
-      await render(<List />)
-      await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
-      const [from, to] = [middleOf('Alder'), middleOf('Cedar')]
-      let seen = 0
-      await mouse.down(from)
-      await slide(
-        {
-          move: async (at) => {
-            await mouse.move(at)
-            seen += moving().length
-          },
+    ['slides the other rows without it', '', true],
+    ['moves them at once with it', 'reduce', false],
+  ] as const)('%s', async (_, value, moves) => {
+    await prefer(value)
+    await cleanup()
+    await render(<List />)
+    await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
+    const [from, to] = [middleOf('Alder'), middleOf('Cedar')]
+    let seen = 0
+    await mouse.down(from)
+    await slide(
+      {
+        move: async (at) => {
+          await mouse.move(at)
+          seen += moving().length
         },
-        from,
-        to,
-      )
-      await willLand('Alder', 3)
-      await mouse.up(to)
-      await frame()
-      seen += moving().length
+      },
+      from,
+      to,
+    )
+    await willLand('Alder', 3)
+    await mouse.up(to)
+    await frame()
+    seen += moving().length
 
-      expect(seen > 0).toBe(moves)
-      await vi.waitFor(() =>
-        expect(order()).toEqual(['Birch', 'Cedar', 'Alder', 'Daphne']),
-      )
-    },
-  )
+    expect(seen > 0).toBe(moves)
+    await vi.waitFor(() =>
+      expect(order()).toEqual(['Birch', 'Cedar', 'Alder', 'Daphne']),
+    )
+  })
 })
 
 describe('with a finger', () => {
@@ -242,7 +294,7 @@ describe('with a finger', () => {
     expect(reordered).toHaveBeenCalledExactlyOnceWith([0, 3, 1, 2])
   })
 
-  it('drags nothing with a swipe, which is how a list scrolls', async () => {
+  it('drags nothing when it moves before it has held the handle', async () => {
     const [from, to] = [middleOf('Daphne'), middleOf('Birch')]
     await finger.down(from)
     await slide(finger, from, to)
@@ -325,6 +377,65 @@ describe('when an item removes itself', () => {
     await remove('Cedar')
     expect(document.activeElement).toBe(document.body)
   })
+
+  /** As something else does, without the focus. */
+  const removeFromAfar = (name: string) =>
+    (
+      page
+        .getByRole('button', { name: `Remove ${name}` })
+        .element() as HTMLElement
+    ).click()
+
+  it('still does after another item was removed', async () => {
+    await cleanup()
+    await render(<List canRemove />)
+    const button = page.getByRole('button', { name: 'Remove Birch' })
+    ;(button.element() as HTMLElement).focus()
+    removeFromAfar('Daphne')
+    await expect.element(handle('Daphne')).not.toBeInTheDocument()
+    await expect.element(button).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await expect.element(handle('Cedar')).toHaveFocus()
+  })
+
+  it('takes no focus that wasn’t in the item', async () => {
+    await cleanup()
+    await render(<List canRemove />)
+    const button = page.getByRole('button', { name: 'Remove Birch' })
+    ;(button.element() as HTMLElement).focus()
+    ;(button.element() as HTMLElement).blur()
+    removeFromAfar('Birch')
+    await expect.element(handle('Birch')).not.toBeInTheDocument()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('leaves the focus to a notice that takes it', async () => {
+    await cleanup()
+    await render(
+      <List
+        canRemove
+        hasNotice
+      />,
+    )
+    await remove('Birch')
+    await expect
+      .element(page.getByRole('textbox', { name: 'Notice' }))
+      .toHaveFocus()
+  })
+
+  it('gives it to the handle that a plugin made, too', async () => {
+    await cleanup()
+    await render(
+      <List
+        canRemove
+        hasOwnHandle
+      />,
+    )
+    await remove('Birch')
+    await expect
+      .element(page.getByRole('button', { name: 'Card of Cedar' }))
+      .toHaveFocus()
+  })
 })
 
 describe('with a number', () => {
@@ -342,14 +453,58 @@ describe('with a number', () => {
     await expect.element(field).toHaveFocus()
   })
 
+  it('moves the item when the editor goes to another field, which keeps the focus', async () => {
+    const other = page.getByRole('textbox', { name: 'Position of Daphne' })
+    await page.getByRole('textbox', { name: 'Position of Alder' }).fill('3')
+    await other.click()
+    await frame()
+    await frame()
+    expect(order()).toEqual(['Birch', 'Cedar', 'Alder', 'Daphne'])
+    await expect.element(other).toHaveFocus()
+  })
+
   it.each([
-    ['999', ['Birch', 'Cedar', 'Daphne', 'Alder']],
-    ['0', NAMES],
-    ['-2', ['Birch', 'Alder', 'Cedar', 'Daphne']],
-    ['last', NAMES],
-    ['', NAMES],
-  ])('stays in the list when "%s" is typed', async (text, expected) => {
-    await type('Alder', text)
-    expect(order()).toEqual(expected)
+    ['999', 'Alder', 4, ['Birch', 'Cedar', 'Daphne', 'Alder']],
+    ['12345', 'Alder', 4, ['Birch', 'Cedar', 'Daphne', 'Alder']],
+    ['0', 'Birch', 1, ['Birch', 'Alder', 'Cedar', 'Daphne']],
+    ['-2', 'Alder', 2, ['Birch', 'Alder', 'Cedar', 'Daphne']],
+  ] as const)(
+    'stays in the list when "%s" is typed for %s',
+    async (text, name, position, expected) => {
+      await type(name, text)
+      expect(order()).toEqual(expected)
+      await announcement(
+        `${name} moved to position ${position} of 4`,
+      ).toBeInTheDocument()
+    },
+  )
+
+  it.each(['02', 'last', ''])(
+    'moves nothing when "%s" is typed for the second',
+    async (text) => {
+      await type('Birch', text)
+      expect(order()).toEqual(NAMES)
+      expect(reordered).not.toHaveBeenCalled()
+    },
+  )
+
+  it('moves nothing when the field is only visited', async () => {
+    await page.getByRole('textbox', { name: 'Position of Birch' }).click()
+    await userEvent.tab()
+    expect(reordered).not.toHaveBeenCalled()
+  })
+
+  it('forgets what was typed with Escape, and leaves the next one to the modal', async () => {
+    const used: boolean[] = []
+    const onKey = (event: KeyboardEvent) => used.push(event.defaultPrevented)
+    document.addEventListener('keydown', onKey)
+    const field = page.getByRole('textbox', { name: 'Position of Birch' })
+    await field.fill('4')
+    await userEvent.keyboard('{Escape}')
+    await expect.element(field).toHaveValue('2')
+    await userEvent.keyboard('{Escape}')
+    document.removeEventListener('keydown', onKey)
+    expect(used).toEqual([true, false])
+    expect(reordered).not.toHaveBeenCalled()
   })
 })

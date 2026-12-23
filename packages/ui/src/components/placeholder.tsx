@@ -9,12 +9,12 @@ type Props = {
   /** What is loading, for a screen reader: "Getting the products…" */
   label: string
   /** As many as will come, or as many as fit on the screen. */
-  rows?: number
+  rows: number
   className?: string
 }
 
 /** The products of a `SortableList` that are loading, where they will be. */
-function Placeholder({ label, rows = 8, className }: Props) {
+function Placeholder({ label, rows, className }: Props) {
   return (
     <div
       data-slot="placeholder"

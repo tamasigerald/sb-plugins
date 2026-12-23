@@ -12,7 +12,13 @@ import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { cn } from 'cn'
 import { GripVerticalIcon } from 'lucide-react'
 import type * as React from 'react'
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { announce } from '#lib/announce'
 import {
   HANDLE,
@@ -20,7 +26,6 @@ import {
   MOTION,
   POSITION,
   placeIn,
-  prefersReducedMotion,
   ROW,
   SortableItemContext,
   useSortableItem,
@@ -28,6 +33,9 @@ import {
 
 type Source = NonNullable<DragStartEvent['operation']['source']>
 type Layout = 'rows' | 'grid'
+
+/** On every handle, also one that a plugin made, so that it can be found. */
+const IS_HANDLE = 'data-sortable-handle'
 
 type SortableListProps<Item extends { id: Id }> = Omit<
   React.ComponentProps<'ol'>,
@@ -62,10 +70,9 @@ function SortableList<Item extends { id: Id }>({
     const { id, index } = focused.current
     if (index < 0 || items.some((item) => String(item.id) === id)) return
     focused.current = { index: -1 }
-    const isLost = document.activeElement === document.body
-    if (!isLost || items.length === 0) return
+    if (document.activeElement !== document.body) return
     list.current?.children[Math.min(index, items.length - 1)]
-      ?.querySelector<HTMLElement>('[data-slot="sortable-handle"]')
+      ?.querySelector<HTMLElement>(`[${IS_HANDLE}]`)
       ?.focus()
   }, [items])
 
@@ -81,12 +88,6 @@ function SortableList<Item extends { id: Id }>({
     if (ids[to] === item.id) return
     onReorder(ids.filter((id) => id !== item.id).toSpliced(to, 0, item.id))
     announce(`${labelOf(item)} moved to ${placeIn(to + 1, items.length)}`)
-    // React moves the row, and a row that moves loses its focus.
-    requestAnimationFrame(() =>
-      list.current?.children[to]
-        ?.querySelector<HTMLElement>('[data-slot="sortable-position"] input')
-        ?.focus(),
-    )
   }
 
   return (
@@ -95,9 +96,7 @@ function SortableList<Item extends { id: Id }>({
       plugins={(defaults) => [
         ...defaults,
         Feedback.configure({
-          dropAnimation: prefersReducedMotion()
-            ? null
-            : { duration: MOTION.settle, easing: MOTION.easing },
+          dropAnimation: { duration: MOTION.settle, easing: MOTION.easing },
         }),
         Accessibility.configure({
           debounce: 150,
@@ -131,7 +130,7 @@ function SortableList<Item extends { id: Id }>({
         }),
       ]}
       onDragEnd={(event) => {
-        if (event.canceled) return
+        // The same order, when the drag is cancelled.
         const next = move(ids, event)
         if (next.some((id, index) => id !== ids[index])) onReorder(next)
       }}
@@ -190,17 +189,30 @@ function SortableItem({
   moveTo,
   children,
 }: SortableItemProps) {
-  const { ref, handleRef, isDragging, sortable } = useSortable({
+  const {
+    ref,
+    handleRef: dragFrom,
+    isDragging,
+    sortable,
+  } = useSortable({
     id,
     index,
-    transition: prefersReducedMotion()
-      ? null
-      : { duration: MOTION.makeRoom, easing: MOTION.easing, idle: true },
+    transition: {
+      duration: MOTION.makeRoom,
+      easing: MOTION.easing,
+      idle: true,
+    },
   })
+  const handleRef = useCallback(
+    (element: Element | null) => {
+      element?.setAttribute(IS_HANDLE, '')
+      dragFrom(element)
+    },
+    [dragFrom],
+  )
   return (
     <SortableItemContext
       value={{
-        id,
         label,
         position: sortable.index + 1,
         total,
@@ -238,7 +250,7 @@ function SortableHandle({
       aria-label={`Move ${label}, ${placeIn(position, total)}`}
       className={cn(
         HANDLE,
-        'grid touch-none place-items-center rounded-lg text-faint transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+        'grid touch-none place-items-center rounded-lg text-faint transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         isDragging ? 'cursor-grabbing!' : 'cursor-grab!',
         className,
       )}
@@ -281,7 +293,7 @@ function SortablePosition({ className }: { className?: string }) {
           event.preventDefault()
           setTyped(null)
         }}
-        className="size-full rounded-lg border border-transparent bg-transparent text-center tabular-nums transition-[border-color] duration-150 hover:border-input focus:text-foreground focus:outline-2 focus:outline-ring pointer-coarse:text-base"
+        className="size-full rounded-lg border border-transparent bg-transparent text-center tabular-nums transition-[border-color] duration-150 hover:border-input focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring pointer-coarse:text-base"
       />
     </form>
   )
