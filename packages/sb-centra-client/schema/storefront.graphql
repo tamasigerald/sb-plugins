@@ -1,0 +1,330 @@
+# What the queries of this package need of Centra's Storefront API.
+# `bun run schema` and `bun run generate` write this file, so don't edit it.
+# `@needsMode` isn't Centra's: it says which mode of the token a field needs.
+
+directive @needsMode(mode: String!) on FIELD_DEFINITION
+
+interface Attribute {
+  elements: [AttributeElement!]!
+  type: AttributeType!
+}
+
+type AttributeChoiceElement implements AttributeElement {
+  key: String!
+  value: ChoiceValue!
+}
+
+interface AttributeElement {
+  key: String!
+}
+
+type AttributeFileElement implements AttributeElement {
+  key: String!
+  url: String
+}
+
+type AttributeImageElement implements AttributeElement {
+  key: String!
+  url: String
+}
+
+type AttributeStringElement implements AttributeElement {
+  key: String!
+  value: String!
+}
+
+type AttributeType {
+  name: String!
+}
+
+type Brand {
+  id: Int!
+  name: String!
+  uri: String!
+}
+
+type BrandList {
+  list: [Brand!]!
+  pagination: PaginationInfo!
+  userErrors: [UserError!]!
+}
+
+enum BrandSort {
+  id_ASC
+  id_DESC
+  name_ASC
+  name_DESC
+}
+
+type Bundle {
+  sections: [BundleSection!]!
+  type: BundleType!
+}
+
+type BundleSection {
+  id: Int!
+  items: [DisplayItem!]!
+  quantity: Int!
+}
+
+enum BundleType {
+  FIXED
+  FLEXIBLE
+}
+
+type Category {
+  id: Int!
+  name: [String!]
+  uri: String!
+}
+
+type CategoryList {
+  list: [Category!]!
+  pagination: PaginationInfo!
+  userErrors: [UserError!]!
+}
+
+enum CategorySort {
+  customOrder_ASC
+  id_ASC
+  id_DESC
+  name_ASC
+  name_DESC
+}
+
+type ChoiceValue {
+  name: String!
+}
+
+type Collection {
+  id: Int!
+  name: String!
+  uri: String!
+}
+
+type CollectionList {
+  list: [Collection!]!
+  pagination: PaginationInfo!
+  userErrors: [UserError!]!
+}
+
+enum CollectionSort {
+  id_ASC
+  id_DESC
+  name_ASC
+  name_DESC
+}
+
+type Currency {
+  code: String!
+}
+
+input CustomSortInput {
+  key: SortKey!
+  order: SortOrder!
+}
+
+type DisplayItem {
+  attributes(keys: [String!]! = []): [Attribute!]!
+  brand: Brand
+  bundle: Bundle
+  category: Category
+  collection: Collection
+  id: Int!
+  markets: [Market!]! @needsMode(mode: "NO_SESSION")
+  media: [ProductMedia!]!
+  name: String!
+  priceByPricelist: [PricelistPrice!]! @needsMode(mode: "NO_SESSION")
+  productNumber: String!
+  productVariant: ProductVariant!
+  uri: String!
+}
+
+input DisplayItemFilter {
+  filters: [FilterInput!]
+  id: [Int!]
+  onlyAvailable: Boolean! = false
+  onlyPrimaryVariant: Boolean! = false
+  search: String
+  searchInFields: [SearchField!]! = [
+    NAME
+    FUZZY_NAME
+    BRAND_NAME
+    COLLECTION_NAME
+    PRODUCT_VARIANT_NAME
+    FUZZY_PRODUCT_VARIANT_NAME
+    PRODUCT_NUMBER
+    SIZE_NUMBER
+    GTIN
+    SHORT_DESCRIPTION
+    DESCRIPTION
+    CATEGORY_NAME
+  ]
+}
+
+type DisplayItemList {
+  filters: [FilterOption!]
+  list: [DisplayItem!]
+  pagination: PaginationInfo!
+  userErrors: [UserError!]!
+}
+
+type DynamicAttribute implements Attribute {
+  elements: [AttributeElement!]!
+  type: AttributeType!
+}
+
+input FilterInput {
+  key: String!
+  values: [String!]!
+}
+
+type FilterOption {
+  key: String!
+  selectedValues: [String!]!
+}
+
+type MappedAttribute implements Attribute {
+  elements: [AttributeElement!]!
+  type: AttributeType!
+}
+
+type Market {
+  id: Int!
+  name: String!
+}
+
+type MarketPrice {
+  originalPrice: MonetaryValue!
+}
+
+type MediaSource {
+  url: String!
+}
+
+type MonetaryValue {
+  currency: Currency!
+  formatted: String!
+  value: Float!
+}
+
+type PaginationInfo {
+  currentPage: Int!
+  hasNextPage: Boolean!
+  lastPage: Int!
+  total: Int!
+}
+
+type PasswordCannotContainNewline implements UserError {
+  message: String!
+}
+
+type PasswordCannotStartOrEndWithWhitespace implements UserError {
+  message: String!
+}
+
+type PasswordIsLeaked implements UserError {
+  message: String!
+}
+
+type PasswordIsTooLong implements UserError {
+  message: String!
+}
+
+type PasswordIsTooShort implements UserError {
+  message: String!
+}
+
+type PasswordNeedsChange implements UserError {
+  message: String!
+}
+
+type PasswordRequiresLowercaseLetter implements UserError {
+  message: String!
+}
+
+type PasswordRequiresNumber implements UserError {
+  message: String!
+}
+
+type PasswordRequiresSymbol implements UserError {
+  message: String!
+}
+
+type PasswordRequiresUppercaseLetter implements UserError {
+  message: String!
+}
+
+type PaymentError implements UserError {
+  message: String!
+}
+
+type Pricelist {
+  id: Int!
+}
+
+type PricelistPrice {
+  priceByMarket: [MarketPrice!]!
+  pricelist: Pricelist!
+}
+
+type ProductMedia {
+  altText: String
+  source: MediaSource!
+}
+
+type ProductVariant {
+  name: String
+}
+
+type Query {
+  brands(limit: Int! = 20, market: [Int!], page: Int! = 1, sort: [BrandSort!]! = []): BrandList
+  categories(id: [Int!], languageCode: [String!], limit: Int! = 20, market: [Int!], page: Int! = 1, sort: [CategorySort!]! = []): CategoryList
+  collections(ids: [Int!], limit: Int! = 20, market: [Int!], page: Int! = 1, sort: [CollectionSort!]! = []): CollectionList
+  displayItems(languageCode: [String!], limit: Int! = 20, market: [Int!], page: Int! = 1, sort: [CustomSortInput!]! = [], where: DisplayItemFilter = null): DisplayItemList!
+  markets(id: [Int!]): [Market!]! @needsMode(mode: "NO_SESSION")
+}
+
+enum SearchField {
+  BRAND_NAME
+  CATEGORY_NAME
+  COLLECTION_NAME
+  DESCRIPTION
+  FUZZY_NAME
+  FUZZY_PRODUCT_VARIANT_NAME
+  GTIN
+  NAME
+  PRODUCT_NUMBER
+  PRODUCT_VARIANT_NAME
+  SHORT_DESCRIPTION
+  SIZE_NUMBER
+}
+
+enum SortKey {
+  CATEGORY
+  COLLECTION
+  CREATED_AT
+  MODIFIED_AT
+  PRICE
+  PRODUCT_NUMBER
+  PRODUCT_VARIANT_NUMBER
+  SKU
+  URI
+}
+
+enum SortOrder {
+  ASC
+  DESC
+}
+
+type UnavailableItem implements UserError {
+  message: String!
+}
+
+interface UserError {
+  message: String!
+}
+
+type UserErrorBase implements UserError {
+  message: String!
+}

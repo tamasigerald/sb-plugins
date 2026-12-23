@@ -1,0 +1,40 @@
+{
+  "name": "sb-centra-client",
+  "version": "0.0.0",
+  "description": "Typed, read-only access to Centra's catalogue",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tamasigerald/sb-plugins.git",
+    "directory": "packages/sb-centra-client"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "generate": "node scripts/extract.ts && graphql-codegen",
+    "schema": "node --env-file=../../.env scripts/schema.ts && bun run generate",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/client-preset": "^7.0.1",
+    "@graphql-typed-document-node/core": "^3.3.0",
+    "@types/node": "catalog:",
+    "graphql": "^17.1.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

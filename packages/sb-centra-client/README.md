@@ -1,0 +1,92 @@
+# sb-centra-client
+
+Reads the catalogue of a store that runs on [Centra](https://centra.com): products, bundles, categories, brands and collections. It never writes. `sb-centra-proxy` uses it, and it can be used alone on a server.
+
+```ts
+import { createStorefrontCatalogue } from 'sb-centra-client'
+
+const catalogue = createStorefrontCatalogue({
+  endpoint: process.env.CENTRA_ENDPOINT!,
+  token: process.env.CENTRA_TOKEN!,
+})
+
+const { items, lastPage } = await catalogue.products({ search: 'shirt', brand: true })
+const { items: saved, missing } = await catalogue.productsById([102, 101])
+const bundle = await catalogue.bundle(501)
+```
+
+**Never use it in a browser.** The token is the Storefront API's one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode), which can read every market, and Centra only allows it on a server.
+
+## Settings
+
+| Setting | Value | Without it |
+|---|---|---|
+| `endpoint` | URL of the Storefront API, with `https://` | Required |
+| `token` | Its token in no-session mode | Required |
+| `markets` | The IDs of the markets that can be read | All of them |
+| `language` | Code of the language of the names of products and categories, such as `sv` | Centra's default |
+
+## What it returns
+
+The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and field. Good to know:
+
+- **Lists come in pages** of 20 items, or of up to 100 with `limit`. Products are the newest first, and the rest are by name. A page after the last one is empty, with the right `lastPage` and `total`.
+- **By ID, items come in the order you asked for**, and `missing` has the IDs that Centra didn't return. An item can be missing because it is inactive or outside `markets`, and it may come back.
+- **A product has more data only if you ask for it:** `brand`, `collection`, `category`, `attributes` with their names, and `priceList` with an ID.
+- **The price is the one of the price list, before any campaign,** because each market can have its own campaigns.
+- **The products of a bundle come from the bundle.** One in Preview is there, but not in the list of products.
+- **`supports` says what the API can do,** so you can hide the rest.
+- **A filter works only when the store's API plugin has it on.** See [Filters](#filters).
+- **There is no cache.** A change in Centra can take about a minute to be returned.
+
+## Filters
+
+`products` can filter by `categories`, `brands` and `collections`, but each one works only when it is on in the settings of the store's API plugin. Centra ignores a filter that is off, and returns every product as if it matched.
+
+`products` gives an `unsupported` error instead of those products. The token and the query are right, so asking again doesn't help. Turn the filter on, or read the products without it.
+
+To turn one on, open Centra's Stores settings, then the Storefront API plugin, and choose it in [Product filter fields](https://centra.dev/storefront-api/plugin-setup#filter-fields). Centra's guide names only custom attributes there, but the brand filter is in that list too.
+
+## Errors
+
+A failure of Centra is a `CatalogueError` with a `code`:
+
+| `code` | What happened |
+|---|---|
+| `unreachable` | Centra didn't answer in 10 seconds, or the endpoint is wrong |
+| `unauthorized` | Centra didn't accept the token |
+| `busy` | Centra asked to wait more than 10 seconds in all. `retryAfter` says how many are left. Shorter waits are done for you |
+| `refused` | Centra didn't run the query. The usual reason is a token in session mode |
+| `unsupported` | Centra left out a filter, usually because the store's API plugin doesn't have it on. `filters` says which: `categories`, `brands` or `collections`. See [Filters](#filters) |
+| `unexpected` | Centra failed, or the endpoint isn't its API |
+
+An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` for Centra's support, unless Centra answered without the list or the filter that was asked for.
+
+An ID, a page or a limit that can't exist is a `RangeError`, and nothing is sent.
+
+## Development
+
+After you change `src/storefront/queries.ts`, run this. It needs no token:
+
+```shell
+bun run generate
+```
+
+It writes two things: `schema/storefront.graphql`, with only what the queries need of Centra's schema, and the types, with [GraphQL Code Generator](https://the-guild.dev/graphql/codegen).
+
+If a query reads something new, `generate` says that it's missing from that file. Put a QA store's settings in the root `.env`, as `AGENTS.md` says, and run this. It also generates the types:
+
+```shell
+bun run schema
+```
+
+It reads Centra's full schema from the API ([introspection](https://graphql.org/learn/introspection/)) into `schema/storefront.full.graphql`, where you can look up what a query can ask for. Run it from time to time too: the diff shows what Centra changed in what the queries need, and a test fails if they read a field that is now deprecated.
+
+| File in `schema/` | In the repository | What it has |
+|---|---|---|
+| `storefront.graphql` | Yes | The types, fields and arguments that the queries need. None of Centra's descriptions. `@needsMode` is ours, and says which mode of the token a field needs |
+| `storefront.full.graphql` | No, git ignores it | All of Centra's schema, with its descriptions. Don't commit it: Centra gave no licence with it |
+
+Neither is in the npm package.
+
+The tests run the queries against the first file, with an invented store. `src/catalogue.test.ts` has what every adapter must do, and `src/storefront/adapter.test.ts` what only this API has.
