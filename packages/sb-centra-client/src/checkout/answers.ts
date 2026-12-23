@@ -71,7 +71,6 @@ export type CentraPriceList = {
   pricelist: Id
   currency?: { currency?: string }
 }
-export type CentraFilter = { field: string }
 
 /** `undefined` when there is none, which Centra can also write as an empty text or a 0. */
 export const readId = (id?: Id): number | undefined => {

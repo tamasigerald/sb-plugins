@@ -283,51 +283,130 @@ describe('the markets that the catalogue may read', () => {
 })
 
 describe('a filter', () => {
-  const listFilter = (field: string) =>
-    serveChanged('/products', (answer) => ({
-      ...answer,
-      filter: [{ field, values: [] }],
-    }))
+  const query = { categories: [3], brands: [5], collections: [7] }
+
+  /** Answers a request for products with these errors, and the rest as usual. */
+  const refuseProducts = (status: number, errors: Record<string, unknown>) =>
+    serve(async (request) =>
+      pathOf(request) === '/products'
+        ? Response.json({ errors }, { status })
+        : answerCheckout(request),
+    )
 
   test.each([
-    ['brands', { brands: [5] }],
-    ['categories', { categories: [3] }],
-    ['category', { categories: [3] }],
-    ['collections', { collections: [7] }],
-  ])('is applied when Centra lists it as "%s"', async (field, query) => {
-    listFilter(field)
+    ['does not list it', []],
+    ['lists only custom attributes', [{ field: 'care', values: [] }]],
+    ['says nothing of filters', undefined],
+    ['has something else in its list', 'none'],
+  ])('is applied when Centra takes it and %s', async (_, filter) => {
+    serveChanged('/products', (answer) => ({ ...answer, filter }))
 
     const { items } = await createCatalogue().products(query)
-    expect(items.map(({ id }) => id)).toContain(101)
+
+    expect(items.map(({ id }) => id)).toEqual([101])
+  })
+
+  test('that Centra does not know is "unsupported", with what finds the request', async () => {
+    const requests = refuseProducts(400, { brands: 'unknown' })
+
+    const { traceId, ...error } = await failureOf(
+      createCatalogue().products(query),
+    )
+
+    expect(error).toMatchObject({
+      code: 'unsupported',
+      status: 400,
+      filters: ['brands'],
+    })
+    const [sent] = requests.filter((request) => pathOf(request) === '/products')
+    expect(traceId).toBe(sent?.headers.get('X-Correlation-ID'))
+  })
+
+  test('that Centra does not know is "unsupported" whatever else the store does not have', async () => {
+    serve((request) => answerCheckout(request, { filters: ['categories'] }))
+
+    expect(
+      await failureOf(
+        createCatalogue({ language: 'zz' }).products({
+          categories: [999],
+          brands: [5],
+        }),
+      ),
+    ).toMatchObject({ code: 'unsupported', filters: ['brands'] })
+  })
+
+  test.each<[string, number, Record<string, unknown>]>([
+    ['a field that is not a filter', 400, { sortOrder: 'unknown' }],
+    ['another field too', 400, { brands: 'unknown', sortOrder: 'unknown' }],
+    ['a filter for another reason', 400, { brands: 'invalid' }],
+    ['a filter without a text', 400, { brands: null }],
+    ['a filter with an object', 400, { brands: { toString: '5' } }],
+    ['an ID for another reason', 400, { brands: 'invalid: 5' }],
+    ['a filter without saying which ID', 404, { brands: 'not found' }],
+    ['an ID that was not sent', 404, { brands: 'not found: 51' }],
+    [
+      'another field besides an ID',
+      404,
+      { brands: 'not found: 5', market: 'not found' },
+    ],
+  ])('is "refused" when Centra refuses %s', async (_, status, errors) => {
+    const requests = refuseProducts(status, errors)
+
+    expect(await failureOf(createCatalogue().products(query))).toMatchObject({
+      code: 'refused',
+      status,
+      filters: undefined,
+    })
+    expect(await sentTo(requests, '/products')).toHaveLength(1)
+  })
+
+  test('that was not sent is "refused" when Centra does not know it', async () => {
+    refuseProducts(400, { brands: 'unknown' })
+
+    expect(
+      await failureOf(createCatalogue().products({ categories: [3] })),
+    ).toMatchObject({ code: 'refused' })
+  })
+
+  test('is sent again without the IDs that the store does not have, and not at all without any other', async () => {
+    const requests = serve(answerCheckout)
+    const catalogue = createCatalogue()
+
+    await catalogue.products({ categories: [999, 3, 998], brands: [5] })
+    expect(await sentTo(requests, '/products')).toMatchObject([
+      { categories: [999, 3, 998], brands: [5] },
+      { categories: [3], brands: [5] },
+    ])
+
+    requests.length = 0
+    await catalogue.products({ categories: [3], brands: [999] })
+    expect(await sentTo(requests, '/products')).toHaveLength(1)
+  })
+})
+
+describe('a language that the store does not have', () => {
+  test('is left out, and never makes a bundle seem missing', async () => {
+    const requests = serve(answerCheckout)
+
+    const bundle = await createCatalogue({ language: 'zz' }).bundle(501)
+
+    expect(bundle?.name).toBe('Example outfit')
+    const sent = await sentTo(requests, '/bundles/501')
+    expect(sent.map(({ language }) => language)).toEqual(['zz', undefined])
   })
 
   test.each([
-    ['brand', { brands: [5] }],
-    ['collection', { collections: [7] }],
-  ])(
-    'is "unsupported" when Centra lists it as "%s", which is not what was sent',
-    async (field, query) => {
-      listFilter(field)
-
-      expect(await failureOf(createCatalogue().products(query))).toMatchObject({
-        code: 'unsupported',
-        filters: Object.keys(query),
-      })
-    },
-  )
-
-  test('does not matter in the answer when none was sent', async () => {
-    serveChanged('/products', (answer) => ({ ...answer, filter: 'none' }))
-
-    expect((await createCatalogue().products()).total).toBe(254)
-  })
-
-  test('is "unsupported" when Centra says nothing about filters', async () => {
-    serveChanged('/products', ({ filter, ...answer }) => answer)
+    ['refuses it for another reason', 'zz', 'invalid'],
+    ['refuses one that was not sent', undefined, 'not found'],
+  ])('is an error when Centra %s', async (_, language, reason) => {
+    const requests = serve(async () =>
+      Response.json({ errors: { language: reason } }, { status: 400 }),
+    )
 
     expect(
-      await failureOf(createCatalogue().products({ brands: [5, 6] })),
-    ).toMatchObject({ code: 'unsupported', filters: ['brands'] })
+      await failureOf(createCatalogue({ language }).categories()),
+    ).toMatchObject({ code: 'refused' })
+    expect(requests).toHaveLength(1)
   })
 })
 
@@ -510,11 +589,15 @@ describe('a bundle', () => {
     ])
   })
 
-  test('is an error when a 404 is not from Centra', async () => {
+  test.each([
+    ['is not from Centra', () => new Response('<html>', { status: 404 })],
+    [
+      'is not about the bundle',
+      () => Response.json({ errors: { route: 'not found' } }, { status: 404 }),
+    ],
+  ])('is an error when a 404 %s', async (_, refuse) => {
     serve(async (request) =>
-      request.method === 'GET'
-        ? answerCheckout(request)
-        : new Response('<html>Not found</html>', { status: 404 }),
+      request.method === 'GET' ? answerCheckout(request) : refuse(),
     )
 
     expect(await failureOf(createCatalogue().bundle(501))).toMatchObject({

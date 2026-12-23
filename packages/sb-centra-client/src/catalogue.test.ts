@@ -66,6 +66,29 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     })
   })
 
+  test('with a language that the store does not have, everything comes with the default names', async () => {
+    const read = async (language?: string) => {
+      const catalogue = createCatalogue({ language, markets: [1, 2] })
+      return [
+        await catalogue.products({ search: 'shirt', category: true }),
+        await catalogue.products({ categories: [3, 999] }),
+        await catalogue.productsById([101, 999]),
+        await catalogue.categories(),
+        await catalogue.categoriesById([3, 999]),
+        await catalogue.brands(),
+        await catalogue.collectionsById([7]),
+        await catalogue.bundle(501),
+        await catalogue.bundle(999),
+      ]
+    }
+
+    const answers = await read('zz')
+
+    expect(answers).toEqual(await read())
+    expect(answers[0]).toMatchObject({ items: [{ name: 'Example shirt' }] })
+    expect(answers[7]).toMatchObject({ name: 'Example outfit' })
+  })
+
   describe('products', () => {
     test('come with their picture, name, variant, product number, URI and hidden markets', async () => {
       const { items } = await createCatalogue().products({ search: 'shirt' })
@@ -211,6 +234,37 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
 
       expect({ items, total }).toEqual({ items: [], total: 0 })
     })
+
+    test.each<[string, ProductQuery, number[]]>([
+      ['is among others', { categories: [999, 3, 998] }, [501, 101, 102]],
+      [
+        'is among others in each filter',
+        { categories: [3, 999], collections: [998, 7] },
+        [101],
+      ],
+      [
+        'is the only one of a filter',
+        { categories: [3], collections: [999] },
+        [],
+      ],
+      ['is the only one, after the last page', { brands: [999], page: 2 }, []],
+    ])(
+      'match the other IDs of a filter when one that the store does not have %s',
+      async (_, query, expected) => {
+        for (const markets of [undefined, [1], [1, 2, 3]]) {
+          const { items, page, total } = await createCatalogue({
+            markets,
+          }).products(query)
+
+          const ids = markets?.length === 1 ? [501, 101] : [501, 101, 102]
+          expect(items.map(({ id }) => id)).toEqual(
+            ids.filter((id) => expected.includes(id)),
+          )
+          expect(total).toBe(items.length)
+          expect(page).toBe(query.page ?? 1)
+        }
+      },
+    )
 
     test('are not filtered by an empty list or an empty search', async () => {
       const { total } = await createCatalogue().products({

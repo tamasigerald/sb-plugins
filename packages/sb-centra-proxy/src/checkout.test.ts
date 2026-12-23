@@ -18,6 +18,8 @@ test.each([
   '/v1/products?search=shirt&include=brand,collection,category&priceList=9',
   '/v1/products?ids=102,999,101',
   '/v1/products?categories=3&limit=2',
+  '/v1/products?categories=3,999',
+  '/v1/products?collections=999',
   '/v1/bundles/501',
   '/v1/categories?limit=2',
   '/v1/brands?ids=5,999',
@@ -57,6 +59,37 @@ test('attributes are refused, and the health says that they are not supported', 
       prices: true,
     },
   })
+})
+
+test('a filter that the store does not have is unsupported, and the health is right', async () => {
+  const { get } = startCheckout((request) =>
+    answerCheckout(request, { filters: ['categories', 'collections'] }),
+  )
+
+  const response = await get('/v1/products?brands=5&collections=7')
+
+  expect(response.status).toBe(501)
+  expect(await response.json()).toMatchObject({
+    error: { code: 'unsupported', filters: ['brands'] },
+  })
+  expect((await get('/v1/health')).status).toBe(200)
+})
+
+test('the health says that a language is wrong, and the routes answer without it', async () => {
+  const { get } = start({
+    env: { ...env, CENTRA_LANGUAGE: 'zz' },
+    centra: answerCheckout,
+  })
+
+  const health = await get('/v1/health')
+
+  expect(health.status).toBe(503)
+  expect(await health.json()).toMatchObject({
+    problems: [{ variable: 'CENTRA_LANGUAGE', problem: 'wrong' }],
+  })
+  for (const path of ['/v1/products', '/v1/bundles/501', '/v1/categories']) {
+    expect((await get(path)).status).toBe(200)
+  }
 })
 
 test('the health does not say that the shared secret is wrong when Centra refuses something else', async () => {

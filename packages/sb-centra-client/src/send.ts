@@ -1,4 +1,5 @@
 // How a request reaches Centra, whichever API it is for.
+import type { ProductFilter } from './catalogue.ts'
 import { CatalogueError, type CatalogueErrorCode } from './error.ts'
 
 /** How long Centra can take to answer, in milliseconds. */
@@ -41,7 +42,11 @@ export type Answer = {
   /** `undefined` when it isn't JSON. */
   json: unknown
   /** An error with the trace ID of the request. Its message can't have text from Centra. */
-  fail: (code: CatalogueErrorCode, message: string) => CatalogueError
+  fail: (
+    code: CatalogueErrorCode,
+    message: string,
+    details?: { filters?: ProductFilter[] },
+  ) => CatalogueError
 }
 
 /** The error of an answer that Centra's catalogue wouldn't give. */
@@ -79,7 +84,11 @@ export const createSender = ({
     const fail = (
       code: CatalogueErrorCode,
       message: string,
-      details: { status?: number; retryAfter?: number } = {},
+      details: {
+        status?: number
+        retryAfter?: number
+        filters?: ProductFilter[]
+      } = {},
     ) =>
       new CatalogueError(code, `${message} (trace ${traceId})`, {
         ...details,
@@ -141,7 +150,8 @@ export const createSender = ({
         ok,
         status,
         json,
-        fail: (code, message) => fail(code, message, { status }),
+        fail: (code, message, details) =>
+          fail(code, message, { ...details, status }),
       }
     }
   }

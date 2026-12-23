@@ -1,15 +1,25 @@
-import { createSender, notCatalogue } from '../send.ts'
+import { type Answer, createSender, notCatalogue } from '../send.ts'
 
 /** An answer of Centra. It can always have more fields than the ones that are read. */
-type Fields = Record<string, unknown>
+export type Fields = Record<string, unknown>
+
+/**
+ * What to answer instead when Centra refuses a request, or `undefined` when that
+ * is an error. `errors` has Centra's reason for each field, such as "unknown".
+ * It can repeat the token, so none of it goes into an error.
+ */
+type OnRefused = (
+  errors: Fields,
+  fail: Answer['fail'],
+) => Fields | Promise<Fields> | undefined
 
 const toFields = (json: unknown): Fields | undefined =>
   typeof json === 'object' && json !== null ? (json as Fields) : undefined
 
 /**
  * Sends requests to the Checkout API: a GET, or a POST when it has a body.
- * `missing` is the answer when Centra itself says that it has nothing at that
- * path. Without it, that is an error, because the endpoint must be another one.
+ * A language that the store doesn't have is left out, because Centra refuses the
+ * whole request, and the Storefront API gives the names in the default one.
  */
 export const createRequest = ({
   endpoint,
@@ -35,10 +45,10 @@ export const createRequest = ({
     return url.href
   }
 
-  return async (
+  const request = async (
     path: string,
-    body?: object,
-    missing?: Fields,
+    body?: Fields,
+    onRefused?: OnRefused,
   ): Promise<Fields> => {
     const answer = await send(toUrl(path), {
       method: body ? 'POST' : 'GET',
@@ -47,9 +57,10 @@ export const createRequest = ({
     const { ok, status, fail } = answer
     const fields = toFields(answer.json)
     // An answer that isn't an error can have an empty list of them.
-    const errors = Object.keys(fields?.errors ?? {})
+    const errors = toFields(fields?.errors) ?? {}
+    const refused = Object.keys(errors)
 
-    if (status === 403 && errors.includes('feature')) {
+    if (status === 403 && refused.includes('feature')) {
       throw fail(
         'refused',
         "Centra refused the request, because the store's API plugin doesn't have that feature on",
@@ -58,11 +69,19 @@ export const createRequest = ({
     if (status === 401 || status === 403) {
       throw fail('unauthorized', "Centra didn't accept the shared secret")
     }
-    if (status === 404 && errors.length > 0 && missing) return missing
-    if (status < 500 && status !== 404 && errors.length > 0) {
-      throw fail('refused', 'Centra refused the request')
+    if (status < 500 && refused.length > 0) {
+      if (body?.language && errors.language === 'not found') {
+        return request(path, { ...body, language: undefined }, onRefused)
+      }
+      const instead = onRefused?.(errors, fail)
+      if (instead) return instead
+      // A 404 about something that wasn't sent is about the address.
+      if (status !== 404 || refused.some((field) => body?.[field])) {
+        throw fail('refused', 'Centra refused the request')
+      }
     }
     if (!ok || !fields) throw notCatalogue(answer)
     return fields
   }
+  return request
 }

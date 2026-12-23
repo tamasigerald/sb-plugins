@@ -19,11 +19,11 @@ import {
   readMarketSetting,
   readPage,
 } from '../lists.ts'
+import type { Answer } from '../send.ts'
 import {
   type CentraBrand,
   type CentraCategory,
   type CentraCollection,
-  type CentraFilter,
   type CentraLanguage,
   type CentraMarket,
   type CentraPriceList,
@@ -41,7 +41,7 @@ import {
   toMarket,
   toProduct,
 } from './answers.ts'
-import { createRequest } from './request.ts'
+import { createRequest, type Fields } from './request.ts'
 
 export type CheckoutOptions = {
   /** The URL of the Checkout API, such as "https://example.centra.com/api/checkout". */
@@ -60,16 +60,8 @@ const PRODUCT_ORDER = [
   { field: 'uri', order: 'asc' },
 ]
 
-/**
- * The names that each filter has in an answer. Centra's documentation has the
- * one that is sent, and also "category". No other is accepted: a filter that
- * wasn't applied would seem to be.
- */
-const FILTERS: Record<ProductFilter, string[]> = {
-  categories: ['categories', 'category'],
-  brands: ['brands'],
-  collections: ['collections'],
-}
+// Centra has the same names for them.
+const FILTERS: ProductFilter[] = ['categories', 'brands', 'collections']
 
 /** Stands for the answer about a bundle that Centra says it doesn't have. */
 const NOTHING = {}
@@ -78,7 +70,7 @@ type Filters = Partial<Record<ProductFilter, number[]>>
 
 const toFilters = (query: ProductQuery): Filters => {
   const filters: Filters = {}
-  for (const key of Object.keys(FILTERS) as ProductFilter[]) {
+  for (const key of FILTERS) {
     const ids = query[key] ?? []
     checkIds('An ID', ids)
     if (ids.length > 0) filters[key] = ids
@@ -86,23 +78,41 @@ const toFilters = (query: ProductQuery): Filters => {
   return filters
 }
 
+/** The answer when no product can match. */
+const NO_PRODUCTS = { products: [], productCount: 0 }
+
 /**
- * Centra ignores a filter that the store's API plugin doesn't have on, without an
- * error, and returns the products as if they matched it. Its answer lists the
- * ones that are on.
+ * The filters without the IDs that the store doesn't have. Centra refuses the
+ * whole request because of one, and names them, as in "not found: 12 34".
+ * `undefined` when that isn't all that it refuses.
  */
-const checkFilters = (sent: Filters, answer: unknown) => {
-  const sentKeys = Object.keys(sent) as ProductFilter[]
-  if (sentKeys.length === 0) return
-  const fields = toList<CentraFilter>(answer ?? []).map(({ field }) => field)
-  const ignored = sentKeys.filter(
-    (key) => !FILTERS[key].some((name) => fields.includes(name)),
+const withoutMissing = (sent: Filters, errors: Fields): Filters | undefined => {
+  const left = { ...sent }
+  for (const [field, reason] of Object.entries(errors)) {
+    const key = FILTERS.find((name) => name === field)
+    const ids = (key && sent[key]) ?? []
+    const text = typeof reason === 'string' ? reason : ''
+    const missing = /^not found: (.+)$/.exec(text)?.[1]?.split(/\D+/)
+    const others = ids.filter((id) => !missing?.includes(String(id)))
+    if (!key || others.length === ids.length) return undefined
+    left[key] = others
+  }
+  return left
+}
+
+/** Fails when Centra only refuses filters that it doesn't know, or IDs of others. */
+const checkFilters = (sent: Filters, errors: Fields, fail: Answer['fail']) => {
+  const unknown = FILTERS.filter(
+    (key) => sent[key] && errors[key] === 'unknown',
   )
-  if (ignored.length > 0) {
-    throw new CatalogueError(
+  const others = Object.entries(errors).filter(
+    ([field]) => !unknown.some((key) => key === field),
+  )
+  if (unknown.length > 0 && withoutMissing(sent, Object.fromEntries(others))) {
+    throw fail(
       'unsupported',
-      `Centra doesn't say that it filtered the products by ${ignored.join(' or ')}. The store's API plugin may not have that filter on`,
-      { filters: ignored },
+      `Centra can't filter the products of this store by ${unknown.join(' or ')}`,
+      { filters: unknown },
     )
   }
 }
@@ -154,23 +164,39 @@ export const createCheckoutCatalogue = (
       (id) => id && markets.includes(id),
     )
 
+  /**
+   * The products that match every filter, with any of its IDs. One that the store
+   * doesn't have matches nothing, and the others still count.
+   */
+  const requestProducts = (body: Fields, filters: Filters): Promise<Fields> =>
+    request('products', { ...body, ...filters }, (errors, fail) => {
+      checkFilters(filters, errors, fail)
+      const left = withoutMissing(filters, errors)
+      if (!left) return undefined
+      return Object.values(left).some((ids) => ids.length === 0)
+        ? NO_PRODUCTS
+        : requestProducts(body, left)
+    })
+
   const readProducts = async (
     where: { products?: number[]; search?: string },
     { page, limit }: Required<PageQuery>,
     filters: Filters = {},
   ): Promise<Result<CentraProduct>> => {
     const skipFirst = (page - 1) * limit
-    const { products, productCount, filter } = await request('products', {
-      ...where,
-      ...filters,
-      market: onlyMarket ?? 'all',
-      pricelist: 'all',
-      language,
-      relatedProducts: 'skip',
-      sortOrder: PRODUCT_ORDER,
-      limit,
-      skipFirst,
-    })
+    const { products, productCount } = await requestProducts(
+      {
+        ...where,
+        market: onlyMarket ?? 'all',
+        pricelist: 'all',
+        language,
+        relatedProducts: 'skip',
+        sortOrder: PRODUCT_ORDER,
+        limit,
+        skipFirst,
+      },
+      filters,
+    )
     const list = toList<CentraProduct>(inOrder(products))
     if (
       typeof productCount !== 'number' ||
@@ -178,7 +204,6 @@ export const createCheckoutCatalogue = (
     ) {
       throw new CatalogueError('unexpected', "Centra didn't return the list")
     }
-    checkFilters(filters, filter)
     return {
       items: list
         // Centra says the markets of a product only when it is asked for all.
@@ -349,7 +374,7 @@ export const createCheckoutCatalogue = (
             language,
             includeSectionProducts: true,
           },
-          NOTHING,
+          ({ bundle }) => (bundle ? NOTHING : undefined),
         ),
       ])
       if (answer === NOTHING) return null

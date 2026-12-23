@@ -1,7 +1,7 @@
 // Centra's Checkout API, answering from the invented store. It has the shapes
 // that Centra publishes (https://demo-docs.centra.com/api/checkout/swagger), and
-// it repeats what issue #16 found on a real store. It refuses a path, a method or
-// a field that isn't in them, so a wrong request fails here too.
+// it repeats what issues #16 and #18 found on a real store. It refuses a path, a
+// method or a field that isn't in them, so a wrong request fails here too.
 import {
   type Store,
   type StoreAttribute,
@@ -52,13 +52,17 @@ const isSoldIn = (item: { markets: number[] }, market?: number | 'all') =>
   market === 'all' || market === undefined || item.markets.includes(market)
 
 const FILTERS = {
+  categories: 'category',
   brands: 'brand',
   collections: 'collection',
-  categories: 'category',
 } as const
 
 type Filter = keyof typeof FILTERS
 
+/**
+ * Centra documents the three, and the real store refused `brands`. A store that
+ * has it is invented, and so is its answer for a brand that it doesn't have.
+ */
 const EVERY_FILTER: string[] = Object.keys(FILTERS)
 
 const SORTED_BY: Record<string, (product: StoreProduct) => string> = {
@@ -171,11 +175,27 @@ const toProduct = (store: Store, product: StoreProduct, body: Body) => {
   }
 }
 
-const listProducts = (store: Store, body: Body, offered: string[]) => {
-  // Centra ignores a filter that isn't on, without an error.
-  const filters = (Object.keys(FILTERS) as Filter[]).filter(
-    (key) => body[key] && offered.includes(key),
-  )
+/** What Centra says of each field that it can't use. All of them are in one answer. */
+const findErrors = (store: Store, body: Body, known: string[]) => {
+  const errors: Record<string, string> = {}
+  for (const key of Object.keys(FILTERS) as Filter[]) {
+    const missing = body[key]?.filter(
+      (id) => !find<{ id: number }>(store[key], id),
+    )
+    if (missing?.length) errors[key] = `not found: ${missing.join(' ')}`
+  }
+  const code = body.language?.toLowerCase()
+  if (code && !store.languages.some((item) => item.toLowerCase() === code)) {
+    errors.language = 'not found'
+  }
+  for (const key of Object.keys(body)) {
+    if (!known.includes(key)) errors[key] = 'unknown'
+  }
+  return errors
+}
+
+const listProducts = (store: Store, body: Body) => {
+  const filters = (Object.keys(FILTERS) as Filter[]).filter((key) => body[key])
   const found = store.products.filter(
     (product) =>
       product.state === 'active' &&
@@ -197,8 +217,8 @@ const listProducts = (store: Store, body: Body, offered: string[]) => {
       .slice(skipFirst, skipFirst + limit)
       .map((product) => toProduct(store, product, body)),
     productCount: found.length,
-    // Every filter that is on, also when nothing matches.
-    filter: offered.map((field) => ({ field, values: [] })),
+    // Always the same, and only custom attributes: it never says what was sent.
+    filter: [{ field: 'care', values: [] }],
   }
 }
 
@@ -296,14 +316,16 @@ const answer = async (request: Request, offered: string[]) => {
     throw new Refusal(404, { route: 'not found' })
   }
   const body = (await request.json()) as Body
-  const unknown = Object.keys(body).filter((key) => !known.includes(key))
-  if (unknown.length > 0) {
-    throw new Refusal(
-      400,
-      Object.fromEntries(unknown.map((k) => [k, 'unknown'])),
-    )
+  const errors = findErrors(
+    store,
+    body,
+    known.filter((key) => !(key in FILTERS) || offered.includes(key)),
+  )
+  if (Object.keys(errors).length > 0) {
+    const isUnknown = Object.values(errors).includes('unknown')
+    throw new Refusal(isUnknown ? 400 : 404, errors)
   }
-  if (path === 'products') return listProducts(store, body, offered)
+  if (path === 'products') return listProducts(store, body)
   if (path === 'bundles') return readBundle(store, Number(id), body)
   return listCategories(store, body)
 }
