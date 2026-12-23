@@ -1,6 +1,6 @@
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Placeholder } from '#components/placeholder'
 import { ProductRow } from '#components/product-row'
@@ -38,13 +38,17 @@ afterEach(() => {
   showTheme('field')
 })
 
-const problems = async () => {
-  // A colour that is still changing has a contrast that nobody sees. The
-  // placeholder never stops.
+/** The modal has opened, and no colour is still changing. */
+const settle = async () => {
+  // The placeholder never stops.
   const ending = document
     .getAnimations()
     .filter((one) => one.effect?.getComputedTiming().endTime !== Infinity)
   await Promise.all(ending.map((one) => one.finished.catch(() => {})))
+}
+
+const problems = async () => {
+  await settle()
   const { violations } = await axe.run()
   return violations.map(({ id, nodes }) => [
     id,
@@ -101,6 +105,39 @@ describe('the pointer', () => {
     expect(cursorsOf(isHandle)).toEqual(new Set(['grab']))
     expect(document.querySelector(isDisabled)).not.toBeNull()
     expect(cursorsOf(isDisabled)).toEqual(new Set(['default']))
+  })
+})
+
+describe('a finger', () => {
+  const touch = (enabled: boolean) =>
+    cdp().send('Emulation.setTouchEmulationEnabled', {
+      enabled,
+      maxTouchPoints: 1,
+    })
+  afterEach(() => touch(false))
+
+  it('has at least 44 px for everything it can press', async () => {
+    await touch(true)
+    expect(matchMedia('(pointer: coarse)').matches).toBe(true)
+    await page.viewport(375, 800)
+    await openPage()
+    await page.getByRole('searchbox').fill('chair')
+    await settle()
+
+    const sizeOf = (element: Element) => {
+      const { width, height } = element.getBoundingClientRect()
+      // A small one has a bigger area around it, which is pressed too.
+      const around = getComputedStyle(element, '::before')
+      const isAround = around.position === 'absolute'
+      return Math.min(
+        Math.max(width, isAround ? Number.parseFloat(around.width) : 0),
+        Math.max(height, isAround ? Number.parseFloat(around.height) : 0),
+      )
+    }
+    const small = [
+      ...document.querySelectorAll('button, a, input, [role="tab"]'),
+    ].filter((element) => sizeOf(element) < 44)
+    expect(small).toEqual([])
   })
 })
 

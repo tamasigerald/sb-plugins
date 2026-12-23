@@ -12,7 +12,7 @@ import '../src/style.css'
 const NAMES = ['Alder', 'Birch', 'Cedar', 'Daphne']
 const reordered = vi.fn<(ids: number[]) => void>()
 
-function List() {
+function List({ canRemove = false }) {
   const [items, setItems] = useState(NAMES.map((name, id) => ({ id, name })))
   return (
     <SortableList
@@ -30,6 +30,16 @@ function List() {
           <SortableHandle />
           <SortablePosition />
           <span>{name}</span>
+          {canRemove && (
+            <button
+              type="button"
+              onClick={() =>
+                setItems(items.filter((item) => item.name !== name))
+              }
+            >
+              Remove {name}
+            </button>
+          )}
         </>
       )}
     </SortableList>
@@ -294,6 +304,26 @@ describe('with the keyboard', () => {
     ).toBeInTheDocument()
     await vi.waitFor(() => expect(order()).toEqual(NAMES))
     expect(reordered).not.toHaveBeenCalled()
+  })
+})
+
+describe('when an item removes itself', () => {
+  const remove = async (name: string) => {
+    const button = page.getByRole('button', { name: `Remove ${name}` })
+    ;(button.element() as HTMLElement).focus()
+    await userEvent.keyboard('{Enter}')
+  }
+
+  it('gives the focus to the item that takes its place', async () => {
+    await cleanup()
+    await render(<List canRemove />)
+    await remove('Birch')
+    await expect.element(handle('Cedar')).toHaveFocus()
+    await remove('Daphne')
+    await expect.element(handle('Cedar')).toHaveFocus()
+    await remove('Alder')
+    await remove('Cedar')
+    expect(document.activeElement).toBe(document.body)
   })
 })
 

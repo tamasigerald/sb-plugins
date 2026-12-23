@@ -12,7 +12,7 @@ import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { cn } from 'cn'
 import { GripVerticalIcon } from 'lucide-react'
 import type * as React from 'react'
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '#lib/announce'
 import {
   HANDLE,
@@ -54,6 +54,20 @@ function SortableList<Item extends { id: Id }>({
   const list = useRef<HTMLOListElement>(null)
   const announced = useRef(-1)
   const ids = items.map(({ id }) => id)
+
+  // A button that removes its own item takes the focus away with it. The item
+  // that comes in its place gets it, so the keyboard doesn't start again.
+  const focused = useRef<{ id?: string; index: number }>({ index: -1 })
+  useLayoutEffect(() => {
+    const { id, index } = focused.current
+    if (index < 0 || items.some((item) => String(item.id) === id)) return
+    focused.current = { index: -1 }
+    const isLost = document.activeElement === document.body
+    if (!isLost || items.length === 0) return
+    list.current?.children[Math.min(index, items.length - 1)]
+      ?.querySelector<HTMLElement>('[data-slot="sortable-handle"]')
+      ?.focus()
+  }, [items])
 
   const nameOf = (source: Source) => {
     const item = items.find(({ id }) => id === source.id)
@@ -126,6 +140,18 @@ function SortableList<Item extends { id: Id }>({
         data-slot="sortable-list"
         ref={list}
         {...props}
+        onFocus={(event) => {
+          props.onFocus?.(event)
+          const item = event.target.closest('[data-slot="sortable-item"]')
+          const index = [...event.currentTarget.children].indexOf(
+            item as Element,
+          )
+          focused.current = { id: String(items[index]?.id), index }
+        }}
+        onBlur={(event) => {
+          props.onBlur?.(event)
+          focused.current = { index: -1 }
+        }}
       >
         {items.map((item, index) => (
           <SortableItem
