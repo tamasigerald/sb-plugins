@@ -50,6 +50,10 @@ Commits and pull request titles follow [Conventional Commits](https://www.conven
 
 The "Tests required" of an issue are the minimum. Code that handles a token, checks access or takes input from outside also has a test for each request that it must refuse.
 
+## Look and behaviour
+
+Before you build or change a screen, read `DESIGN.md`. It has the values, the motion, the states and the wording, and its pictures in `docs/design/` are the visual reference.
+
 ## Agent skills
 
 ### Issue tracker
