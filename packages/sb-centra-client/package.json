@@ -20,6 +20,7 @@
   ],
   "scripts": {
     "generate": "graphql-codegen",
+    "schema": "node --env-file=../../.env scripts/schema.ts",
     "typecheck": "tsc",
     "test": "vitest run",
     "build": "rm -rf dist && tsc -p tsconfig.build.json"
