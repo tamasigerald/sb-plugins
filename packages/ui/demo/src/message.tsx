@@ -11,7 +11,7 @@ type Props = {
 export function Message({ title, text, action, onAction }: Props) {
   return (
     <div className="flex flex-col items-center gap-1 px-6 py-16 text-center">
-      <h3 className="font-medium text-base">{title}</h3>
+      <h2 className="font-medium text-base">{title}</h2>
       <p className="max-w-[44ch] text-pretty text-muted-foreground">{text}</p>
       <Button
         variant="outline"

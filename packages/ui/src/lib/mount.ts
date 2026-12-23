@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { showTheme } from './theme'
 
 /**
  * Shows a plugin in the page that Storyblok makes for it.
@@ -21,10 +22,13 @@ export const mount = (plugin: ReactNode) => {
       event.stopImmediatePropagation()
     }
   })
+  document.documentElement.lang = 'en'
+  showTheme('field')
   const root = document.createElement('div')
   root.id = 'app'
-  // Storyblok makes the page transparent, and its editor can be dark.
-  root.className = 'bg-background'
+  // Storyblok makes the page transparent. This keeps the text readable when the
+  // editor changes its theme, because the plugin only knows the first one.
+  root.className = 'bg-page'
   document.body.append(root)
   createRoot(root).render(plugin)
 }

@@ -12,12 +12,12 @@ const buttonVariants = cva(
         outline:
           'border-border bg-background not-disabled:hover:bg-accent disabled:bg-muted disabled:text-faint aria-expanded:bg-accent',
         secondary:
-          'bg-secondary text-secondary-foreground not-disabled:hover:bg-border disabled:text-faint',
+          'bg-secondary text-secondary-foreground not-disabled:hover:bg-[color-mix(in_oklch,var(--sb-grey-100),var(--sb-ink)_8%)] disabled:text-faint',
         ghost:
           'not-disabled:hover:bg-muted disabled:text-faint aria-expanded:bg-muted',
         destructive:
-          'bg-destructive text-primary-foreground not-disabled:hover:bg-[color-mix(in_oklch,var(--sb-red),black_15%)] disabled:bg-muted disabled:text-faint',
-        link: 'text-primary underline-offset-4 not-disabled:hover:underline disabled:text-faint',
+          'bg-destructive-fill text-primary-foreground not-disabled:hover:bg-[color-mix(in_oklch,var(--sb-red-fill),black_15%)] disabled:bg-muted disabled:text-faint',
+        link: 'text-primary-ink underline-offset-4 not-disabled:hover:underline disabled:text-faint',
       },
       size: {
         default: 'h-8 gap-1.5 px-4 pointer-coarse:h-11',

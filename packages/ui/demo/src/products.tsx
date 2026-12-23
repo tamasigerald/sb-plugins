@@ -55,7 +55,7 @@ function Position({ item, position, onPlace, className }: PositionProps) {
           event.stopPropagation()
           setTyped(null)
         }}
-        className="size-full rounded-lg border border-transparent bg-transparent pointer-coarse:text-base text-center tabular-nums transition-[border-color,box-shadow] duration-150 hover:border-input focus:border-ring focus:text-foreground focus:outline-none focus:ring-3 focus:ring-ring/20"
+        className="size-full rounded-lg border border-transparent bg-transparent pointer-coarse:text-base text-center tabular-nums transition-[border-color] duration-150 hover:border-input focus:text-foreground focus:outline-2 focus:outline-ring"
       />
     </form>
   )
@@ -104,7 +104,7 @@ export function ProductRow(props: ProductProps) {
     <li
       ref={ref}
       className={cn(
-        'flex min-h-14 flex-wrap items-center gap-1 border-b bg-background py-1.5 pr-4 pl-1 @sm:flex-nowrap @sm:gap-2 @3xl:pr-6 @3xl:pl-3',
+        'flex min-h-14 flex-wrap items-center gap-1 @max-xs:gap-x-0.5 border-b bg-background py-1.5 pr-4 pl-1 @sm:flex-nowrap @sm:gap-2 @3xl:pr-6 @3xl:pl-3',
         isDragging && 'rounded-lg border-transparent shadow-lift',
       )}
     >
@@ -123,7 +123,7 @@ export function ProductRow(props: ProductProps) {
         item={item}
         position={position}
         onPlace={onPlace}
-        className="h-8 w-10 shrink-0 pointer-coarse:h-11 text-muted-foreground"
+        className="h-8 w-10 shrink-0 pointer-coarse:size-11 text-muted-foreground"
       />
       <Picture
         product={product}
@@ -139,7 +139,7 @@ export function ProductRow(props: ProductProps) {
         )}
       </div>
       {/* On a phone, Storyblok's modal has no room for this next to the name. */}
-      <div className="flex items-center gap-2 @max-sm:w-full @max-sm:pl-32 @max-sm:pointer-coarse:pl-35">
+      <div className="flex items-center gap-2 @max-sm:w-full @max-sm:pl-32 @max-sm:pointer-coarse:pl-36 @max-xs:pl-30.5 @max-xs:pointer-coarse:pl-34.5">
         {item.state === 'new' && <NewMark />}
         {product ? (
           <span className="text-muted-foreground tabular-nums @sm:w-16 @sm:text-right">
@@ -176,12 +176,13 @@ export function ProductCard(props: ProductProps) {
       <button
         ref={handleRef}
         type="button"
-        aria-label={`Move ${labelOf(item)}`}
         className={cn(
           'flex flex-1 select-none flex-col rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
           isDragging ? 'cursor-grabbing!' : 'cursor-grab!',
         )}
       >
+        {/* No label: the name has to have the text that is seen. */}
+        <span className="sr-only">Move </span>
         <span className="relative block w-full">
           <Picture
             product={product}

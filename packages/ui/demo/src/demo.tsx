@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Toaster } from '#components/sonner'
+import { useEditorTheme } from '#lib/theme'
 import { announce, LIVE_REGION } from './announce'
 import { DemoTools } from './controls'
 import { DemoContext } from './demo-context'
@@ -22,6 +23,7 @@ type Props = {
 
 /** `centra-bundles` as #8 chose it, with invented products. It saves nothing. */
 export function Demo({ isModalOpen, setModalOpen }: Props) {
+  useEditorTheme(isModalOpen)
   const { reset, ...orders } = useOrders()
   const [states, setStates] = useState(EVERYTHING_WORKS)
   const field = useRef<HTMLButtonElement>(null)

@@ -45,7 +45,6 @@ The values come from [`@storyblok/mui`](https://github.com/storyblok/mui) 1.0.0,
 | Tabs | a 2 px line under the open one, with its text in the primary colour |
 | Font | Roboto, at 14 px, small text at 12 px. Weights 400 and 500 |
 | Button | 32 px high, 16 px of side padding |
-| Focus of a form field | border in the primary colour and a 3 px ring of it at 20% |
 
 The editor's own fields differ from the theme. A plugin is always next to them, so these values were measured in the editor in December 2026:
 
@@ -53,6 +52,9 @@ The editor's own fields differ from the theme. A plugin is always next to them, 
 |---|---|
 | Form field | 46 px high, with a border of `#dde3ee` |
 | Corners | 8 px |
+| Focus | a 2 px outline of `#037d7c`, 2 px away |
+| Background around a field | `#f6f7f8` |
+| Primary text on that background | `#037d7c`, because `#05807f` has too little contrast there |
 
 The pictures are older, and show the theme's values: 36 px, `#c3c7cd` and 5 px.
 
@@ -62,14 +64,36 @@ The theme doesn't write the colours of an alert: MUI works them out from the lig
 
 The values are in `packages/ui/src/styles/storyblok.css`, and the demo in `packages/ui/demo/` shows them working.
 
-**Storyblok's editor also has a dark theme**, but its React theme doesn't. The plugins stay light, on a white background, so that they can be read there. Storyblok gives the theme to a plugin as `theme` in its URL.
+### Light and dark
+
+Storyblok's editor has a dark theme, and gives it to a plugin as `theme` in its URL. `lib/theme.ts` in `packages/ui` reads it.
+
+- **The field follows the editor**, with the background of the page around it, so it doesn't look like a box on top.
+- **The modal is always light.** Storyblok puts it in a white frame with 32 px of padding, also in its dark theme, and a plugin can't change that.
+- **A change of theme while the story is open** reaches the plugin when the story is loaded again. Until then the field keeps its own background, so it can still be read.
+
+`@storyblok/mui` has no dark theme, so these values were measured in the editor. The other ones of the dark theme are in `storyblok.css`.
+
+| What | Dark value |
+|---|---|
+| Background around a field | `#333338` |
+| Form field | `#242429`, with a white border |
+| Text | `#ffffff`, secondary `#dbdde2` |
+| Primary | text `#60b2ae`, focus `#359993`. A button keeps `#05807f` |
+| Error | text `#ff7a72`, button `#d4352c` |
+| Alerts | error `#480a07`, warning `#451903`, information `#1b243f`, success `#08261d` |
+
+### Contrast
+
+Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both themes. `demo/test/theme.test.ts` checks every pair. The light border of a form field has 1.3:1, as Storyblok's own fields do: WCAG asks for 3:1, and being like the fields next to it was chosen over that.
 
 ## Ours
 
 - **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
-- **Focus of a button** is a 2 px outline in the primary colour, 2 px away from it.
+- **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline.
+- **What can be touched** is at least 44 px in both directions on a touch screen.
 - **One primary button** per screen. In the modal it is "Done".
 
 ## Motion

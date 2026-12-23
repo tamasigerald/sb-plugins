@@ -11,6 +11,7 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner'
 function Toaster(props: ToasterProps) {
   return (
     <Sonner
+      // The colours below change with the theme by themselves.
       theme="light"
       className="toaster group"
       icons={{
@@ -30,7 +31,12 @@ function Toaster(props: ToasterProps) {
           '--border-radius': 'var(--radius)',
         } as React.CSSProperties
       }
-      toastOptions={{ duration: 6000 }}
+      toastOptions={{
+        duration: 6000,
+        classNames: {
+          actionButton: 'pointer-coarse:h-11! pointer-coarse:px-4!',
+        },
+      }}
       {...props}
     />
   )

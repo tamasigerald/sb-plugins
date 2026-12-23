@@ -38,7 +38,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'flex h-11.5 w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg py-2 pr-2 pl-3 border border-input bg-background text-sm transition-[border-color,box-shadow] duration-150 outline-none not-disabled:hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-default disabled:bg-muted disabled:text-faint aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 data-placeholder:text-muted-foreground pointer-coarse:text-base [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'flex h-11.5 w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg py-2 pr-2 pl-3 border border-input bg-background text-sm transition-[border-color] duration-150 not-disabled:hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:bg-muted disabled:text-faint aria-invalid:border-destructive aria-invalid:focus-visible:outline-destructive data-placeholder:text-muted-foreground pointer-coarse:text-base [&_svg]:pointer-events-none [&_svg]:shrink-0',
         className,
       )}
       {...props}
@@ -117,7 +117,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full items-center gap-1.5 rounded-sm py-2 pr-8 pl-2 pointer-coarse:min-h-11 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex w-full items-center gap-1.5 rounded-sm py-2 pr-8 pl-2 pointer-coarse:min-h-11 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:text-faint [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className,
       )}
       {...props}

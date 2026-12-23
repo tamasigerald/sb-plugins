@@ -7,14 +7,15 @@
 
 @source "../**/*.{ts,tsx}";
 
-/* There is no dark theme. Without this, the "dark:" classes of a new shadcn
-   component would follow the editor's system. */
+/* lib/theme.ts sets the class. Without this, the "dark:" classes of a new shadcn
+   component would follow the system, and not Storyblok's editor. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-sans: "Roboto Variable", Roboto, system-ui, sans-serif;
   --font-heading: var(--font-sans);
 
+  --color-page: var(--sb-page);
   --color-background: var(--sb-white);
   --color-foreground: var(--sb-ink);
   --color-card: var(--sb-white);
@@ -23,7 +24,8 @@
   --color-popover-foreground: var(--sb-ink);
   --color-primary: var(--sb-primary);
   --color-primary-dark: var(--sb-primary-dark);
-  --color-primary-foreground: var(--sb-white);
+  --color-primary-ink: var(--sb-primary-ink);
+  --color-primary-foreground: var(--sb-on-colour);
   --color-secondary: var(--sb-grey-100);
   --color-secondary-foreground: var(--sb-ink);
   --color-muted: var(--sb-grey-100);
@@ -31,13 +33,15 @@
   --color-accent: var(--sb-grey-50);
   --color-accent-foreground: var(--sb-ink);
   --color-destructive: var(--sb-red);
+  --color-destructive-fill: var(--sb-red-fill);
   --color-border: var(--sb-grey-200);
   --color-input: var(--sb-field-border);
-  --color-ring: var(--sb-primary);
+  --color-ring: var(--sb-focus);
 
   /* Icons and disabled text. Too light for text that has to be read. */
   --color-faint: var(--sb-grey-500);
   --color-warning: var(--sb-yellow);
+  --color-warning-foreground: var(--sb-on-yellow);
   --color-info: var(--sb-blue);
   --color-info-soft: var(--sb-blue-soft);
   --color-info-ink: var(--sb-blue-ink);
@@ -58,12 +62,12 @@
   --radius-xl: 8px;
 
   --shadow-raised:
-    0 0 0 1px rgb(27 36 63 / 0.06), 0 1px 2px rgb(27 36 63 / 0.12);
+    0 0 0 1px var(--sb-edge), 0 1px 2px rgb(var(--sb-shade) / 0.12);
   --shadow-menu:
-    0 0 0 1px rgb(27 36 63 / 0.08), 0 2px 17px 3px rgb(34 42 69 / 0.07);
+    0 0 0 1px var(--sb-edge), 0 2px 17px 3px rgb(var(--sb-shade) / 0.07);
   --shadow-lift:
-    0 0 0 1px rgb(27 36 63 / 0.08), 0 2px 6px rgb(27 36 63 / 0.08),
-    0 12px 24px -6px rgb(27 36 63 / 0.18);
+    0 0 0 1px var(--sb-edge), 0 2px 6px rgb(var(--sb-shade) / 0.08),
+    0 12px 24px -6px rgb(var(--sb-shade) / 0.18);
 
   --ease-settle: cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -79,12 +83,17 @@
   }
 
   html {
-    color-scheme: light;
     @apply font-sans;
   }
 
   body {
-    @apply bg-background text-foreground text-sm antialiased;
+    /* Not on `html`: a frame whose scheme differs from the editor's is opaque. */
+    color-scheme: light;
+    @apply bg-page text-foreground text-sm antialiased;
+  }
+
+  .dark body {
+    color-scheme: dark;
   }
 
   h1,

@@ -65,12 +65,12 @@ export function Modal() {
       className="modal-in @container flex h-dvh flex-col bg-background outline-none"
     >
       <header className="flex h-12 pointer-coarse:h-14 shrink-0 items-center gap-2 border-b px-4">
-        <h2
+        <h1
           id="modal-title"
           className="font-medium text-base"
         >
           Bundle orders
-        </h2>
+        </h1>
         <QaMark />
         <Button
           className="ml-auto"

@@ -28,7 +28,56 @@
   --sb-alert-success: #ecf2f0;
   --sb-alert-success-ink: #1a352c;
 
+  --sb-primary-ink: var(--sb-primary);
+  --sb-on-colour: #fff;
+  --sb-on-yellow: #1b243f;
+  --sb-red-fill: var(--sb-red);
+  --sb-shade: 27 36 63;
+  --sb-edge: rgb(27 36 63 / 0.08);
+
   /* Measured in Storyblok's editor, whose fields differ from the package. */
   --sb-field-border: #dde3ee;
+  --sb-focus: #037d7c;
   --sb-radius: 8px;
+
+  /* Behind everything. Storyblok's modal is white in both themes. */
+  --sb-page: #fff;
+}
+
+.in-field {
+  --sb-page: #f6f7f8;
+  /* The package's primary is too light for text on that grey. */
+  --sb-primary-ink: #037d7c;
+}
+
+/* The editor's dark theme, measured in December 2026. The package has none. The
+   names keep their light meaning: "white" is the surface, "ink" the text. */
+.dark {
+  --sb-page: #333338;
+  --sb-primary-ink: #60b2ae;
+  --sb-ink: #fff;
+  --sb-white: #242429;
+  --sb-grey-50: #333338;
+  --sb-grey-100: #4f5059;
+  --sb-grey-200: #8f93a2;
+  --sb-grey-500: #b1b5be;
+  --sb-grey-700: #dbdde2;
+  --sb-red: #ff7a72;
+  --sb-red-fill: #d4352c;
+  --sb-blue: #93a8ec;
+  --sb-blue-soft: #2b3768;
+  --sb-blue-ink: #b9c8f5;
+  --sb-green: #55b890;
+  --sb-alert-error: #480a07;
+  --sb-alert-error-ink: #ffe2e1;
+  --sb-alert-warning: #451903;
+  --sb-alert-warning-ink: #fff4d5;
+  --sb-alert-info: #1b243f;
+  --sb-alert-info-ink: #f1f5fd;
+  --sb-alert-success: #08261d;
+  --sb-alert-success-ink: #eefbf4;
+  --sb-field-border: #fff;
+  --sb-focus: #359993;
+  --sb-shade: 0 0 0;
+  --sb-edge: rgb(255 255 255 / 0.16);
 }

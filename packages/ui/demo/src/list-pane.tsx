@@ -259,7 +259,7 @@ function BundleRow({ row, isOpen, onOpen }: RowProps) {
             layout,
             'focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2',
             isOpen
-              ? '@max-3xl:hover:bg-accent @3xl:bg-muted'
+              ? '@max-3xl:hover:bg-accent @3xl:bg-muted @3xl:forced-colors:outline-2 @3xl:forced-colors:-outline-offset-2'
               : 'hover:bg-accent',
           )}
         >

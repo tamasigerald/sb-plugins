@@ -105,8 +105,9 @@ describe('the field', () => {
   it('shows what went wrong, and tries again', async () => {
     const user = start()
     await choose(user, 'Field', FIELD_STATES.down)
-    const error = screen.getByText(FIELD_ERRORS.down)
-    await user.click(error)
-    expect(error).not.toHaveTextContent(FIELD_ERRORS.down)
+    // Once in the button, and once where a screen reader hears it.
+    expect(screen.getAllByText(FIELD_ERRORS.down)).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: /Try again$/ }))
+    expect(screen.queryByText(FIELD_ERRORS.down)).toBeNull()
   })
 })

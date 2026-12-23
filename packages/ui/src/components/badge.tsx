@@ -11,7 +11,7 @@ const badgeVariants = cva(
         default: 'bg-secondary text-secondary-foreground',
         info: 'bg-info-soft text-info-ink',
         warning: 'border-warning/60 bg-alert-warning text-alert-warning-ink',
-        qa: 'bg-warning text-foreground',
+        qa: 'bg-warning text-warning-foreground',
       },
     },
     defaultVariants: {

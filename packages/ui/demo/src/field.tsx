@@ -19,48 +19,56 @@ export function Field({ ref }: { ref?: Ref<HTMLButtonElement> }) {
     : 'Choose which products shoppers see first'
 
   return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={error ? retry : openModal}
-      className="flex min-h-[86px] w-full items-center gap-3 rounded-lg border border-input py-2 pr-2 pl-3 text-left transition-[border-color,box-shadow] duration-150 hover:border-primary focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/20"
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-9 shrink-0 place-items-center rounded-md [&_svg]:size-4',
-          error
-            ? 'bg-alert-error text-destructive'
-            : 'bg-muted text-muted-foreground',
-        )}
+    <>
+      <button
+        ref={ref}
+        type="button"
+        onClick={error ? retry : openModal}
+        className="flex min-h-[86px] w-full items-center gap-3 rounded-lg border border-input bg-background py-2 pr-2 pl-3 text-left transition-[border-color] duration-150 hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        {error ? <TriangleAlertIcon /> : <LayersIcon />}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 font-medium tabular-nums">
-          {count ? plural(count, 'custom order') : 'Order the first bundle'}
-          <QaMark />
-        </span>
         <span
-          aria-live="polite"
+          aria-hidden
           className={cn(
-            'block text-pretty text-xs/4',
-            error ? 'text-destructive' : 'text-muted-foreground',
+            'grid size-9 shrink-0 place-items-center rounded-md [&_svg]:size-4',
+            error
+              ? 'bg-alert-error text-destructive'
+              : 'bg-muted text-muted-foreground',
           )}
         >
-          {error ?? help}
+          {error ? <TriangleAlertIcon /> : <LayersIcon />}
         </span>
-      </span>
-      {error ? (
-        <span className="shrink-0 pr-1 font-medium text-primary text-xs">
-          Try again
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 font-medium tabular-nums">
+            {count ? plural(count, 'custom order') : 'Order the first bundle'}
+            <QaMark />
+          </span>
+          <span
+            className={cn(
+              'block text-pretty text-xs/4',
+              error ? 'text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {error ?? help}
+          </span>
         </span>
-      ) : (
-        <ChevronRightIcon
-          aria-hidden
-          className="size-4 shrink-0 text-faint"
-        />
-      )}
-    </button>
+        {error ? (
+          <span className="shrink-0 pr-1 font-medium text-primary-ink text-xs">
+            Try again
+          </span>
+        ) : (
+          <ChevronRightIcon
+            aria-hidden
+            className="size-4 shrink-0 text-faint"
+          />
+        )}
+      </button>
+      {/* A screen reader doesn't follow what changes inside a button. */}
+      <p
+        aria-live="polite"
+        className="sr-only"
+      >
+        {error}
+      </p>
+    </>
   )
 }

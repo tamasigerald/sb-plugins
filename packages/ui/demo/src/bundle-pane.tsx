@@ -112,7 +112,7 @@ function ProductSection({ bundle, section, view }: SectionProps) {
   return (
     <section aria-label={section.name}>
       <div className="sticky top-0 z-1 flex h-10 items-center gap-2 border-b bg-accent px-4 @3xl:px-6">
-        <h4 className="font-medium">{section.name}</h4>
+        <h3 className="font-medium">{section.name}</h3>
         <span className="text-muted-foreground text-xs tabular-nums">
           {summaryOf(items)}
         </span>
@@ -214,7 +214,7 @@ export function BundlePane({
           <ArrowLeftIcon />
         </Button>
         <div className="min-w-32 flex-1 @sm:min-w-48">
-          <h3
+          <h2
             ref={titleRef}
             tabIndex={-1}
             onKeyDown={(event) => {
@@ -223,7 +223,7 @@ export function BundlePane({
             className="w-fit rounded-sm font-medium text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {bundle.name}
-          </h3>
+          </h2>
           <NotSoldIn markets={bundle.notIn} />
         </div>
         <ToggleGroup
