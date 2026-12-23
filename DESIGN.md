@@ -110,7 +110,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 | The modal opens, from 98% of its size | 200 ms | the same |
 | Hover and press | 150 ms | `ease-out` |
 
-- A dragged item follows the pointer without delay. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.
+- A dragged item follows the pointer without delay. With a finger, a handle drags as soon as it moves. A card has to be held first, because moving over it scrolls. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.
 - A reset, an undo and a typed position move the products as a drag does.
 - Opening a bundle and changing the view are instant.
 - With reduced motion, items don't slide and the modal only fades.

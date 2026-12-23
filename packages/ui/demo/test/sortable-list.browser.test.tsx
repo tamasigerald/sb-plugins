@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cdp, page, userEvent } from 'vitest/browser'
+import { cdp, type Locator, page, userEvent } from 'vitest/browser'
 import { cleanup, render } from 'vitest-browser-react'
 import {
   SortableHandle,
@@ -101,8 +101,12 @@ const announcement = (text: string) =>
 type Point = { x: number; y: number }
 const send = (method: string, params: object) =>
   cdp().send(method as 'Input.dispatchMouseEvent', params as never)
-const middleOf = (name: string): Point => {
-  const { x, y, width, height } = handle(name).element().getBoundingClientRect()
+const middleOf = (target: string | Locator): Point => {
+  const { x, y, width, height } = (
+    typeof target === 'string' ? handle(target) : target
+  )
+    .element()
+    .getBoundingClientRect()
   return { x: x + width / 2, y: y + height / 2 }
 }
 const mouse = {
@@ -319,15 +323,48 @@ describe('with a finger', () => {
     expect(reordered).toHaveBeenCalledExactlyOnceWith([0, 3, 1, 2])
   })
 
-  it('drags nothing when it moves before it has held the handle', async () => {
+  it('drags by the handle as soon as it moves', async () => {
     const [from, to] = [middleOf('Daphne'), middleOf('Birch')]
     await finger.down(from)
     await slide(finger, from, to)
+    await willLand('Daphne', 2)
+    await finger.up()
+
+    await vi.waitFor(() =>
+      expect(order()).toEqual(['Alder', 'Daphne', 'Birch', 'Cedar']),
+    )
+  })
+
+  it('drags nothing when it only taps the handle', async () => {
+    await finger.down(middleOf('Daphne'))
     await finger.up()
     await wait(300)
 
     expect(order()).toEqual(NAMES)
     expect(reordered).not.toHaveBeenCalled()
+  })
+
+  it('has to hold a card first, since moving over it scrolls', async () => {
+    await cleanup()
+    await render(<List hasOwnHandle />)
+    const card = (name: string) =>
+      page.getByRole('button', { name: `Card of ${name}` })
+    await expect.element(card('Daphne')).toHaveAttribute('aria-describedby')
+    const [from, to] = [middleOf(card('Daphne')), middleOf(card('Birch'))]
+    await finger.down(from)
+    await slide(finger, from, to)
+    await finger.up()
+    await wait(300)
+    expect(order()).toEqual(NAMES)
+
+    await finger.down(from)
+    await wait(300)
+    await slide(finger, from, to)
+    await willLand('Daphne', 2)
+    await finger.up()
+    await vi.waitFor(() =>
+      expect(order()).toEqual(['Alder', 'Daphne', 'Birch', 'Cedar']),
+    )
   })
 
   it('puts everything back when the system takes the touch away', async () => {
