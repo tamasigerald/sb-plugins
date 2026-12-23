@@ -12,10 +12,11 @@ export type Adapters = Readonly<Record<string, Adapter>>
 
 export type Environment = 'production' | 'qa'
 
-/** What has to be corrected in a variable. It never has its value. */
+/** What has to be corrected or checked in a variable. It never has its value. */
 export type Problem = {
   variable: string
-  problem: 'missing' | 'wrong'
+  /** `unconfirmed` when Centra fails or doesn't answer, so the variable can be right. */
+  problem: 'missing' | 'wrong' | 'unconfirmed'
   message: string
 }
 

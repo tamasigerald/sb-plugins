@@ -75,7 +75,7 @@ const needsOf = ({
 
 type Read = Question['read']
 
-const ask = (
+const toQuestion = (
   route: string,
   seconds: number,
   { fresh = false, ...values }: { fresh?: boolean },
@@ -90,12 +90,16 @@ const ask = (
   read,
 })
 
-const askProducts = (query: URLSearchParams) => {
+const toProductsQuestion = (query: URLSearchParams) => {
   if (query.has('ids')) {
     const values = readQuery(query, { ids, ...DETAILS, ...FRESH })
     const details = toDetails(values)
-    return ask('products', MINUTE, values, needsOf(details), (catalogue) =>
-      catalogue.productsById(values.ids ?? [], details),
+    return toQuestion(
+      'products',
+      MINUTE,
+      values,
+      needsOf(details),
+      (catalogue) => catalogue.productsById(values.ids ?? [], details),
     )
   }
   const values = readQuery(query, {
@@ -112,7 +116,7 @@ const askProducts = (query: URLSearchParams) => {
     ...(brands ? (['brands'] as const) : []),
     ...(collections ? (['collections'] as const) : []),
   ]
-  return ask('products', MINUTE, values, needs, (catalogue) =>
+  return toQuestion('products', MINUTE, values, needs, (catalogue) =>
     catalogue.products({
       search: text,
       categories,
@@ -125,18 +129,18 @@ const askProducts = (query: URLSearchParams) => {
   )
 }
 
-const askBundle = (query: URLSearchParams, text: string) => {
+const toBundleQuestion = (query: URLSearchParams, text: string) => {
   const id = readParameter('id', wholeNumber(), text)
   const values = readQuery(query, { ...DETAILS, ...FRESH })
   const details = toDetails(values)
   const needs: Feature[] = ['bundles', ...needsOf(details)]
-  return ask(`bundles/${id}`, MINUTE, values, needs, (catalogue) =>
+  return toQuestion(`bundles/${id}`, MINUTE, values, needs, (catalogue) =>
     catalogue.bundle(id, details),
   )
 }
 
 /** Categories, brands and collections change less than products. */
-const askItems =
+const toItemsQuestion =
   (
     route: string,
     needs: Feature[],
@@ -149,22 +153,22 @@ const askItems =
   (query: URLSearchParams) => {
     if (query.has('ids')) {
       const values = readQuery(query, { ids, ...FRESH })
-      return ask(route, 5 * MINUTE, values, needs, (catalogue) =>
+      return toQuestion(route, 5 * MINUTE, values, needs, (catalogue) =>
         readById(catalogue, values.ids ?? []),
       )
     }
     const values = readQuery(query, { ...PAGE, ...FRESH })
     const { page, limit } = values
-    return ask(route, 5 * MINUTE, values, needs, (catalogue) =>
+    return toQuestion(route, 5 * MINUTE, values, needs, (catalogue) =>
       readPage(catalogue, { page, limit }),
     )
   }
 
 const LISTS = new Map<string, (query: URLSearchParams) => Question>([
-  ['products', askProducts],
+  ['products', toProductsQuestion],
   [
     'categories',
-    askItems(
+    toItemsQuestion(
       'categories',
       [],
       (catalogue, query) => catalogue.categories(query),
@@ -173,7 +177,7 @@ const LISTS = new Map<string, (query: URLSearchParams) => Question>([
   ],
   [
     'brands',
-    askItems(
+    toItemsQuestion(
       'brands',
       ['brands'],
       (catalogue, query) => catalogue.brands(query),
@@ -182,7 +186,7 @@ const LISTS = new Map<string, (query: URLSearchParams) => Question>([
   ],
   [
     'collections',
-    askItems(
+    toItemsQuestion(
       'collections',
       ['collections'],
       (catalogue, query) => catalogue.collections(query),
@@ -198,5 +202,5 @@ export const findRoute = (
   const bundle = /^bundles\/([^/]+)$/.exec(path)?.[1]
   return bundle === undefined
     ? LISTS.get(path)
-    : (query) => askBundle(query, bundle)
+    : (query) => toBundleQuestion(query, bundle)
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { answerCentra, start } from '../test/world.ts'
+import { answerCentra, codeOf, ERRORS, start } from '../test/world.ts'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -180,6 +180,45 @@ test('an answer that comes from Centra again is no longer the oldest', async () 
   expect(asked.centra).toHaveLength(503)
 })
 
+test('an old request that ends later does not replace a newer answer', async () => {
+  let end = () => {}
+  const { get, asked } = start({
+    centra: async (request) => {
+      if (asked.centra.length > 1) return answerCentra(request)
+      await new Promise<void>((resolve) => {
+        end = resolve
+      })
+      const answer = await (await answerCentra(request)).text()
+      return new Response(answer.replaceAll('Example', 'Old'))
+    },
+  })
+  const path = '/v1/products?ids=101'
+
+  const old = get(path)
+  await vi.waitFor(() => expect(asked.centra).toHaveLength(1))
+  await get(`${path}&fresh=true`)
+  end()
+
+  expect(await (await old).text()).toContain('Old shirt')
+  expect(await (await get(path)).text()).toContain('Example shirt')
+  expect(asked.centra).toHaveLength(2)
+})
+
+test('invented tokens never push out the check of an editor', async () => {
+  const { get, asked } = start()
+  await get('/v1/products')
+
+  await Promise.all(
+    Array.from({ length: 1000 }, (_, index) =>
+      get('/v1/products', { token: `invented-${index}` }),
+    ),
+  )
+  expect(asked.storyblok).toHaveLength(1001)
+
+  await get('/v1/products')
+  expect(asked.storyblok).toHaveLength(1001)
+})
+
 describe('a remembered answer is not given', () => {
   test.each([
     ['without a token', null, 401],
@@ -203,12 +242,6 @@ describe('nothing outside the proxy may store', () => {
     ['a bundle', '/qa/v1/bundles/501', undefined, undefined],
     ['the health', '/v1/health', null, undefined],
     ['an answer to OPTIONS', '/v1/products', null, 'OPTIONS'],
-    ['a refused token', '/v1/products', 'unknown', undefined],
-    ['a missing token', '/v1/products', null, undefined],
-    ['a wrong parameter', '/v1/products?page=0', undefined, undefined],
-    ['a wrong path', '/v1/orders', undefined, undefined],
-    ['a wrong method', '/v1/products', undefined, 'POST'],
-    ['a missing bundle', '/v1/bundles/999', undefined, undefined],
   ])('%s', async (_, path, token, method) => {
     const { headers } = await start().get(path, { token, method })
 
@@ -216,13 +249,11 @@ describe('nothing outside the proxy may store', () => {
     expect(headers.get('CDN-Cache-Control')).toBe('no-store')
   })
 
-  test('an error of Centra', async () => {
-    const { get } = start({
-      centra: async () => new Response('', { status: 500 }),
-    })
+  test.each(Object.entries(ERRORS))('the error %s', async (code, fail) => {
+    const response = await fail()
 
-    const { headers } = await get('/v1/products')
-
-    expect(headers.get('Cache-Control')).toBe('private, no-store')
+    expect(await codeOf(response.clone())).toBe(code)
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(response.headers.get('CDN-Cache-Control')).toBe('no-store')
   })
 })

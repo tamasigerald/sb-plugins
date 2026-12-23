@@ -3,7 +3,9 @@ import type { Catalogue } from 'sb-centra-client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   CENTRA_TOKEN,
+  codeOf,
   EDITOR,
+  ERRORS,
   env,
   QA_CENTRA_TOKEN,
   start,
@@ -36,6 +38,16 @@ const expectNoSecrets = async (response: Response) => {
     expect(written).not.toContain(secret)
   }
 }
+
+test.each(Object.entries(ERRORS))(
+  'the error %s has no token',
+  async (code, fail) => {
+    const response = await fail()
+
+    expect(await codeOf(response.clone())).toBe(code)
+    await expectNoSecrets(response)
+  },
+)
 
 describe('when Centra repeats the token in', () => {
   const echo = `Bearer ${CENTRA_TOKEN} ${QA_CENTRA_TOKEN} is not valid`

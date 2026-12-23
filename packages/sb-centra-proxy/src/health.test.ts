@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { answerStorefront } from '../../sb-centra-client/test/storefront-server.ts'
 import { answerCentra, codeOf, type Env, start } from '../test/world.ts'
-import type { Health } from './index.ts'
+import type { Health, Problem } from './index.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -132,23 +132,38 @@ test('each environment only has its own problems', async () => {
 })
 
 describe('what only Centra knows', () => {
-  test.each<[string, string, () => Promise<Response>]>([
+  test.each<[string, string, Problem['problem'], () => Promise<Response>]>([
     [
       'the token is not accepted',
       'CENTRA_TOKEN',
+      'wrong',
       async () => new Response('', { status: 401 }),
     ],
     [
       'nothing answers at the address',
       'CENTRA_ENDPOINT',
+      'unconfirmed',
       () => Promise.reject(new TypeError('fetch failed')),
+    ],
+    [
+      'Centra is down',
+      'CENTRA_ENDPOINT',
+      'unconfirmed',
+      async () => new Response('', { status: 500 }),
+    ],
+    [
+      'Centra answers without the list',
+      'CENTRA_ENDPOINT',
+      'unconfirmed',
+      async () => Response.json({ data: { categories: null } }),
     ],
     [
       'what answers at the address is not Centra',
       'CENTRA_ENDPOINT',
+      'wrong',
       async () => new Response('<html>', { status: 404 }),
     ],
-  ])('is a problem when %s', async (_, variable, centra) => {
+  ])('is a problem when %s', async (_, variable, problem, centra) => {
     for (const [path, name] of [
       ['/v1/health', variable],
       ['/qa/v1/health', `QA_${variable}`],
@@ -157,7 +172,7 @@ describe('what only Centra knows', () => {
 
       expect(status).toBe(503)
       expect(body.problems).toEqual([
-        { variable: name, problem: 'wrong', message: expect.any(String) },
+        { variable: name, problem, message: expect.any(String) },
       ])
     }
   })
@@ -180,6 +195,21 @@ describe('what only Centra knows', () => {
     })
 
     expect(body.problems).toMatchObject([{ variable: 'CENTRA_TOKEN' }])
+  })
+
+  test('can be another setting, when Centra refuses the query', async () => {
+    const { body } = await healthOf('/v1/health', {
+      centra: async () =>
+        Response.json({ data: { categories: { userErrors: [{}] } } }),
+    })
+
+    expect(body.problems).toEqual([
+      {
+        variable: 'CENTRA_TOKEN',
+        problem: 'wrong',
+        message: expect.stringContaining('CENTRA_MARKETS and CENTRA_LANGUAGE'),
+      },
+    ])
   })
 
   test('is not a problem of a variable when Centra is busy', async () => {

@@ -16,7 +16,7 @@ type Parameter<Value> = {
   read: (text: string) => Value | undefined
 }
 
-export type Parameters<Values> = {
+export type ParameterSet<Values> = {
   [name in keyof Values]: Parameter<Values[name]>
 }
 
@@ -88,7 +88,7 @@ export const readParameter = <Value>(
  */
 export const readQuery = <Values extends object>(
   query: URLSearchParams,
-  parameters: Parameters<Values>,
+  parameters: ParameterSet<Values>,
 ): Partial<Values> => {
   const names = Object.keys(parameters) as (keyof Values & string)[]
   if (

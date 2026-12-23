@@ -1,15 +1,11 @@
-import {
-  type Catalogue,
-  CatalogueError,
-  type CatalogueErrorCode,
-} from 'sb-centra-client'
+import { type Catalogue, CatalogueError } from 'sb-centra-client'
 import { createCache } from './cache.ts'
 import type { Connection, Environment, Problem, Settings } from './settings.ts'
 
 /** The body of `/v1/health` and `/qa/v1/health`. Anyone can read it. */
 export type Health = {
   ok: boolean
-  /** Each variable that is missing or wrong. It never has the value. */
+  /** Each variable that is missing, wrong or not confirmed. It never has the value. */
   problems: Problem[]
   /** What Centra's API can do. `null` when `CENTRA_API` doesn't say which one it is. */
   supports: Catalogue['supports'] | null
@@ -20,17 +16,31 @@ const REMEMBERED = 60
 
 const NO_ACCESS =
   "Centra doesn't accept it. For the Storefront API, it must be the one in no-session mode"
+const REFUSED = `${NO_ACCESS}. If it is, check CENTRA_MARKETS and CENTRA_LANGUAGE`
+const NOT_CENTRA = "What answers there isn't Centra's API"
 const NO_ANSWER =
-  "Centra's API doesn't answer there. Check it, or try again later if it is right"
+  "Centra's catalogue can't be read there now. Check it, or try again later if it is right"
 
-/** What a failure of Centra says about the settings. The others say nothing. */
-const CAUSES: Partial<
-  Record<CatalogueErrorCode, { setting: 'endpoint' | 'token'; message: string }>
-> = {
-  unauthorized: { setting: 'token', message: NO_ACCESS },
-  refused: { setting: 'token', message: NO_ACCESS },
-  unreachable: { setting: 'endpoint', message: NO_ANSWER },
-  unexpected: { setting: 'endpoint', message: NO_ANSWER },
+type Cause = { setting: 'endpoint' | 'token' } & Omit<Problem, 'variable'>
+
+/** What a failure of Centra says about the settings, if anything. */
+const findCause = ({ code, status }: CatalogueError): Cause | undefined => {
+  switch (code) {
+    case 'unauthorized':
+      return { setting: 'token', problem: 'wrong', message: NO_ACCESS }
+    case 'refused':
+      return { setting: 'token', problem: 'wrong', message: REFUSED }
+    case 'unreachable':
+      return { setting: 'endpoint', problem: 'unconfirmed', message: NO_ANSWER }
+    case 'unexpected':
+      // Centra can be down at the right address. Only another answer proves
+      // that it isn't there.
+      return status !== undefined && status < 500
+        ? { setting: 'endpoint', problem: 'wrong', message: NOT_CENTRA }
+        : { setting: 'endpoint', problem: 'unconfirmed', message: NO_ANSWER }
+    default:
+      return undefined
+  }
 }
 
 /** Reads something small, to know whether Centra accepts the settings. */
@@ -42,10 +52,10 @@ const tryCatalogue = async ({
     await catalogue?.categories({ limit: 1 })
     return []
   } catch (error) {
-    const cause = error instanceof CatalogueError && CAUSES[error.code]
+    const cause = error instanceof CatalogueError && findCause(error)
     if (!cause) return []
-    const { setting, message } = cause
-    return [{ variable: variables[setting], problem: 'wrong', message }]
+    const { setting, problem, message } = cause
+    return [{ variable: variables[setting], problem, message }]
   }
 }
 
