@@ -19,8 +19,8 @@
     "dist"
   ],
   "scripts": {
-    "generate": "graphql-codegen",
-    "schema": "node --env-file=../../.env scripts/schema.ts",
+    "generate": "node scripts/extract.ts && graphql-codegen",
+    "schema": "node --env-file=../../.env scripts/schema.ts && bun run generate",
     "typecheck": "tsc",
     "test": "vitest run",
     "build": "rm -rf dist && tsc -p tsconfig.build.json"

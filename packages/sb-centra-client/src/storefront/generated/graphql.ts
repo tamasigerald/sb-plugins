@@ -36,23 +36,13 @@ export type DisplayItemFilter = {
   filters?: Array<FilterInput> | null | undefined;
   id?: Array<number> | null | undefined;
   onlyAvailable?: boolean;
-  /**
-   * When true, limits results to only the primary variant of each display.
-   * Primary variant is defined as the first display variant.
-   *
-   * When false (default), all product variants are included in results.
-   */
   onlyPrimaryVariant?: boolean;
-  /** Input for full-text search query. */
   search?: string | null | undefined;
-  /** Fields to include in full-text search. */
   searchInFields?: Array<SearchField>;
 };
 
 export type FilterInput = {
-  /** Filter key from `FilterOption.key` */
   key: string;
-  /** Filter values from `FilterOption.values` */
   values: Array<string>;
 };
 

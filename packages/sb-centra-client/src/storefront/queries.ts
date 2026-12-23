@@ -1,6 +1,6 @@
 // The documents that are sent to the Storefront API. After a change, run
-// `bun run generate`, which checks them against Centra's schema and writes
-// their types.
+// `bun run generate`, which writes their types. If they read something new, it
+// says how to get it from Centra's schema.
 import { graphql } from './generated/gql.ts'
 
 graphql(`

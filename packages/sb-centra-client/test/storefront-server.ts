@@ -1,14 +1,15 @@
 // Centra's Storefront API, answering from the invented store. It runs each query
-// against Centra's own schema, so a wrong field or argument fails here too, and
-// it repeats what issue #16 found on a real store.
+// against the extract of Centra's schema, so a wrong field or argument fails here
+// too, and it repeats what issue #16 found on a real store.
 import { readFileSync } from 'node:fs'
 import {
   buildSchema,
   defaultFieldResolver,
-  GraphQLSchema,
+  getDirectiveValues,
   graphql,
   isObjectType,
 } from 'graphql'
+import { EXTRACT, NEEDS_MODE } from '../scripts/extract.ts'
 import {
   type Store,
   type StoreAttribute,
@@ -16,27 +17,17 @@ import {
   store,
 } from './store.ts'
 
-const published = buildSchema(
-  readFileSync(
-    new URL('../schema/storefront.graphql', import.meta.url),
-    'utf8',
-  ),
-).toConfig()
-const schema = new GraphQLSchema({
-  ...published,
-  // `graphql` refuses to run a schema that has it, and no query here uses it.
-  directives: published.directives.filter(({ name }) => name !== 'defer'),
-})
+const schema = buildSchema(readFileSync(EXTRACT, 'utf8'))
+const needsMode = schema.getDirective(NEEDS_MODE)
+if (!needsMode) throw new Error(`The schema has no @${NEEDS_MODE}`)
 
 /** The mode of the token. In a session, the lists aren't filtered by its market as Centra does. */
 type Mode = 'NO_SESSION' | 'SESSION'
 
-// The schema says which fields need a mode only in their descriptions.
-for (const type of published.types.filter(isObjectType)) {
+for (const type of Object.values(schema.getTypeMap()).filter(isObjectType)) {
   for (const field of Object.values(type.getFields())) {
-    const needed = field.description?.match(
-      /Required \[operating mode]\(#operating-mode\): `(\w+)`/,
-    )?.[1]
+    const needed =
+      field.astNode && getDirectiveValues(needsMode, field.astNode)?.mode
     field.resolve = (source, args, mode: Mode, info) => {
       if (needed && needed !== mode) {
         throw new Error(`"${field.name}" needs a token in ${needed} mode`)

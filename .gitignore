@@ -12,6 +12,9 @@ coverage/
 .env.*
 !.env*.example
 
+# Centra's full schema. Only the extract that the queries need is committed.
+packages/sb-centra-client/schema/*.full.graphql
+
 # Tools
 *.log
 .DS_Store
