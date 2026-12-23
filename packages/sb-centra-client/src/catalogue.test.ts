@@ -38,6 +38,11 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
       ['none without markets or a language', {}, []],
       ['none when it has them', { markets: [1, 3], language: 'sv' }, []],
       ['none for a language in capital letters', { language: 'SV' }, []],
+      [
+        'none for a language whose own code has them',
+        { language: 'qaa-XA' },
+        [],
+      ],
       ['the language', { markets: [1], language: 'zz' }, ['language']],
       ['a market', { markets: [999], language: 'sv' }, ['markets']],
       ['a market among others', { markets: [1, 999, 2] }, ['markets']],
