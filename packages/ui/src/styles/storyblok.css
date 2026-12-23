@@ -11,7 +11,6 @@
   --sb-grey-50: #f6f7f8;
   --sb-grey-100: #ebecee;
   --sb-grey-200: #dbdde2;
-  --sb-grey-300: #c3c7cd;
   --sb-grey-500: #8f93a2;
   --sb-grey-700: #5f616e;
   --sb-red: #c11c14;
@@ -28,5 +27,8 @@
   --sb-alert-info-ink: #262e51;
   --sb-alert-success: #ecf2f0;
   --sb-alert-success-ink: #1a352c;
-  --sb-radius: 5px;
+
+  /* Measured in Storyblok's editor, whose fields differ from the package. */
+  --sb-field-border: #dde3ee;
+  --sb-radius: 8px;
 }

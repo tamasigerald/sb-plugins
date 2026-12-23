@@ -32,7 +32,7 @@
   --color-accent-foreground: var(--sb-ink);
   --color-destructive: var(--sb-red);
   --color-border: var(--sb-grey-200);
-  --color-input: var(--sb-grey-300);
+  --color-input: var(--sb-field-border);
   --color-ring: var(--sb-primary);
 
   /* Icons and disabled text. Too light for text that has to be read. */
@@ -52,8 +52,8 @@
   --color-alert-success-ink: var(--sb-alert-success-ink);
 
   --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
   --radius-lg: var(--sb-radius);
   --radius-xl: 8px;
 

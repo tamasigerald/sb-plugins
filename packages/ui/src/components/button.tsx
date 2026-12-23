@@ -24,7 +24,7 @@ const buttonVariants = cva(
         sm: 'h-7 gap-1 px-2.5 text-xs pointer-coarse:h-11',
         icon: 'size-8 pointer-coarse:size-11',
         // As high as a form field, to stand next to one.
-        'icon-field': 'size-9 pointer-coarse:size-11',
+        'icon-field': 'size-11.5',
       },
     },
     defaultVariants: {

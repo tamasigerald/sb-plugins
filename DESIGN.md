@@ -36,7 +36,7 @@ The values come from [`@storyblok/mui`](https://github.com/storyblok/mui) 1.0.0,
 |---|---|
 | Primary | `#05807f`, on hover `#0a6465` |
 | Text | `#1b243f`, secondary `#5f616e` |
-| Borders | `#dbdde2`, of a form field `#c3c7cd` |
+| Borders | `#dbdde2` |
 | Backgrounds | `#ffffff`, soft `#f6f7f8`, selected `#ebecee` |
 | Error | `#c11c14`, in an alert `#faecec` with text `#521d1a` |
 | Warning | `#fabd25`, in an alert `#fef9ed` with text `#645020` |
@@ -44,9 +44,17 @@ The values come from [`@storyblok/mui`](https://github.com/storyblok/mui) 1.0.0,
 | Success | `#15674a`, in an alert `#ecf2f0` with text `#1a352c` |
 | Tabs | a 2 px line under the open one, with its text in the primary colour |
 | Font | Roboto, at 14 px, small text at 12 px. Weights 400 and 500 |
-| Corners | 5 px |
 | Button | 32 px high, 16 px of side padding |
 | Focus of a form field | border in the primary colour and a 3 px ring of it at 20% |
+
+The editor's own fields differ from the theme. A plugin is always next to them, so these values were measured in the editor in December 2026:
+
+| What | Value |
+|---|---|
+| Form field | 46 px high, with a border of `#dde3ee` |
+| Corners | 8 px |
+
+The pictures are older, and show the theme's values: 36 px, `#c3c7cd` and 5 px.
 
 The theme doesn't write the colours of an alert: MUI works them out from the light tone of each colour, 10% of it for the background and 40% for the text.
 
@@ -58,7 +66,7 @@ The values are in `packages/ui/src/styles/storyblok.css`, and the demo in `packa
 
 ## Ours
 
-- **Form fields** are 36 px high. On touch screens, fields and main buttons are 44 px high, and the text of fields is 16 px so that iOS doesn't zoom.
+- **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
 - **Focus of a button** is a 2 px outline in the primary colour, 2 px away from it.
