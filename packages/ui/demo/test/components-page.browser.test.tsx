@@ -13,6 +13,7 @@ import {
 import { VersionLine } from '#components/version-line'
 import { addAnnouncements } from '#lib/announce'
 import { showTheme } from '#lib/theme'
+import { toast } from '#lib/toast'
 import { Alone } from '../src/app'
 import { VERSIONS } from '../src/hard-cases'
 import '../src/style.css'
@@ -48,6 +49,8 @@ afterEach(async () => {
   history.replaceState(null, '', location.pathname + location.search)
   showTheme('field')
   await touch(false)
+  // The next page would show the notices of this one.
+  toast.dismiss()
 })
 
 /** The modal has opened, and no colour is still changing. */
@@ -148,6 +151,27 @@ it('shows a product whose position is typed under the name of its section', asyn
     Number(name?.getBoundingClientRect().bottom),
   )
   expect(input).toHaveFocus()
+})
+
+it('gives the focus back to the products when one of two removals is undone', async () => {
+  await page.viewport(1232, 800)
+  await render(<Alone />)
+  await page.getByRole('button', { name: /custom orders/ }).click()
+  await page.getByRole('button', { name: 'Remove order' }).click()
+  const removed = page.getByRole('button', { name: 'Remove Product 3987' })
+  await removed.click()
+  await expect.element(removed).not.toBeInTheDocument()
+  const next = document.activeElement
+  expect(next?.closest('[aria-label="Chairs"]')).toBeTruthy()
+
+  // The other notice, of the order, has an "Undo" too.
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Product 3987 removed' })
+    .getByRole('button', { name: 'Undo' })
+    .click()
+  await expect.element(removed).toBeVisible()
+  expect(document.activeElement).toBe(next)
 })
 
 describe('the pointer', () => {

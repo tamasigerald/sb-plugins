@@ -7,10 +7,31 @@ import {
 } from 'lucide-react'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
+/**
+ * Sonner gives the focus back only when it leaves the notices, or when the last
+ * notice goes. A notice that goes before another one would lose the focus, and
+ * Sonner would later take it from what the editor uses by then.
+ */
+function returnFocus(notices: HTMLElement) {
+  const observer = new MutationObserver(() =>
+    notices
+      .querySelector<HTMLElement>(
+        '[data-removed=true]:focus, [data-removed=true] :focus',
+      )
+      ?.blur(),
+  )
+  observer.observe(notices, {
+    subtree: true,
+    attributeFilter: ['data-removed'],
+  })
+  return () => observer.disconnect()
+}
+
 /** Notices, most of them with Undo, stay for 6 seconds. */
 function Toaster(props: ToasterProps) {
   return (
     <Sonner
+      ref={returnFocus}
       // The colours below change with the theme by themselves.
       theme="light"
       className="toaster group font-sans!"
