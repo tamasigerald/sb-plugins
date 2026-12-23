@@ -19,7 +19,6 @@ mount(<App />)
 - Start the plugin with `mount`. Storyblok's page for a plugin has an old stylesheet that wins over Tailwind, and `mount` removes it. Storyblok's sandbox doesn't have it, so look at every plugin in a real space too.
 - The font is two files that Vite has to put inside the plugin: set `build.assetsInlineLimit` as `vite.config.ts` does here.
 - `src/styles/notices.css` has the licences of the font and of Storyblok's colours. They stay in the compiled file only while it is the first import of `globals.css`.
-
 - Import everything that is seen from `ui`, and never from the library behind it: Biome refuses that. Icons are in `ui/lib/icons` and notices in `ui/lib/toast`. Add there what is missing.
 
 To add a control, run `bunx shadcn@latest add <name>` in this folder, and then give it the measures of `DESIGN.md`.
@@ -29,11 +28,13 @@ To add a control, run `bunx shadcn@latest add <name>` in this folder, and then g
 | Component | What it does |
 |---|---|
 | `modal-frame` | The bar with the title and "Done", Escape, and the last line. Everything inside measures itself with container queries, so a component used outside it needs a parent with `@container` |
-| `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row |
+| `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row. A plugin can make its own handle with `useSortableItem` |
 | `section-header` | The line above a list. Without a title, it is loading |
 | `product-row` | A product, in a list or alone |
 | `marks` | New, missing with its reason, QA, and the markets that don't sell an item |
-| `search`, `tabs` | Escape clears the search first, and then closes the modal |
+| `picture` | The picture of a product, or an icon when there is none or it can't be loaded |
+| `search` | Escape clears it first, and then closes the modal |
+| `tabs` | The ones that don't fit are reached by scrolling |
 | `placeholder`, `states` | Loading, empty and error |
 | `version-line` | The version, and the notice of a new one |
 
@@ -57,7 +58,7 @@ const newVersion = useNewVersion({
 <VersionLine version={version} newVersion={newVersion} />
 ```
 
-`plugin` is the name of the folder in `plugins/`. Only an admin's browser asks GitHub, at most once each time a story is opened, and never when the plugin's option `updates` is `off`. It reads the number in `.release-please-manifest.json` on `main`, and nothing else. When it can't be read, as while this repository is private, there is no notice.
+`plugin` is the name of the folder in `plugins/`. Only a space admin's browser asks GitHub, at most once for each plugin each time a story is opened, and never when the plugin's option `updates` is `off`. It reads the number in `.release-please-manifest.json` on `main`, and nothing else. Where the browser stores nothing, it asks once each time the plugin loads. When it can't be read, as while this repository is private, there is no notice.
 
 ## The demo
 
@@ -73,4 +74,4 @@ Its button "Open every shared component", or `#components` at the end of its URL
 
 ## Tests
 
-The files that end in `.browser.test.tsx` need a layout, and run in the Google Chrome that is installed: dragging, touch, colours and axe. The others run in jsdom.
+The files that end in `.browser.test.tsx` need a real browser, and run in the Google Chrome that is installed: dragging, touch, colours, axe, and the locks between two fields. The others run in jsdom.

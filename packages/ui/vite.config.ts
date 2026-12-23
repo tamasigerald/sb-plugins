@@ -35,7 +35,8 @@ export default defineConfig({
         },
       },
       {
-        // What needs a layout: dragging, touching, and the colours that are seen.
+        // What needs a real browser: dragging, touching, the colours that are
+        // seen, and the locks between two fields.
         // Found before the tests start, because finding one later restarts them.
         optimizeDeps: {
           entries: ['demo/src/main.tsx', 'demo/test/*.browser.test.tsx'],

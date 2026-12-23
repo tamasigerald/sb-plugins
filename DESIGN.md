@@ -20,7 +20,7 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 - **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
 - **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. While something is dragged, every number shows where its product would land.
 - **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section.
-- **Version:** the last line of the modal has the plugin's version, under both panes. The pictures are older and don't show it there. For an admin the same line also says "New version: v0.2.0", with a link to its changes. A plugin without a modal has the line at the bottom of its field.
+- **Version:** the last line of the modal has the plugin's version, under both panes. The pictures are older and don't show it there. For a space admin the same line also says "New version: v0.2.0", with a link to its changes. A plugin without a modal has the line at the bottom of its field.
 - **Variant and product number:** under the name, so that products with the same name can be told apart.
 
 ### Rejected
@@ -93,11 +93,11 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 - **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
-- **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline.
+- **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. It is inside what it surrounds only where a list or tabs that scroll would cut it. There, what is selected has the system's highlight or an outline.
 - **What can be touched** is at least 44 px in both directions on a touch screen.
 - **One primary button** per screen. In the modal it is "Done".
-
-- **Tabs that don't fit** scroll sideways, and fade at the end that has more.
+- **Tabs that don't fit** scroll sideways, and fade at the end that has more. The fade follows the scroll, so it isn't motion.
+- **The cursor** is a hand on what can be pressed, a grabbing hand on what can be dragged, and an arrow on what is disabled.
 
 ## Motion
 
