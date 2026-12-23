@@ -7,7 +7,10 @@ export const MOST_ITEMS = 100
 /** How many times a list is read when it changes meanwhile. */
 const MOST_READS = 3
 
-/** The highest number that Centra takes: a GraphQL `Int` has 32 bits. */
+/**
+ * The highest number that the Storefront API takes: a GraphQL `Int` has 32 bits.
+ * Every adapter refuses the same IDs.
+ */
 const MOST_INT = 2 ** 31 - 1
 
 export const checkNumber = (name: string, value: number, most = MOST_INT) => {

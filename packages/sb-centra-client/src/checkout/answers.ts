@@ -30,11 +30,12 @@ export type CentraProduct = {
   category?: Id
   categoryName?: string[]
   categoryUri?: string
-  /** Only with the market "all". */
-  markets?: Id[]
+  /** Only with the market "all". Read it with `toIds`. */
+  markets?: unknown
   /** One list of URLs for each image size of the store. */
   media?: Record<string, string[]>
-  mediaObjects?: { altText?: string }[]
+  /** Read it with `readAlt`. */
+  mediaObjects?: unknown
   /** By the ID of each price list. */
   prices?: Record<string, CentraPrice | undefined>
   bundleInfo?: BundleInfo
@@ -54,13 +55,18 @@ type BundleInfo = {
   sections?: CentraSection[]
 }
 
-export type CentraSection = { section: Id; quantity: number; products?: Id[] }
+export type CentraSection = {
+  section: Id
+  quantity: number
+  /** Read it with `toIds`. */
+  products?: unknown
+}
 
 export type CentraCategory = { category: Id; name?: string[]; uri?: string }
 export type CentraBrand = { brand: Id; name?: string; uri?: string }
 export type CentraCollection = { collection: Id; name?: string; uri?: string }
 export type CentraMarket = { market: Id; name?: string }
-export type CentraLanguage = { language: string }
+export type CentraLanguage = { language?: string }
 export type CentraPriceList = {
   pricelist: Id
   currency?: { currency?: string }
@@ -79,21 +85,41 @@ export const toId = (id?: Id): number => {
   throw new CatalogueError('unexpected', 'Centra returned an item without ID')
 }
 
+const noList = () =>
+  new CatalogueError('unexpected', "Centra didn't return the list")
+
 /**
  * Centra can write a list as an object with a key for each item, and its
  * specification also has one inside another. What isn't a list is never read as
  * an empty one, because its items would seem missing.
  */
+const toValues = (value: unknown): unknown[] => {
+  if (typeof value === 'object' && value !== null) {
+    return Object.values(value).flat()
+  }
+  throw noList()
+}
+
 export const toList = <Item extends object>(value: unknown): Item[] => {
-  const list =
-    typeof value === 'object' && value !== null
-      ? Object.values(value).flat()
-      : [undefined]
+  const list = toValues(value)
   if (list.every((item) => typeof item === 'object' && item !== null)) {
     return list as Item[]
   }
-  throw new CatalogueError('unexpected', "Centra didn't return the list")
+  throw noList()
 }
+
+/**
+ * For a list whose order matters. JavaScript sorts the keys of an object that
+ * are numbers, so the order of one by ID is lost, and nothing would say it.
+ */
+export const inOrder = (value: unknown): unknown[] => {
+  if (Array.isArray(value)) return value
+  throw noList()
+}
+
+/** `undefined` in the place of what isn't an ID. */
+export const toIds = (value: unknown) =>
+  toValues(value).map((id) => readId(id as Id))
 
 export const toCategory = ({
   category,
@@ -126,16 +152,20 @@ export const toMarket = ({ market, name }: CentraMarket): Market => ({
   name: name ?? '',
 })
 
+/**
+ * Centra's specification has one object here, though a product can have several
+ * pictures, so a list is read too. Another shape only loses the text, because the
+ * product is right without it.
+ */
+const readAlt = (mediaObjects: unknown) => {
+  const first: unknown = [mediaObjects].flat()[0]
+  return (first as { altText?: string } | null | undefined)?.altText || null
+}
+
 const toPicture = ({ media, mediaObjects }: CentraProduct) => {
   // The size that the Storefront API gives when none is asked for.
   const url = (media?.standard ?? Object.values(media ?? {})[0])?.[0]
-  return url
-    ? {
-        url,
-        alt:
-          toList<{ altText?: string }>(mediaObjects ?? [])[0]?.altText || null,
-      }
-    : null
+  return url ? { url, alt: readAlt(mediaObjects) } : null
 }
 
 const toPrice = (
@@ -178,7 +208,7 @@ export const toProduct = (
   item: CentraProduct,
   { details, markets, priceList }: Surroundings,
 ): Product => {
-  const soldIn = item.markets?.map(Number)
+  const soldIn = item.markets ? toIds(item.markets) : undefined
   return {
     id: toId(item.product),
     name: item.name ?? '',

@@ -29,12 +29,14 @@ import {
   type CentraPriceList,
   type CentraProduct,
   type CentraSection,
+  inOrder,
   readId,
   type Surroundings,
   toBrand,
   toCategory,
   toCollection,
   toId,
+  toIds,
   toList,
   toMarket,
   toProduct,
@@ -58,12 +60,19 @@ const PRODUCT_ORDER = [
   { field: 'uri', order: 'asc' },
 ]
 
-/** The names that Centra's documentation gives to each filter in an answer. */
+/**
+ * The names that each filter has in an answer. Centra's documentation has the
+ * one that is sent, and also "category". No other is accepted: a filter that
+ * wasn't applied would seem to be.
+ */
 const FILTERS: Record<ProductFilter, string[]> = {
   categories: ['categories', 'category'],
-  brands: ['brands', 'brand'],
-  collections: ['collections', 'collection'],
+  brands: ['brands'],
+  collections: ['collections'],
 }
+
+/** Stands for the answer about a bundle that Centra says it doesn't have. */
+const NOTHING = {}
 
 type Filters = Partial<Record<ProductFilter, number[]>>
 
@@ -140,7 +149,10 @@ export const createCheckoutCatalogue = (
   const onlyMarket = markets?.length === 1 ? markets[0] : undefined
 
   const isReadable = (item: CentraProduct) =>
-    !markets || item.markets?.some((id) => markets.includes(Number(id)))
+    !markets ||
+    (item.markets ? toIds(item.markets) : []).some(
+      (id) => id && markets.includes(id),
+    )
 
   const readProducts = async (
     where: { products?: number[]; search?: string },
@@ -159,7 +171,7 @@ export const createCheckoutCatalogue = (
       limit,
       skipFirst,
     })
-    const list = toList<CentraProduct>(products)
+    const list = toList<CentraProduct>(inOrder(products))
     if (
       typeof productCount !== 'number' ||
       (list.length === 0 && skipFirst < productCount)
@@ -325,7 +337,7 @@ export const createCheckoutCatalogue = (
     async bundle(id, details = {}) {
       checkNumber('The ID of a bundle', id)
       checkDetails(details)
-      const [surroundings, { bundle, sectionProducts }] = await Promise.all([
+      const [surroundings, answer] = await Promise.all([
         readSurroundings(details),
         request(
           `bundles/${id}`,
@@ -337,18 +349,24 @@ export const createCheckoutCatalogue = (
             language,
             includeSectionProducts: true,
           },
-          { bundle: null },
+          NOTHING,
         ),
       ])
-      if (bundle === undefined) {
+      if (answer === NOTHING) return null
+      const { bundle, sectionProducts } = answer
+      if (
+        typeof bundle !== 'object' ||
+        bundle === null ||
+        Array.isArray(bundle)
+      ) {
         throw new CatalogueError(
           'unexpected',
           "Centra didn't return the bundle",
         )
       }
-      const item = bundle as CentraProduct | null
-      const { type, sections } = item?.bundleInfo ?? {}
-      if (!item || !type || !isReadable(item)) return null
+      const item = bundle as CentraProduct
+      const { type, sections } = item.bundleInfo ?? {}
+      if (!type || !isReadable(item)) return null
 
       const products = new Map(
         toList<CentraProduct>(sectionProducts).map((product) => [
@@ -359,13 +377,13 @@ export const createCheckoutCatalogue = (
       return {
         ...toProduct(item, surroundings),
         bundleType: type,
-        sections: toList<CentraSection>(sections).map(
+        sections: toList<CentraSection>(inOrder(sections)).map(
           ({ section, quantity, products: inside }) => ({
             id: toId(section),
             quantity,
-            products: (inside ?? [])
+            products: toIds(inOrder(inside ?? []))
               // One that Centra doesn't describe keeps its place, with only its ID.
-              .map((id) => products.get(readId(id)) ?? { product: id })
+              .map((id) => products.get(id) ?? { product: toId(id) })
               .filter(isReadable)
               .map((product) => toProduct(product, surroundings)),
           }),
@@ -374,24 +392,22 @@ export const createCheckoutCatalogue = (
     },
 
     async unknownSettings() {
-      const [known, spoken] = await Promise.all([
+      const [marketsAnswer, languagesAnswer] = await Promise.all([
         markets && request('markets'),
         language && request('languages'),
       ])
       const unknown: StoreSetting[] = []
-      if (markets && known) {
-        const ids = toList<CentraMarket>(known.markets).map(toMarket)
-        if (markets.some((id) => !ids.some((market) => market.id === id))) {
+      if (markets && marketsAnswer) {
+        const known = toList<CentraMarket>(marketsAnswer.markets).map(toMarket)
+        if (markets.some((id) => !known.some((market) => market.id === id))) {
           unknown.push('markets')
         }
       }
-      if (language && spoken) {
-        const codes = toList<CentraLanguage>(spoken.languages)
-        if (
-          !codes.some(
-            (known) => known.language.toLowerCase() === language.toLowerCase(),
-          )
-        ) {
+      if (language && languagesAnswer) {
+        // Centra takes the code with capital letters too.
+        const code = language.toLowerCase()
+        const known = toList<CentraLanguage>(languagesAnswer.languages)
+        if (!known.some((item) => item.language?.toLowerCase() === code)) {
           unknown.push('language')
         }
       }

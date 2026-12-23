@@ -147,6 +147,26 @@ describe('what is sent', () => {
     ])
   })
 
+  test('has no empty search and no empty language', async () => {
+    const catalogue = createCatalogue({ language: '' })
+
+    await catalogue.products({ search: ' ' })
+    await catalogue.categories()
+
+    const [products] = await sentTo(requests, '/products')
+    expect(products).not.toHaveProperty('search')
+    expect(await sentTo(requests, '/categories')).toEqual([{}])
+  })
+
+  test('for the settings is nothing when there are none', async () => {
+    await createCatalogue().unknownSettings()
+    expect(requests).toHaveLength(0)
+
+    await createCatalogue({ markets: [1] }).unknownSettings()
+    await createCatalogue({ language: 'sv' }).unknownSettings()
+    expect(requests.map(pathOf)).toEqual(['/markets', '/languages'])
+  })
+
   test('for a bundle asks for its products and every market, also when only one can be read', async () => {
     await createCatalogue({ markets: [2] }).bundle(501)
 
@@ -226,6 +246,16 @@ describe('the markets that the catalogue may read', () => {
     },
   )
 
+  test('give a category of several of them once', async () => {
+    serve(async () =>
+      Response.json({ categories: [{ category: '3', name: ['Shirts'] }] }),
+    )
+
+    expect(
+      (await createCatalogue({ markets: [1, 2] }).categories()).total,
+    ).toBe(1)
+  })
+
   test('never have a bundle of another one', async () => {
     expect(await createCatalogue({ markets: [3] }).bundle(501)).toBeNull()
   })
@@ -253,24 +283,44 @@ describe('the markets that the catalogue may read', () => {
 })
 
 describe('a filter', () => {
-  test.each([
-    ['brands', 'brand', { brands: [5] }],
-    ['categories', 'category', { categories: [3] }],
-    ['collections', 'collection', { collections: [7] }],
-  ])(
-    'is applied when Centra lists it as "%s" or as "%s"',
-    async (plural, singular, query) => {
-      for (const field of [plural, singular]) {
-        serveChanged('/products', (answer) => ({
-          ...answer,
-          filter: [{ field, values: [] }],
-        }))
+  const listFilter = (field: string) =>
+    serveChanged('/products', (answer) => ({
+      ...answer,
+      filter: [{ field, values: [] }],
+    }))
 
-        const { items } = await createCatalogue().products(query)
-        expect(items.map(({ id }) => id)).toContain(101)
-      }
+  test.each([
+    ['brands', { brands: [5] }],
+    ['categories', { categories: [3] }],
+    ['category', { categories: [3] }],
+    ['collections', { collections: [7] }],
+  ])('is applied when Centra lists it as "%s"', async (field, query) => {
+    listFilter(field)
+
+    const { items } = await createCatalogue().products(query)
+    expect(items.map(({ id }) => id)).toContain(101)
+  })
+
+  test.each([
+    ['brand', { brands: [5] }],
+    ['collection', { collections: [7] }],
+  ])(
+    'is "unsupported" when Centra lists it as "%s", which is not what was sent',
+    async (field, query) => {
+      listFilter(field)
+
+      expect(await failureOf(createCatalogue().products(query))).toMatchObject({
+        code: 'unsupported',
+        filters: Object.keys(query),
+      })
     },
   )
+
+  test('does not matter in the answer when none was sent', async () => {
+    serveChanged('/products', (answer) => ({ ...answer, filter: 'none' }))
+
+    expect((await createCatalogue().products()).total).toBe(254)
+  })
 
   test('is "unsupported" when Centra says nothing about filters', async () => {
     serveChanged('/products', ({ filter, ...answer }) => answer)
@@ -300,6 +350,36 @@ describe('a product', () => {
     })
   })
 
+  test.each<[unknown, string | null]>([
+    [{ altText: 'A blue shirt' }, 'A blue shirt'],
+    [[null], null],
+    ['shirt', null],
+  ])(
+    'is right with its picture when mediaObjects is %o',
+    async (mediaObjects, alt) => {
+      expect((await readChanged({ mediaObjects }))?.picture).toEqual({
+        url: 'https://example.com/shirt.jpg',
+        alt,
+      })
+    },
+  )
+
+  test('can have its markets as an object', async () => {
+    serveChanged('/products', (answer) => ({
+      ...answer,
+      products: answer.products.map((product) => ({
+        ...product,
+        markets: { 0: 1, 2: '3' },
+      })),
+    }))
+
+    const { items } = await createCatalogue({ markets: [1, 2] }).productsById([
+      101,
+    ])
+
+    expect(items[0]?.hiddenInMarkets).toEqual([{ id: 2, name: 'South' }])
+  })
+
   test('has a picture of another size when the store has no standard one', async () => {
     const media = { big: ['https://example.com/big.jpg'] }
 
@@ -315,7 +395,7 @@ describe('a product', () => {
     },
   )
 
-  test.each(['', '0', null, undefined])(
+  test.each(['', '0', '-1', '1.5', null, undefined])(
     'has no brand, collection or category when their ID is %o',
     async (id) => {
       const changes = { brand: id, collection: id, category: id }
@@ -347,7 +427,13 @@ describe('a product', () => {
   test.each<[string, object, number]>([
     ['is empty', { prices: { 9: { price: null, priceAsNumber: null } } }, 9],
     ['is not there', { prices: [] }, 9],
-    ['is of a price list that the store does not have', {}, 7],
+    ['has no number', { prices: { 9: { price: '10.00 EUR' } } }, 9],
+    ['has no text', { prices: { 9: { priceAsNumber: 10 } } }, 9],
+    [
+      'is of a price list that the store does not have',
+      { prices: { 7: { price: '10.00 EUR', priceAsNumber: 10 } } },
+      7,
+    ],
     [
       'depends on what is chosen in a bundle',
       { bundleInfo: { type: 'flexible', priceType: 'dynamic' } },
@@ -355,6 +441,14 @@ describe('a product', () => {
     ],
   ])('has no price when it %s', async (_, changes, priceList) => {
     expect((await readChanged(changes, { priceList }))?.price).toBeNull()
+  })
+
+  test('has a price when it is a bundle whose price does not depend on what is chosen', async () => {
+    const bundleInfo = { type: 'flexible', priceType: 'static' }
+
+    expect(
+      (await readChanged({ bundleInfo }, { priceList: 9 }))?.price,
+    ).toMatchObject({ value: 10 })
   })
 
   test('without an ID is an error', async () => {
@@ -427,8 +521,68 @@ describe('a bundle', () => {
     })
   })
 
-  test('is an error when the answer does not have it', async () => {
-    serveChanged('/bundles/501', () => ({ token: null }))
+  test.each([[undefined], [null], [false], [[]]])(
+    'is an error, and not missing, when the answer has %o in its place',
+    async (bundle) => {
+      serveChanged('/bundles/501', () => ({ bundle, sectionProducts: [] }))
+
+      expect(await failureOf(createCatalogue().bundle(501))).toMatchObject({
+        code: 'unexpected',
+      })
+    },
+  )
+
+  test('can have a section without products', async () => {
+    serveChanged('/bundles/501', (answer) => {
+      Object.assign(answer.bundle.bundleInfo, {
+        sections: [{ section: 12, quantity: 1 }],
+      })
+      return answer
+    })
+
+    expect((await createCatalogue().bundle(501))?.sections).toEqual([
+      { id: 12, quantity: 1, products: [] },
+    ])
+  })
+
+  test('is an error, and not missing, when Centra refuses the request', async () => {
+    serve(async (request) =>
+      request.method === 'GET'
+        ? answerCheckout(request)
+        : Response.json({ errors: { market: 'invalid' } }, { status: 406 }),
+    )
+
+    expect(await failureOf(createCatalogue().bundle(501))).toMatchObject({
+      code: 'refused',
+      status: 406,
+    })
+  })
+
+  test('is null when Centra describes a product that is not one', async () => {
+    serveChanged('/bundles/501', () => ({
+      bundle: { product: '501', name: 'Example shirt' },
+    }))
+
+    expect(await createCatalogue().bundle(501)).toBeNull()
+  })
+
+  test.each<[string, (bundleInfo: Record<string, unknown>) => unknown]>([
+    ['sections', ({ sections }) => ({ sections: { ...(sections as object) } })],
+    [
+      'products of a section',
+      () => ({
+        sections: [{ section: 12, quantity: 1, products: { 0: 101 } }],
+      }),
+    ],
+    [
+      'product of a section',
+      () => ({ sections: [{ section: 12, quantity: 1, products: [null] }] }),
+    ],
+  ])('is an error when the %s cannot be read in order', async (_, change) => {
+    serveChanged('/bundles/501', (answer) => {
+      Object.assign(answer.bundle.bundleInfo, change(answer.bundle.bundleInfo))
+      return answer
+    })
 
     expect(await failureOf(createCatalogue().bundle(501))).toMatchObject({
       code: 'unexpected',
@@ -494,11 +648,45 @@ describe('a list', () => {
     })
   })
 
+  test('of products is "unexpected" as an object, which loses the order', async () => {
+    serveChanged('/products', (answer) => ({
+      ...answer,
+      products: { ...answer.products },
+    }))
+
+    expect(await failureOf(createCatalogue().products())).toMatchObject({
+      code: 'unexpected',
+    })
+  })
+
+  test('of languages can have one without a code', async () => {
+    serve(async () => Response.json({ languages: [{}, { language: 'SV' }] }))
+
+    expect(await createCatalogue({ language: 'sv' }).unknownSettings()).toEqual(
+      [],
+    )
+    expect(await createCatalogue({ language: 'zz' }).unknownSettings()).toEqual(
+      ['language'],
+    )
+  })
+
+  test('of languages is an error when it has something else inside', async () => {
+    serve(async () => Response.json({ languages: ['sv'] }))
+
+    expect(
+      await failureOf(createCatalogue({ language: 'sv' }).unknownSettings()),
+    ).toMatchObject({ code: 'unexpected' })
+  })
+
   test('is by name and then by ID', async () => {
-    const names = { 1: 'Zebra', 9: 'apple', 4: 'apple', 7: 'Äpple' }
     serve(async () =>
       Response.json({
-        brands: Object.entries(names).map(([brand, name]) => ({ brand, name })),
+        brands: [
+          { brand: '1', name: 'Zebra' },
+          { brand: '9', name: 'apple' },
+          { brand: '4', name: 'apple' },
+          { brand: '7', name: 'Äpple' },
+        ],
       }),
     )
 
@@ -563,6 +751,7 @@ describe('when Centra fails', () => {
   )
 
   test.each([
+    [401, { errors: { feature: 'denied' } }, 'unauthorized'],
     [403, { errors: { accessRight: 'denied' } }, 'unauthorized'],
     [400, { errors: { limit: 'invalid' } }, 'refused'],
     [406, { errors: { market: 'invalid' } }, 'refused'],
@@ -597,6 +786,7 @@ describe('when Centra fails', () => {
 
     expect(await failureOf(createCatalogue().categories())).toMatchObject({
       code: 'unexpected',
+      status: 200,
     })
   })
 

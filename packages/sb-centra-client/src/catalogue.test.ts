@@ -564,6 +564,8 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
         catalogue.products({ brands: [id] }),
         catalogue.products({ collections: [id] }),
         catalogue.products({ priceList: id }),
+        catalogue.productsById([101], { priceList: id }),
+        catalogue.bundle(501, { priceList: id }),
       ]) {
         await expect(answer).rejects.toThrow(RangeError)
       }

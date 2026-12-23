@@ -15,7 +15,7 @@ const { items: saved, missing } = await catalogue.productsById([102, 101])
 const bundle = await catalogue.bundle(501)
 ```
 
-**Never use it in a browser.** The token is the Storefront API's one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode), which can read every market, and Centra only allows it on a server.
+**Never use it in a browser.** The token is the Storefront API's one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode), which can read every market, and Centra only allows it on a server. The Checkout API's shared secret can read every market too, and is only for a server.
 
 A store that is still on the Checkout API uses `createCheckoutCatalogue`, which has the same methods and returns the same. See [The Checkout API](#the-checkout-api).
 
@@ -77,11 +77,11 @@ A failure of Centra is a `CatalogueError` with a `code`:
 | `unreachable` | Centra didn't answer in 10 seconds, or the endpoint is wrong |
 | `unauthorized` | Centra didn't accept the token |
 | `busy` | Centra asked to wait more than 10 seconds in all. `retryAfter` says how many are left. Shorter waits are done for you |
-| `refused` | Centra didn't run the query. In the Storefront API, the usual reason is a token in session mode |
+| `refused` | Centra didn't run the query. In the Storefront API, the usual reason is a token in session mode. In the Checkout API, it is never the shared secret: the store's plugin can have that feature off |
 | `unsupported` | Centra left out a filter, usually because the store's API plugin doesn't have it on. `filters` says which: `categories`, `brands` or `collections`. See [Filters](#filters) |
 | `unexpected` | Centra failed, or the endpoint isn't its API |
 
-An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` for Centra's support, unless Centra answered without the list or the filter that was asked for.
+An error never has the token, or any text from Centra, which could repeat it. It has a `traceId` for Centra's support, unless Centra answered, but without something that was asked for.
 
 An ID, a page or a limit that can't exist is a `RangeError`, and nothing is sent.
 
@@ -112,4 +112,4 @@ Neither is in the npm package.
 
 The tests run the queries against the first file, with an invented store. `src/catalogue.test.ts` has what every adapter must do, and `adapter.test.ts` in the folder of each one, what only that API has.
 
-The Checkout API has no schema to generate types from. `src/checkout/answers.ts` has the fields that are read, from [Centra's specification](https://demo-docs.centra.com/api/checkout/swagger). To remove the API, delete `src/checkout` with its line in `src/index.ts`, and `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`. `sb-centra-proxy` has its line in `src/index.ts` too. The Storefront API's adapter doesn't change.
+The Checkout API has no schema to generate types from. `src/checkout/answers.ts` has the fields that are read, from [Centra's specification](https://demo-docs.centra.com/api/checkout/swagger). To remove the API, delete `src/checkout` with its line in `src/index.ts`, and `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`. In `sb-centra-proxy`, delete its line in `src/index.ts` and `src/checkout.test.ts`, and what its README and `src/health.ts` say of it. The Storefront API's adapter doesn't change.
