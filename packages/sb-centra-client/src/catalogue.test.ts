@@ -77,14 +77,28 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
       expect({ page, lastPage }).toEqual({ page: 1, lastPage: 13 })
     })
 
-    test('of a page that does not exist are those of another one, which says its number', async () => {
-      const { items, page } = await createCatalogue().products({
-        page: 9,
-        limit: 100,
-      })
+    test('of a page after the last one are none, and the answer says which one is the last', async () => {
+      expect(await createCatalogue().products({ page: 9, limit: 100 })).toEqual(
+        { items: [], page: 9, lastPage: 3, total: 254 },
+      )
+    })
 
-      expect(items).toHaveLength(54)
-      expect(page).toBe(3)
+    test('that match nothing are an empty page', async () => {
+      const catalogue = createCatalogue()
+      const search = 'nothing like this'
+
+      expect(await catalogue.products({ search })).toEqual({
+        items: [],
+        page: 1,
+        lastPage: 1,
+        total: 0,
+      })
+      expect(await catalogue.products({ search, page: 2 })).toEqual({
+        items: [],
+        page: 2,
+        lastPage: 1,
+        total: 0,
+      })
     })
 
     test('can be filtered by category, brand and collection', async () => {
@@ -261,6 +275,7 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     {
       type: 'categories',
       count: 120,
+      lastPage: 2,
       first: { id: 1, name: ['Category 001'], uri: 'category-1' },
       read: (catalogue: Catalogue, query?: PageQuery) =>
         catalogue.categories(query),
@@ -270,6 +285,7 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     {
       type: 'brands',
       count: 230,
+      lastPage: 3,
       first: { id: 1, name: 'Brand 001', uri: 'brand-1' },
       read: (catalogue: Catalogue, query?: PageQuery) =>
         catalogue.brands(query),
@@ -279,13 +295,14 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     {
       type: 'collections',
       count: 110,
+      lastPage: 2,
       first: { id: 1, name: 'Collection 001', uri: 'collection-1' },
       read: (catalogue: Catalogue, query?: PageQuery) =>
         catalogue.collections(query),
       readById: (catalogue: Catalogue, ids: number[]) =>
         catalogue.collectionsById(ids),
     },
-  ])('$type', ({ count, first, read, readById }) => {
+  ])('$type', ({ count, lastPage, first, read, readById }) => {
     test('are read page by page, by name', async () => {
       const catalogue = createCatalogue()
 
@@ -299,6 +316,15 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
         new Set([...firstPage.items, ...secondPage.items].map(({ id }) => id))
           .size,
       ).toBe(Math.min(count, 200))
+    })
+
+    test('of a page after the last one are none, and the answer says which one is the last', async () => {
+      expect(await read(createCatalogue(), { page: 9, limit: 100 })).toEqual({
+        items: [],
+        page: 9,
+        lastPage,
+        total: count,
+      })
     })
 
     test('by ID come in the order of the list, each one once, with the missing ones apart', async () => {

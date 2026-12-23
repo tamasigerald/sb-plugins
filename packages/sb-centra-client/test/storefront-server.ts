@@ -63,15 +63,14 @@ const isSoldIn = (item: { markets: number[] }, market?: number[]) =>
 const page = <T>(items: T[], { page, limit }: ListArguments) => {
   const size = Math.min(limit, MOST_PER_PAGE)
   const lastPage = Math.max(1, Math.ceil(items.length / size))
-  // Centra answers with another page when the one asked for doesn't exist.
-  const currentPage = Math.min(page, lastPage)
   return {
-    list: items.slice((currentPage - 1) * size, currentPage * size),
+    list: items.slice((page - 1) * size, page * size),
     pagination: {
-      currentPage,
+      // Also when it is after the last one.
+      currentPage: page,
       lastPage,
-      hasNextPage: currentPage < lastPage,
-      hasPreviousPage: currentPage > 1,
+      hasNextPage: page < lastPage,
+      hasPreviousPage: page > 1,
       limit: size,
       total: items.length,
     },
@@ -225,10 +224,11 @@ const root = (store: Store) => ({
       ? sortProducts(found, sort)
       : [...found.slice(list.page), ...found.slice(0, list.page)]
     const result = page(sorted, list)
-    return {
-      ...result,
-      list: result.list.map((product) => toDisplayItem(store, product, list)),
-    }
+    const items = result.list.map((product) =>
+      toDisplayItem(store, product, list),
+    )
+    // Only this list is null when it has no items.
+    return { ...result, list: items.length > 0 ? items : null }
   },
 
   categories: ({

@@ -173,11 +173,20 @@ const inEveryState = (where: DisplayItemFilter): DisplayItemFilter => ({
 
 type List<Item> = { list: Item[] | null; pagination: PaginationFragment }
 
-/** A list that Centra doesn't return isn't an empty one: its items would seem missing. */
+/**
+ * Centra can give `null` for a page without items: one after the last, or any
+ * page when nothing matches. For another page it isn't an empty list, because
+ * its items would seem missing.
+ */
 const checkList = <Item>(answer: List<Item> | null) => {
   const { list, pagination } = answer ?? {}
   if (pagination && list) return { list, pagination }
-  if (pagination?.total === 0) return { list: [], pagination }
+  if (
+    pagination &&
+    (pagination.total === 0 || pagination.currentPage > pagination.lastPage)
+  ) {
+    return { list: [], pagination }
+  }
   throw new CatalogueError('unexpected', "Centra didn't return the list")
 }
 
@@ -216,7 +225,8 @@ const readEveryPage = async <Item>(
       return readEveryPage(read, attempts - 1)
     }
     all.push(...items)
-    // Centra doesn't document which page it returns for one that doesn't exist.
+    // A page after the last one is empty and has no next page. The schema also
+    // allows another page than the one asked for, which could go on forever.
     if (!pagination.hasNextPage || pagination.currentPage !== page) return all
   }
 }

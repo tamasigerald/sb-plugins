@@ -174,17 +174,16 @@ describe('a list that changes while its pages are read', () => {
         limit: number
       }
       const lastPage = Math.ceil(ids.length / limit)
-      const currentPage = Math.min(page, lastPage)
       return Response.json({
         data: {
           brands: {
             list: ids
-              .slice((currentPage - 1) * limit, currentPage * limit)
+              .slice((page - 1) * limit, page * limit)
               .map((id) => ({ id, name: `Brand ${id}`, uri: `brand-${id}` })),
             pagination: {
-              currentPage,
+              currentPage: page,
               lastPage,
-              hasNextPage: currentPage < lastPage,
+              hasNextPage: page < lastPage,
               total: ids.length,
             },
             userErrors: [],
@@ -206,6 +205,29 @@ describe('a list that changes while its pages are read', () => {
     expect(missing).toEqual([1])
     // Two pages until the change is seen, and then the three of the new list.
     expect(requests).toHaveLength(5)
+  })
+
+  test('is read again when it loses the page that is asked for', async () => {
+    const requests = serveBrands(brandsFrom(1), brandsFrom(1), brandsFrom(31))
+
+    const { items, missing } = await createCatalogue().brandsById([230, 1])
+
+    expect(items.map(({ id }) => id)).toEqual([230])
+    expect(missing).toEqual([1])
+    // The third page has no items any more, and the new list has two pages.
+    expect(requests).toHaveLength(5)
+  })
+
+  test('ends without an error when it loses that page in the last attempt', async () => {
+    const requests = serveBrands(
+      ...[1, 2, 3, 4, 5, 5].map(brandsFrom),
+      brandsFrom(31),
+    )
+
+    const { items } = await createCatalogue().brandsById([31])
+
+    expect(items.map(({ id }) => id)).toEqual([31])
+    expect(requests).toHaveLength(7)
   })
 
   test('is read in the order of the IDs, so a brand that is renamed stays in its page', async () => {
@@ -431,24 +453,32 @@ describe('when Centra fails', () => {
     })
   })
 
-  test('a list without items can be null, as its type in the schema allows', async () => {
-    const pagination = {
-      currentPage: 1,
-      lastPage: 1,
-      hasNextPage: false,
-      total: 0,
-    }
-    serve(async () =>
-      Response.json({
-        data: {
-          displayItems: { list: null, pagination, userErrors: [] },
-          markets: [],
-        },
-      }),
-    )
+  test.each([
+    [1, 3],
+    [3, 3],
+  ])(
+    'a null list for page %i of %i is "unexpected", because it should have items',
+    async (page, lastPage) => {
+      const pagination = {
+        currentPage: page,
+        lastPage,
+        hasNextPage: page < lastPage,
+        total: 50,
+      }
+      serve(async () =>
+        Response.json({
+          data: {
+            displayItems: { list: null, pagination, userErrors: [] },
+            markets: [],
+          },
+        }),
+      )
 
-    expect((await createCatalogue().products()).items).toEqual([])
-  })
+      expect(
+        await failureOf(createCatalogue().products({ page })),
+      ).toMatchObject({ code: 'unexpected' })
+    },
+  )
 
   test('the error has the trace ID that Centra asks for in a support ticket', async () => {
     const requests = serve(async () => new Response('', { status: 500 }))

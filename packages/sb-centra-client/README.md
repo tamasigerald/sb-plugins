@@ -30,7 +30,7 @@ const bundle = await catalogue.bundle(501)
 
 The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and field. Good to know:
 
-- **Lists come in pages** of 20 items, or of up to 100 with `limit`. Products are the newest first, and the rest are by name.
+- **Lists come in pages** of 20 items, or of up to 100 with `limit`. Products are the newest first, and the rest are by name. A page after the last one is empty, with the right `lastPage` and `total`.
 - **By ID, items come in the order you asked for**, and `missing` has the IDs that Centra didn't return. An item can be missing because it is inactive or outside `markets`, and it may come back.
 - **A product has more data only if you ask for it:** `brand`, `collection`, `category`, `attributes` with their names, and `priceList` with an ID.
 - **The price is the one of the price list, before any campaign,** because each market can have its own campaigns.
