@@ -258,7 +258,9 @@ function BundleRow({ row, isOpen, onOpen }: RowProps) {
           className={cn(
             layout,
             'focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2',
-            isOpen ? 'hover:bg-accent @3xl:bg-muted' : 'hover:bg-accent',
+            isOpen
+              ? '@max-3xl:hover:bg-accent @3xl:bg-muted'
+              : 'hover:bg-accent',
           )}
         >
           {content}
@@ -329,8 +331,8 @@ type Props = ListProps & {
 export function ListPane({ list, open, onOpen, searchRef, className }: Props) {
   return (
     <div className={cn('flex shrink-0 flex-col', className)}>
-      <search className="grid grid-cols-2 gap-2 px-3 pt-3">
-        <div className="col-span-2 flex gap-2">
+      <search className="grid gap-2 px-3 pt-3 @xs:grid-cols-2">
+        <div className="flex gap-2 @xs:col-span-2">
           <Search
             ref={searchRef}
             list={list}

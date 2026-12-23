@@ -104,7 +104,7 @@ export function ProductRow(props: ProductProps) {
     <li
       ref={ref}
       className={cn(
-        'flex min-h-14 items-center gap-2 border-b bg-background py-1.5 pr-4 pl-1 @3xl:pr-6 @3xl:pl-3',
+        'flex min-h-14 flex-wrap items-center gap-1 border-b bg-background py-1.5 pr-4 pl-1 @sm:flex-nowrap @sm:gap-2 @3xl:pr-6 @3xl:pl-3',
         isDragging && 'rounded-lg border-transparent shadow-lift',
       )}
     >
@@ -133,24 +133,27 @@ export function ProductRow(props: ProductProps) {
         <Details item={item} />
         <NotSoldIn markets={product?.notIn} />
         {!product && (
-          <span className="mt-1 flex @3xl:hidden">
+          <span className="mt-1 flex @3xl:hidden @max-xs:*:px-1 @max-xs:[&_svg]:hidden">
             <MissingMark />
           </span>
         )}
       </div>
-      {item.state === 'new' && <NewMark />}
-      {product ? (
-        <span className="w-16 text-right text-muted-foreground tabular-nums">
-          {product.price}
-        </span>
-      ) : (
-        <div className="flex items-center gap-3">
-          <span className="hidden @3xl:flex">
-            <MissingMark />
+      {/* On a phone, Storyblok's modal has no room for this next to the name. */}
+      <div className="flex items-center gap-2 @max-sm:w-full @max-sm:pl-32 @max-sm:pointer-coarse:pl-35">
+        {item.state === 'new' && <NewMark />}
+        {product ? (
+          <span className="text-muted-foreground tabular-nums @sm:w-16 @sm:text-right">
+            {product.price}
           </span>
-          <Remove {...props} />
-        </div>
-      )}
+        ) : (
+          <>
+            <span className="mr-1 hidden @3xl:flex">
+              <MissingMark />
+            </span>
+            <Remove {...props} />
+          </>
+        )}
+      </div>
     </li>
   )
 }

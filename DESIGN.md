@@ -16,6 +16,7 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 | Phone | [List](docs/design/two-panes/phone-list.png), [rows](docs/design/two-panes/phone-rows.png), [pictures](docs/design/two-panes/phone-pictures.png) |
 
 - **Panes:** the list is 320 px wide. When the modal is narrower than 768 px, one pane is shown at a time, with a button that goes back to the list.
+- **Phone:** Storyblok leaves only 250 to 290 px for the modal. Below 384 px, the price and the buttons of a row go under its name, and below 320 px the filters are one under the other.
 - **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
 - **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. While something is dragged, every number shows where its product would land.
 - **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section.
@@ -74,7 +75,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 | The modal opens, from 98% of its size | 200 ms | the same |
 | Hover and press | 150 ms | `ease-out` |
 
-- A dragged item follows the pointer without delay. Escape cancels the drag and leaves the modal open.
+- A dragged item follows the pointer without delay. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.
 - A reset, an undo and a typed position move the products as a drag does.
 - Opening a bundle and changing the view are instant.
 - With reduced motion, items don't slide and the modal only fades.

@@ -31,8 +31,8 @@ function LoadingRow() {
   return (
     <div className="flex h-14 items-center gap-3 border-b pl-24">
       <Skeleton className="size-10" />
-      <div className="grid gap-1.5">
-        <Skeleton className="h-3.5 w-44" />
+      <div className="grid min-w-0 flex-1 gap-1.5 pr-4">
+        <Skeleton className="h-3.5 w-44 max-w-full" />
         <Skeleton className="h-3 w-24" />
       </div>
     </div>
@@ -213,7 +213,7 @@ export function BundlePane({
         >
           <ArrowLeftIcon />
         </Button>
-        <div className="min-w-48 flex-1">
+        <div className="min-w-32 flex-1 @sm:min-w-48">
           <h3
             ref={titleRef}
             tabIndex={-1}

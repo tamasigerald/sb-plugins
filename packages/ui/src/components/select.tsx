@@ -23,7 +23,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
       data-slot="select-value"
-      className={cn('flex flex-1 text-left', className)}
+      className={cn('min-w-0 flex-1 truncate text-left', className)}
       {...props}
     />
   )
@@ -38,7 +38,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'flex h-9 w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg py-2 pr-2 pl-3 border border-input bg-background text-sm transition-[border-color,box-shadow] duration-150 outline-none not-disabled:hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-default disabled:bg-muted disabled:text-faint aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 pointer-coarse:h-11 pointer-coarse:text-base [&_svg]:pointer-events-none [&_svg]:shrink-0',
+        'flex h-9 w-fit select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg py-2 pr-2 pl-3 border border-input bg-background text-sm transition-[border-color,box-shadow] duration-150 outline-none not-disabled:hover:border-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-default disabled:bg-muted disabled:text-faint aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 data-placeholder:text-muted-foreground pointer-coarse:h-11 pointer-coarse:text-base [&_svg]:pointer-events-none [&_svg]:shrink-0',
         className,
       )}
       {...props}
