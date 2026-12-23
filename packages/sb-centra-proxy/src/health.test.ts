@@ -158,6 +158,22 @@ describe('what only Centra knows', () => {
       async () => Response.json({ data: { categories: null } }),
     ],
     [
+      'Centra is busy',
+      'CENTRA_ENDPOINT',
+      'unconfirmed',
+      async () =>
+        new Response('', { status: 429, headers: { 'Retry-After': '60' } }),
+    ],
+    [
+      'the answer of Centra breaks the client',
+      'CENTRA_ENDPOINT',
+      'unconfirmed',
+      async () =>
+        Response.json({
+          data: { categories: { list: [null], pagination: { total: 1 } } },
+        }),
+    ],
+    [
       'what answers at the address is not Centra',
       'CENTRA_ENDPOINT',
       'wrong',
@@ -194,31 +210,60 @@ describe('what only Centra knows', () => {
       centra: (request) => answerStorefront(request, { mode: 'SESSION' }),
     })
 
-    expect(body.problems).toMatchObject([{ variable: 'CENTRA_TOKEN' }])
-  })
-
-  test('can be another setting, when Centra refuses the query', async () => {
-    const { body } = await healthOf('/v1/health', {
-      centra: async () =>
-        Response.json({ data: { categories: { userErrors: [{}] } } }),
-    })
-
     expect(body.problems).toEqual([
       {
         variable: 'CENTRA_TOKEN',
         problem: 'wrong',
-        message: expect.stringContaining('CENTRA_MARKETS and CENTRA_LANGUAGE'),
+        message: expect.any(String),
       },
     ])
   })
 
-  test('is not a problem of a variable when Centra is busy', async () => {
-    const { status } = await healthOf('/v1/health', {
-      centra: async () =>
-        new Response('', { status: 429, headers: { 'Retry-After': '60' } }),
+  test.each<[string, Env, string[]]>([
+    [
+      '/v1/health',
+      { CENTRA_LANGUAGE: 'sv' },
+      ['CENTRA_TOKEN', 'CENTRA_LANGUAGE'],
+    ],
+    [
+      '/v1/health',
+      { CENTRA_MARKETS: '1', CENTRA_LANGUAGE: ' ' },
+      ['CENTRA_TOKEN', 'CENTRA_MARKETS'],
+    ],
+    [
+      '/qa/v1/health',
+      { CENTRA_MARKETS: '1', CENTRA_LANGUAGE: 'sv' },
+      ['QA_CENTRA_TOKEN', 'CENTRA_MARKETS', 'CENTRA_LANGUAGE'],
+    ],
+  ])(
+    'can be any of the settings of the query that Centra refuses: %s with %o',
+    async (path, env, variables) => {
+      const { status, body } = await healthOf(path, {
+        env,
+        centra: async () =>
+          Response.json({ data: { categories: { userErrors: [{}] } } }),
+      })
+
+      expect(status).toBe(503)
+      expect(body.problems).toEqual(
+        variables.map((variable) => ({
+          variable,
+          problem: 'unconfirmed',
+          message: expect.any(String),
+        })),
+      )
+    },
+  )
+
+  test('is only the token when Centra does not accept it, whatever else is set', async () => {
+    const { body } = await healthOf('/v1/health', {
+      env: { CENTRA_MARKETS: '1', CENTRA_LANGUAGE: 'sv' },
+      centra: async () => new Response('', { status: 401 }),
     })
 
-    expect(status).toBe(200)
+    expect(body.problems).toMatchObject([
+      { variable: 'CENTRA_TOKEN', problem: 'wrong' },
+    ])
   })
 
   test('is asked once a minute at most, because anyone can ask for the health', async () => {

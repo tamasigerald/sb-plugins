@@ -38,7 +38,7 @@ They are environment variables. `createProxy({ env })` takes them from another o
 | `CENTRA_LANGUAGE` | Code of the language of the names, such as `sv` | Centra's default |
 | `QA_CENTRA_ENDPOINT`, `QA_CENTRA_TOKEN` | The same two values, for Centra's QA. The other variables are shared | `/qa/v1` answers `qa_not_set_up` |
 
-**Open `/v1/health` after you set them.** It names each variable that is missing or wrong, never its value, and lists what the connection supports. It also asks Centra whether it accepts the token, once a minute at most, and `problem` is `unconfirmed` when Centra fails or doesn't answer. `/qa/v1/health` does the same for QA. Both are open to anyone, because you have no editor's token while you set the proxy up.
+**Open `/v1/health` after you set them.** It names each variable that is missing or wrong, never its value, and lists what the connection supports. It also asks Centra whether it accepts them, once a minute at most. `problem` is `unconfirmed` when that doesn't tell whether the variable is right: Centra fails, is busy or doesn't answer, or it refuses the query while `CENTRA_MARKETS` or `CENTRA_LANGUAGE` is set. `/qa/v1/health` does the same for QA. Both are open to anyone, because you have no editor's token while you set the proxy up.
 
 It can't tell that a market or a space with a valid ID isn't the right one, and it may not tell that Centra doesn't have the language.
 

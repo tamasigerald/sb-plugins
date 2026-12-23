@@ -16,46 +16,44 @@ const REMEMBERED = 60
 
 const NO_ACCESS =
   "Centra doesn't accept it. For the Storefront API, it must be the one in no-session mode"
-const REFUSED = `${NO_ACCESS}. If it is, check CENTRA_MARKETS and CENTRA_LANGUAGE`
+const REFUSED =
+  "Centra refuses the query, and doesn't say if it is because of this variable. Check it. For the Storefront API, the token must be the one in no-session mode"
 const NOT_CENTRA = "What answers there isn't Centra's API"
 const NO_ANSWER =
   "Centra's catalogue can't be read there now. Check it, or try again later if it is right"
 
-type Cause = { setting: 'endpoint' | 'token' } & Omit<Problem, 'variable'>
-
-/** What a failure of Centra says about the settings, if anything. */
-const findCause = ({ code, status }: CatalogueError): Cause | undefined => {
-  switch (code) {
-    case 'unauthorized':
-      return { setting: 'token', problem: 'wrong', message: NO_ACCESS }
-    case 'refused':
-      return { setting: 'token', problem: 'wrong', message: REFUSED }
-    case 'unreachable':
-      return { setting: 'endpoint', problem: 'unconfirmed', message: NO_ANSWER }
-    case 'unexpected':
-      // Centra can be down at the right address. Only another answer proves
-      // that it isn't there.
-      return status !== undefined && status < 500
-        ? { setting: 'endpoint', problem: 'wrong', message: NOT_CENTRA }
-        : { setting: 'endpoint', problem: 'unconfirmed', message: NO_ANSWER }
-    default:
-      return undefined
+/** What a failure to read Centra says about the settings. */
+const findProblems = (
+  error: unknown,
+  { variables: { endpoint, token }, optional }: Connection,
+): Problem[] => {
+  const { code, status }: Partial<CatalogueError> =
+    error instanceof CatalogueError ? error : {}
+  if (code === 'refused' && optional.length > 0) {
+    return [token, ...optional].map((variable) => ({
+      variable,
+      problem: 'unconfirmed',
+      message: REFUSED,
+    }))
   }
+  if (code === 'unauthorized' || code === 'refused') {
+    return [{ variable: token, problem: 'wrong', message: NO_ACCESS }]
+  }
+  // Centra can be down or busy at the right address. Only another answer proves
+  // that it isn't there.
+  if (code === 'unexpected' && status !== undefined && status < 500) {
+    return [{ variable: endpoint, problem: 'wrong', message: NOT_CENTRA }]
+  }
+  return [{ variable: endpoint, problem: 'unconfirmed', message: NO_ANSWER }]
 }
 
 /** Reads something small, to know whether Centra accepts the settings. */
-const tryCatalogue = async ({
-  catalogue,
-  variables,
-}: Connection): Promise<Problem[]> => {
+const tryCatalogue = async (connection: Connection): Promise<Problem[]> => {
   try {
-    await catalogue?.categories({ limit: 1 })
+    await connection.catalogue?.categories({ limit: 1 })
     return []
   } catch (error) {
-    const cause = error instanceof CatalogueError && findCause(error)
-    if (!cause) return []
-    const { setting, problem, message } = cause
-    return [{ variable: variables[setting], problem, message }]
+    return findProblems(error, connection)
   }
 }
 

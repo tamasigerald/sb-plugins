@@ -15,7 +15,7 @@ export type Environment = 'production' | 'qa'
 /** What has to be corrected or checked in a variable. It never has its value. */
 export type Problem = {
   variable: string
-  /** `unconfirmed` when Centra fails or doesn't answer, so the variable can be right. */
+  /** `unconfirmed` when Centra's answer, or the lack of one, doesn't tell whether it is right. */
   problem: 'missing' | 'wrong' | 'unconfirmed'
   message: string
 }
@@ -31,6 +31,8 @@ export type Connection = {
   variables: { endpoint: string; token: string }
   /** Whether both of them are missing. */
   isEmpty: boolean
+  /** The names of the variables that can be left out and have a value. */
+  optional: string[]
 }
 
 export type Settings = {
@@ -148,6 +150,7 @@ export const readSettings = (env: Variables, adapters: Adapters): Settings => {
       problems,
       variables,
       isEmpty: !endpoint && !token,
+      optional: ['CENTRA_MARKETS', 'CENTRA_LANGUAGE'].filter(get),
     }
   }
 
