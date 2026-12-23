@@ -279,6 +279,28 @@ describe('with reduced motion', () => {
   })
 })
 
+it('keeps the focus on the handle after a drop with reduced motion', async () => {
+  await send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  })
+  await cleanup()
+  await render(<List />)
+  await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
+  ;(handle('Alder').element() as HTMLElement).focus()
+  await userEvent.keyboard(' ')
+  await announcement('Alder picked up, position 1 of 4.').toBeInTheDocument()
+  await userEvent.keyboard('{ArrowDown}')
+  await announcement('Now position 2 of 4.').toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  await vi.waitFor(() =>
+    expect(order()).toEqual(['Birch', 'Alder', 'Cedar', 'Daphne']),
+  )
+  await expect.element(handle('Alder')).toHaveFocus()
+  await send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: '' }],
+  })
+})
+
 describe('with a finger', () => {
   it('drops an item where it is taken', async () => {
     const [from, to] = [middleOf('Daphne'), middleOf('Birch')]
@@ -386,13 +408,16 @@ describe('when an item removes itself', () => {
         .element() as HTMLElement
     ).click()
 
-  it('still does after another item was removed', async () => {
+  it.each([
+    ['before', 'Alder'],
+    ['after', 'Daphne'],
+  ])('still does after an item %s it was removed', async (_, other) => {
     await cleanup()
     await render(<List canRemove />)
     const button = page.getByRole('button', { name: 'Remove Birch' })
     ;(button.element() as HTMLElement).focus()
-    removeFromAfar('Daphne')
-    await expect.element(handle('Daphne')).not.toBeInTheDocument()
+    removeFromAfar(other)
+    await expect.element(handle(other)).not.toBeInTheDocument()
     await expect.element(button).toHaveFocus()
     await userEvent.keyboard('{Enter}')
     await expect.element(handle('Cedar')).toHaveFocus()

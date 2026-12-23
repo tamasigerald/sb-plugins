@@ -18,7 +18,7 @@ const partsOf = (version: unknown) => {
 }
 
 /** What to tell a space admin about the latest version, if it is newer. */
-export const compare = (
+export const noticeOf = (
   plugin: string,
   current: string,
   latest: unknown,
@@ -103,7 +103,7 @@ export const findNewVersion = async ({
       remember(key, JSON.stringify({ story, latest: answer }))
       return answer
     })
-    return compare(plugin, version, latest)
+    return noticeOf(plugin, version, latest)
   } catch {
     return undefined
   }

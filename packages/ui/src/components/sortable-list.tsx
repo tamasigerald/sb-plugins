@@ -35,7 +35,7 @@ type Source = NonNullable<DragStartEvent['operation']['source']>
 type Layout = 'rows' | 'grid'
 
 /** On every handle, also one that a plugin made, so that it can be found. */
-const IS_HANDLE = 'data-sortable-handle'
+const HANDLE_ATTRIBUTE = 'data-sortable-handle'
 
 type SortableListProps<Item extends { id: Id }> = Omit<
   React.ComponentProps<'ol'>,
@@ -68,11 +68,13 @@ function SortableList<Item extends { id: Id }>({
   const focused = useRef<{ id?: string; index: number }>({ index: -1 })
   useLayoutEffect(() => {
     const { id, index } = focused.current
-    if (index < 0 || items.some((item) => String(item.id) === id)) return
-    focused.current = { index: -1 }
+    if (index < 0) return
+    const now = items.findIndex((item) => String(item.id) === id)
+    focused.current = { id, index: now }
+    if (now >= 0) return
     if (document.activeElement !== document.body) return
     list.current?.children[Math.min(index, items.length - 1)]
-      ?.querySelector<HTMLElement>(`[${IS_HANDLE}]`)
+      ?.querySelector<HTMLElement>(`[${HANDLE_ATTRIBUTE}]`)
       ?.focus()
   }, [items])
 
@@ -205,7 +207,7 @@ function SortableItem({
   })
   const handleRef = useCallback(
     (element: Element | null) => {
-      element?.setAttribute(IS_HANDLE, '')
+      element?.setAttribute(HANDLE_ATTRIBUTE, '')
       dragFrom(element)
     },
     [dragFrom],

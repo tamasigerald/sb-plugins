@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import type { ProductRow } from '#components/product-row'
-import { compare } from '#lib/new-version'
+import { noticeOf } from '#lib/new-version'
 import { bundles, detailOf } from './data'
 
 export type HardProduct = { id: number } & Pick<
@@ -83,11 +83,12 @@ export const HUNDREDS: HardProduct[] = [
   }),
 ]
 
-/** What an admin with v0.1.0 is told. */
-const noticeOf = (latest: string) => compare('centra-bundles', '0.1.0', latest)
+/** What a space admin with v0.1.0 is told. */
+const noticeOfNew = (latest: string) =>
+  noticeOf('centra-bundles', '0.1.0', latest)
 
 export const VERSIONS = {
-  patch: noticeOf('0.1.1'),
-  breaking: noticeOf('0.2.0'),
-  long: noticeOf('12.10.24'),
+  patch: noticeOfNew('0.1.1'),
+  breaking: noticeOfNew('0.2.0'),
+  long: noticeOfNew('12.10.24'),
 }
