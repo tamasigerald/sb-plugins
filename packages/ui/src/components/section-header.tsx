@@ -16,14 +16,16 @@ function SectionHeader({ title, summary, className }: Props) {
       data-slot="section-header"
       aria-hidden={title ? undefined : true}
       className={cn(
-        'flex h-10 shrink-0 items-center gap-2 border-b bg-accent px-4 @3xl:px-6',
+        // The summary goes under a name that leaves no room for it. Two lines fit
+        // in the same height, so nothing moves when the section has loaded.
+        'flex h-10 shrink-0 flex-wrap items-center gap-x-2 border-b bg-accent px-4 @3xl:px-6',
         className,
       )}
     >
       {title ? (
         <>
           <h3 className="truncate font-medium">{title}</h3>
-          <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+          <span className="truncate text-muted-foreground text-xs tabular-nums">
             {summary}
           </span>
         </>

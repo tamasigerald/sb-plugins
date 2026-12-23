@@ -4,6 +4,7 @@ import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Placeholder } from '#components/placeholder'
 import { ProductRow } from '#components/product-row'
+import { SectionHeader } from '#components/section-header'
 import {
   SortableHandle,
   SortableList,
@@ -17,7 +18,17 @@ import { VERSIONS } from '../src/hard-cases'
 import '../src/style.css'
 
 /** A desktop's modal, and the narrowest one that Storyblok leaves on a phone. */
-const WIDTHS = [1232, 250]
+const SCREENS = [
+  { width: 1232, isTouch: false },
+  { width: 250, isTouch: true },
+]
+
+/** On a touch screen, what can be pressed is bigger. */
+const touch = (enabled: boolean) =>
+  cdp().send('Emulation.setTouchEmulationEnabled', {
+    enabled,
+    maxTouchPoints: 1,
+  })
 
 const openPage = async () => {
   location.hash = '#components'
@@ -33,9 +44,10 @@ beforeEach(() => {
   document.title = 'Shared components'
   addAnnouncements()
 })
-afterEach(() => {
+afterEach(async () => {
   history.replaceState(null, '', location.pathname + location.search)
   showTheme('field')
+  await touch(false)
 })
 
 /** The modal has opened, and no colour is still changing. */
@@ -60,9 +72,10 @@ const problems = async () => {
   ])
 }
 
-describe.each(WIDTHS)('the page with every component, at %i px', (width) => {
+describe.each(SCREENS)('every component, at $width px', (screen) => {
   beforeEach(async () => {
-    await page.viewport(width, 800)
+    await touch(screen.isTouch)
+    await page.viewport(screen.width, 800)
     await openPage()
   })
 
@@ -84,7 +97,7 @@ describe.each(WIDTHS)('the page with every component, at %i px', (width) => {
         element.role !== 'tablist',
     )
     expect(wide).toEqual([])
-    expect(document.documentElement.scrollWidth).toBe(width)
+    expect(document.documentElement.scrollWidth).toBe(screen.width)
   })
 })
 
@@ -113,13 +126,6 @@ describe('the pointer', () => {
 })
 
 describe('a finger', () => {
-  const touch = (enabled: boolean) =>
-    cdp().send('Emulation.setTouchEmulationEnabled', {
-      enabled,
-      maxTouchPoints: 1,
-    })
-  afterEach(() => touch(false))
-
   it('has at least 44 px for everything it can press', async () => {
     await touch(true)
     expect(matchMedia('(pointer: coarse)').matches).toBe(true)
@@ -143,6 +149,60 @@ describe('a finger', () => {
     ].filter((element) => sizeOf(element) < 44)
     expect(small).toEqual([])
   })
+})
+
+describe('the line above a list', () => {
+  const SUMMARY = '1,300 products, 112 new, 101 missing'
+  const partsOf = async (width: number, title: string, text = SUMMARY) => {
+    await page.viewport(1232, 800)
+    await render(
+      <div
+        className="@container"
+        style={{ width }}
+      >
+        <SectionHeader
+          title={title}
+          summary={text}
+        />
+      </div>,
+    )
+    const header = document.querySelector('[data-slot="section-header"]')
+    const [name, summary] = header?.children ?? []
+    if (!header || !name || !summary) throw new Error('A part is missing')
+    return { header, name, summary }
+  }
+  const isWhole = ({ scrollWidth, clientWidth }: Element) =>
+    scrollWidth <= clientWidth
+
+  it.each([
+    ['next to its name', 390, 'Products', false],
+    ['under its name, where it is narrow', 250, 'Products', true],
+    ['under a long name', 390, 'Chairs, stools and benches', true],
+  ])('has its summary %s', async (_, width, title, isUnder) => {
+    const { header, name, summary } = await partsOf(width, title)
+    const [above, below] = [name, summary].map((part) =>
+      part.getBoundingClientRect(),
+    )
+    expect(Number(below?.top) >= Number(above?.bottom)).toBe(isUnder)
+    expect([name, summary].every(isWhole)).toBe(true)
+    // As high as while it loads.
+    expect(header.getBoundingClientRect().height).toBe(40)
+    expect(header.scrollHeight).toBe(header.clientHeight)
+  })
+
+  it.each([
+    ['name', 'Chairs, stools and benches for the dining room', SUMMARY],
+    ['summary', 'Chairs', `${SUMMARY}, 88 not sold in Norway`],
+  ] as const)(
+    'cuts only a %s that is wider than the line',
+    async (wide, title, text) => {
+      const { header, ...parts } = await partsOf(250, title, text)
+      expect(isWhole(parts.name)).toBe(wide !== 'name')
+      expect(isWhole(parts.summary)).toBe(wide !== 'summary')
+      expect(isWhole(header)).toBe(true)
+      expect(header.scrollHeight).toBe(header.clientHeight)
+    },
+  )
 })
 
 describe('what arrives later', () => {
@@ -191,6 +251,8 @@ describe('what arrives later', () => {
         boxOf(
           '[data-slot="placeholder"] [aria-hidden] > *, [data-slot="sortable-item"]',
         ),
+        // The text next to it.
+        boxOf(':is([data-slot="skeleton"], [data-slot="picture"]) + div')?.x,
       ]
       const screen = await render(
         <div className="@container">

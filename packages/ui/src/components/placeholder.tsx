@@ -32,7 +32,7 @@ function Placeholder({ label, rows, className }: Props) {
             <span className={POSITION} />
             <Skeleton className="size-10 shrink-0" />
             {/* The lines of a `ProductRow`, with their heights. */}
-            <div className="ml-2 min-w-0 flex-1 *:flex *:items-center @sm:ml-1">
+            <div className="ml-2 min-w-0 flex-1 *:flex *:items-center @max-xs:ml-1 @sm:ml-1">
               <div className="h-5">
                 <Skeleton
                   className={cn(

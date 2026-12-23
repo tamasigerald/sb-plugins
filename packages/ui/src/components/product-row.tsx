@@ -39,7 +39,7 @@ function ProductRow({
       data-slot="product-row"
       className={cn(
         // On a phone, Storyblok's modal has no room for the end next to the name.
-        'grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 @sm:grid-cols-[auto_minmax(0,1fr)_auto]',
+        'grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 @max-xs:gap-x-1.5 @sm:grid-cols-[auto_minmax(0,1fr)_auto]',
         className,
       )}
       {...props}
