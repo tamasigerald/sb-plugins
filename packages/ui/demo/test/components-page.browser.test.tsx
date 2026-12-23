@@ -40,10 +40,14 @@ afterEach(() => {
 
 /** The modal has opened, and no colour is still changing. */
 const settle = async () => {
-  // The placeholder never stops.
+  // The placeholder never stops, and the fade of the tabs follows their scroll.
   const ending = document
     .getAnimations()
-    .filter((one) => one.effect?.getComputedTiming().endTime !== Infinity)
+    .filter(
+      ({ timeline, effect }) =>
+        timeline === document.timeline &&
+        effect?.getComputedTiming().endTime !== Infinity,
+    )
   await Promise.all(ending.map((one) => one.finished.catch(() => {})))
 }
 
@@ -211,6 +215,7 @@ describe('what arrives later', () => {
                 <ProductRow
                   name="Mug"
                   detail="Oat, MU-1"
+                  price="€18.00"
                 />
               </>
             )}

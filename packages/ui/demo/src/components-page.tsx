@@ -11,6 +11,7 @@ import { ModalFrame } from '#components/modal-frame'
 import { Placeholder } from '#components/placeholder'
 import { ProductRow } from '#components/product-row'
 import { Search } from '#components/search'
+import { SectionHeader } from '#components/section-header'
 import {
   SortableHandle,
   SortableList,
@@ -42,7 +43,7 @@ function Part({ title, about, children }: PartProps) {
   return (
     <section
       aria-label={title}
-      className="grid gap-3 border-b px-4 py-8 last:border-b-0 @4xl:grid-cols-[13rem_minmax(0,1fr)] @4xl:gap-8"
+      className="grid gap-3 border-b px-4 py-8 last:border-b-0 @max-sm:has-data-[slot=box]:border-b-0 @max-sm:has-data-[slot=box]:pb-0 @4xl:grid-cols-[13rem_minmax(0,1fr)] @4xl:gap-8"
     >
       <div>
         <h2 className="font-medium text-base">{title}</h2>
@@ -66,6 +67,7 @@ function Box({
 }) {
   return (
     <div
+      data-slot="box"
       className={cn(
         // On a phone, as wide as the list of a plugin is there.
         '@container overflow-hidden rounded-lg border @max-sm:-mx-4 @max-sm:rounded-none @max-sm:border-x-0',
@@ -98,13 +100,10 @@ function Sorting() {
 
   return (
     <Box className="flex h-[32rem] flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b bg-accent px-4 @3xl:px-6">
-        <h3 className="font-medium">Products</h3>
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {plural(products.length, 'product')}, {countOf('new')} new,{' '}
-          {countOf('missing')} missing
-        </span>
-      </div>
+      <SectionHeader
+        title="Products"
+        summary={`${plural(products.length, 'product')}, ${countOf('new')} new, ${countOf('missing')} missing`}
+      />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <SortableList
           items={products}
@@ -155,7 +154,7 @@ function Searching() {
             {found.map(({ id, ...product }) => (
               <li
                 key={id}
-                className="flex border-b px-4 py-1.5 last:border-b-0 @3xl:px-6"
+                className="flex min-h-14 items-center border-b px-4 py-1.5 last:border-b-0 @3xl:px-6"
               >
                 <ProductRow {...product} />
               </li>
@@ -248,10 +247,16 @@ export function ComponentsPage() {
         </Part>
         <Part
           title="Tabs"
-          about="Names that don’t fit next to each other, and one that can’t be opened."
+          about="In the width of the list, where the names don’t fit. The last one can’t be opened."
         >
-          <Tabs defaultValue="products">
-            <TabsList aria-label="Types">
+          <Tabs
+            defaultValue="products"
+            className="@sm:max-w-80"
+          >
+            <TabsList
+              aria-label="Types"
+              className="@max-sm:-mx-4 @max-sm:scroll-px-4 @max-sm:px-4"
+            >
               <TabsTrigger value="products">Products</TabsTrigger>
               <TabsTrigger value="categories">
                 Categories and subcategories
@@ -276,6 +281,7 @@ export function ComponentsPage() {
           about="Products that are loading, in the place where they will be."
         >
           <Box>
+            <SectionHeader />
             <Placeholder
               label="Getting the products…"
               rows={4}

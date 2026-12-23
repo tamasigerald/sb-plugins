@@ -60,7 +60,13 @@ function ProductRow({
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden @sm:flex-nowrap @max-sm:col-start-2 @max-sm:mt-1">
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden @sm:flex-nowrap @max-sm:col-start-2 @max-sm:mt-1',
+          // The mark of a missing one is under the name there.
+          !(mark === 'new' || price || children) && '@max-3xl:hidden',
+        )}
+      >
         {mark === 'new' && <NewMark />}
         {isMissing && (
           <span className="hidden @3xl:flex">

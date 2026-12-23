@@ -17,8 +17,8 @@ function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        // The names that don't fit are reached by scrolling, so nothing wraps.
-        'flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none] forced-colors:border-b',
+        // The names that don't fit are reached by scrolling, and fade at that end.
+        'fade-ends flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none] forced-colors:border-b',
         className,
       )}
       {...props}

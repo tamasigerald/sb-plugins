@@ -2,6 +2,7 @@ import type { KeyboardEvent, Ref } from 'react'
 import { Button } from '#components/button'
 import { NotSoldIn } from '#components/marks'
 import { Placeholder } from '#components/placeholder'
+import { SectionHeader } from '#components/section-header'
 import { Skeleton } from '#components/skeleton'
 import { SortableList } from '#components/sortable-list'
 import { EmptyState, ErrorState } from '#components/states'
@@ -41,12 +42,7 @@ function LoadingSections({ bundle, view }: { bundle: Bundle; view: View }) {
     const count = Math.min(section.products.length, LOADING)
     return (
       <div key={section.id}>
-        <div
-          aria-hidden
-          className="flex h-10 items-center border-b bg-accent px-4 @3xl:px-6"
-        >
-          <Skeleton className="h-3.5 w-24" />
-        </div>
+        <SectionHeader />
         {view === 'rows' ? (
           <Placeholder
             label="Getting the products…"
@@ -89,12 +85,11 @@ function ProductSection({ bundle, section, view }: SectionProps) {
   const Product = view === 'rows' ? BundleRow : BundleCard
   return (
     <section aria-label={section.name}>
-      <div className="sticky top-0 z-1 flex h-10 items-center gap-2 border-b bg-accent px-4 @3xl:px-6">
-        <h3 className="font-medium">{section.name}</h3>
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {summaryOf(items)}
-        </span>
-      </div>
+      <SectionHeader
+        title={section.name}
+        summary={summaryOf(items)}
+        className="sticky top-0 z-1"
+      />
       <SortableList
         items={items}
         labelOf={labelOf}

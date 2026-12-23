@@ -31,11 +31,22 @@ function Placeholder({ label, rows = 8, className }: Props) {
             <span className={HANDLE} />
             <span className={POSITION} />
             <Skeleton className="size-10 shrink-0" />
-            <div className="ml-2 grid min-w-0 grid-cols-1 flex-1 gap-1.5 @sm:ml-1">
-              <Skeleton
-                className={cn('h-3.5 max-w-full', NAMES[index % NAMES.length])}
-              />
-              <Skeleton className="h-3 w-24" />
+            {/* The lines of a `ProductRow`, with their heights. */}
+            <div className="ml-2 min-w-0 flex-1 *:flex *:items-center @sm:ml-1">
+              <div className="h-5">
+                <Skeleton
+                  className={cn(
+                    'h-3.5 max-w-full',
+                    NAMES[index % NAMES.length],
+                  )}
+                />
+              </div>
+              <div className="h-4">
+                <Skeleton className="h-3 w-24" />
+              </div>
+              <div className="mt-1 h-5 @sm:hidden!">
+                <Skeleton className="h-3.5 w-16" />
+              </div>
             </div>
           </div>
         ))}
