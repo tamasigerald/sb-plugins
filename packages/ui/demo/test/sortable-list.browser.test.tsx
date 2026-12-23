@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
-import { render } from 'vitest-browser-react'
+import { cleanup, render } from 'vitest-browser-react'
 import {
   SortableHandle,
   SortableList,
@@ -166,6 +166,57 @@ describe('with the pointer', () => {
   })
 })
 
+describe('with reduced motion', () => {
+  const prefer = (value: 'reduce' | '') =>
+    send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value }],
+    })
+  const moving = () =>
+    document
+      .getAnimations()
+      .flatMap((one) =>
+        one.effect instanceof KeyframeEffect ? one.effect.getKeyframes() : [],
+      )
+      .filter((keyframe) => 'translate' in keyframe || 'transform' in keyframe)
+
+  afterEach(() => prefer(''))
+
+  it.each([
+    ['', true],
+    ['reduce', false],
+  ] as const)(
+    'moves the other rows by themselves with "%s": %s',
+    async (value, moves) => {
+      await prefer(value)
+      await cleanup()
+      await render(<List />)
+      await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
+      const [from, to] = [middleOf('Alder'), middleOf('Cedar')]
+      let seen = 0
+      await mouse.down(from)
+      await slide(
+        {
+          move: async (at) => {
+            await mouse.move(at)
+            seen += moving().length
+          },
+        },
+        from,
+        to,
+      )
+      await willLand('Alder', 3)
+      await mouse.up(to)
+      await frame()
+      seen += moving().length
+
+      expect(seen > 0).toBe(moves)
+      await vi.waitFor(() =>
+        expect(order()).toEqual(['Birch', 'Cedar', 'Alder', 'Daphne']),
+      )
+    },
+  )
+})
+
 describe('with a finger', () => {
   it('drops an item where it is taken', async () => {
     const [from, to] = [middleOf('Daphne'), middleOf('Birch')]
@@ -179,6 +230,17 @@ describe('with a finger', () => {
       expect(order()).toEqual(['Alder', 'Daphne', 'Birch', 'Cedar']),
     )
     expect(reordered).toHaveBeenCalledExactlyOnceWith([0, 3, 1, 2])
+  })
+
+  it('drags nothing with a swipe, which is how a list scrolls', async () => {
+    const [from, to] = [middleOf('Daphne'), middleOf('Birch')]
+    await finger.down(from)
+    await slide(finger, from, to)
+    await finger.up()
+    await wait(300)
+
+    expect(order()).toEqual(NAMES)
+    expect(reordered).not.toHaveBeenCalled()
   })
 
   it('puts everything back when the system takes the touch away', async () => {
