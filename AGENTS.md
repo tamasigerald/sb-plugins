@@ -26,6 +26,20 @@ Run them at the root. CI runs all of them on every pull request, and a pull requ
 
 For one piece, run its own `typecheck`, `test` and `build` in its folder. A starter is outside the workspace: of these commands, only `bun run lint` covers it.
 
+## Running a piece against Centra's QA
+
+The settings of a real Centra QA store are in `.env`, at the root of the main checkout. It is never committed, and `.env.example` has its names. A new worktree needs a link to it. Run this at the worktree's root:
+
+```shell
+ln -s "$(git rev-parse --path-format=absolute --git-common-dir)/../.env" .env
+```
+
+A script in a piece's `package.json` reads it with `node --env-file=../../.env <file>`, as `schema` does in `packages/sb-centra-client`. bun only loads the `.env` of the folder where it runs.
+
+- Load the file, and never open, print or copy it.
+- Only read from QA, and never use production's values.
+- Nothing of the store enters the repository, its issues, commits or pull requests: no names, IDs, counts, addresses or custom filter keys.
+
 ## Branches and commits
 
 Name a branch `<type>/<issue>-<words>`, such as `feat/9-bundles-field`: a commit type, the number of the issue when there is one, and lowercase words with hyphens. A hook checks it on the first push.
