@@ -65,12 +65,18 @@ function SortableList<Item extends { id: Id }>({
 
   // A button that removes its own item takes the focus away with it. The item
   // that comes in its place gets it, so the keyboard doesn't start again.
-  const focused = useRef<{ id?: string; index: number }>({ index: -1 })
+  // An item that moves itself, by its number, stays where it can be seen.
+  const focused = useRef<{ id?: string; index: number; isMoved?: boolean }>({
+    index: -1,
+  })
   useLayoutEffect(() => {
-    const { id, index } = focused.current
+    const { id, index, isMoved } = focused.current
     if (index < 0) return
     const now = items.findIndex((item) => String(item.id) === id)
     focused.current = { id, index: now }
+    if (isMoved) {
+      list.current?.children[now]?.scrollIntoView({ block: 'nearest' })
+    }
     if (now >= 0) return
     if (document.activeElement !== document.body) return
     list.current?.children[Math.min(index, items.length - 1)]
@@ -88,6 +94,8 @@ function SortableList<Item extends { id: Id }>({
   const moveTo = (item: Item, position: number) => {
     const to = Math.max(1, Math.min(items.length, position)) - 1
     if (ids[to] === item.id) return
+    // Forgotten when the focus leaves, so going to another field scrolls nothing.
+    focused.current.isMoved = true
     onReorder(ids.filter((id) => id !== item.id).toSpliced(to, 0, item.id))
     announce(`${labelOf(item)} moved to ${placeIn(to + 1, items.length)}`)
   }

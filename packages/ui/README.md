@@ -28,8 +28,8 @@ To add a control, run `bunx shadcn@latest add <name>` in this folder, and then g
 | Component | What it does |
 |---|---|
 | `modal-frame` | The bar with the title and "Done", Escape, and the last line. Everything inside measures itself with container queries, so a component used outside it needs a parent with `@container` |
-| `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row. A plugin can make its own handle with `useSortableItem` |
-| `section-header` | The line above a list. Without a title, it is loading |
+| `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row. A plugin can make its own handle with `useSortableItem`. After a number is typed with Enter, the list scrolls to the item |
+| `section-header` | The line above a list. Without a title, it is loading. Where it is sticky, what scrolls needs `scroll-pt-10`, so that no item stops under it |
 | `product-row` | A product, in a list or alone |
 | `marks` | New, missing with its reason, QA, and the markets that don't sell an item |
 | `picture` | The picture of a product, or an icon when there is none or it can't be loaded |

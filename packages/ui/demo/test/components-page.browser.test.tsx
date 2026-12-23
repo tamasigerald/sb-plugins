@@ -127,6 +127,29 @@ describe('the products of the page', () => {
   })
 })
 
+it('shows a product whose position is typed under the name of its section', async () => {
+  await page.viewport(1232, 500)
+  await render(<Alone />)
+  await page.getByRole('button', { name: /custom orders/ }).click()
+  const chairs = page.getByRole('region', { name: 'Chairs' })
+  const scroller = chairs.element().parentElement
+  // Chrome can keep a moved item in view by itself. Not every browser does.
+  if (scroller) scroller.style.overflowAnchor = 'none'
+  const field = chairs.getByRole('textbox').last()
+  await field.fill('2')
+  const input = field.element()
+  await userEvent.keyboard('{Enter}')
+  await expect.element(input as HTMLElement).toHaveValue('2')
+  await settle()
+
+  const name = chairs.element().querySelector('[data-slot="section-header"]')
+  const top = input.closest('li')?.getBoundingClientRect().top
+  expect(top).toBeGreaterThanOrEqual(
+    Number(name?.getBoundingClientRect().bottom),
+  )
+  expect(input).toHaveFocus()
+})
+
 describe('the pointer', () => {
   const cursorsOf = (selector: string) =>
     new Set(

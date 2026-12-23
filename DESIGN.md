@@ -18,7 +18,7 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 - **Panes:** the list is 320 px wide. When the modal is narrower than 768 px, one pane is shown at a time, with a button that goes back to the list.
 - **Phone:** Storyblok leaves only 250 to 290 px for the modal. Below 384 px, the price and the buttons of a row go under its name, and below 320 px the filters are one under the other.
 - **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
-- **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. While something is dragged, every number shows where its product would land.
+- **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. After Enter, the list shows it there. While something is dragged, every number shows where its product would land.
 - **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section. Where they don't fit next to its name, they go under it, in the same height.
 - **Version:** the last line of the modal has the plugin's version, under both panes. The pictures are older and don't show it there. For a space admin the same line also says "New version: v0.2.0", with a link to its changes. A plugin without a modal has the line at the bottom of its field.
 - **Variant and product number:** under the name, so that products with the same name can be told apart.

@@ -32,10 +32,17 @@ type ListProps = {
   /** A notice about what was removed takes the focus. */
   hasNotice?: boolean
   layout?: 'rows' | 'grid'
+  names?: string[]
 }
 
-function List({ canRemove, hasOwnHandle, hasNotice, layout }: ListProps) {
-  const [items, setItems] = useState(NAMES.map((name, id) => ({ id, name })))
+function List({
+  canRemove,
+  hasOwnHandle,
+  hasNotice,
+  layout,
+  names = NAMES,
+}: ListProps) {
+  const [items, setItems] = useState(names.map((name, id) => ({ id, name })))
   const list = (
     <SortableList
       layout={layout}
@@ -69,7 +76,7 @@ function List({ canRemove, hasOwnHandle, hasNotice, layout }: ListProps) {
   )
   return (
     <>
-      {hasNotice && items.length < NAMES.length && (
+      {hasNotice && items.length < names.length && (
         <input
           // biome-ignore lint/a11y/noAutofocus: this is what is tested.
           autoFocus
@@ -147,6 +154,18 @@ const slide = async (
     await frame()
   }
 }
+const prefer = (value: 'reduce' | '') =>
+  send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value }],
+  })
+/** What slides now. */
+const moving = () =>
+  document
+    .getAnimations()
+    .flatMap((one) =>
+      one.effect instanceof KeyframeEffect ? one.effect.getKeyframes() : [],
+    )
+    .filter((keyframe) => 'translate' in keyframe || 'transform' in keyframe)
 /** The number of what is dragged says where it would land. */
 const willLand = (name: string, position: number) =>
   expect
@@ -232,18 +251,6 @@ describe('sideways', () => {
 })
 
 describe('with reduced motion', () => {
-  const prefer = (value: 'reduce' | '') =>
-    send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value }],
-    })
-  const moving = () =>
-    document
-      .getAnimations()
-      .flatMap((one) =>
-        one.effect instanceof KeyframeEffect ? one.effect.getKeyframes() : [],
-      )
-      .filter((keyframe) => 'translate' in keyframe || 'transform' in keyframe)
-
   afterEach(() => prefer(''))
 
   it.each([
@@ -280,9 +287,7 @@ describe('with reduced motion', () => {
 })
 
 it('keeps the focus on the handle after a drop with reduced motion', async () => {
-  await send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-  })
+  await prefer('reduce')
   await cleanup()
   await render(<List />)
   await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
@@ -296,9 +301,7 @@ it('keeps the focus on the handle after a drop with reduced motion', async () =>
     expect(order()).toEqual(['Birch', 'Alder', 'Cedar', 'Daphne']),
   )
   await expect.element(handle('Alder')).toHaveFocus()
-  await send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: '' }],
-  })
+  await prefer('')
 })
 
 describe('with a finger', () => {
@@ -465,7 +468,10 @@ describe('when an item removes itself', () => {
 
 describe('with a number', () => {
   const type = async (name: string, text: string) => {
-    const field = page.getByRole('textbox', { name: `Position of ${name}` })
+    const field = page.getByRole('textbox', {
+      name: `Position of ${name}`,
+      exact: true,
+    })
     await field.fill(text)
     await userEvent.keyboard('{Enter}')
     return field
@@ -486,6 +492,95 @@ describe('with a number', () => {
     await frame()
     expect(order()).toEqual(['Birch', 'Cedar', 'Alder', 'Daphne'])
     await expect.element(other).toHaveFocus()
+  })
+
+  describe('in a list that scrolls', () => {
+    const MANY = Array.from({ length: 40 }, (_, index) => `Item ${index + 1}`)
+    const scroller = () => {
+      const element = document.querySelector('[data-testid="scroller"]')
+      if (!element) throw new Error('Nothing scrolls')
+      return element
+    }
+    /** How much of the item is seen, from 0 to 1. */
+    const seenOf = (field: Element) => {
+      const item = field.closest('li')?.getBoundingClientRect()
+      const view = scroller().getBoundingClientRect()
+      if (!item) throw new Error('The field is in no item')
+      const top = Math.max(item.top, view.top)
+      const bottom = Math.min(item.bottom, view.bottom)
+      return Math.max(0, bottom - top) / item.height
+    }
+    const open = async () => {
+      await cleanup()
+      await render(
+        <div
+          data-testid="scroller"
+          // Chrome can keep a moved item in view by itself. Not every browser does.
+          style={{ height: 300, overflowY: 'auto', overflowAnchor: 'none' }}
+        >
+          <List
+            canRemove
+            names={MANY}
+          />
+        </div>,
+      )
+      await expect.element(handle('Item 1')).toHaveAttribute('aria-describedby')
+    }
+    afterEach(() => prefer(''))
+
+    it.each([
+      ['down', 'Item 2', 35, '', true],
+      ['up', 'Item 35', 3, '', true],
+      ['down with reduced motion', 'Item 2', 35, 'reduce', false],
+      ['up with reduced motion', 'Item 35', 3, 'reduce', false],
+    ] as const)(
+      'shows an item that goes far %s',
+      async (_, name, position, motion, slides) => {
+        await prefer(motion)
+        await open()
+        const field = await type(name, String(position))
+        await vi.waitFor(() => expect(order().indexOf(name)).toBe(position - 1))
+        // It slides to its place, and is seen all the way.
+        expect(moving().length > 0).toBe(slides)
+        for (let frames = 0; frames < 20; frames++) {
+          expect(seenOf(field.element())).toBeGreaterThan(0)
+          await frame()
+        }
+        await vi.waitFor(() => expect(moving()).toEqual([]))
+        expect(seenOf(field.element())).toBeCloseTo(1)
+        await expect.element(field).toHaveFocus()
+      },
+    )
+
+    it('stays where it is when the editor goes to another field', async () => {
+      await open()
+      const field = page.getByRole('textbox', {
+        name: 'Position of Item 2',
+        exact: true,
+      })
+      const other = page.getByRole('textbox', {
+        name: 'Position of Item 4',
+        exact: true,
+      })
+      await field.fill('35')
+      await other.click()
+      await vi.waitFor(() => expect(order()[34]).toBe('Item 2'))
+      await frame()
+      expect(scroller().scrollTop).toBe(0)
+      await expect.element(other).toHaveFocus()
+    })
+
+    it('stays where the editor scrolls to after that', async () => {
+      await open()
+      await type('Item 2', '35')
+      await vi.waitFor(() => expect(moving()).toEqual([]))
+      expect(scroller().scrollTop).toBeGreaterThan(0)
+      scroller().scrollTop = 0
+      const last = page.getByRole('button', { name: 'Remove Item 40' })
+      ;(last.element() as HTMLElement).click()
+      await expect.element(last).not.toBeInTheDocument()
+      expect(scroller().scrollTop).toBe(0)
+    })
   })
 
   it.each([

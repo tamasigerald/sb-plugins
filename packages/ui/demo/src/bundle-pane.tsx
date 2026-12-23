@@ -204,7 +204,8 @@ export function BundlePane({
       </div>
       <div
         aria-busy={states.bundle === 'loading'}
-        className="min-h-0 flex-1 overflow-y-auto pb-6"
+        // What gets the focus isn't left under the name of its section.
+        className="min-h-0 flex-1 scroll-pt-10 overflow-y-auto pb-6"
       >
         <Products
           bundle={bundle}
