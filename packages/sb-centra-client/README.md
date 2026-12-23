@@ -112,4 +112,10 @@ Neither is in the npm package.
 
 The tests run the queries against the first file, with an invented store. `src/catalogue.test.ts` has what every adapter must do, and `adapter.test.ts` in the folder of each one, what only that API has.
 
-The Checkout API has no schema to generate types from. `src/checkout/answers.ts` has the fields that are read, from [Centra's specification](https://demo-docs.centra.com/api/checkout/swagger). To remove the API, delete `src/checkout` with its line in `src/index.ts`, and `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`. In `sb-centra-proxy`, delete its line in `src/index.ts` and `src/checkout.test.ts`, and what its README and `src/health.ts` say of it. The Storefront API's adapter doesn't change.
+The Checkout API has no schema to generate types from. `src/checkout/answers.ts` has the fields that are read, from [Centra's specification](https://demo-docs.centra.com/api/checkout/swagger).
+
+To remove the Checkout API:
+
+- **In this package,** delete `src/checkout` with its lines in `src/index.ts`, `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`, and what this README says of it. The Storefront API's adapter doesn't change.
+- **In `sb-centra-proxy`,** delete `src/checkout.test.ts`, the API's lines in `src/index.ts`, and what the README and `src/health.ts` say of it. Delete `api` of `Connection` in `src/settings.ts` too, with the line that sets it: only the check in `src/health.ts` reads it.
+- **In the root `README.md`,** take it out of "How it fits together", with its diagram and the proxy's settings, and out of the decisions.
