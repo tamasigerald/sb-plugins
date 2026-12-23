@@ -77,7 +77,7 @@ bun run build      # builds every piece that has a build
 | Piece | Run it | Test it | Build it |
 |---|---|---|---|
 | A plugin, in `plugins/` | `bun run dev`, then open [Storyblok's sandbox](https://plugin-sandbox.storyblok.com/field-plugin/) with the URL it prints | `bun run test` | `bun run build`, which writes one JavaScript file to `dist/` |
-| A package, in `packages/` | It runs inside the plugin or the starter that uses it. `sb-centra-proxy` also has `bun run dev` | `bun run test` | `bun run build`, when it has one |
+| A package, in `packages/` | It runs inside the plugin or the starter that uses it. `sb-centra-proxy` also has `bun run dev`, and so does `ui`, for its [demo](packages/ui/README.md#the-demo) | `bun run test` | `bun run build`, when it has one |
 | A starter, in `starters/` | `bun install`, then `bun run dev` | `bun run test` | `bun run build` |
 
 A starter is not part of the workspace. It has its own lock file and plain versions, because the deploy button copies that folder alone.

@@ -16,6 +16,7 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 | Phone | [List](docs/design/two-panes/phone-list.png), [rows](docs/design/two-panes/phone-rows.png), [pictures](docs/design/two-panes/phone-pictures.png) |
 
 - **Panes:** the list is 320 px wide. When the modal is narrower than 768 px, one pane is shown at a time, with a button that goes back to the list.
+- **Phone:** Storyblok leaves only 250 to 290 px for the modal. Below 384 px, the price and the buttons of a row go under its name, and below 320 px the filters are one under the other.
 - **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
 - **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. While something is dragged, every number shows where its product would land.
 - **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section.
@@ -35,23 +36,64 @@ The values come from [`@storyblok/mui`](https://github.com/storyblok/mui) 1.0.0,
 |---|---|
 | Primary | `#05807f`, on hover `#0a6465` |
 | Text | `#1b243f`, secondary `#5f616e` |
-| Borders | `#dbdde2`, of a form field `#c3c7cd` |
+| Borders | `#dbdde2` |
 | Backgrounds | `#ffffff`, soft `#f6f7f8`, selected `#ebecee` |
-| Error | `#c11c14`, soft `#faecec` |
-| Warning | `#fabd25`, soft `#fef9ed` with text `#645020` |
-| Information | `#e0e9f9` with text `#32449b` |
-| Success | `#d7f4e3` with text `#13523b` |
+| Error | `#c11c14`, in an alert `#faecec` with text `#521d1a` |
+| Warning | `#fabd25`, in an alert `#fef9ed` with text `#645020` |
+| Information | `#3751be`, in an alert `#eff1f9` with text `#262e51`, in a mark `#e0e9f9` with text `#32449b` |
+| Success | `#15674a`, in an alert `#ecf2f0` with text `#1a352c` |
+| Tabs | a 2 px line under the open one, with its text in the primary colour |
 | Font | Roboto, at 14 px, small text at 12 px. Weights 400 and 500 |
-| Corners | 5 px |
 | Button | 32 px high, 16 px of side padding |
-| Focus of a form field | border in the primary colour and a 3 px ring of it at 20% |
+
+The editor's own fields differ from the theme. A plugin is always next to them, so these values were measured in the editor in December 2026:
+
+| What | Value |
+|---|---|
+| Form field | 46 px high, with a border of `#dde3ee` |
+| Corners | 8 px |
+| Focus | a 2 px outline of `#037d7c`, 2 px away |
+| Background around a field | `#f6f7f8` |
+| Primary text on that background | `#037d7c`, because `#05807f` has too little contrast there |
+
+The pictures are older, and show the theme's values: 36 px, `#c3c7cd` and 5 px.
+
+The theme doesn't write the colours of an alert: MUI works them out from the light tone of each colour, 10% of it for the background and 40% for the text.
+
+**The font is inside the plugin's file**, so the browser asks no other server for it. Only the Latin and Latin Extended letters are there, 72 kB in all. Other alphabets use the system's font.
+
+The values are in `packages/ui/src/styles/storyblok.css`, and the demo in `packages/ui/demo/` shows them working.
+
+### Light and dark
+
+Storyblok's editor has a dark theme, and gives it to a plugin as `theme` in its URL. `lib/theme.ts` in `packages/ui` reads it.
+
+- **The field follows the editor**, with the background of the page around it, so it doesn't look like a box on top.
+- **The modal is always light.** Storyblok puts it in a white frame with 32 px of padding, also in its dark theme, and a plugin can't change that.
+- **A change of theme while the story is open** reaches the plugin when the story is loaded again. Until then the field keeps its own background, so it can still be read.
+
+`@storyblok/mui` has no dark theme, so these values were measured in the editor. The other ones of the dark theme are in `storyblok.css`.
+
+| What | Dark value |
+|---|---|
+| Background around a field | `#333338` |
+| Form field | `#242429`, with a white border |
+| Text | `#ffffff`, secondary `#dbdde2` |
+| Primary | text `#60b2ae`, focus `#359993`. A button keeps `#05807f` |
+| Error | text `#ff7a72`, button `#d4352c` |
+| Alerts | error `#480a07`, warning `#451903`, information `#1b243f`, success `#08261d` |
+
+### Contrast
+
+Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both themes. `demo/test/theme.test.ts` checks every pair. The light border of a form field has 1.3:1, as Storyblok's own fields do: WCAG asks for 3:1, and being like the fields next to it was chosen over that.
 
 ## Ours
 
-- **Form fields** are 36 px high. On touch screens, fields and main buttons are 44 px high, and the text of fields is 16 px so that iOS doesn't zoom.
+- **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
-- **Focus of a button** is a 2 px outline in the primary colour, 2 px away from it.
+- **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline.
+- **What can be touched** is at least 44 px in both directions on a touch screen.
 - **One primary button** per screen. In the modal it is "Done".
 
 ## Motion
@@ -65,7 +107,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 | The modal opens, from 98% of its size | 200 ms | the same |
 | Hover and press | 150 ms | `ease-out` |
 
-- A dragged item follows the pointer without delay. Escape cancels the drag and leaves the modal open.
+- A dragged item follows the pointer without delay. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.
 - A reset, an undo and a typed position move the products as a drag does.
 - Opening a bundle and changing the view are instant.
 - With reduced motion, items don't slide and the modal only fades.
@@ -78,7 +120,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - **Error** says what happened and who can fix it, and has "Try again". What was loaded stays on the screen, and the saved order isn't touched.
 - **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds.
 - **Missing** items keep their place, with their ID as the name, because only IDs are saved.
-- **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position.
+- **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. Opening a bundle takes the focus to its title, and Shift and Tab from there go back to its row. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position. The name of the handle ends with that position: after a drop the focus goes back to the handle, and VoiceOver reads it instead of the notice.
 
 ## Wording
 

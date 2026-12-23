@@ -25,6 +25,11 @@
       "semicolons": "asNeeded"
     }
   },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
   "linter": {
     "domains": {
       "react": "recommended"
@@ -39,7 +44,9 @@
       "style": {
         "useComponentExportOnlyModules": {
           "level": "error",
-          "options": { "allowConstantExport": true }
+          "options": {
+            "allowConstantExport": true
+          }
         }
       }
     }
