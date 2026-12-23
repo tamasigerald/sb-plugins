@@ -53,6 +53,12 @@ describe('a plugin', () => {
     'cn',
     'lucide-react',
     'sonner',
+    'sonner/dist/styles.css',
+    'react-icons',
+    'react-icons/fa',
+    '@floating-ui/react',
+    'react-select',
+    'react-dnd',
   ])('can’t import %s', (source) => {
     expect(refuses(PLUGIN, source)).toBe(true)
   })
