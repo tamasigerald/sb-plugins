@@ -204,6 +204,28 @@ test('an old request that ends later does not replace a newer answer', async () 
   expect(asked.centra).toHaveLength(2)
 })
 
+test('an old request that ends first does not stop a newer answer', async () => {
+  const ends: (() => void)[] = []
+  const { get, asked } = start({
+    centra: async (request) => {
+      await new Promise<void>((resolve) => ends.push(resolve))
+      return answerCentra(request)
+    },
+  })
+
+  const old = get('/v1/products')
+  await vi.waitFor(() => expect(ends).toHaveLength(1))
+  const fresh = get('/v1/products?fresh=true')
+  await vi.waitFor(() => expect(ends).toHaveLength(2))
+  ends[0]?.()
+  await old
+  ends[1]?.()
+  await fresh
+
+  expect((await get('/v1/products')).status).toBe(200)
+  expect(asked.centra).toHaveLength(2)
+})
+
 test('invented tokens never push out the check of an editor', async () => {
   const { get, asked } = start()
   await get('/v1/products')

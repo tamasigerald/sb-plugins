@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { answerStorefront } from '../../sb-centra-client/test/storefront-server.ts'
-import { answerCentra, codeOf, type Env, start } from '../test/world.ts'
+import { answerCentra, type Env, start } from '../test/world.ts'
 import type { Health, Problem } from './index.ts'
 
 afterEach(() => {
@@ -256,5 +256,10 @@ test('it has no parameters', async () => {
   const response = await get('/v1/health?fresh=true', { token: null })
 
   expect(response.status).toBe(400)
-  expect(await codeOf(response)).toBe('unknown_parameter')
+  expect(await response.json()).toEqual({
+    error: {
+      code: 'unknown_parameter',
+      message: 'This path has no parameters',
+    },
+  })
 })

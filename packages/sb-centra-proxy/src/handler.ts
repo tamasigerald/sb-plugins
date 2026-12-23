@@ -71,11 +71,10 @@ const toResponse = (error: unknown) => {
   })
 }
 
+/** `path` is empty when the address isn't one of the proxy. */
 const readPath = ({ pathname }: URL, base: string) => {
-  if (!pathname.startsWith(base)) return undefined
-  const [, qa, path] =
-    /^(\/qa)?\/v1\/(.+)$/.exec(pathname.slice(base.length)) ?? []
-  if (path === undefined) return undefined
+  const ours = pathname.startsWith(base) ? pathname.slice(base.length) : ''
+  const [, qa, path = ''] = /^(\/qa)?\/v1\/(.+)$/.exec(ours) ?? []
   const environment: Environment = qa ? 'qa' : 'production'
   return { environment, path }
 }
@@ -141,9 +140,9 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
       throw new ProxyError(405, 'method_not_allowed', 'It only answers to GET')
     }
     const url = new URL(request.url)
-    const { environment, path } = readPath(url, base) ?? {}
+    const { environment, path } = readPath(url, base)
     // It is open, because whoever sets the proxy up has no editor's token.
-    if (environment && path === 'health') {
+    if (path === 'health') {
       readQuery(url.searchParams, {})
       const health = await checkHealth(environment)
       return Response.json(health, {
@@ -151,8 +150,8 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
         headers: HEADERS,
       })
     }
-    const readQuestion = path && findRoute(path)
-    if (!environment || !readQuestion) {
+    const readQuestion = findRoute(path)
+    if (!readQuestion) {
       throw new ProxyError(404, 'unknown_route', 'The proxy has no such path')
     }
 

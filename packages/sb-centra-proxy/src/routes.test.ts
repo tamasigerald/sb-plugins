@@ -241,17 +241,20 @@ describe('QA', () => {
     expect((await get('/v1/products')).status).toBe(200)
   })
 
-  test('without one of them never uses the one of production', async () => {
-    const { get, asked } = start({ env: { QA_CENTRA_TOKEN: undefined } })
+  test.each(['QA_CENTRA_ENDPOINT', 'QA_CENTRA_TOKEN'])(
+    'without %s never uses the one of production',
+    async (variable) => {
+      const { get, asked } = start({ env: { [variable]: undefined } })
 
-    const response = await get('/qa/v1/products')
+      const response = await get('/qa/v1/products')
 
-    expect(response.status).toBe(500)
-    expect(await response.json()).toMatchObject({
-      error: { code: 'misconfigured', variables: ['QA_CENTRA_TOKEN'] },
-    })
-    expect(asked.centra).toEqual([])
-  })
+      expect(response.status).toBe(500)
+      expect(await response.json()).toMatchObject({
+        error: { code: 'misconfigured', variables: [variable] },
+      })
+      expect(asked.centra).toEqual([])
+    },
+  )
 
   test('is not mentioned when production is the one without variables', async () => {
     const { get } = start({
@@ -457,6 +460,7 @@ describe('what the connection does not support', () => {
     ['/v1/bundles/501', ['bundles']],
     ['/v1/products?brands=5', ['brands']],
     ['/v1/products?collections=7', ['collections']],
+    ['/v1/products?brands=5&include=brand', ['brands']],
     ['/v1/products?include=brand,collection', ['brands', 'collections']],
     ['/v1/products?ids=101&attributes=care', ['attributes']],
     ['/v1/products?priceList=9', ['prices']],
