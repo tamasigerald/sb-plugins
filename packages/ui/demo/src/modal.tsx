@@ -17,6 +17,7 @@ export function Modal() {
   const list = useBundleList()
   const root = useRef<HTMLElement>(null)
   const search = useRef<HTMLInputElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
   const [view, setView] = useState<View>('rows')
   // What the editor opened. Where there is room for both panes, the first
   // bundle is open from the start.
@@ -44,14 +45,19 @@ export function Modal() {
     return () => document.removeEventListener('keydown', onKey)
   }, [closeModal])
 
+  const rowOf = (id: number | null) =>
+    root.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
+
+  const openBundle = (id: number) => {
+    setOpened(id)
+    // Without this, the keyboard has the rest of the list before the products.
+    requestAnimationFrame(() => title.current?.focus())
+  }
+
   const goBack = () => {
     const last = opened
     setOpened(null)
-    requestAnimationFrame(() =>
-      root.current
-        ?.querySelector<HTMLElement>(`[data-bundle="${last}"]`)
-        ?.focus(),
-    )
+    requestAnimationFrame(() => rowOf(last)?.focus())
   }
 
   return (
@@ -80,7 +86,7 @@ export function Modal() {
         <ListPane
           list={list}
           open={bundle?.id ?? null}
-          onOpen={setOpened}
+          onOpen={openBundle}
           searchRef={search}
           className={cn(
             'w-full @3xl:w-80 @3xl:border-r',
@@ -97,6 +103,14 @@ export function Modal() {
               view={view}
               onView={setView}
               onBack={goBack}
+              titleRef={title}
+              onLeave={(event) => {
+                const row = rowOf(bundle.id)
+                // On a narrow screen the list is hidden, and has no focus.
+                if (!row?.checkVisibility()) return
+                event.preventDefault()
+                row.focus()
+              }}
             />
           ) : (
             <p className="grid h-full place-items-center p-6 text-muted-foreground">

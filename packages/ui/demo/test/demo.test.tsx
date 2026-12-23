@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { Alone } from '../src/app'
@@ -47,6 +47,21 @@ describe('the modal', () => {
 
     await user.keyboard('{Escape}')
     expect(field()).toHaveFocus()
+  })
+
+  it('takes the focus to the bundle that opens, and back to its row', async () => {
+    const user = start()
+    await user.click(field())
+    const row = screen.getByRole('button', { name: /^Breakfast for two/ })
+    // jsdom has no layout to tell what is visible.
+    row.checkVisibility = () => true
+    row.focus()
+    await user.keyboard('{Enter}')
+    const title = screen.getByRole('heading', { name: 'Breakfast for two' })
+    await waitFor(() => expect(title).toHaveFocus())
+
+    await user.tab({ shift: true })
+    expect(row).toHaveFocus()
   })
 
   it('moves a product to the position that is typed', async () => {

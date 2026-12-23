@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { ArrowLeftIcon, LayoutGridIcon, Rows3Icon } from 'lucide-react'
-import { useRef } from 'react'
+import { type KeyboardEvent, type Ref, useRef } from 'react'
 import { Button } from '#components/button'
 import { Skeleton } from '#components/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '#components/toggle-group'
@@ -187,9 +187,19 @@ type Props = {
   view: View
   onView: (view: View) => void
   onBack: () => void
+  titleRef: Ref<HTMLHeadingElement>
+  /** Shift and Tab on the title: the way back to the bundle's row. */
+  onLeave: (event: KeyboardEvent) => void
 }
 
-export function BundlePane({ bundle, view, onView, onBack }: Props) {
+export function BundlePane({
+  bundle,
+  view,
+  onView,
+  onBack,
+  titleRef,
+  onLeave,
+}: Props) {
   const { orders, states, removeOrder } = useDemo()
   return (
     <div className="flex h-full flex-col">
@@ -204,7 +214,16 @@ export function BundlePane({ bundle, view, onView, onBack }: Props) {
           <ArrowLeftIcon />
         </Button>
         <div className="min-w-48 flex-1">
-          <h3 className="font-medium text-base">{bundle.name}</h3>
+          <h3
+            ref={titleRef}
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === 'Tab' && event.shiftKey) onLeave(event)
+            }}
+            className="w-fit rounded-sm font-medium text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {bundle.name}
+          </h3>
           <NotSoldIn markets={bundle.notIn} />
         </div>
         <ToggleGroup
