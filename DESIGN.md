@@ -1,0 +1,90 @@
+# Design
+
+How the plugins look and behave. It was decided in [#8](https://github.com/tamasigerald/sb-plugins/issues/8) from three working prototypes of `centra-bundles`. The pictures in [`docs/design/two-panes/`](docs/design/two-panes/) are the visual reference for every screen, with invented products.
+
+## The chosen version: two panes
+
+The list of bundles stays on the left and the open bundle is on the right, so an editor orders several bundles without going back.
+
+| Screen | Pictures |
+|---|---|
+| Field | [300 px](docs/design/two-panes/field-300.png), [450 px](docs/design/two-panes/field-450.png), [empty](docs/design/two-panes/field-empty.png), [error](docs/design/two-panes/field-error.png) |
+| List | [Loading](docs/design/two-panes/list-loading.png), [no bundles](docs/design/two-panes/list-empty.png), [no results](docs/design/two-panes/list-no-results.png), [error](docs/design/two-panes/list-error.png) |
+| Bundle as rows | [Ready](docs/design/two-panes/rows.png), [dragging](docs/design/two-panes/rows-drag.png), [loading](docs/design/two-panes/rows-loading.png) |
+| Bundle as pictures | [Ready](docs/design/two-panes/pictures.png), [dragging](docs/design/two-panes/pictures-drag.png), [loading](docs/design/two-panes/pictures-loading.png) |
+| Bundle, both views | [Empty](docs/design/two-panes/bundle-empty.png), [error](docs/design/two-panes/bundle-error.png), [undo](docs/design/two-panes/undo.png) |
+| Phone | [List](docs/design/two-panes/phone-list.png), [rows](docs/design/two-panes/phone-rows.png), [pictures](docs/design/two-panes/phone-pictures.png) |
+
+- **Panes:** the list is 320 px wide. When the modal is narrower than 768 px, one pane is shown at a time, with a button that goes back to the list.
+- **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
+- **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. While something is dragged, every number shows where its product would land.
+- **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section.
+- **Variant and product number:** under the name, so that products with the same name can be told apart.
+
+### Rejected
+
+- **One list**, where the bundle replaces the list. It is the closest to Storyblok, but an editor goes back between bundles, and moving a product far needs a long drag.
+- **Storefront**, with cards for bundles and products. It shows few items at a time and depends on good pictures. Its product card is now the pictures view.
+- **Several layouts that the installer chooses.** Every state, test and fix would be done several times, for the same task.
+
+## From Storyblok
+
+The values come from [`@storyblok/mui`](https://github.com/storyblok/mui) 1.0.0, MIT License, Copyright (c) 2024 Storyblok GmbH. [ADR 7](docs/adr/0007-shadcn-with-storybloks-look.md) says why they are copied.
+
+| What | Value |
+|---|---|
+| Primary | `#05807f`, on hover `#0a6465` |
+| Text | `#1b243f`, secondary `#5f616e` |
+| Borders | `#dbdde2`, of a form field `#c3c7cd` |
+| Backgrounds | `#ffffff`, soft `#f6f7f8`, selected `#ebecee` |
+| Error | `#c11c14`, soft `#faecec` |
+| Warning | `#fabd25`, soft `#fef9ed` with text `#645020` |
+| Information | `#e0e9f9` with text `#32449b` |
+| Success | `#d7f4e3` with text `#13523b` |
+| Font | Roboto, at 14 px, small text at 12 px. Weights 400 and 500 |
+| Corners | 5 px |
+| Button | 32 px high, 16 px of side padding |
+| Focus of a form field | border in the primary colour and a 3 px ring of it at 20% |
+
+## Ours
+
+- **Form fields** are 36 px high. On touch screens, fields and main buttons are 44 px high, and the text of fields is 16 px so that iOS doesn't zoom.
+- **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
+- **Modal corners** are 8 px. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
+- **Focus of a button** is a 2 px outline in the primary colour, 2 px away from it.
+- **One primary button** per screen. In the modal it is "Done".
+
+## Motion
+
+Motion explains a change and nothing else. Only `transform` and `opacity` move.
+
+| What | Duration | Curve |
+|---|---|---|
+| A dropped item settles | 220 ms | `cubic-bezier(0.25, 1, 0.5, 1)` |
+| The others make room | 260 ms | the same |
+| The modal opens, from 98% of its size | 200 ms | the same |
+| Hover and press | 150 ms | `ease-out` |
+
+- A dragged item follows the pointer without delay. Escape cancels the drag and leaves the modal open.
+- A reset, an undo and a typed position move the products as a drag does.
+- Opening a bundle and changing the view are instant.
+- With reduced motion, items don't slide and the modal only fades.
+
+## States
+
+- **Nothing jumps.** What arrives by itself takes the place of something with the same height. The field has the same height with and without an error, and the list has one line for its count, its progress and its error.
+- **Loading** has the shape of what is coming: rows or cards, in their sections.
+- **Empty** says what belongs there and has a button for the next step.
+- **Error** says what happened and who can fix it, and has "Try again". What was loaded stays on the screen, and the saved order isn't touched.
+- **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds.
+- **Missing** items keep their place, with their ID as the name, because only IDs are saved.
+- **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position.
+
+## Wording
+
+- Sentence case, short sentences, and no "please".
+- **Custom order** is the mark of a bundle that has an order, and **Centra's order** is the other one. "Ordered" reads as "bought".
+- Use "New", "Missing in Centra" and "QA" for the marks.
+- A missing item adds: "It may be inactive, or outside the markets that the proxy allows."
+- A button says what it does: "Remove order", "Reset to Centra's order", "Clear search and filters".
+- Name the person who can fix a problem: "Ask your developer to check the option proxyUrl."
