@@ -8,23 +8,42 @@ import {
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
 /**
- * Sonner gives the focus back only when it leaves the notices, or when the last
- * notice goes. A notice that goes before another one would lose the focus, and
- * Sonner would later take it from what the editor uses by then.
+ * Sonner takes the focus back whenever it leaves the notices, also from what the
+ * editor has just pressed or reached with Tab. So Sonner never hears that they
+ * have it, and it is given back here, only from a notice that goes away.
  */
 function returnFocus(notices: HTMLElement) {
-  const observer = new MutationObserver(() =>
-    notices
-      .querySelector<HTMLElement>(
-        '[data-removed=true]:focus, [data-removed=true] :focus',
-      )
-      ?.blur(),
-  )
+  let before: EventTarget | null = null
+  const isInside = (target: EventTarget | null) =>
+    notices.contains(target as Node | null)
+
+  const giveBack = () => {
+    const isGoing = document.activeElement?.closest('[data-removed=true]')
+    if (isGoing && before instanceof HTMLElement)
+      before.focus({ preventScroll: true })
+  }
+  const enter = (event: FocusEvent) => {
+    event.stopPropagation()
+    if (!isInside(event.relatedTarget)) before = event.relatedTarget ?? before
+    giveBack()
+  }
+  const leave = (event: FocusEvent) => {
+    // When the editor goes to another window, it comes back to the same notice.
+    if (document.hasFocus() && !isInside(event.relatedTarget)) before = null
+  }
+  const observer = new MutationObserver(giveBack)
+
+  notices.addEventListener('focusin', enter)
+  notices.addEventListener('focusout', leave)
   observer.observe(notices, {
     subtree: true,
     attributeFilter: ['data-removed'],
   })
-  return () => observer.disconnect()
+  return () => {
+    notices.removeEventListener('focusin', enter)
+    notices.removeEventListener('focusout', leave)
+    observer.disconnect()
+  }
 }
 
 /** Notices, most of them with Undo, stay for 6 seconds. */
