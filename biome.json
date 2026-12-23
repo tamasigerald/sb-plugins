@@ -61,6 +61,62 @@
           }
         }
       }
+    },
+    {
+      "includes": ["plugins/**", "packages/ui/demo/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ariakit/**",
+                      "@base-ui/**",
+                      "@base-ui-components/**",
+                      "@chakra-ui/**",
+                      "@dnd-kit/**",
+                      "@emotion/**",
+                      "@fontsource/**",
+                      "@fontsource-variable/**",
+                      "@headlessui/**",
+                      "@heroicons/**",
+                      "@heroui/**",
+                      "@mantine/**",
+                      "@mui/**",
+                      "@radix-ui/**",
+                      "@storyblok/mui",
+                      "@storyblok/mui/**",
+                      "@tabler/**",
+                      "antd",
+                      "antd/**",
+                      "class-variance-authority",
+                      "clsx",
+                      "cmdk",
+                      "cn",
+                      "lucide-react",
+                      "lucide-react/**",
+                      "radix-ui",
+                      "react-aria",
+                      "react-aria-components",
+                      "react-icons/**",
+                      "shadcn",
+                      "shadcn/**",
+                      "sonner",
+                      "tailwind-merge",
+                      "tw-animate-css",
+                      "vaul"
+                    ],
+                    "message": "A plugin takes its components, icons and styles from the ui package only. If something is missing there, add it to packages/ui."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }
