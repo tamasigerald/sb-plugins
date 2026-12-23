@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+import { showTheme } from '#lib/theme'
+import { Alone } from '../src/app'
+import '../src/style.css'
+
+/** The slots whose colour changes little by little, instead of at once. */
+let fading: string[]
+const note = ({ target, propertyName }: TransitionEvent) => {
+  if (!propertyName.endsWith('color')) return
+  const { slot } = (target as HTMLElement).dataset
+  fading.push(`${slot ?? (target as HTMLElement).tagName} ${propertyName}`)
+}
+
+const { search } = location
+const goTo = (query: string) =>
+  history.replaceState(null, '', location.pathname + query)
+
+beforeEach(async () => {
+  await page.viewport(1232, 800)
+  goTo('?theme=dark')
+  fading = []
+  document.addEventListener('transitionrun', note)
+})
+afterEach(() => {
+  document.removeEventListener('transitionrun', note)
+  goTo(search)
+  showTheme('field')
+})
+
+const twoFrames = () =>
+  new Promise((done) =>
+    requestAnimationFrame(() => requestAnimationFrame(done)),
+  )
+
+/** With the keyboard, so no control is under the pointer and changes for it. */
+const press = async (name: string | RegExp) => {
+  const button = page.getByRole('button', { name })
+  await expect.element(button).toBeVisible()
+  ;(button.element() as HTMLElement).focus()
+  await twoFrames()
+  fading = []
+  await userEvent.keyboard('{Enter}')
+}
+
+it('opens and closes the modal without a trace of the other theme', async () => {
+  const html = document.documentElement
+  await render(<Alone />)
+  expect(html.classList.contains('dark')).toBe(true)
+
+  await press(/custom orders/)
+  await expect
+    .element(page.getByRole('heading', { name: 'Bundle orders' }))
+    .toBeVisible()
+  await twoFrames()
+  expect(html.classList.contains('dark')).toBe(false)
+  expect(fading).toEqual([])
+
+  await press('Done')
+  await expect
+    .element(page.getByRole('button', { name: /custom orders/ }))
+    .toBeVisible()
+  await twoFrames()
+  expect(html.classList.contains('dark')).toBe(true)
+  expect(fading).toEqual([])
+})

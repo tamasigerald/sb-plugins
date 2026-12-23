@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useInsertionEffect } from 'react'
 
 /** Storyblok says which theme its editor has in the plugin's URL. */
 const isEditorDark = () =>
@@ -14,9 +14,12 @@ export const showTheme = (place: 'field' | 'modal') => {
   classList.toggle('dark', place === 'field' && isEditorDark())
 }
 
-/** Before the browser paints, so the modal never shows the field's colours. */
+/**
+ * Before any layout effect: one that measures the new page would give it the
+ * colours of the old theme, and its controls would then fade to the right ones.
+ */
 export const useEditorTheme = (isModalOpen: boolean) => {
-  useLayoutEffect(() => {
+  useInsertionEffect(() => {
     showTheme(isModalOpen ? 'modal' : 'field')
   }, [isModalOpen])
 }
