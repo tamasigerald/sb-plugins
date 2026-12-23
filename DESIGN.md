@@ -20,6 +20,7 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 - **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
 - **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. While something is dragged, every number shows where its product would land.
 - **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section.
+- **Version:** the last line of the modal has the plugin's version, under both panes. The pictures are older and don't show it there. For an admin the same line also says "New version: v0.2.0", with a link to its changes. A plugin without a modal has the line at the bottom of its field.
 - **Variant and product number:** under the name, so that products with the same name can be told apart.
 
 ### Rejected
@@ -96,6 +97,8 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 - **What can be touched** is at least 44 px in both directions on a touch screen.
 - **One primary button** per screen. In the modal it is "Done".
 
+- **Tabs that don't fit** scroll sideways, and fade at the end that has more.
+
 ## Motion
 
 Motion explains a change and nothing else. Only `transform` and `opacity` move.
@@ -115,9 +118,11 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 ## States
 
 - **Nothing jumps.** What arrives by itself takes the place of something with the same height. The field has the same height with and without an error, and the list has one line for its count, its progress and its error.
-- **Loading** has the shape of what is coming: rows or cards, in their sections.
+- **Loading** has the shape of what is coming: rows or cards, in their sections. A loading row is as high as a product with a name of one line.
+- **The version line** has room for the notice of a new version before it arrives: two lines where it is narrow.
 - **Empty** says what belongs there and has a button for the next step.
 - **Error** says what happened and who can fix it, and has "Try again". What was loaded stays on the screen, and the saved order isn't touched.
+- **Removing a product** with the keyboard gives the focus to the one that takes its place.
 - **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds.
 - **Missing** items keep their place, with their ID as the name, because only IDs are saved.
 - **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. Opening a bundle takes the focus to its title, and Shift and Tab from there go back to its row. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position. The name of the handle ends with that position: after a drop the focus goes back to the handle, and VoiceOver reads it instead of the notice.
@@ -129,4 +134,5 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - Use "New", "Missing in Centra" and "QA" for the marks.
 - A missing item adds: "It may be inactive, or outside the markets that the proxy allows."
 - A button says what it does: "Remove order", "Reset to Centra's order", "Clear search and filters".
+- A new major version adds this, and below 1.0.0 a new minor one too: "The store may need changes."
 - Name the person who can fix a problem: "Ask your developer to check the option proxyUrl."

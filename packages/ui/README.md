@@ -1,6 +1,6 @@
 # ui
 
-The controls that the plugins share: [shadcn](https://ui.shadcn.com) on Tailwind 4, with the look of Storyblok's editor. `DESIGN.md`, at the root, says why each thing looks as it does. The package isn't published: each plugin compiles what it uses.
+The components that the plugins share: [shadcn](https://ui.shadcn.com) on Tailwind 4, with the look of Storyblok's editor. `DESIGN.md`, at the root, says why each thing looks as it does. The package isn't published: each plugin compiles what it uses.
 
 ## Use it in a plugin
 
@@ -20,14 +20,57 @@ mount(<App />)
 - The font is two files that Vite has to put inside the plugin: set `build.assetsInlineLimit` as `vite.config.ts` does here.
 - `src/styles/notices.css` has the licences of the font and of Storyblok's colours. They stay in the compiled file only while it is the first import of `globals.css`.
 
+- Import everything that is seen from `ui`, and never from the library behind it: Biome refuses that. Icons are in `ui/lib/icons` and notices in `ui/lib/toast`. Add there what is missing.
+
 To add a control, run `bunx shadcn@latest add <name>` in this folder, and then give it the measures of `DESIGN.md`.
+
+## The shared components
+
+| Component | What it does |
+|---|---|
+| `modal-frame` | The bar with the title and "Done", Escape, and the last line. Everything inside measures itself with container queries, so a component used outside it needs a parent with `@container` |
+| `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row |
+| `section-header` | The line above a list. Without a title, it is loading |
+| `product-row` | A product, in a list or alone |
+| `marks` | New, missing with its reason, QA, and the markets that don't sell an item |
+| `search`, `tabs` | Escape clears the search first, and then closes the modal |
+| `placeholder`, `states` | Loading, empty and error |
+| `version-line` | The version, and the notice of a new one |
+
+### The version line
+
+It is the `footer` of the `ModalFrame`, or the last line of the field of a plugin without a modal. Call the hook once, at the root of the plugin, so that the answer is there when the modal opens:
+
+```tsx
+import { VersionLine } from 'ui/components/version-line'
+import { useNewVersion } from 'ui/hooks/use-new-version'
+import { version } from '../package.json'
+
+const newVersion = useNewVersion({
+  plugin: 'centra-bundles',
+  version,
+  updates: data.options.updates,
+  storyId: data.storyId,
+  requestUserContext: actions.requestUserContext,
+})
+
+<VersionLine version={version} newVersion={newVersion} />
+```
+
+`plugin` is the name of the folder in `plugins/`. Only an admin's browser asks GitHub, at most once each time a story is opened, and never when the plugin's option `updates` is `off`. It reads the number in `.release-please-manifest.json` on `main`, and nothing else. When it can't be read, as while this repository is private, there is no notice.
 
 ## The demo
 
 `demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
+
+Its button "Open every shared component", or `#components` at the end of its URL outside Storyblok, opens a page with each shared component in hard cases.
 
 | Where | How |
 |---|---|
 | In a browser, or on a phone in the same network | `bun run dev`, then open the URL it prints |
 | In Storyblok's sandbox | `bun run dev`, then open [the sandbox](https://plugin-sandbox.storyblok.com/field-plugin/) with that URL |
 | In a real space, next to native fields | `bun run build`, then `npx @storyblok/field-plugin-cli@latest deploy`. It asks for your personal access token |
+
+## Tests
+
+The files that end in `.browser.test.tsx` need a layout, and run in the Google Chrome that is installed: dragging, touch, colours and axe. The others run in jsdom.
