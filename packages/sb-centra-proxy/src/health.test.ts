@@ -59,7 +59,7 @@ test.each<[string, string, Env]>([
 
 test.each<[string, string, string]>([
   ['/v1/health', 'CENTRA_API', 'secret-api'],
-  ['/v1/health', 'CENTRA_API', 'checkout'],
+  ['/v1/health', 'CENTRA_API', 'shop'],
   ['/v1/health', 'CENTRA_API', 'constructor'],
   ['/v1/health', 'CENTRA_ENDPOINT', 'secret-address'],
   ['/v1/health', 'CENTRA_ENDPOINT', 'http://secret.example.com/api'],

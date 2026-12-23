@@ -285,7 +285,7 @@ test('a wrong setting stops every route, instead of being ignored', async () => 
     ['CENTRA_MARKETS', '1,all'],
     ['CENTRA_MARKETS', ','],
     ['CENTRA_LANGUAGE', 'Swedish, please'],
-    ['CENTRA_API', 'checkout'],
+    ['CENTRA_API', 'shop'],
     ['CENTRA_ENDPOINT', 'http://centra.example.com'],
     ['CENTRA_TOKEN', ''],
   ] as const) {

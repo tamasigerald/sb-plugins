@@ -44,7 +44,7 @@ export type ErrorDetails = {
   parameter?: string
   /** The names of the variables to correct. */
   variables?: string[]
-  /** The product filters that aren't on in the store's API plugin. */
+  /** The product filters that Centra can't apply in this store. */
   filters?: ProductFilter[]
   /** What Centra's API can't return. */
   features?: string[]
