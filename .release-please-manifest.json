@@ -1,3 +1,4 @@
 {
-  "packages/sb-centra-client": "0.0.0"
+  "packages/sb-centra-client": "0.0.0",
+  "packages/sb-centra-proxy": "0.0.0"
 }

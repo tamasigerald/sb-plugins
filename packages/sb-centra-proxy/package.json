@@ -1,0 +1,39 @@
+{
+  "name": "sb-centra-proxy",
+  "version": "0.0.0",
+  "description": "Read-only API that gives Centra's catalogue to Storyblok field plugins",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tamasigerald/sb-plugins.git",
+    "directory": "packages/sb-centra-proxy"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "bun --env-file=../../.env scripts/dev.ts",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@storyblok/region-helper": "^1.7.0",
+    "sb-centra-client": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

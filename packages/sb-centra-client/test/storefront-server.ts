@@ -135,7 +135,11 @@ const toDisplayItem = (
   scope: Scope,
 ): object => ({
   id: product.id,
-  name: product.translations[scope.languageCode?.[0] ?? ''] ?? product.name,
+  name:
+    // Centra takes the code with capital letters too, and gives the default name
+    // for a language that it doesn't have, without an error.
+    product.translations[scope.languageCode?.[0]?.toLowerCase() ?? ''] ??
+    product.name,
   uri: product.uri,
   productNumber: product.productNumber,
   productVariant: { name: product.variant },
@@ -193,6 +197,8 @@ const FILTERS: Record<string, 'brand' | 'collection' | 'category'> = {
 const EVERY_FILTER = Object.keys(FILTERS)
 
 const root = (store: Store, offered: string[]) => ({
+  languages: store.languages.map((code) => ({ code })),
+
   markets: ({ id }: { id?: number[] }) =>
     store.markets.filter((market) => !id || id.includes(market.id)),
 

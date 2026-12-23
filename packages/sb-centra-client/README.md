@@ -37,6 +37,7 @@ The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and fi
 - **The products of a bundle come from the bundle.** One in Preview is there, but not in the list of products.
 - **`supports` says what the API can do,** so you can hide the rest.
 - **A filter works only when the store's API plugin has it on.** See [Filters](#filters).
+- **Centra doesn't refuse a market or a language that the store doesn't have.** It returns nothing of that market, and the names in its default language. `unknownSettings` says whether `markets` or `language` has one.
 - **There is no cache.** A change in Centra can take about a minute to be returned.
 
 ## Filters

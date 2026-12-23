@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    // The client's source, so that types and tests don't need its build.
+    "paths": {
+      "sb-centra-client": ["../sb-centra-client/src/index.ts"]
+    }
+  },
+  "include": ["src", "scripts", "test", "vitest.config.ts"]
+}

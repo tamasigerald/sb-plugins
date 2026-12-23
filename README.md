@@ -48,7 +48,7 @@ These are optional:
 | `CENTRA_LANGUAGE` | The language of the names that editors see | Centra's default |
 | `QA_CENTRA_ENDPOINT`, `QA_CENTRA_TOKEN` | The same two values, for Centra's QA | A plugin set to QA shows an error |
 
-`/v1/health` says which setting is wrong and what the connection supports.
+`/v1/health` says which setting is wrong and what the connection supports. The [proxy's README](packages/sb-centra-proxy/README.md) has its routes and errors.
 
 ## Design
 
@@ -77,7 +77,7 @@ bun run build      # builds every piece that has a build
 | Piece | Run it | Test it | Build it |
 |---|---|---|---|
 | A plugin, in `plugins/` | `bun run dev`, then open [Storyblok's sandbox](https://plugin-sandbox.storyblok.com/field-plugin/) with the URL it prints | `bun run test` | `bun run build`, which writes one JavaScript file to `dist/` |
-| A package, in `packages/` | It runs inside the plugin or the starter that uses it | `bun run test` | `bun run build`, when it has one |
+| A package, in `packages/` | It runs inside the plugin or the starter that uses it. `sb-centra-proxy` also has `bun run dev` | `bun run test` | `bun run build`, when it has one |
 | A starter, in `starters/` | `bun install`, then `bun run dev` | `bun run test` | `bun run build` |
 
 A starter is not part of the workspace. It has its own lock file and plain versions, because the deploy button copies that folder alone.
