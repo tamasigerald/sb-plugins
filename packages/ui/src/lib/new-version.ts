@@ -17,8 +17,8 @@ const partsOf = (version: unknown) => {
   return parts ? parts.slice(1).map(Number) : undefined
 }
 
-/** What to tell an admin about the latest version, if it is newer. */
-const compare = (
+/** What to tell a space admin about the latest version, if it is newer. */
+export const compare = (
   plugin: string,
   current: string,
   latest: unknown,
@@ -46,25 +46,27 @@ const readManifest = async (plugin: string): Promise<unknown> => {
   })
   if (!response.ok) return undefined
   const versions = await response.json()
-  return versions?.[`plugins/${plugin}`]
+  const version = versions?.[`plugins/${plugin}`]
+  return partsOf(version) ? version : undefined
 }
 
 // Storyblok loads a plugin again each time its block is opened, and once for
 // each of its fields, so the answer is kept for the story in the tab's storage.
-// Where the browser denies it, only this page remembers.
+// Where the browser denies it or has no room, only this page remembers.
 const memory = new Map<string, string>()
 
 const recall = (key: string) => {
   try {
-    return sessionStorage.getItem(key)
+    return memory.get(key) ?? sessionStorage.getItem(key)
   } catch {
-    return memory.get(key) ?? null
+    return null
   }
 }
 
 const remember = (key: string, value: string) => {
   try {
     sessionStorage.setItem(key, value)
+    memory.delete(key)
   } catch {
     memory.set(key, value)
   }
@@ -80,7 +82,10 @@ type Question = {
   storyId: number | undefined
 }
 
-/** Asks GitHub at most once each time a story is opened. It never fails. */
+/**
+ * Asks GitHub at most once for each plugin, each time a story is opened. Where
+ * nothing can be stored, it is once each time the page loads. It never fails.
+ */
 export const findNewVersion = async ({
   plugin,
   version,

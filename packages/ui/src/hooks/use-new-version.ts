@@ -18,7 +18,7 @@ type Options = {
  * The newer version of the plugin, for `VersionLine`. Call it where the plugin
  * starts, so that the notice is there when the modal opens.
  *
- * Only an admin of the space is told, and only an admin's browser asks GitHub.
+ * Only a space admin is told, and only a space admin's browser asks GitHub.
  */
 export const useNewVersion = ({
   plugin,

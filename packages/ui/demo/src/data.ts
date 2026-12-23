@@ -291,7 +291,7 @@ export const itemsOf = (section: Section, saved?: number[]): Item[] => {
 export const nameOf = ({ id, product }: Item) =>
   product?.name ?? `Product ${id}`
 
-export const detailOf = ({ product }: Item) =>
+export const detailOf = ({ product }: Pick<Item, 'product'>) =>
   product && `${product.variant}, ${product.number}`
 
 export const labelOf = ({ id, product }: Item) =>

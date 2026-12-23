@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import type { ProductRow } from '#components/product-row'
-import type { NewVersion } from '#lib/new-version'
-import { bundles } from './data'
+import { compare } from '#lib/new-version'
+import { bundles, detailOf } from './data'
 
 export type HardProduct = { id: number } & Pick<
   ComponentProps<typeof ProductRow>,
@@ -76,21 +76,18 @@ export const HUNDREDS: HardProduct[] = [
     return {
       id: index + 1,
       name: product?.name ?? '',
-      detail: product && `${product.variant}, ${product.number}`,
+      detail: detailOf({ product }),
       picture: product?.picture,
       price: product?.price,
     }
   }),
 ]
 
-const versionOf = (version: string, mayNeedChanges: boolean): NewVersion => ({
-  version,
-  mayNeedChanges,
-  link: `https://github.com/tamasigerald/sb-plugins/releases/tag/centra-bundles-v${version}`,
-})
+/** What an admin with v0.1.0 is told. */
+const noticeOf = (latest: string) => compare('centra-bundles', '0.1.0', latest)
 
 export const VERSIONS = {
-  patch: versionOf('0.1.1', false),
-  breaking: versionOf('0.2.0', true),
-  long: versionOf('12.10.24', true),
+  patch: noticeOf('0.1.1'),
+  breaking: noticeOf('0.2.0'),
+  long: noticeOf('12.10.24'),
 }

@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VersionLine } from '#components/version-line'
 import { useNewVersion } from '#hooks/use-new-version'
+import { findNewVersion } from '#lib/new-version'
 
 const MANIFEST =
   'https://raw.githubusercontent.com/tamasigerald/sb-plugins/main/.release-please-manifest.json'
@@ -176,17 +177,57 @@ describe('how often GitHub is asked', () => {
     expect(github).toHaveBeenCalledOnce()
   })
 
-  it('once each time the plugin loads, where the browser stores nothing', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new DOMException('Denied', 'SecurityError')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('Denied', 'SecurityError')
-    })
+  it('again for another plugin of the story, which has its own answer', async () => {
+    github.mockImplementation(async () =>
+      Response.json({ 'plugins/one': '0.1.1', 'plugins/two': '0.1.2' }),
+    )
+    const field = { version: '0.1.0', storyId: 1 }
+    const one = await findNewVersion({ ...field, plugin: 'one' })
+    const two = await findNewVersion({ ...field, plugin: 'two' })
+    expect([one?.version, two?.version]).toEqual(['0.1.1', '0.1.2'])
+    expect(github).toHaveBeenCalledTimes(2)
+  })
+
+  const refuse = () => {
+    throw new DOMException('Denied', 'SecurityError')
+  }
+
+  // Each with a story of its own, because the page remembers it.
+  it.each([
+    ['denies its storage', 71, ['getItem', 'setItem']],
+    ['has no room left in its storage', 72, ['setItem']],
+  ] as const)(
+    'once while the page is open, where the browser %s',
+    async (_, storyId, methods) => {
+      release('0.1.1')
+      render(<Plugin storyId={1} />)
+      await screen.findByRole('link')
+      github.mockClear()
+
+      for (const method of methods) {
+        vi.spyOn(Storage.prototype, method).mockImplementation(refuse)
+      }
+      loadAgain({ storyId })
+      await screen.findByRole('link')
+      loadAgain({ storyId })
+      await screen.findByRole('link')
+      expect(github).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('again for the next story, when the storage works again', async () => {
     release('0.1.1')
-    render(<Plugin />)
+    const denied = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(refuse)
+    render(<Plugin storyId={73} />)
     await screen.findByRole('link')
-    expect(github).toHaveBeenCalledOnce()
+    denied.mockRestore()
+    loadAgain({ storyId: 74 })
+    await screen.findByRole('link')
+    loadAgain({ storyId: 74 })
+    await screen.findByRole('link')
+    expect(github).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -229,6 +270,14 @@ describe('a file that says nothing useful', () => {
     expect(github).toHaveBeenCalledOnce()
     expect(line()).toBe('v0.1.0')
     expect(error).not.toHaveBeenCalled()
+  })
+
+  it('is not kept', async () => {
+    release('9.0.0 <b>hello</b>')
+    render(<Plugin />)
+    await settle()
+    expect(JSON.stringify(sessionStorage)).toContain('centra-bundles')
+    expect(JSON.stringify(sessionStorage)).not.toContain('hello')
   })
 
   it('doesn’t trust what another plugin stored either', async () => {
