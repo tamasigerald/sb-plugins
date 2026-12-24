@@ -12,7 +12,6 @@ A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` check
 - Whatever a build bundles goes in `dependencies`, because `bun run audit` skips `devDependencies`.
 - It is in `release-please-config.json` as `"plugins/<name>": {}`, and in `.release-please-manifest.json` as `"plugins/<name>": "0.0.0"`. A package with `"private": true` isn't released, so it is in neither.
 - An npm package has a `repository` with this repository's URL and its folder: npm compares it with the repository that publishes.
-- Once both `packages/` and `plugins/` have a piece, remove `non-existant-packages` from sherif's `ignoreRule` in the root `package.json`.
 
 ## A field plugin
 

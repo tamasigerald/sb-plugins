@@ -16,7 +16,7 @@ They are written in the field's settings, in the block's schema. The field says 
 | `environment` | `production` or `qa` | `production` |
 | `show` | Data to add to each product: `brand`, `collection`, `category` or names of custom attributes, separated by commas | Picture, name, variant and product number |
 | `pricelist` | ID of the price list whose prices are shown | No prices |
-| `updates` | `off`, to stop looking for new versions of the plugin | Admins of the space are told about them |
+| `updates` | `off`, to stop looking for new versions of the plugin | Space admins are told about them |
 
 Options are part of the block's schema, and everyone who can read the schema can read them. Don't put a secret there.
 
