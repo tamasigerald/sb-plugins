@@ -9,9 +9,10 @@ import '../src/style.css'
 const EDITOR = '?host=app.storyblok.com'
 const SANDBOX = '?host=plugin-sandbox.storyblok.com'
 
-/** Measured on iPhones: the page of the modal, and how much of it, from the
- * top, Storyblok covers with the browser's bars shown. `most` is what it can
- * cover of a page of that height, with the highest bars. */
+/** The page of the modal, and how much of it, from the top, Storyblok covers
+ * with the browser's bars shown. From a real iPhone in Chrome (#43), and from a
+ * simulated one in Safari on a copy of Storyblok's page. `most` is what it can
+ * cover of a page of that height, with the highest bars and without a banner. */
 const COVERED = [
   {
     phone: 'an iPhone, in Chrome',

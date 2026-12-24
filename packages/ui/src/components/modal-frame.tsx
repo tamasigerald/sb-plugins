@@ -36,6 +36,9 @@ const isUnderHeader = () => {
  * the middle of what they leave, with 32 px of padding: upright, with bars of 102 px,
  * the most that was measured, that covers 116 px less an eighth of this page. It
  * never covers more than 73 px, because the frame doesn't start above the screen.
+ *
+ * It isn't enough under a banner of Storyblok, such as the one of a trial, which
+ * pushes the header down by its own height: one of 50 px can hide all of "Done".
  */
 const BELOW_HEADER =
   '[@media(max-width:383px)_or_(max-height:383px)]:pt-[clamp(0px,116px-12.5dvh,73px)]'
