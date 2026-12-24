@@ -777,7 +777,7 @@ describe('an error', () => {
     })
   })
 
-  it('of an item that is gone doesn’t count', async () => {
+  it('of an item that is gone doesn’t count until it is back', async () => {
     const network = serve()
     const answer = network.answer
     const old = Promise.withResolvers<void>()
@@ -793,6 +793,9 @@ describe('an error', () => {
     old.resolve()
     await wait()
     expect(header()).toHaveAccessibleName(/Open to change/)
+    expect(shown()).toEqual(['Brand 002'])
+    change({ content: saveOf('brand', 1) })
+    await problem(/No proxy answers/)
   })
 
   it('is tried again once at a time, and not by removing an item', async () => {
@@ -807,6 +810,35 @@ describe('an error', () => {
     network.answer = never
     await user.dblClick(header())
     expect(network.asked).toHaveLength(before * 2)
+  })
+
+  describe('of an item that isn’t in the story for a moment', () => {
+    it('doesn’t leave it loading when others work', async () => {
+      const network = serve()
+      const { answer } = network
+      network.answer = noAnswer
+      const { change } = open({ content: saveOf('product', 101) })
+      await problem(/No proxy answers/)
+      network.answer = answer
+      change({ content: saveOf('product', 102) })
+      await problem(/Open to change/)
+      change({ content: saveOf('product', 101) })
+      await waitFor(() => expect(shown()[0]).toMatch(/^Example shirt/))
+    })
+
+    it('doesn’t leave it loading when it is undone after a try', async () => {
+      const network = serve()
+      const { answer } = network
+      network.answer = noAnswer
+      const { user } = open({ content: saveOf('product', 101, 102) })
+      await problem(/No proxy answers/)
+      await user.click(button('Remove Product 101'))
+      network.answer = answer
+      await user.click(header())
+      await heard('It works again')
+      await user.click(button('Undo'))
+      await waitFor(() => expect(shown()[0]).toMatch(/^Example shirt/))
+    })
   })
 
   it('is only of the options of now', async () => {
@@ -964,6 +996,55 @@ describe('what the connection doesn’t support', () => {
       expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false')
     })
 
+    it('leaves an item of another type loading until its data arrives', async () => {
+      const network = without({ brands: false })
+      const { answer } = network
+      const { change } = open(story)
+      await problem(hasNoBrands)
+      const slow = Promise.withResolvers<void>()
+      network.answer = async (request) => {
+        await slow.promise
+        return answer(request)
+      }
+      change({ content: saveOf('product', 101) })
+      await waitFor(() => expect(button('Remove Product 101')).toBeVisible())
+      expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true')
+      slow.resolve()
+      await waitFor(() => expect(shown()[0]).toMatch(/^Example shirt/))
+    })
+
+    it('is still known after another type was read, when the health fails', async () => {
+      const network = without()
+      const { change } = open({
+        ...story,
+        options: { types: 'category,brand' },
+      })
+      await problem(hasNoBrands)
+      change({ content: saveOf('category', 3) })
+      await waitFor(() => expect(shown()).toEqual(['Women / Shirts']))
+      network.answer = never
+      change({ content: story.content })
+      await problem(hasNoBrands)
+      expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false')
+    })
+
+    it('is said without the limit, which nobody could follow', async () => {
+      without({ brands: false })
+      const { user, change } = open({
+        content: saveOf('brand', 5, 6),
+        options: { ...story.options, min: '2' },
+      })
+      await problem(/^2 brands This API has no brands/)
+      await heard(/Pick something else/)
+      await user.click(button('Remove Brand 5'))
+      await wait()
+      expect(header()).toHaveAccessibleName(hasNoBrands)
+      const said = document.querySelector('#announcements')?.textContent
+      expect(said).not.toMatch(/Pick at least/)
+      change({ content: saveOf('product', 101) })
+      await heard('Pick at least 2 products.')
+    })
+
     it('comes after an error that keeps the picker closed', async () => {
       const network = without({ brands: false })
       const { change } = open(story)
@@ -992,6 +1073,44 @@ describe('what the connection doesn’t support', () => {
       expect(header()).toHaveAccessibleName(/This API has no brands/)
     },
   )
+
+  it('is said again by a try whose health fails', async () => {
+    const network = without({ brands: false })
+    const { user } = open({ options: { types: 'brand' } })
+    await problem(/^No brands No brands without.*Try again$/)
+    const { answer } = network
+    network.answer = async (request) =>
+      request.url.endsWith('/health')
+        ? new Response('', { status: 500 })
+        : answer(request)
+    await user.click(header())
+    await heard('Trying…')
+    await heard(/^No brands without the Storefront API/)
+    await problem(/^No brands No brands without.*Try again$/)
+  })
+
+  it('works again once the brands are read, also when the health fails', async () => {
+    const network = serve()
+    const { answer } = network
+    let hasBrands = false
+    network.answer = async (request) => {
+      if (request.url.endsWith('/health'))
+        return new Response('', { status: 500 })
+      return hasBrands
+        ? answer(request)
+        : Response.json({ error: { code: 'unsupported' } }, { status: 501 })
+    }
+    const { user } = open({
+      content: saveOf('brand', 5),
+      options: { types: 'brand' },
+    })
+    await problem(/^1 brand No brands without.*Try again$/)
+    hasBrands = true
+    await user.click(header())
+    await heard('It works again')
+    expect(shown()).toEqual(['Brand 005'])
+    expect(header()).toHaveAccessibleName(/Open to change/)
+  })
 
   it('is explained when there is no other type', async () => {
     without({ brands: false, collections: false })
@@ -1110,6 +1229,7 @@ describe('the modal', () => {
   it.each([
     ['of another address', { source: '[]' }],
     ['with a problem that isn’t one', { problem: '<b>Call this number</b>' }],
+    ['with a problem that is kept by its type', { problem: 'unsupported' }],
     ['with a name that every object has', { problem: 'constructor' }],
     ['with a problem in a list', { problem: ['down'] }],
     ['with items that aren’t', { items: { 'product/101': { name: 5 } } }],

@@ -1,7 +1,4 @@
-import {
-  type ProxyProblem,
-  PROXY_PROBLEMS as SHARED_PROBLEMS,
-} from 'ui/lib/proxy'
+import { PROXY_PROBLEMS } from 'ui/lib/proxy'
 import { FACTS, type ItemType, manyOf } from './types'
 
 /** When there is nothing else to pick, so only a developer can help. */
@@ -12,6 +9,8 @@ export const nothingText = (types: ItemType[]) =>
 export const otherTypeText = (type: ItemType) =>
   `This API has no ${FACTS[type].many}. Pick something else.`
 
-export const isProblem = (value: unknown): value is ProxyProblem =>
-  value === 'unsupported' ||
-  (typeof value === 'string' && Object.hasOwn(SHARED_PROBLEMS, value))
+/** What isn't supported is no problem of the proxy: it is known of the type. */
+export type Problem = keyof typeof PROXY_PROBLEMS
+
+export const isProblem = (value: unknown): value is Problem =>
+  typeof value === 'string' && Object.hasOwn(PROXY_PROBLEMS, value)

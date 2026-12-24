@@ -77,7 +77,8 @@ export function Plugin({ data, actions }: Props) {
     options,
   )
   // What the field had when it opened is read with it. This is for a change.
-  const limitText = limit?.text
+  // Of a type that isn't supported, nothing more can be picked.
+  const limitText = catalogue.typeProblem ? undefined : limit?.text
   const saidLimit = useRef(limitText)
   useEffect(() => {
     if (limitText && limitText !== saidLimit.current) announce(limitText)

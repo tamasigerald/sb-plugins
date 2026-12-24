@@ -1,13 +1,9 @@
 import type { Category, Feature, Product } from 'sb-centra-client'
 import type { Health } from 'sb-centra-proxy'
 import { detailOf, detailsQuery } from 'ui/lib/product-details'
-import {
-  type AskProxy,
-  ProxyFailure,
-  type ProxyProblem,
-  problemOf,
-} from 'ui/lib/proxy'
+import { type AskProxy, ProxyFailure, problemOf } from 'ui/lib/proxy'
 import type { Options } from './options'
+import type { Problem } from './proxy'
 import {
   isId,
   readCopies,
@@ -152,8 +148,8 @@ export type Answer = {
   items: Items
   /** Nothing, when nobody could tell. */
   supports?: Supports
-  /** Why the items aren't there. */
-  problem?: ProxyProblem
+  /** Why the items aren't there, unless `supports` says it of their type. */
+  problem?: Problem
 }
 
 const readSupports = async (ask: AskProxy): Promise<Supports | undefined> => {
@@ -191,18 +187,26 @@ export const readCatalogue = async (
   ask: AskProxy,
   question: Question,
 ): Promise<Answer> => {
+  const { type, ids } = question
   const health = readSupports(ask)
+  // Every connection has the types without a feature, so it is never the type.
+  const feature = ids.some((id) => id <= MOST_ID)
+    ? FACTS[type].feature
+    : undefined
+  /** The items say it of their own type, also when the health fails. */
+  const readWith = async (has: boolean) =>
+    feature ? { ...(await health), [feature]: has } : health
   try {
     const items = await readItems(ask, question, health)
-    return { items, supports: await health }
+    return { items, supports: await readWith(true) }
   } catch (reason) {
     const problem = problemOf(reason)
-    // Every connection has the types without a feature, so it can't be the type.
-    const isWrong = problem === 'unsupported' && !FACTS[question.type].feature
+    if (problem !== 'unsupported')
+      return { items: {}, supports: await health, problem }
     return {
       items: {},
-      supports: await health,
-      problem: isWrong ? 'failed' : problem,
+      supports: await readWith(false),
+      problem: feature ? undefined : 'failed',
     }
   }
 }

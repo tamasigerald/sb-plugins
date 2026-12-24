@@ -154,11 +154,30 @@ describe('what the connection doesn’t have', () => {
   })
 
   it('is unknown when the health says nothing that can be read', async () => {
-    const { supports, items } = await read('brand', [CHAIR], {
+    const { supports, items } = await read('category', [CHAIR], {
       supports: null as never,
     })
     expect(supports).toBeUndefined()
-    expect(items['brand/101']).toMatchObject({ name: 'Chair' })
+    expect(items['category/101']).toMatchObject({ name: 'Chair' })
+  })
+
+  it('is said by the items of a type, more than by the health', async () => {
+    const health = { brands: true, prices: false }
+    const refused = await read('brand', [], { supports: health }, () => true)
+    expect(refused.supports).toEqual({ brands: false, prices: false })
+    const missing = await read('brand', [], { supports: { brands: false } })
+    expect(missing.supports).toEqual({ brands: true })
+  })
+
+  it.each([
+    ['nothing', []],
+    ['an ID that Centra can’t have', [2 ** 31]],
+  ])('isn’t said by asking for %s', async (_, ids) => {
+    const supports = { brands: false }
+    const answered = await read('brand', [], { supports, ids })
+    expect(answered.supports).toEqual(supports)
+    const refused = await read('brand', [], { ids }, () => true)
+    expect(refused).toMatchObject({ supports: undefined, problem: 'failed' })
   })
 
   it('is every detail when nobody could tell which one it is', async () => {
@@ -179,7 +198,7 @@ describe('what the connection doesn’t have', () => {
   it('isn’t asked for again when it is the type, or for another problem', async () => {
     const supports = { brands: false }
     const brand = await read('brand', [], { supports }, () => true)
-    expect(brand).toMatchObject({ supports, problem: 'unsupported' })
+    expect(brand).toMatchObject({ supports, problem: undefined })
     expect(brand.asked).toHaveLength(1)
     const other = await read('product', undefined, { supports })
     expect(other).toMatchObject({ supports, problem: 'url' })
