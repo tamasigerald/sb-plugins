@@ -10,11 +10,24 @@ const EDITOR = '?host=app.storyblok.com'
 const SANDBOX = '?host=plugin-sandbox.storyblok.com'
 
 /** Measured on iPhones: the page of the modal, and how much of it, from the
- * top, Storyblok covers with the browser's bars shown. */
+ * top, Storyblok covers with the browser's bars shown. `most` is what it can
+ * cover of a page of that height, with the highest bars. */
 const COVERED = [
-  { phone: 'an iPhone, in Chrome', width: 290, height: 570, covered: 45 },
-  { phone: 'an iPhone, in Safari', width: 298, height: 539, covered: 18 },
-  { phone: 'one on its side', width: 611, height: 228, covered: 73 },
+  {
+    phone: 'an iPhone, in Chrome',
+    width: 290,
+    height: 570,
+    covered: 45,
+    most: 45,
+  },
+  {
+    phone: 'an iPhone, in Safari',
+    width: 298,
+    height: 539,
+    covered: 18,
+    most: 49,
+  },
+  { phone: 'one on its side', width: 611, height: 228, covered: 73, most: 73 },
 ]
 
 const { search } = location
@@ -88,7 +101,7 @@ afterEach(async () => {
   await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false })
 })
 
-describe.each(COVERED)('the modal of $phone', ({ covered, ...size }) => {
+describe.each(COVERED)('the modal of $phone', ({ covered, most, ...size }) => {
   beforeEach(async () => {
     pretendIos()
     await open(size, EDITOR)
@@ -102,6 +115,11 @@ describe.each(COVERED)('the modal of $phone', ({ covered, ...size }) => {
       expect(boxOf(part).right).toBeLessThanOrEqual(size.width)
     }
     expect(done().scrollWidth).toBeLessThanOrEqual(done().clientWidth)
+  })
+
+  it('leaves only the most that Storyblok can cover', () => {
+    const bar = title().parentElement as HTMLElement
+    expect(Math.round(boxOf(bar).top)).toBe(most)
   })
 
   it('closes with a touch at the top of "Done"', async () => {
