@@ -524,6 +524,8 @@ describe('the modal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Undo' }))
     expect(undo).toHaveBeenCalledOnce()
+    // Sonner takes a moment to remove it, and fails if the page is gone by then.
+    await waitFor(() => expect(screen.queryByText('Order removed')).toBeNull())
   })
 
   it('has the version of the plugin in its last line', async () => {
