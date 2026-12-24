@@ -1,14 +1,9 @@
-import { createRoot } from 'react-dom/client'
-import App from './App'
+import { mount } from 'ui/lib/mount'
+import { App } from './app'
 import './style.css'
-import { createRootElement } from './createRootElement'
 
-const rootNode = createRootElement()
-document.body.appendChild(rootNode)
+mount(<App />)
 
-createRoot(rootNode).render(<App />)
-
-// This error replaces another error which message is harder to understand and impossible to avoid util the issue https://github.com/storyblok/field-plugin/issues/107 has been resolved.
-throw new Error(
-  `This error can be safely ignored. It is caused by the legacy field plugin API. See issue https://github.com/storyblok/field-plugin/issues/107`,
-)
+// Storyblok's generator adds this. It replaces an error of its older plugin API
+// that is harder to understand: https://github.com/storyblok/field-plugin/issues/107
+throw new Error('This error can be safely ignored. Storyblok causes it.')
