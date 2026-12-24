@@ -15,6 +15,7 @@ import {
   offeredOf,
   readCatalogue,
   readLeftItems,
+  type Shown,
   type Supports,
 } from './catalogue'
 import { demoProxy } from './demo/proxy'
@@ -197,13 +198,56 @@ export const useCatalogue = (
     announce(told.text ?? 'It works again')
   }
 
+  /** Adds to what is known, unless it is of an old address. */
+  const add = (items: Items) => {
+    if (now.current.source !== source) return
+    const before = latestStored.current
+    const base = before.source === source ? before : nothingOf(source)
+    latestStored.current = { ...base, items: { ...base.items, ...items } }
+    setStored(latestStored.current)
+  }
+  /** Asks Centra again for all that is picked. What failed changes nothing. */
+  const refresh = async () => {
+    // Without a problem or an item, there is nothing to ask for.
+    if (!proxy || (items.length === 0 && !known.problem)) return undefined
+    const ids = items.map(({ id }) => id)
+    const answer = await readCatalogue(proxy, {
+      type,
+      ids,
+      show,
+      priceList,
+      isFresh: true,
+    })
+    if (answer.problem || now.current.source !== source) return answer.problem
+    add(answer.items)
+    latestStored.current = { ...latestStored.current, problem: undefined }
+    setStored(latestStored.current)
+    return undefined
+  }
+
   const { offered, canBeRead, problem, typeProblem } = explain(known, types, {
     type,
     items,
   })
   return {
+    /** The proxy itself, for what else is asked to it. */
+    ask: proxy,
+    /** The address and the details that everything here is of. */
+    source,
     /** What is known of an item: `null` is a missing one. */
     find: (id: number) => known.items[keyOf(type, id)],
+    /** The same of any type, also right after `learn`. */
+    findNow: (type: ItemType, id: number) =>
+      latestStored.current.source === source
+        ? latestStored.current.items[keyOf(type, id)]
+        : undefined,
+    /** Keeps what was read of an item that is picked, so it isn't asked again. */
+    learn: (type: ItemType, id: number, item: Shown) =>
+      add({ [keyOf(type, id)]: item }),
+    refresh,
+    /** What the connection can't do is only known after an answer. */
+    isAnswered: known.isAnswered,
+    supports: known.supports,
     /** Whether what isn't known yet is on its way. */
     isLoading: proxy !== undefined && known.problem === undefined && canBeRead,
     /**

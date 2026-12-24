@@ -3,6 +3,8 @@ import type { Feature } from 'sb-centra-client'
 /** What the option `types` accepts, in the order in which an editor is offered them. */
 export const TYPES = ['product', 'category', 'brand', 'collection'] as const
 export type ItemType = (typeof TYPES)[number]
+export const isType = (value: unknown): value is ItemType =>
+  TYPES.some((type) => type === value)
 
 /** What the option `save` can keep next to each ID. */
 export const COPIES = ['uri', 'name', 'productNumber'] as const
@@ -17,6 +19,8 @@ type TypeFacts = {
   /** What the connection needs for it. Every one has products and categories. */
   feature?: Feature
   copies: readonly CopyName[]
+  /** Only products have a picture and a price. */
+  hasPicture: boolean
 }
 
 export const FACTS: Record<ItemType, TypeFacts> = {
@@ -25,12 +29,14 @@ export const FACTS: Record<ItemType, TypeFacts> = {
     many: 'products',
     route: 'products',
     copies: COPIES,
+    hasPicture: true,
   },
   category: {
     one: 'category',
     many: 'categories',
     route: 'categories',
     copies: ['uri', 'name'],
+    hasPicture: false,
   },
   brand: {
     one: 'brand',
@@ -38,6 +44,7 @@ export const FACTS: Record<ItemType, TypeFacts> = {
     route: 'brands',
     feature: 'brands',
     copies: ['uri', 'name'],
+    hasPicture: false,
   },
   collection: {
     one: 'collection',
@@ -45,6 +52,7 @@ export const FACTS: Record<ItemType, TypeFacts> = {
     route: 'collections',
     feature: 'collections',
     copies: ['uri', 'name'],
+    hasPicture: false,
   },
 }
 

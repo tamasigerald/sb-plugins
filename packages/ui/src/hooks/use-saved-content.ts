@@ -62,7 +62,10 @@ type Options<Content, Change extends Content, Removed extends object> = {
   /** Checks what the page before removed. Any plugin can write there. */
   readRemoved: (value: unknown) => Removed | undefined
   noticeOf: (one: Removed) => Notice
-  /** The content with what was removed, or nothing when it can't be changed. */
+  /**
+   * The content with what was removed, or nothing when it has no place there. Its
+   * "Undo" then goes away.
+   */
   putBack: (now: Content, one: Removed) => Change | undefined
 }
 
@@ -145,9 +148,11 @@ export const useSavedContent = <
   }, [stored, language, show, forget, leaveRemoved])
 
   const save = (change: Change) => {
-    const { beforeSave, setContent } = latestOptions.current
+    const { beforeSave, setContent, putBack } = latestOptions.current
     const next = beforeSave ? beforeSave(change) : change
     show(next)
+    // An "Undo" that could only do nothing isn't offered.
+    forget((one) => putBack(next, one) === undefined)
     leaveRemoved()
     const answer = setContent(next)
     unanswered.current = answer

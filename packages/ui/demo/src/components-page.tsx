@@ -34,6 +34,7 @@ import {
   HUNDREDS,
   VERSIONS,
 } from './hard-cases'
+import { Picking } from './picking'
 
 type PartProps = {
   title: string
@@ -258,6 +259,16 @@ export function ComponentsPage() {
           about="The same products without an order, as a picker shows them."
         >
           <Searching />
+        </Part>
+        <Part
+          title="Picker"
+          about="Only of products, so without a choice of type, and of 5 at most. Where both sides don’t fit, a button opens the selection."
+        >
+          <Box className="flex h-[36rem] flex-col">
+            <div className="flex min-h-0 flex-1">
+              <Picking />
+            </div>
+          </Box>
         </Part>
         <Part
           title="Field button"

@@ -66,6 +66,22 @@ export const demoCategories: Category[] = [
   })),
 ]
 
+/** Who makes it, by the first word of its name. */
+const MAKERS: Record<string, number> = {
+  Everyday: 1,
+  Loose: 1,
+  Holm: 2,
+  Fjell: 2,
+  Tove: 3,
+}
+/** When it is sold, by its colour. The last collection has no products yet. */
+const SEASONS: Record<string, number> = { Sky: 1, Sand: 1, Ink: 2, Plum: 2 }
+
+const brandOf = ({ name }: invented.Product) =>
+  demoBrands[MAKERS[name.split(' ')[0] ?? ''] ?? 0]
+const collectionOf = ({ variant }: invented.Product) =>
+  demoCollections[SEASONS[variant] ?? 0]
+
 const toProduct = (product: invented.Product, category: Category): Product => ({
   id: product.id,
   name: product.name,
@@ -75,8 +91,8 @@ const toProduct = (product: invented.Product, category: Category): Product => ({
   picture: product.picture ? { url: product.picture, alt: null } : null,
   hiddenInMarkets: (product.notIn ?? []).map(toMarket),
   bundleType: null,
-  brand: demoBrands[0],
-  collection: demoCollections[0],
+  brand: brandOf(product),
+  collection: collectionOf(product),
   category,
   price: {
     value: Number(product.price.replace('€', '')),
@@ -125,6 +141,38 @@ export const demoProducts: Product[] = [
       .map((product) => [product.id, product]),
   ).values(),
 ].toReversed()
+
+/** The category under another one that a product is in, by what it is. */
+const SHELVES: Record<string, number> = {
+  CH: 11,
+  LA: 12,
+  MU: 13,
+  PL: 13,
+  SH: 14,
+}
+
+const isIn = (product: Product, category: number) =>
+  product.category?.id === category ||
+  SHELVES[product.productNumber.slice(0, 2)] === category
+
+/** The products of a search and its filters, which the proxy asks Centra for. */
+export const searchProducts = (products: Product[], query: URLSearchParams) => {
+  const words = query.get('search')?.trim().toLowerCase() ?? ''
+  const matches = (name: string, has: (id: number) => boolean) => {
+    const ids = query.get(name)?.split(',').map(Number)
+    return !ids || ids.some(has)
+  }
+  return products.filter(
+    (product) =>
+      [product.name, product.variant, product.productNumber]
+        .join(' ')
+        .toLowerCase()
+        .includes(words) &&
+      matches('categories', (id) => isIn(product, id)) &&
+      matches('brands', (id) => product.brand?.id === id) &&
+      matches('collections', (id) => product.collection?.id === id),
+  )
+}
 
 const attributeOf = (name: string): Attribute => ({
   name,

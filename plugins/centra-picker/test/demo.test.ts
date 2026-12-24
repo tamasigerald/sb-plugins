@@ -64,6 +64,24 @@ describe('the invented proxy', () => {
     })
   })
 
+  it('searches the products, and filters them by each type', async () => {
+    const found = async (query: string) =>
+      (await demoProxy(`products?${query}&limit=100`)) as {
+        items: Product[]
+        total: number
+      }
+    const chairs = await found('search=dining%20chair')
+    expect(chairs.items.length).toBeGreaterThan(1)
+    for (const { name } of chairs.items) expect(name).toMatch(/dining chair/i)
+    for (const type of ['category', 'brand', 'collection'] as const) {
+      const [one] = LISTS[type]
+      const some = await found(`${FACTS[type].route}=${one?.id}`)
+      expect(some.total, type).toBeGreaterThan(0)
+      expect(some.total, type).toBeLessThan(demoProducts.length)
+    }
+    expect((await found('search=zzz')).total).toBe(0)
+  })
+
   it('refuses what it doesn’t have', async () => {
     await expect(demoProxy('campaigns')).rejects.toThrow('/campaigns')
   })

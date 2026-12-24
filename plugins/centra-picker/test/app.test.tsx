@@ -962,12 +962,14 @@ describe('what the connection doesn’t support', () => {
     const answer = network.answer
     const { user, change } = open({ options: { types: 'product,brand' } })
     await problem(/^Pick the first product /)
-    const before = network.asked.length
+    const health = () =>
+      network.asked.filter(({ url }) => url.endsWith('/health')).length
+    const before = health()
     await user.click(header())
     expect(await modal()).toHaveAccessibleName('Pick products')
     await user.keyboard('{Escape}')
     await problem(/^Pick the first product /)
-    expect(network.asked).toHaveLength(before)
+    expect(health()).toBe(before)
 
     network.answer = async (request) =>
       request.url.endsWith('/health')
@@ -1348,7 +1350,7 @@ describe('the modal', () => {
     expect(messages[0]).toMatchObject({ enablePortalModal: true })
     await user.click(header())
     expect(await modal()).toHaveAccessibleName('Pick products')
-    expect(screen.getByText('The picker will be here.')).toBeVisible()
+    expect(screen.getByRole('searchbox')).toHaveFocus()
     expect(screen.getByRole('contentinfo')).toHaveTextContent(`v${version}`)
   })
 
@@ -1356,11 +1358,14 @@ describe('the modal', () => {
     const network = serve()
     const { user } = open({ content: saveOf('product', 101, 104) })
     await arrived()
-    const before = network.asked.length
     await user.tab()
     expect(header()).toHaveFocus()
     await user.keyboard('{Enter}')
     await modal()
+    // The picker asks for what can be picked, and not for what is.
+    await screen.findAllByRole('checkbox')
+    const picked = () => network.asked.filter(({ url }) => /[?&]ids=/.test(url))
+    expect(picked()).toHaveLength(1)
     await user.keyboard('{Escape}')
     await screen.findByRole('list')
     expect(shown()).toEqual([
@@ -1368,8 +1373,10 @@ describe('the modal', () => {
       'Product 104Missing in Centra',
     ])
     expect(header()).toHaveFocus()
+    const inModal = network.asked.length
     await wait()
-    expect(network.asked).toHaveLength(before)
+    expect(network.asked).toHaveLength(inModal)
+    expect(picked()).toHaveLength(1)
   })
 
   it.each([
