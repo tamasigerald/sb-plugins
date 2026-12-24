@@ -21,7 +21,8 @@ It asks no server for its texts, and needs no Centra.
    npx @storyblok/field-plugin-cli@latest deploy --name acme-string-list --output index.js
    ```
 
-4. In Storyblok, assign your spaces to the plugin, and then use it as the type of a field in a block's schema.
+4. In Storyblok, open **My account → My plugins** and select the plugin. In **Settings & Details → Assigned Spaces**, choose your spaces. Then press **Save**, which stores them, and **Publish**, which [applies the change to those spaces](https://www.storyblok.com/docs/plugins/field-plugins).
+5. Use the plugin as the type of a field in a block's schema.
 
 ## Options
 
@@ -72,11 +73,11 @@ They are plain texts, so escape them as any other. React and Vue already do.
 - **Set both limits** to what your design has room for. Editors then see them while they write.
 - **Start with blocks if the items may grow.** Going from texts to blocks later means converting every story.
 - **Translate the whole field.** When it is translatable, each language has its own list, with its own order.
-- **Two editors in the same story:** the one who saves last wins, as in Storyblok's own fields.
+- **Two editors in the same story:** the second one to save gets Storyblok's [Content Conflict warning](https://www.storyblok.com/docs/manuals/content-authoring). **Copy Over** opens the version of the first editor in a new window, to add the changes there. **Overwrite** replaces the first editor's whole list, and the rest of their changes. Storyblok's Content Locking app avoids this, because it locks a story while someone edits it.
 
 ## Update it
 
-Download the files of the new release, and run the same command with the same name. Below 1.0.0, a new minor version may need changes in the store, and after that only a new major one. The [changelog](https://github.com/tamasigerald/sb-plugins/releases) says which.
+Download the files of the new release, and run the same command with the same name. **Answer yes when it asks whether to publish a new version.** The default is no, which uploads the code and leaves your spaces on the old version. Below 1.0.0, a new minor version may need changes in the store, and after that only a new major one. The [changelog](https://github.com/tamasigerald/sb-plugins/releases) says which.
 
 The last line of the field has the version. To tell a space admin about a new one, the plugin asks GitHub for the latest version, so **the admin's browser contacts GitHub**, at most once each time a story is opened. Other editors' browsers never do. Set `updates` to `off` to stop it.
 
