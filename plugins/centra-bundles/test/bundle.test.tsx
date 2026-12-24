@@ -44,6 +44,30 @@ const changing = (
   }
 }
 
+/** Both bundles of the invented store can be ordered then. */
+const makeFlexible = (network: ReturnType<typeof serve>) => {
+  const works = network.answer
+  network.answer = async (request) => {
+    const text = await (await works(request)).text()
+    return new Response(text.replaceAll('"fixed"', '"flexible"'))
+  }
+}
+
+/** As when someone deletes the bundle 501, which is the first. */
+const withoutFirst = (network: ReturnType<typeof serve>) => {
+  const works = network.answer
+  network.answer = async (request) => {
+    if (request.url.includes('/bundles/501')) {
+      const error = { code: 'bundle_not_found' }
+      return Response.json({ error }, { status: 404 })
+    }
+    const answer = await (await works(request)).json()
+    if (!answer.items) return Response.json(answer)
+    const items = answer.items.filter(({ id }: Bundle) => id !== 501)
+    return Response.json({ ...answer, items })
+  }
+}
+
 /** Only for the questions about one bundle. */
 const answerBundles = (network: ReturnType<typeof serve>, answer: Answer) => {
   const works = network.answer
@@ -849,12 +873,7 @@ describe('fresh data', () => {
 
   it('is also of the others, when they are opened again', async () => {
     const network = serve()
-    const works = network.answer
-    // Both can be ordered.
-    network.answer = async (request) => {
-      const text = await (await works(request)).text()
-      return new Response(text.replaceAll('"fixed"', '"flexible"'))
-    }
+    makeFlexible(network)
     const { user } = await openModal(real())
     await section(1)
     await user.click(button(/^Example gift box/))
@@ -908,14 +927,79 @@ describe('fresh data', () => {
     expect(announced()).toBeFalsy()
   })
 
+  it('is said to be there when Centra no longer has the open bundle', async () => {
+    const network = serve()
+    const { user } = await openModal(real())
+    await section(1)
+    withoutFirst(network)
+    await user.click(button(/^Get fresh data from Centra$/))
+    await waitFor(() => expect(title('Example gift box')).toBeVisible())
+    await waitFor(() => expect(announced()).toBe('The list is up to date'))
+  })
+
+  it('is said to be there when an empty bundle was asked for again meanwhile', async () => {
+    const network = serve()
+    changing(network, (bundle) => ({ ...bundle, sections: [] }))
+    const { user } = await openModal(real())
+    const again = await screen.findByRole('button', { name: 'Get fresh data' })
+    await user.click(button(/^Get fresh data from Centra$/))
+    const held = Promise.withResolvers<void>()
+    const works = network.answer
+    answerBundles(network, async (request) => {
+      await held.promise
+      return works(request)
+    })
+    await user.click(again)
+    await waitFor(() => expect(status()).toBe('2 bundles'))
+    await nextFrame()
+    // It can still fail.
+    expect(announced()).toBeFalsy()
+    held.resolve()
+    await waitFor(() => expect(announced()).toBe('The list is up to date'))
+  })
+
+  it('isn’t said to be there when the bundle that takes its place fails', async () => {
+    const network = serve()
+    makeFlexible(network)
+    const { user } = await openModal(real())
+    await section(1)
+    withoutFirst(network)
+    answerBundles(network, noAnswer)
+    await user.click(button(/^Get fresh data from Centra$/))
+    await waitFor(() => expect(title('Example gift box')).toBeVisible())
+    await screen.findByRole('alert')
+    await nextFrame()
+    expect(announced()).toBeFalsy()
+  })
+
+  it('that failed isn’t said to be there when another bundle is opened', async () => {
+    const network = serve()
+    makeFlexible(network)
+    const { user } = await openModal(real())
+    await section(1)
+    const works = answerBundles(network, noAnswer)
+    await user.click(button(/^Get fresh data from Centra$/))
+    await waitFor(() => expect(status()).toMatch(/stopped answering/))
+    works()
+    await user.click(button(/^Example gift box/))
+    await section(1)
+    expect(status()).toBe('2 bundles')
+    await nextFrame()
+    expect(announced()).toBeFalsy()
+  })
+
   it('is said to be there also when no bundle is open that is read', async () => {
-    serve()
+    const network = serve()
     const { user } = await openModal(real())
     await user.click(
       await screen.findByRole('button', { name: /^Example gift/ }),
     )
+    const before = network.asked.length
     await user.click(button(/^Get fresh data from Centra$/))
     await waitFor(() => expect(announced()).toBe('The list is up to date'))
+    // Only the products are asked for.
+    const asked = network.asked.slice(before).map(({ url }) => url)
+    expect(asked.every((url) => url.includes('/products?'))).toBe(true)
   })
 
   it('isn’t replaced by an older answer that comes late', async () => {

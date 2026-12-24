@@ -47,28 +47,24 @@ const useBundles = (ask: AskProxy, savedIds: number[]) => {
 
   /** The number of the latest question, because an older answer isn't used. */
   const latest = useRef(0)
-  /** Whether it brought what Centra has now. */
   const read = useCallback(
     async (isFresh: boolean) => {
       latest.current += 1
       const mine = latest.current
-      let isUpToDate = false
       try {
         const [found] = await Promise.all([
           readBundles(ask, { savedIds: latestIds.current, isFresh }),
           isFresh &&
             new Promise((resolve) => setTimeout(resolve, SHORTEST_REFRESH)),
         ])
-        if (latest.current !== mine) return false
+        if (latest.current !== mine) return
         setBundles(found)
         setProblem(undefined)
-        isUpToDate = isFresh
       } catch (reason) {
-        if (latest.current !== mine) return false
+        if (latest.current !== mine) return
         setProblem(problemOf(reason))
       }
       setIsAsking(false)
-      return isUpToDate
     },
     [ask],
   )
@@ -84,10 +80,10 @@ const useBundles = (ask: AskProxy, savedIds: number[]) => {
     problem,
     isAsking,
     /** What is on the screen stays there meanwhile. */
-    refresh: async () => {
-      if (isAsking) return false
+    refresh: () => {
+      if (isAsking) return
       setIsAsking(true)
-      return read(bundles !== undefined)
+      read(bundles !== undefined)
     },
   }
 }
@@ -166,7 +162,4 @@ export function useBundleList(ask: AskProxy, orders: BundleOrder[]) {
   } as const
 }
 
-/** As the pane has it, where nobody waits for the answer. */
-export type BundleList = Omit<ReturnType<typeof useBundleList>, 'refresh'> & {
-  refresh: () => void
-}
+export type BundleList = ReturnType<typeof useBundleList>

@@ -26,14 +26,13 @@ export function useBundle(ask: AskProxy, path: string | undefined) {
   /** Once the editor wants fresh data, the proxy's memory isn't asked again. */
   const isFresh = useRef(false)
 
-  /** Whether it was read, and no newer question took its place. */
   const read = useCallback(
     async (path: string, isTriedAgain: boolean) => {
       count.current += 1
       const mine = count.current
       latest.current[path] = mine
       const answer = (known: Partial<Known>) => {
-        if (latest.current[path] !== mine) return false
+        if (latest.current[path] !== mine) return
         setAll((all) => ({
           ...all,
           [path]: {
@@ -42,7 +41,6 @@ export function useBundle(ask: AskProxy, path: string | undefined) {
             isAsking: false,
           },
         }))
-        return known.bundle !== undefined
       }
       try {
         const [bundle] = await Promise.all([
@@ -50,9 +48,9 @@ export function useBundle(ask: AskProxy, path: string | undefined) {
           isTriedAgain &&
             new Promise((resolve) => setTimeout(resolve, SHORTEST_REFRESH)),
         ])
-        return answer({ bundle })
+        answer({ bundle })
       } catch (reason) {
-        return answer({ problem: problemOf(reason) })
+        answer({ problem: problemOf(reason) })
       }
     },
     [ask],
@@ -62,22 +60,21 @@ export function useBundle(ask: AskProxy, path: string | undefined) {
   }, [path, read])
 
   const known = path === undefined ? undefined : all[path]
-  const askAgain = async (before: Partial<Known>) => {
+  const askAgain = (before: Partial<Known>) => {
     latest.current = {}
     setAll(path === undefined ? {} : { [path]: { ...before, isAsking: true } })
-    return path === undefined || read(path, true)
+    if (path) read(path, true)
   }
   return {
     bundle: known?.bundle,
     problem: known?.problem,
+    /** From the render that opens it, before the question itself. */
+    isAsking: known?.isAsking ?? path !== undefined,
     isRefreshing: known?.bundle !== undefined && known.isAsking,
-    /**
-     * What is on the screen stays there meanwhile. The others are forgotten.
-     * It says whether nothing failed.
-     */
+    /** What is on the screen stays there meanwhile. The others are forgotten. */
     refresh: () => {
       isFresh.current = true
-      return askAgain({ bundle: known?.bundle })
+      askAgain({ bundle: known?.bundle })
     },
     /** After an error or without products there is nothing to keep. */
     startAgain: () => {

@@ -1,5 +1,6 @@
 import {
   type RefObject,
+  useEffect,
   useEffectEvent,
   useLayoutEffect,
   useRef,
@@ -138,6 +139,8 @@ function Bundles({
       ? pathOf(shown.id, { show, priceList })
       : undefined,
   )
+  /** The editor asked for fresh data, and wasn't told yet that it is there. */
+  const isAwaited = useRef(false)
   /** The line over the list says how both are, because only that one is always there. */
   const isRefreshing = list.isRefreshing || products.isRefreshing
   const both: BundleList = {
@@ -146,16 +149,26 @@ function Bundles({
     problem: isRefreshing
       ? undefined
       : (list.problem ?? (products.bundle && products.problem)),
-    refresh: async () => {
+    refresh: () => {
       if (isRefreshing) return
-      const answers = await Promise.all([
-        list.state !== 'ready' || products.refresh(),
-        list.refresh(),
-      ])
-      // What failed is said by its own line or alert.
-      if (answers.every(Boolean)) announce('The list is up to date')
+      if (list.state === 'ready') {
+        isAwaited.current = true
+        products.refresh()
+      }
+      list.refresh()
     },
   }
+  // Once nothing is on its way, also when another bundle is open by then.
+  const isReading = list.isRefreshing || products.isAsking
+  const sayUpToDate = useEffectEvent(() => {
+    // What failed is said by its own line or alert.
+    const hasFailed = list.problem ?? products.problem
+    if (isAwaited.current && !hasFailed) announce('The list is up to date')
+    isAwaited.current = false
+  })
+  useEffect(() => {
+    if (!isReading) sayUpToDate()
+  }, [isReading])
 
   const rowOf = (id: number) =>
     pane.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
