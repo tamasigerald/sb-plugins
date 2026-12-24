@@ -89,7 +89,7 @@ export function PickerSelection({
             onReorder={onReorder}
           >
             {(item) => {
-              const { id, label, isLoading, ...product } = item
+              const { label } = item
               return (
                 <>
                   <SortableHandle
@@ -102,15 +102,20 @@ export function PickerSelection({
                     )}
                   />
                   <SortablePosition className="@max-xs:hidden" />
-                  {isLoading ? (
+                  {item.isLoading ? (
                     <LoadingProduct
-                      name={product.name}
+                      name={item.name}
                       hasPicture={hasPicture}
                       hasPrice={hasPrice}
                     />
                   ) : (
                     <ProductRow
-                      {...product}
+                      name={item.name}
+                      detail={item.detail}
+                      picture={item.picture}
+                      price={item.price}
+                      mark={item.mark}
+                      notSoldIn={item.notSoldIn}
                       hasPicture={hasPicture}
                     />
                   )}

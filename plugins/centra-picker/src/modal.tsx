@@ -139,14 +139,12 @@ function Items({
     hasPrice: type === 'product' && priceList !== undefined,
   })
   const kind = kindOf(type)
-  const picked = rows.map(
-    (row): PickedItem => ({
-      ...productOf(pickedType ?? type, row),
-      id: row.id,
-      label: labelOf(pickedType ?? type, row),
-      isLoading: catalogue.isLoading && row.item === undefined,
-    }),
-  )
+  const picked = rows.map((row): PickedItem => {
+    const item = { id: row.id, label: labelOf(pickedType ?? type, row) }
+    return catalogue.isLoading && row.item === undefined
+      ? { ...item, name: row.saved.name, isLoading: true }
+      : { ...item, ...productOf(pickedType ?? type, row) }
+  })
 
   return (
     <Picker

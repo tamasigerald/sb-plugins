@@ -812,18 +812,16 @@ describe('until there is an answer', () => {
 
   it('has the place of what is picked, unless it can’t be loaded', async () => {
     const network = serve()
-    const { promise, resolve } = Promise.withResolvers<void>()
-    change(
-      network,
-      (request) => queryOf(request).has('ids'),
-      async (request) => {
-        await promise
-        return noAnswer(request)
-      },
-    )
-    await openPicker({ content: saveOf('product', SHIRT) })
-    expect(skeletons(selection())).toBeGreaterThan(0)
-    resolve()
+    const release = hold(network, isOfPicked, noAnswer)
+    await openPicker({
+      content: saveOf('product', SHIRT, { id: OUTFIT, name: 'Saved name' }),
+    })
+    // A picture and two lines, and only a picture and a line with a saved name.
+    expect(skeletons(selection())).toBe(5)
+    // An ID isn't a name, but the only one that the button can have.
+    expect(shown()).toEqual(['', 'Saved name'])
+    expect(button('Remove Product 101')).toBeVisible()
+    release()
     await waitFor(() => expect(skeletons(selection())).toBe(0))
     expect(shown()[0]).toMatch(/Product 101$/)
   })

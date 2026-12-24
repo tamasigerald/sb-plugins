@@ -65,8 +65,8 @@ export function Picking() {
       picked={picked}
       max={MAX}
       onPick={(item) => setPicked([...picked, item])}
-      onRemove={({ id, name }) => {
-        toast(`${name} removed`, {
+      onRemove={({ id, label }) => {
+        toast(`${label} removed`, {
           action: { label: 'Undo', onClick: () => setPicked(picked) },
         })
         setPicked(picked.filter((one) => one.id !== id))

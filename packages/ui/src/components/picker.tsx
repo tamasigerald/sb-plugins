@@ -29,10 +29,14 @@ export type PickerItem = {
   notSoldIn?: string[]
 }
 
-export type PickedItem = PickerItem & {
-  mark?: 'missing'
-  /** Its data is on its way. The name is there when the story has it. */
-  isLoading?: boolean
+export type PickedItem =
+  (PickerItem & { mark?: 'missing'; isLoading?: false }) | LoadingItem
+
+/** Its data is on its way. The name is there when the story has it. */
+type LoadingItem = Pick<PickerItem, 'id' | 'label'> & {
+  name?: string
+  mark?: undefined
+  isLoading: true
 }
 
 /** What an editor can choose from. Only for more than one. */
@@ -103,7 +107,7 @@ export type PickerProps<Item extends PickerItem = PickerItem> = {
   /** What is wrong with how many are picked: "Pick 1 more." */
   pickedProblem?: string
   onPick: (item: Item) => void
-  onRemove: (item: PickerItem) => void
+  onRemove: (item: Pick<PickerItem, 'id' | 'label'>) => void
   /** The IDs are all the picked ones, in their new order. */
   onReorder: (ids: number[]) => void
 }
