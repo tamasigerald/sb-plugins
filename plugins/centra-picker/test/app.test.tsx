@@ -1016,6 +1016,23 @@ describe('what the connection doesn’t support', () => {
       expect(await modal()).toHaveAccessibleName('Pick products')
     })
 
+    it('isn’t said when it is removed before the answer', async () => {
+      const network = without({ brands: false })
+      const { answer } = network
+      const slow = Promise.withResolvers<void>()
+      network.answer = async (request) => {
+        await slow.promise
+        return answer(request)
+      }
+      const { user } = open(story)
+      await user.click(button('Remove Brand 5'))
+      slow.resolve()
+      await problem(/^Pick the first product /)
+      await wait()
+      const said = document.querySelector('#announcements')?.textContent
+      expect(said ?? '').not.toMatch(/no brands/)
+    })
+
     it('is no error without it, and is one again with its undo', async () => {
       without({ brands: false })
       const { user } = open(story)

@@ -109,10 +109,11 @@ export const useCatalogue = (
     [proxyUrl, environment],
   )
   const source = JSON.stringify([proxyUrl, environment, show, priceList])
-  const latestSource = useRef(source)
+  /** What the field has by the time that an answer comes. */
+  const now = useRef({ source, type, items })
   useLayoutEffect(() => {
-    latestSource.current = source
-  }, [source])
+    now.current = { source, type, items }
+  }, [source, type, items])
 
   const [stored, setStored] = useState(() => knownByPrevious(source))
   /** The same, for an answer that comes before the page is drawn again. */
@@ -146,7 +147,7 @@ export const useCatalogue = (
       readCatalogue(proxy, { type, ids: unknown, show, priceList }),
       new Promise((resolve) => setTimeout(resolve, shortest)),
     ])
-    if (latestSource.current !== source) return undefined
+    if (now.current.source !== source) return undefined
     const before = latestStored.current
     const base = before.source === source ? before : nothingOf(source)
     mine.isAnswered = true
@@ -164,7 +165,7 @@ export const useCatalogue = (
     }
     setStored(latestStored.current)
     const { problem } = newer
-    const said = explain({ problem, supports }, types, { type, items })
+    const said = explain({ problem, supports }, types, now.current)
     return { text: said.problem ?? said.typeProblem, isLatest }
   }
 
