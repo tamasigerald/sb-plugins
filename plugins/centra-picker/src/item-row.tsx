@@ -1,6 +1,5 @@
 import { Button } from 'ui/components/button'
-import { ProductRow } from 'ui/components/product-row'
-import { Skeleton } from 'ui/components/skeleton'
+import { LoadingProduct, ProductRow } from 'ui/components/product-row'
 import { SortableHandle } from 'ui/components/sortable-list'
 import { Trash2Icon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
@@ -28,7 +27,7 @@ export function ItemRow({ type, row, isAlone, isLoading, onRemove }: Props) {
         )}
       />
       {isLoading && row.item === undefined ? (
-        <LoadingItem
+        <LoadingProduct
           name={row.saved.name}
           hasPicture={hasPicture}
         />
@@ -50,35 +49,5 @@ export function ItemRow({ type, row, isAlone, isLoading, onRemove }: Props) {
         <Trash2Icon />
       </Button>
     </>
-  )
-}
-
-/** Where the picture and the lines of the item will be. */
-function LoadingItem({
-  name,
-  hasPicture,
-}: {
-  /** The one that the story has, if any. */
-  name?: string
-  hasPicture: boolean
-}) {
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-x-3 @max-xs:gap-x-1.5">
-      {hasPicture && <Skeleton className="size-10 shrink-0" />}
-      <div className="min-w-0 flex-1">
-        {name ? (
-          <p className="line-clamp-2 wrap-anywhere">{name}</p>
-        ) : (
-          <div className="flex h-5 items-center">
-            <Skeleton className="h-3.5 w-4/5 max-w-40" />
-          </div>
-        )}
-        {hasPicture && (
-          <div className="flex h-4 items-center">
-            <Skeleton className="h-3 w-1/2 max-w-24" />
-          </div>
-        )}
-      </div>
-    </div>
   )
 }

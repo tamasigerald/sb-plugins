@@ -1,5 +1,6 @@
 import type { Category, Feature, Product } from 'sb-centra-client'
 import type { Health } from 'sb-centra-proxy'
+import { MOST_ID, MOST_ITEMS } from 'ui/lib/pages'
 import { detailOf, detailsQuery } from 'ui/lib/product-details'
 import { type AskProxy, ProxyFailure, problemOf } from 'ui/lib/proxy'
 import type { Options } from './options'
@@ -30,11 +31,7 @@ export type Supports = Partial<Record<Feature, boolean>>
 
 export const keyOf = (type: ItemType, id: number) => `${type}/${id}`
 
-type Details = Pick<Options, 'show' | 'priceList'>
-
-/** The most that the proxy gives in one answer, and the highest ID it takes. */
-const MOST_ITEMS = 100
-const MOST_ID = 2 ** 31 - 1
+export type Details = Pick<Options, 'show' | 'priceList'>
 
 const isText = (value: unknown) => typeof value === 'string'
 
@@ -78,14 +75,18 @@ const isNamed = ({ name, uri }: { name?: unknown; uri?: unknown }) =>
     (Array.isArray(name) && name.length > 0 && name.every(isText)))
 
 /** What isn't an item of this type comes from something that isn't the proxy. */
-const toShown = (type: ItemType, value: object, show: string[]): Shown => {
+export const toShown = (
+  type: ItemType,
+  value: object,
+  show: string[],
+): Shown => {
   if (type === 'product' && isProduct(value))
     return showProduct(value as Product, show)
   if (type !== 'product' && isNamed(value)) return showNamed(value as Category)
   throw new ProxyFailure('url')
 }
 
-const readAnswer = (answer: unknown): ({ id: number } & object)[] => {
+export const readItemsOf = (answer: unknown): ({ id: number } & object)[] => {
   const { items } = Object(answer)
   if (!Array.isArray(items) || !items.every((item) => isId(Object(item).id)))
     throw new ProxyFailure('url')
@@ -96,12 +97,13 @@ const readIds = async (
   ask: AskProxy,
   type: ItemType,
   ids: number[],
-  { show, priceList }: Details,
+  { show, priceList, isFresh }: Details & { isFresh?: boolean },
 ): Promise<Items> => {
   const query =
     type === 'product'
       ? detailsQuery({ show, priceList })
       : new URLSearchParams()
+  if (isFresh) query.set('fresh', 'true')
   const found: Record<string, Shown | null> = Object.fromEntries(
     ids.map((id) => [keyOf(type, id), null]),
   )
@@ -110,7 +112,7 @@ const readIds = async (
   for (let start = 0; start < possible.length; start += MOST_ITEMS) {
     query.set('ids', possible.slice(start, start + MOST_ITEMS).join())
     const answer = await ask(`${FACTS[type].route}?${query}`)
-    for (const item of readAnswer(answer)) {
+    for (const item of readItemsOf(answer)) {
       found[keyOf(type, item.id)] = toShown(type, item, show)
     }
   }
@@ -125,7 +127,7 @@ const FEATURE_OF: Record<string, Feature | undefined> = {
 }
 
 /** The details that the connection has. The others are left out. */
-const supported = (
+export const supportedOf = (
   { show, priceList }: Details,
   supports: Supports,
 ): Details => ({
@@ -140,8 +142,10 @@ const supported = (
 
 export type Question = {
   type: ItemType
-  /** The ones that aren't known yet. */
+  /** The ones that aren't known yet, or all of them for fresh data. */
   ids: number[]
+  /** Asks Centra again, and not what the proxy remembers. */
+  isFresh?: boolean
 } & Details
 
 export type Answer = {
@@ -163,22 +167,22 @@ const readSupports = async (ask: AskProxy): Promise<Supports | undefined> => {
 
 const readItems = async (
   ask: AskProxy,
-  { type, ids, ...details }: Question,
+  { type, ids, isFresh, ...details }: Question,
   health: Promise<Supports | undefined>,
 ): Promise<Items> => {
   if (ids.every((id) => id > MOST_ID)) {
     // Something that every connection has, to know if the editor has access.
-    readAnswer(await ask('categories?limit=1'))
+    readItemsOf(await ask('categories?limit=1'))
     return readIds(ask, type, ids, details)
   }
   try {
-    return await readIds(ask, type, ids, details)
+    return await readIds(ask, type, ids, { ...details, isFresh })
   } catch (reason) {
     if (problemOf(reason) !== 'unsupported' || type !== 'product') throw reason
     const supports = await health
     // Without the health, nobody knows which detail it is.
-    const rest = supports ? supported(details, supports) : { show: [] }
-    return readIds(ask, type, ids, rest)
+    const rest = supports ? supportedOf(details, supports) : { show: [] }
+    return readIds(ask, type, ids, { ...rest, isFresh })
   }
 }
 
@@ -234,7 +238,10 @@ export const withCopies = (
 }
 
 /** The types that an editor can be offered, as far as anyone knows. */
-export const offeredOf = (types: ItemType[], supports: Supports = {}) =>
+export const offeredOf = <Type extends ItemType>(
+  types: readonly Type[],
+  supports: Supports = {},
+) =>
   types.filter((type) => {
     const { feature } = FACTS[type]
     return !feature || supports[feature] !== false

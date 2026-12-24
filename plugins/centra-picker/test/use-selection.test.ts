@@ -1,7 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
-import { leave, leavePlace } from 'ui/lib/previous-page'
-import { toast } from 'ui/lib/toast'
+import { announce } from 'ui/lib/announce'
+import { leave, leavePlace, leftByPrevious } from 'ui/lib/previous-page'
+import { FIELD_NOTICE, toast } from 'ui/lib/toast'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ItemType } from '../src/types'
 import { useSelection } from '../src/use-selection'
 import { saveOf } from './open'
 
@@ -11,6 +13,7 @@ vi.mock('ui/lib/toast', () => ({
   FIELD_NOTICE: {},
   toast: Object.assign(vi.fn(), { dismiss: vi.fn() }),
 }))
+vi.mock('ui/lib/announce')
 const notices = () => vi.mocked(toast).mock.calls
 const undo = (notice: number) => {
   const action = notices()[notice]?.[1]?.action as unknown as {
@@ -26,7 +29,7 @@ beforeEach(() => {
 const brands = (...ids: number[]) => saveOf('brand', ...ids)
 
 /** A page of the plugin, whose saves are answered when the test says. */
-const openPage = (content: unknown) => {
+const openPage = (content: unknown, isInModal = false) => {
   const answers: PromiseWithResolvers<void>[] = []
   const saved: unknown[] = []
   const setContent = (next: unknown) => {
@@ -37,7 +40,12 @@ const openPage = (content: unknown) => {
   }
   const { result, rerender } = renderHook(
     (story: { content: unknown; language: string }) =>
-      useSelection({ ...story, setContent, withCopies: ({ items }) => items }),
+      useSelection({
+        ...story,
+        isInModal,
+        setContent,
+        withCopies: ({ items }) => items,
+      }),
     { initialProps: { content, language: 'default' } },
   )
   return {
@@ -49,6 +57,9 @@ const openPage = (content: unknown) => {
       return typeof now === 'object' ? now.items.map(({ id }) => id) : now
     },
     remove: (id: number) => act(() => result.current.remove(id, `Brand ${id}`)),
+    add: (type: ItemType, id: number) =>
+      act(() => result.current.add(type, id)),
+    changeType: (type: ItemType) => act(() => result.current.changeType(type)),
     /** What Storyblok gives to the plugin. */
     give: (next: unknown, language = 'default') =>
       rerender({ content: next, language }),
@@ -100,6 +111,146 @@ describe('undoing', () => {
   })
 })
 
+describe('picking', () => {
+  it('puts the item at the end, once', () => {
+    const { add, saved } = openPage(brands(4))
+    add('brand', 2)
+    add('brand', 2)
+    expect(saved).toEqual([brands(4, 2)])
+  })
+
+  it('gives the selection its first type', () => {
+    const { add, saved } = openPage(undefined)
+    add('category', 2)
+    expect(saved).toEqual([saveOf('category', 2)])
+  })
+
+  it('takes away the undo of the same item, which could only do nothing', () => {
+    const { add, remove, saved } = openPage(brands(1, 2))
+    remove(1)
+    add('brand', 1)
+    expect(toast.dismiss).toHaveBeenCalledWith('brand/1')
+    undo(0)
+    expect(saved).toEqual([brands(2), brands(2, 1)])
+  })
+
+  it('leaves the undo of another item', () => {
+    const { add, remove, ids } = openPage(brands(1, 2, 3))
+    remove(1)
+    remove(2)
+    add('brand', 1)
+    undo(1)
+    expect(ids()).toEqual([3, 1, 2])
+  })
+
+  it('changes nothing in what can’t be read', () => {
+    const { add, saved } = openPage({ format: 99 })
+    add('brand', 1)
+    expect(saved).toEqual([])
+  })
+})
+
+describe('changing the type', () => {
+  const products = (...ids: number[]) => saveOf('product', ...ids)
+
+  it('empties the selection, says so, and can be undone', () => {
+    const { changeType, saved } = openPage(products(1, 2))
+    changeType('brand')
+    expect(notices()[0]?.[0]).toBe(
+      '2 products removed. A selection has one type.',
+    )
+    undo(0)
+    expect(saved).toEqual([brands(), products(1, 2)])
+  })
+
+  it('saves nothing and says nothing when nothing is picked', () => {
+    const { changeType, saved } = openPage(products())
+    changeType('brand')
+    expect(saved).toEqual([])
+    expect(notices()).toEqual([])
+  })
+
+  it('needs another type, and one before', () => {
+    const same = openPage(products(1))
+    same.changeType('product')
+    expect(same.saved).toEqual([])
+    const first = openPage(undefined)
+    first.changeType('product')
+    expect(first.saved).toEqual([])
+  })
+
+  it('says when one item is back', () => {
+    const { changeType } = openPage(products(1))
+    changeType('brand')
+    undo(0)
+    expect(announce).toHaveBeenLastCalledWith('1 product is back')
+  })
+
+  it('also happens by picking an item of another one', () => {
+    const { add, saved } = openPage(products(1, 2))
+    add('brand', 5)
+    undo(0)
+    expect(saved).toEqual([brands(5), products(1, 2)])
+  })
+
+  it('leaves no undo of an item of the type before', () => {
+    const { remove, changeType, saved } = openPage(products(1, 2))
+    remove(1)
+    changeType('brand')
+    undo(0)
+    expect(toast.dismiss).toHaveBeenCalledWith('product/1')
+    expect(saved).toEqual([products(2), brands()])
+  })
+
+  it('leaves none of the type that its own undo takes away', () => {
+    const { add, remove, changeType, saved } = openPage(products(1))
+    changeType('brand')
+    add('brand', 5)
+    remove(5)
+    undo(0)
+    expect(toast.dismiss).toHaveBeenCalledWith('brand/5')
+    undo(1)
+    expect(saved.at(-1)).toEqual(products(1))
+  })
+
+  it('keeps what was picked meanwhile of the type that comes back', () => {
+    const { add, changeType, saved } = openPage(products(1, 2))
+    changeType('brand')
+    add('product', 2)
+    add('product', 9)
+    undo(0)
+    expect(saved.at(-1)).toEqual(products(1, 2, 9))
+  })
+
+  it('can be undone in the page that takes the place of this one', () => {
+    const { changeType } = openPage(products(1, 2))
+    changeType('brand')
+    leavePlace('modal')
+    const next = openPage(brands())
+    undo(1)
+    expect(next.saved).toEqual([products(1, 2)])
+  })
+})
+
+describe('the notice', () => {
+  it.each([
+    ['the place of the field', false, FIELD_NOTICE],
+    ['the usual place of the modal', true, undefined],
+  ])('is in %s', (_, isInModal, classNames) => {
+    openPage(brands(1), isInModal).remove(1)
+    expect(notices()[0]?.[1]?.classNames).toBe(classNames)
+  })
+
+  it('says that the modal was here just now, however long ago it opened', () => {
+    const isRemembered = () => leftByPrevious('undo') !== undefined
+    sessionStorage.clear()
+    openPage(brands(1), false).remove(1)
+    expect(isRemembered()).toBe(false)
+    openPage(brands(1), true).remove(1)
+    expect(isRemembered()).toBe(true)
+  })
+})
+
 describe('a change', () => {
   it('needs an item, and a type', () => {
     const { remove, saved } = openPage(brands(1))
@@ -145,6 +296,7 @@ describe('what Storyblok gives', () => {
 describe('the page before', () => {
   const removed = (changes: object = {}) => ({
     item: { id: 2 },
+    type: 'brand',
     name: 'Brand 2',
     before: [1],
     until: Date.now() + 3000,
@@ -180,6 +332,15 @@ describe('the page before', () => {
       ['a place that isn’t a list', { before: 1 }],
       ['a place after something that isn’t an ID', { before: ['1'] }],
       ['an item that can’t exist', { item: { id: 0 } }],
+      ['an item of no type', { type: 'campaign' }],
+      [
+        'a selection that can’t be read',
+        { item: undefined, selection: { type: 'brand', items: [{ id: 0 }] } },
+      ],
+      [
+        'a selection of no type',
+        { item: undefined, selection: { items: [{ id: 1 }] } },
+      ],
     ].map(([name, changes]) => [
       name,
       () => ({ after, removed: [removed(changes as object)] }),

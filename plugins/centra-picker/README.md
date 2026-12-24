@@ -2,7 +2,7 @@
 
 A Storyblok field plugin where editors pick products of a [Centra](https://centra.com) store and put them in order, or do the same with categories, brands or collections. The field shows what is picked, and opens the modal with the picker.
 
-**In development.** Nothing can be installed yet, and [the picker](https://github.com/tamasigerald/sb-plugins/issues/13) isn't in the modal: the field only orders and removes what a story already has.
+**In development.** Nothing can be installed yet.
 
 It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token.
 
@@ -47,7 +47,21 @@ The items of one type, in the editor's order, with Centra's IDs. The rest is the
 - **Opening the field changes nothing** in the story, whatever the options or Centra say.
 - **Data that it can't read is never touched.** The field says so.
 
+## The picker
+
+It has what can be picked on one side, and the selection in its order on the other. On a phone they are shown one at a time.
+
+- **Products** are searched by Centra, and filtered by category, brand and collection. Only the filters that the connection supports are there. Centra ignores a filter that isn't turned on in the settings of its API, so the proxy refuses it and the picker says so.
+- **Categories, brands and collections** are searched by their names. The proxy has no search for them, so the plugin reads all the names once, and searches in the browser.
+- **25 are shown at a time,** and "Show 25 more" adds the next ones.
+- **What is picked stays** through searches, filters and pages. Each change is saved at once, so "Done" only closes the modal.
+- **A selection has one type.** Opening the tab of another one empties it, which can be undone for 6 seconds, also after the modal closes. With nothing picked, the story isn't changed until something is.
+- **At `max` nothing more can be picked,** and the picker says so in its place. Something has to be removed first.
+- **Fresh data** is for a store that has just changed: the proxy remembers what Centra says for a while. The button asks again for the results, the filters and what is picked.
+
 ## The selection
+
+In the field and in the picker:
 
 - **Ordering** works with the mouse, a finger or the keyboard: space picks an item up, the arrows move it, and space drops it. Screen readers hear its position.
 - **Removing** an item can be undone for 6 seconds, also after the modal opens or closes, unless the story has changed since.
@@ -55,7 +69,7 @@ The items of one type, in the editor's order, with Centra's IDs. The rest is the
 - **A product that some markets don't sell** says which ones.
 - **Fewer items than `min` or more than `max`** are explained in the field. The selection is saved all the same, so check the number in the store too. Missing items count.
 - **A wrong option** keeps the picker closed, and what is picked can still be ordered and removed. A wrong `save` leaves every copy as it was, and a wrong `min` or `max` sets no limit.
-- **A selection of a type that is no longer in `types`** is still shown.
+- **A selection of a type that is no longer in `types`** is still shown. Picking an item of another type replaces it, which can be undone.
 
 ## Development
 
@@ -63,7 +77,7 @@ The items of one type, in the editor's order, with Centra's IDs. The rest is the
 bun run dev
 ```
 
-Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. Until the picker is there, a new field can only be empty. `test/field.browser.test.tsx` shows the demo with a selection of each type.
+Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. Write `product,category,brand,collection` in `types` to see every type.
 
 To read a real store, use the plugin in a space: [publish it](../../README.md#try-a-plugin-in-a-space) with `bun run deploy centra-picker` at the root, and then write the URL of a proxy with `https://` in the option of the field.
 
@@ -74,7 +88,9 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 | `src/catalogue.ts`, `src/use-catalogue.ts` | Reading the items of a selection, what the connection supports, and the copies of `save` |
 | `src/use-selection.ts` | Each change to what the story has, and its undo |
 | `src/field.tsx`, `src/item-row.tsx` | The button that opens the picker, and the list under it |
-| `src/modal.tsx` | The place of the picker |
+| `src/modal.tsx` | The modal: what the `picker` of `packages/ui` shows, and which type is open |
+| `src/use-results.ts` | What can be picked of a type, with its search, its filters and its pages. `src/use-products.ts` asks Centra for the products of a search, and `src/use-names.ts` reads every name of the other types. Both only use the latest answer |
+| `src/results.ts` | The requests of both |
 | `src/demo/` | The invented proxy. Its items are in `packages/ui/demo/src/catalogue.ts` |
 | `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
 

@@ -1,18 +1,11 @@
-import type { Bundle, BundleType, Found, Page, Product } from 'sb-centra-client'
+import type { Bundle, BundleType, Found, Product } from 'sb-centra-client'
+import { MOST_ID, MOST_ITEMS, readEveryPage } from 'ui/lib/pages'
 import { detailsQuery } from 'ui/lib/product-details'
 import { type AskProxy, ProxyFailure, problemOf } from 'ui/lib/proxy'
 import type { Options } from './options'
 
 /** A bundle as the list has it. Only the bundle alone has its sections. */
 export type ListedBundle = Product & { bundleType: BundleType }
-
-/** The most that the proxy gives in one answer. */
-const MOST_ITEMS = 100
-const MOST_ID = 2 ** 31 - 1
-/** How many times the products are read when they change meanwhile. */
-const MOST_READS = 3
-/** How many pages are asked for at the same time. */
-const AT_ONCE = 4
 
 type Asked = {
   /** The bundles that have an order, which have to be found or be missing. */
@@ -21,30 +14,9 @@ type Asked = {
   isFresh: boolean
 }
 
-const itemsOf = (answer: Partial<Page<Product> | Found<Product>>) => {
+const itemsOf = (answer: Partial<Found<Product>>) => {
   if (!Array.isArray(answer.items)) throw new ProxyFailure('url')
   return answer.items
-}
-
-const readProducts = async (ask: AskProxy, end: string) => {
-  const read = async (page: number) => {
-    const answer = (await ask(
-      `products?include=category&limit=${MOST_ITEMS}&page=${page}${end}`,
-    )) as Page<Product>
-    return { ...answer, items: itemsOf(answer) }
-  }
-  const first = await read(1)
-  const pages = [first]
-  for (let next = 2; next <= first.lastPage; next += AT_ONCE) {
-    const count = Math.min(AT_ONCE, first.lastPage - next + 1)
-    const some = Array.from({ length: count }, (_, index) => read(next + index))
-    pages.push(...(await Promise.all(some)))
-  }
-  return {
-    products: pages.flatMap(({ items }) => items),
-    // When it changes meanwhile, a product can be in no page.
-    isWhole: pages.every(({ total }) => total === first.total),
-  }
 }
 
 /**
@@ -56,14 +28,12 @@ export const readBundles = async (
   ask: AskProxy,
   { savedIds, isFresh }: Asked,
 ): Promise<ListedBundle[]> => {
-  const fresh = '&fresh=true'
-  let end = isFresh ? fresh : ''
-  let { products, isWhole } = await readProducts(ask, end)
-  for (let reads = 1; !isWhole && reads < MOST_READS; reads++) {
-    // The pages that the proxy remembers can be of different moments.
-    end = fresh
-    ;({ products, isWhole } = await readProducts(ask, end))
-  }
+  const products = await readEveryPage<Product>(
+    ask,
+    'products?include=category',
+    isFresh,
+  )
+  const end = products.isFresh ? '&fresh=true' : ''
 
   const found = new Map<number, ListedBundle>()
   const keep = (items: Product[]) => {
@@ -71,7 +41,7 @@ export const readBundles = async (
       if (bundleType) found.set(product.id, { ...product, bundleType })
     }
   }
-  keep(products)
+  keep(products.items)
   const lost = savedIds.filter((id) => !found.has(id) && id <= MOST_ID)
   for (let start = 0; start < lost.length; start += MOST_ITEMS) {
     const ids = lost.slice(start, start + MOST_ITEMS).join()

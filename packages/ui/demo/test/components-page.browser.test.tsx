@@ -25,6 +25,11 @@ const SCREENS = ['default', 'dark'].flatMap((theme) => [
   { theme, width: 270, isTouch: true },
 ])
 
+/** The part of the page with only a search, because the picker has one too. */
+const part = (title = 'Search and product row') =>
+  page.getByRole('region', { name: title })
+const searchOf = (title?: string) => part(title).getByRole('searchbox')
+
 /** On a touch screen, what can be pressed is bigger. */
 const touch = (enabled: boolean) =>
   cdp().send('Emulation.setTouchEmulationEnabled', {
@@ -94,7 +99,7 @@ describe.each(SCREENS)(
     })
 
     it('has none when a search finds nothing', async () => {
-      await page.getByRole('searchbox').fill('zzz')
+      await searchOf().fill('zzz')
       await expect.element(page.getByText('No product matches')).toBeVisible()
       expect(await problems()).toEqual([])
     })
@@ -119,7 +124,7 @@ describe('the products of the page', () => {
   })
 
   it('are found again with "Clear search", and the search has the focus', async () => {
-    const search = page.getByRole('searchbox')
+    const search = searchOf()
     await search.fill('zzz')
     await page.getByRole('button', { name: 'Clear search' }).click()
     await expect.element(search).toHaveValue('')
@@ -133,7 +138,9 @@ describe('the products of the page', () => {
     const summary = (text: string) =>
       expect.element(page.getByText(text, { exact: true }))
     await summary('300 products, 2 new, 1 missing').toBeVisible()
-    await page.getByRole('button', { name: 'Remove Product 9004' }).click()
+    await part('Sortable list')
+      .getByRole('button', { name: 'Remove Product 9004' })
+      .click()
     await summary('299 products, 2 new').toBeVisible()
   })
 })
@@ -182,6 +189,37 @@ it('gives the focus back to the products when one of two removals is undone', as
   expect(document.activeElement).toBe(next)
 })
 
+describe('the picker without a choice of type', () => {
+  const picker = () => part('Picker')
+  beforeEach(async () => {
+    await page.viewport(1500, 800)
+    await openPage()
+  })
+
+  it('picks products up to the most, and says why no more', async () => {
+    expect(picker().getByRole('tab').query()).toBeNull()
+    expect(picker().getByRole('combobox').query()).toBeNull()
+    await expect
+      .element(picker().getByText('2 of 5 products, 1 missing'))
+      .toBeVisible()
+    await searchOf('Picker').fill('mug')
+    const boxes = () => picker().getByRole('checkbox').elements()
+    const click = (index: number) => (boxes()[index] as HTMLElement).click()
+    for (const index of [0, 1, 2]) click(index)
+    await expect
+      .element(
+        picker()
+          .getByText(/^5 of 5 picked/)
+          .first(),
+      )
+      .toHaveTextContent('5 of 5 picked. Remove one to pick another.')
+    click(3)
+    expect(boxes().filter((one) => one.matches(':checked'))).toHaveLength(3)
+    expect(boxes()[3]).toHaveAttribute('aria-disabled', 'true')
+    expect(boxes()[0]).not.toHaveAttribute('aria-disabled')
+  })
+})
+
 describe('the pointer', () => {
   const cursorsOf = (selector: string) =>
     new Set(
@@ -193,7 +231,7 @@ describe('the pointer', () => {
   it('is a hand on what can be used, and an arrow on what can’t', async () => {
     await page.viewport(1232, 800)
     await openPage()
-    await page.getByRole('searchbox').fill('chair')
+    await searchOf().fill('chair')
     const isDisabled = ':is(:disabled, [aria-disabled="true"])'
     const isHandle = '[data-slot="sortable-handle"]'
 
@@ -212,11 +250,14 @@ describe('a finger', () => {
     expect(matchMedia('(pointer: coarse)').matches).toBe(true)
     await page.viewport(375, 800)
     await openPage()
-    await page.getByRole('searchbox').fill('chair')
+    await searchOf().fill('chair')
     await settle()
 
     const sizeOf = (element: Element) => {
-      const { width, height } = element.getBoundingClientRect()
+      // All of its row picks it.
+      const row =
+        element.matches('[type="checkbox"]') && element.closest('label')
+      const { width, height } = (row || element).getBoundingClientRect()
       // A small one has a bigger area around it, which is pressed too.
       const around = getComputedStyle(element, '::before')
       const isAround = around.position === 'absolute'
@@ -227,7 +268,7 @@ describe('a finger', () => {
     }
     const small = [
       ...document.querySelectorAll('button, a, input, [role="tab"]'),
-    ].filter((element) => sizeOf(element) < 44)
+    ].filter((element) => element.checkVisibility() && sizeOf(element) < 44)
     expect(small).toEqual([])
   })
 })

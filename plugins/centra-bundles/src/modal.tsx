@@ -12,6 +12,7 @@ import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
 import { EmptyState } from 'ui/components/states'
 import { VersionLine } from 'ui/components/version-line'
+import { useListScroll } from 'ui/hooks/use-list-scroll'
 import { announce } from 'ui/lib/announce'
 import type { NewVersion } from 'ui/lib/new-version'
 import type { AskProxy } from 'ui/lib/proxy'
@@ -92,10 +93,6 @@ const onWidth = (change: () => void) => {
 }
 const hasBothPanes = () => matchMedia(BOTH_PANES).matches
 
-/** What scrolls in the list: the pane, or what is under its search. */
-const scrollersOf = (pane: HTMLElement | null) =>
-  pane ? [pane, ...pane.querySelectorAll<HTMLElement>(':scope > div')] : []
-
 /** The list and the open bundle, one at a time where both don't fit. */
 function Bundles({
   ask,
@@ -108,14 +105,9 @@ function Bundles({
   const list = useBundleList(ask, orders)
   const pane = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
-  /**
-   * The row that was opened, and where each scroller was, because a hidden one
-   * can forget it.
-   */
-  const left = useRef<{ index: number; scroll: number[] }>({
-    index: 0,
-    scroll: [],
-  })
+  const scroll = useListScroll(pane)
+  /** The place of the row that was opened. */
+  const openedIndex = useRef(0)
   // What the editor opened.
   const [openedId, setOpenedId] = useState<number>()
   const opened = list.all.find(({ id }) => id === openedId)
@@ -174,10 +166,8 @@ function Bundles({
     pane.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
 
   const openBundle = (id: number) => {
-    left.current = {
-      index: list.rows.findIndex((row) => row.id === id),
-      scroll: scrollersOf(pane.current).map((one) => one.scrollTop),
-    }
+    openedIndex.current = list.rows.findIndex((row) => row.id === id)
+    scroll.keep()
     flushSync(() => setOpenedId(id))
     // Without this, the keyboard has the rest of the list before the bundle.
     title.current?.focus()
@@ -185,10 +175,7 @@ function Bundles({
 
   const restoreScroll = () => {
     // Next to an open bundle, the list was never hidden.
-    if (isNextToList) return
-    for (const [index, one] of scrollersOf(pane.current).entries()) {
-      one.scrollTop = left.current.scroll[index] ?? 0
-    }
+    if (!isNextToList) scroll.restore()
   }
   const showList = () => {
     flushSync(() => setOpenedId(undefined))
@@ -217,7 +204,7 @@ function Bundles({
     // The default bundle is only seen next to the list, when no other is open.
     const wasSeen = isOpenedGone || (isNextToList && !opened)
     if (wasSeen && document.activeElement === document.body) {
-      focusNext(left.current.index)
+      focusNext(openedIndex.current)
     }
   })
   useLayoutEffect(() => {

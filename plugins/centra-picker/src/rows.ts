@@ -22,7 +22,10 @@ export const labelOf = (type: ItemType, { id, saved, item }: Row) =>
 
 /** Until its data is here, what the story has of it: at least the ID. */
 export const productOf = (type: ItemType, { id, saved, item }: Row) => {
-  if (item) return item
+  if (item) {
+    const { name, detail, picture, price, notSoldIn } = item
+    return { name, detail, picture, price, notSoldIn }
+  }
   return {
     name: saved.name ?? idText(type, id),
     detail: saved.name && (saved.productNumber ?? idText(type, id)),

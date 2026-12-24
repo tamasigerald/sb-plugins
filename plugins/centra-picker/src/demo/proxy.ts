@@ -7,6 +7,7 @@ import {
   demoProducts,
   findByIds,
   pageOf,
+  searchProducts,
 } from 'ui/demo/catalogue'
 import type { AskProxy } from 'ui/lib/proxy'
 
@@ -28,7 +29,9 @@ const LISTS = new Map<string, (query: URLSearchParams) => { id: number }[]>([
   [
     '/products',
     (query: URLSearchParams) =>
-      demoProducts.map((product) => answerWith(product, query)),
+      searchProducts(demoProducts, query).map((product) =>
+        answerWith(product, query),
+      ),
   ],
   ['/categories', () => demoCategories],
   ['/brands', () => demoBrands],

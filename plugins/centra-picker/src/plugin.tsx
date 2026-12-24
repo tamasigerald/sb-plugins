@@ -49,13 +49,16 @@ export function Plugin({ data, actions }: Props) {
     setModalOpen: actions.setModalOpen,
   })
   const { options, problem: wrongOption } = readOptions(data.options)
-  const { saved, hasNotices, reorder, remove } = useSelection({
+  const { saved, hasNotices, reorder, remove, add, changeType } = useSelection({
     content: data.content,
     language: data.storyLang,
+    isInModal: isModalOpen,
     setContent: actions.setContent,
     // Only called when something changes, with what is known by then.
     withCopies: (selection) =>
-      withCopies(selection, options.save, catalogue.find),
+      withCopies(selection, options.save, (id) =>
+        catalogue.findNow(selection.type, id),
+      ),
   })
   const isReadable = typeof saved === 'object'
   const selection = isReadable ? saved : NOTHING
@@ -94,12 +97,30 @@ export function Plugin({ data, actions }: Props) {
     requestUserContext: actions.requestUserContext,
   })
 
+  const rows = selection.items.map((item) => ({
+    id: item.id,
+    saved: item,
+    item: catalogue.find(item.id),
+  }))
+
   const isQa = options.environment === 'qa'
   if (isModalOpen) {
     return (
       <>
         <Modal
-          offered={catalogue.offered}
+          // Another proxy or environment has other items, and other data of them.
+          key={catalogue.source}
+          ask={catalogue.ask}
+          catalogue={catalogue}
+          options={options}
+          problem={problem}
+          type={selection.type}
+          rows={rows}
+          limit={limit}
+          onAdd={add}
+          onRemove={remove}
+          onReorder={reorder}
+          onChangeType={changeType}
           isQa={isQa}
           version={version}
           newVersion={newVersion}
@@ -122,15 +143,7 @@ export function Plugin({ data, actions }: Props) {
     <>
       <Field
         ref={field}
-        rows={
-          isReadable
-            ? selection.items.map((item) => ({
-                id: item.id,
-                saved: item,
-                item: catalogue.find(item.id),
-              }))
-            : undefined
-        }
+        rows={isReadable ? rows : undefined}
         type={selection.type}
         offered={catalogue.offered}
         typeProblem={catalogue.typeProblem}

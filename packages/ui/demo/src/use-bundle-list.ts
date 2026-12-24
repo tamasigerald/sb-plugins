@@ -20,7 +20,7 @@ export type Row = {
   hasOrder: boolean
 }
 
-/** The search and the filters, which the picker (#13) also uses. */
+/** The list of bundles, with its search and its filters. */
 export function useBundleList() {
   const { orders, states } = useDemo()
   const [query, setQuery] = useState('')

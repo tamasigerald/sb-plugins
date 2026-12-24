@@ -7,6 +7,7 @@ import {
   NotSoldIn,
 } from '#components/marks'
 import { Picture } from '#components/picture'
+import { Skeleton } from '#components/skeleton'
 
 type Props = React.ComponentProps<'div'> & {
   /** Of a missing product, only the ID is known: "Product 3987". */
@@ -98,4 +99,57 @@ function ProductRow({
   )
 }
 
-export { ProductRow }
+type LoadingProps = {
+  /** When it is already known, as the one that a story saved. */
+  name?: string
+  /** Of the name that isn't known, so that a list doesn't look like a table. */
+  width?: number
+  hasPicture?: boolean
+  /** Whether its price will have a line of its own, where it is narrow. */
+  hasPrice?: boolean
+  className?: string
+}
+
+/** Where the picture and the lines of a `ProductRow` will be. */
+function LoadingProduct({
+  name,
+  width = 160,
+  hasPicture = true,
+  hasPrice = false,
+  className,
+}: LoadingProps) {
+  return (
+    <div
+      className={cn(
+        'flex min-w-0 flex-1 items-center gap-x-3 @max-xs:gap-x-1.5',
+        className,
+      )}
+    >
+      {hasPicture && <Skeleton className="size-10 shrink-0" />}
+      <div className="min-w-0 flex-1">
+        {name ? (
+          <p className="line-clamp-2 wrap-anywhere">{name}</p>
+        ) : (
+          <div className="flex h-5 items-center">
+            <Skeleton
+              className="h-3.5 max-w-4/5"
+              style={{ width }}
+            />
+          </div>
+        )}
+        {hasPicture && (
+          <div className="flex h-4 items-center">
+            <Skeleton className="h-3 w-1/2 max-w-24" />
+          </div>
+        )}
+        {hasPrice && (
+          <div className="mt-1 flex h-5 items-center @sm:hidden">
+            <Skeleton className="h-3.5 w-16" />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export { LoadingProduct, ProductRow }

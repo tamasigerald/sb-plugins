@@ -24,6 +24,34 @@ export const PROXY_PROBLEMS = {
 
 export type ProxyProblem = keyof typeof PROXY_PROBLEMS | 'unsupported'
 
+/** Over a list that was already loaded, where there is only one line. */
+export const STOPPED: Record<ProxyProblem, string> = {
+  down: 'The proxy stopped answering.',
+  centra: 'Centra stopped answering.',
+  storyblok: 'Storyblok stopped answering.',
+  denied: 'The proxy refused access.',
+  failed: 'The proxy failed.',
+  gone: 'Centra no longer returns it.',
+  // Trying again doesn't correct these, so they say who can.
+  token: 'No preview token. Ask a space admin.',
+  url: 'No proxy found. Ask your developer.',
+  qa: 'QA isn’t set up. Ask your developer.',
+  settings: 'Wrong proxy setup. Ask your developer.',
+  unsupported: 'Not supported here. Ask your developer.',
+}
+
+const FOR_OTHERS: ProxyProblem[] = [
+  'token',
+  'url',
+  'qa',
+  'settings',
+  'unsupported',
+]
+
+/** Whether trying again can correct it, without anyone else. */
+export const canTryAgain = (problem: ProxyProblem) =>
+  !FOR_OTHERS.includes(problem)
+
 const PROBLEM_OF: Record<ErrorCode, ProxyProblem> = {
   no_token: 'token',
   access_denied: 'denied',
