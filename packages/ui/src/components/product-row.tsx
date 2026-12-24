@@ -50,6 +50,11 @@ function ProductRow({
       />
       <div className="min-w-0">
         <p className="line-clamp-2 [overflow-wrap:anywhere]">{name}</p>
+        {isMissing && (
+          <span className="my-1 flex @3xl:hidden @max-xs:*:px-1 @max-xs:[&_svg]:hidden">
+            <MissingMark />
+          </span>
+        )}
         <p
           className={cn(
             'text-pretty text-muted-foreground text-xs tabular-nums [overflow-wrap:anywhere]',
@@ -59,11 +64,6 @@ function ProductRow({
           {isMissing ? <MissingReason /> : detail}
         </p>
         <NotSoldIn markets={notSoldIn} />
-        {isMissing && (
-          <span className="mt-1 flex @3xl:hidden @max-xs:*:px-1 @max-xs:[&_svg]:hidden">
-            <MissingMark />
-          </span>
-        )}
       </div>
       <div
         className={cn(

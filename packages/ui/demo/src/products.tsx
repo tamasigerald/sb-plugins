@@ -11,7 +11,6 @@ function Remove({ bundle, section, item }: Props) {
   const { removeProduct } = useDemo()
   return (
     <Button
-      size="sm"
       variant="outline"
       aria-label={`Remove ${labelOf(item)}`}
       onClick={() => removeProduct(bundle, section, item.id)}
@@ -35,7 +34,8 @@ export function BundleRow(props: Props) {
   const { item } = props
   return (
     <>
-      <SortableHandle />
+      {/* Where it is wider than its dots, they stay under the name of the section. */}
+      <SortableHandle className="pointer-coarse:pr-3.5" />
       <SortablePosition />
       <ProductRow {...toProduct(item)}>
         {item.state === 'missing' && <Remove {...props} />}

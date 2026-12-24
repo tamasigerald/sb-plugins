@@ -206,7 +206,7 @@ export function BundlePane({
           size="icon"
           variant="ghost"
           aria-label="All bundles"
-          className="-ml-1.5 @3xl:hidden"
+          className="-ml-1.5 pointer-coarse:-ml-3 @3xl:hidden"
           onClick={onBack}
         >
           <ArrowLeftIcon />
