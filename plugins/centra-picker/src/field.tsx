@@ -4,12 +4,18 @@ import { SortableList } from 'ui/components/sortable-list'
 import { PackageIcon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
 import { ItemRow } from './item-row'
+import type { Limit } from './limits'
 import { labelOf, type Row } from './rows'
 import { countText, FACTS, type ItemType, manyOf } from './types'
 
-/** What the mark of the missing ones means, once for all of them. */
-const missingText = (count: number) =>
-  `${count} missing, maybe inactive or outside the proxy’s markets.`
+/**
+ * What the mark of the missing ones means, once for all of them. With a limit
+ * it is shorter, because both have to fit in two lines.
+ */
+const missingText = (count: number, limit?: Limit) =>
+  limit
+    ? `${limit.short} ${count} missing, maybe inactive or not sold here.`
+    : `${count} missing, maybe inactive or outside the proxy’s markets.`
 
 type Props = Pick<
   ComponentProps<typeof FieldButton>,
@@ -27,8 +33,9 @@ type Props = Pick<
   type?: ItemType
   /** What can be picked. */
   offered: ItemType[]
-  /** Fewer or more items than the installer allows, and what to do about it. */
-  limit?: string
+  /** What is picked is of a type that can't be read, and others are offered. */
+  typeProblem?: string
+  limit?: Limit
   /** Whether the products have a price, which can have its own line. */
   hasPrice: boolean
   isLoading: boolean
@@ -43,9 +50,10 @@ const summaryOf = ({
   rows,
   type,
   offered,
+  typeProblem,
   limit,
   hasError,
-}: Pick<Props, 'rows' | 'type' | 'offered' | 'limit'> & {
+}: Pick<Props, 'rows' | 'type' | 'offered' | 'typeProblem' | 'limit'> & {
   hasError: boolean
 }) => {
   if (!rows) return { title: 'Selection', description: '' }
@@ -56,22 +64,29 @@ const summaryOf = ({
     const { one, many } = wanted
       ? FACTS[wanted]
       : { one: 'item', many: 'items' }
-    return {
-      // With an error, pressing the button doesn't open the picker.
-      title: hasError ? `No ${many}` : `Pick the first ${one}`,
-      description:
-        limit ??
-        (wanted
-          ? 'Choose what shoppers see, and in which order'
-          : `Choose from ${manyOf(offered)}`),
-    }
+    const first = `Pick the first ${one}`
+    const summary = wanted
+      ? {
+          title: first,
+          description:
+            limit?.text ?? 'Choose what shoppers see, and in which order',
+        }
+      : {
+          // The types take the two lines under it. A title has no full stop.
+          title: limit?.text.slice(0, -1) ?? first,
+          description: `Choose ${manyOf(offered)}`,
+        }
+    // With an error, pressing the button doesn't open the picker.
+    return hasError ? { ...summary, title: `No ${many}` } : summary
   }
   const missing = rows.filter(({ item }) => item === null).length
   return {
     title: countText(rows.length, type),
     description:
       missing > 0 ? missingText(missing) : 'Open to change them or add more',
-    contentProblem: limit,
+    contentProblem:
+      typeProblem ??
+      (limit && missing > 0 ? missingText(missing, limit) : limit?.text),
   }
 }
 
@@ -81,6 +96,7 @@ export function Field({
   rows,
   type,
   offered,
+  typeProblem,
   limit,
   hasPrice,
   isLoading,
@@ -90,7 +106,14 @@ export function Field({
   ...button
 }: Props) {
   const hasError = (button.problem ?? button.proxyProblem) !== undefined
-  const summary = summaryOf({ rows, type, offered, limit, hasError })
+  const summary = summaryOf({
+    rows,
+    type,
+    offered,
+    typeProblem,
+    limit,
+    hasError,
+  })
   const hasRows = rows !== undefined && rows.length > 0
   return (
     <div className="@container">

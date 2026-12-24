@@ -178,11 +178,11 @@ const readItems = async (
   try {
     return await readIds(ask, type, ids, details)
   } catch (reason) {
-    const supports = problemOf(reason) === 'unsupported' && (await health)
-    const isOfDetails =
-      supports && type === 'product' && supported(details, supports)
-    if (!isOfDetails) throw reason
-    return readIds(ask, type, ids, isOfDetails)
+    if (problemOf(reason) !== 'unsupported' || type !== 'product') throw reason
+    const supports = await health
+    // Without the health, nobody knows which detail it is.
+    const rest = supports ? supported(details, supports) : { show: [] }
+    return readIds(ask, type, ids, rest)
   }
 }
 
@@ -196,7 +196,14 @@ export const readCatalogue = async (
     const items = await readItems(ask, question, health)
     return { items, supports: await health }
   } catch (reason) {
-    return { items: {}, supports: await health, problem: problemOf(reason) }
+    const problem = problemOf(reason)
+    // Every connection has the types without a feature, so it can't be the type.
+    const isWrong = problem === 'unsupported' && !FACTS[question.type].feature
+    return {
+      items: {},
+      supports: await health,
+      problem: isWrong ? 'failed' : problem,
+    }
   }
 }
 

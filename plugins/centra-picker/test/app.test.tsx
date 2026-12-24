@@ -116,16 +116,21 @@ describe('until the data arrives', () => {
 })
 
 describe('when nothing is picked', () => {
-  it('says how many items of several types are missing', () => {
+  it('says how many are needed, of which types', () => {
     serve()
-    open({ options: { types: TYPES, min: '2' } })
-    expect(header()).toHaveAccessibleName(/Pick at least 2 items\.$/)
+    open({ options: { types: 'product,category', min: '2' } })
+    expect(header()).toHaveAccessibleName(
+      'Pick at least 2 items Choose products or categories',
+    )
   })
 
   it('doesn’t ask for the first one when an option is wrong', () => {
     serve()
     open({ options: { min: 'two' } })
     expect(screen.getByText('No products')).toBeVisible()
+    cleanup()
+    open({ options: { types: TYPES, min: '2', max: 'three' } })
+    expect(screen.getByText('No items')).toBeVisible()
   })
 
   it.each([
@@ -133,7 +138,7 @@ describe('when nothing is picked', () => {
     ['brand', /^Pick the first brand /],
     [
       TYPES,
-      /^Pick the first item Choose from products, categories, brands or collections$/,
+      /^Pick the first item Choose products, categories, brands or collections$/,
     ],
   ])(
     'says what can be picked, with the types "%s", and opens the picker',
@@ -324,6 +329,17 @@ describe('the limits', () => {
     await user.click(button('Remove Category 001'))
     await heard('Pick at least 2 categories.')
     expect(saved).toEqual([saveOf('category', 2)])
+  })
+
+  it.each([
+    [{ min: '5' }, 'Pick 3 more.'],
+    [{ max: '1' }, 'Remove 1.'],
+  ])('leave room for why an item is missing: %j', async (options, says) => {
+    serve()
+    open({ content: saveOf('product', 101, 104), options })
+    await problem(
+      new RegExp(`^2 products ${says} 1 missing, maybe inactive or not sold`),
+    )
   })
 
   it('aren’t said when the field opens, and are when they break again', async () => {
@@ -715,6 +731,52 @@ describe('an error', () => {
     await problem(/QA.*Try again$/)
   })
 
+  describe('that is being tried when the options change', () => {
+    const PRODUCTION = { proxyUrl: PROXY, updates: 'off' }
+    /** What is asked to production waits for `answerOld`. */
+    const changeWhileTrying = async () => {
+      const network = serve()
+      network.answer = noAnswer
+      const page = open({ content: saveOf('product', 101) })
+      await problem(/Try again$/)
+      const old = Promise.withResolvers<void>()
+      network.answer = async (request) => {
+        if (!request.url.includes('/qa/')) await old.promise
+        return noAnswer(request)
+      }
+      await page.user.click(header())
+      page.change({ options: { ...PRODUCTION, environment: 'qa' } })
+      await problem(/ QA /)
+      const answerOld = async () => {
+        old.resolve()
+        // Longer than the shortest time that something is tried.
+        await wait(500)
+      }
+      return { ...page, network, answerOld }
+    }
+
+    it('can be tried again when they come back', async () => {
+      const { user, change, answerOld } = await changeWhileTrying()
+      await answerOld()
+      change({ options: PRODUCTION })
+      await problem(/^1 product No proxy answers.*Try again$/)
+      await user.click(header())
+      expect(header()).toHaveAccessibleName(/Trying…$/)
+      await heard('Trying…')
+      await heard(/No proxy answers/)
+    })
+
+    it('leaves the new ones being tried when it ends', async () => {
+      const { user, network, answerOld } = await changeWhileTrying()
+      await problem(/Try again$/)
+      network.answer = (request) =>
+        request.url.includes('/qa/') ? never(request) : noAnswer(request)
+      await user.click(header())
+      await answerOld()
+      expect(header()).toHaveAccessibleName(/QA.*Trying…$/)
+    })
+  })
+
   it('of an item that is gone doesn’t count', async () => {
     const network = serve()
     const answer = network.answer
@@ -794,13 +856,16 @@ describe('other options', () => {
 })
 
 describe('what the connection doesn’t support', () => {
-  const without = (supports: object) => {
+  /** Without them, the health fails. */
+  const without = (supports?: object) => {
     const network = serve()
     const answer = network.answer
     network.answer = async (request) => {
       const { pathname } = new URL(request.url)
       if (pathname.endsWith('/health'))
-        return Response.json({ ok: true, supports })
+        return supports
+          ? Response.json({ ok: true, supports })
+          : new Response('', { status: 500 })
       return /brands|collections/.test(pathname)
         ? Response.json({ error: { code: 'unsupported' } }, { status: 501 })
         : answer(request)
@@ -811,7 +876,7 @@ describe('what the connection doesn’t support', () => {
   it('isn’t offered', async () => {
     without({ brands: false })
     open({ options: { types: TYPES } })
-    await problem(/Choose from products, categories or collections$/)
+    await problem(/Choose products, categories or collections$/)
   })
 
   it('is known after the modal, and when the health fails later', async () => {
@@ -836,25 +901,97 @@ describe('what the connection doesn’t support', () => {
     await problem(/^Pick the first product /)
   })
 
+  it('says nothing of a type of which nothing is picked', async () => {
+    without({ brands: false })
+    open({ options: { types: 'brand,product' } })
+    await problem(/^Pick the first product /)
+    await wait()
+    expect(document.querySelector('#announcements')?.textContent ?? '').toBe('')
+  })
+
   it('is explained when it is the only type', async () => {
     without({ brands: false })
     open({ options: { types: 'brand' } })
-    await problem(/^No brands This API has no brands\. Ask your developer/)
-    await heard(/no brands/)
+    await problem(/^No brands No brands without the Storefront API\. Ask your/)
+    await heard(/No brands/)
   })
 
-  it('is still explained while the page after the modal asks again', async () => {
-    const network = without({ brands: false })
-    open({ content: saveOf('brand', 5), options: { types: 'brand,product' } })
-    await problem(/^1 brand This API has no brands/)
-    network.answer = never
-    leavePlace('modal')
-    cleanup()
-    render(<App />)
-    await problem(/^1 brand This API has no brands/)
-    await wait()
-    expect(header()).toHaveAccessibleName(/This API has no brands/)
+  describe('and is picked, while other types are offered', () => {
+    const story = {
+      content: saveOf('brand', 5),
+      options: { types: 'product,brand' },
+    }
+    const hasNoBrands =
+      /^1 brand This API has no brands\. Pick something else\.$/
+
+    it.each([
+      ['the health', { brands: false }],
+      ['only the brands', undefined],
+    ])('is explained by %s, and the picker opens', async (_, supports) => {
+      without(supports)
+      const { user } = open(story)
+      await problem(hasNoBrands)
+      await heard(/Pick something else/)
+      expect(shown()).toEqual(['Brand 5'])
+      expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false')
+      await user.click(header())
+      expect(await modal()).toHaveAccessibleName('Pick products')
+    })
+
+    it('is no error without it, and is one again with its undo', async () => {
+      without({ brands: false })
+      const { user } = open(story)
+      await problem(hasNoBrands)
+      await user.click(button('Remove Brand 5'))
+      expect(header()).toHaveAccessibleName(/^Pick the first product Choose/)
+      await user.click(button('Undo'))
+      expect(header()).toHaveAccessibleName(hasNoBrands)
+    })
+
+    it('is no error of another type, and isn’t loading when it is back', async () => {
+      const network = without({ brands: false })
+      const { answer } = network
+      const { change } = open(story)
+      await problem(hasNoBrands)
+      network.answer = never
+      change({ content: saveOf('category', 1) })
+      await problem(/^1 category Open to change/)
+      network.answer = answer
+      change({ content: saveOf('category', 3) })
+      await waitFor(() => expect(shown()).toEqual(['Women / Shirts']))
+      change({ content: story.content })
+      await problem(hasNoBrands)
+      expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false')
+    })
+
+    it('comes after an error that keeps the picker closed', async () => {
+      const network = without({ brands: false })
+      const { change } = open(story)
+      await problem(hasNoBrands)
+      network.answer = noAnswer
+      change({ content: saveOf('brand', 6) })
+      await problem(/^1 brand No proxy answers.*Try again$/)
+    })
   })
+
+  it.each([
+    ['the health', { brands: false }],
+    ['only the brands', undefined],
+  ])(
+    'is still explained while the page after the modal asks again, by %s',
+    async (_, supports) => {
+      const network = without(supports)
+      open({ content: saveOf('brand', 5), options: { types: 'brand,product' } })
+      await problem(/^1 brand This API has no brands/)
+      network.answer = never
+      leavePlace('modal')
+      cleanup()
+      render(<App />)
+      await problem(/^1 brand This API has no brands/)
+      await wait()
+      expect(header()).toHaveAccessibleName(/This API has no brands/)
+    },
+  )
 
   it('is explained when there is no other type', async () => {
     without({ brands: false, collections: false })
@@ -862,7 +999,7 @@ describe('what the connection doesn’t support', () => {
       content: saveOf('brand', 5),
       options: { types: 'brand,collection' },
     })
-    await problem(/^1 brand This API has no brands or collections/)
+    await problem(/^1 brand No brands or collections without the Storefront/)
     expect(shown()).toEqual(['Brand 5'])
   })
 

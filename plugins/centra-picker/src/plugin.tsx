@@ -11,7 +11,7 @@ import { announce } from 'ui/lib/announce'
 import { version } from '../package.json'
 import { withCopies } from './catalogue'
 import { Field } from './field'
-import { limitText } from './limits'
+import { limitOf } from './limits'
 import { Modal } from './modal'
 import { readOptions } from './options'
 import type { SavedProblem, Selection } from './saved-selection'
@@ -71,17 +71,18 @@ export function Plugin({ data, actions }: Props) {
   )
   const count = selection.items.length
   const [onlyType, ...otherTypes] = catalogue.offered
-  const limit = limitText(
+  const limit = limitOf(
     count,
     count > 0 ? selection.type : otherTypes.length > 0 ? undefined : onlyType,
     options,
   )
   // What the field had when it opened is read with it. This is for a change.
-  const saidLimit = useRef(limit)
+  const limitText = limit?.text
+  const saidLimit = useRef(limitText)
   useEffect(() => {
-    if (limit && limit !== saidLimit.current) announce(limit)
-    saidLimit.current = limit
-  }, [limit])
+    if (limitText && limitText !== saidLimit.current) announce(limitText)
+    saidLimit.current = limitText
+  }, [limitText])
   const newVersion = useNewVersion({
     plugin: 'centra-picker',
     version,
@@ -129,6 +130,7 @@ export function Plugin({ data, actions }: Props) {
         }
         type={selection.type}
         offered={catalogue.offered}
+        typeProblem={catalogue.typeProblem}
         limit={limit}
         hasPrice={options.priceList !== undefined}
         isLoading={catalogue.isLoading}

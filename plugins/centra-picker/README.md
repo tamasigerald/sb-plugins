@@ -33,7 +33,7 @@ Options are part of the block's schema, and everyone who can read the schema can
 | `category` | Name with its path, such as "Women / Shoes" | Nothing | `uri`, `name` |
 | `brand`, `collection` | Name | Nothing | `uri`, `name` |
 
-**A type that the connection doesn't support isn't offered,** such as brands and collections through Centra's Checkout API. If it is the only one of the field, the field says so. Prices and custom attributes that the connection doesn't have are left out.
+**A type that the connection doesn't support isn't offered,** such as brands and collections through Centra's Checkout API. If it is the only one of the field, the field says so. If items of it are already picked and the field has other types, the field says to pick something else, and the picker opens. Prices and custom attributes that the connection doesn't have are left out. When the proxy can't tell which of them it doesn't have, products come without any of the data of `show` and `pricelist`.
 
 ## What it saves
 

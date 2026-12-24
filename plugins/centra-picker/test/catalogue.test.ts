@@ -161,10 +161,19 @@ describe('what the connection doesn’t have', () => {
     expect(items['brand/101']).toMatchObject({ name: 'Chair' })
   })
 
-  it('isn’t asked for again when nobody could tell what that is', async () => {
-    const { asked, problem } = await readAll(undefined)
-    expect(asked).toHaveLength(1)
-    expect(problem).toBe('unsupported')
+  it('is every detail when nobody could tell which one it is', async () => {
+    const { asked, items, problem } = await readAll(undefined)
+    expect(asked.map(String)).toEqual([
+      'include=brand%2Ccollection%2Ccategory&attributes=toString&priceList=9&ids=101',
+      'ids=101',
+    ])
+    expect(items['product/101']).toMatchObject({ detail: 'Oat, CH-1' })
+    expect(problem).toBeUndefined()
+  })
+
+  it('is never the products, whatever the proxy says', async () => {
+    const { problem } = await read('product', [], {}, () => true)
+    expect(problem).toBe('failed')
   })
 
   it('isn’t asked for again when it is the type, or for another problem', async () => {

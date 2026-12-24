@@ -5,17 +5,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Field } from '../src/field'
+import { limitOf } from '../src/limits'
 import { Plugin } from '../src/plugin'
+import { nothingText, otherTypeText } from '../src/proxy'
 import type { Row } from '../src/rows'
-import type { ItemType } from '../src/types'
+import { type ItemType, TYPES } from '../src/types'
 import '../src/style.css'
 
 const [CHAIR, TABLE, SHIRT] = [4107, 4205, 4803] as const
 /** It takes two lines, also in the widest field. */
 const THROW = 4702
-const LIST_PROBLEMS = [
-  'Pick at least 3 collections.',
-  'Only 10000 collections are allowed. Remove 10000.',
+const LIMITS = [
+  limitOf(1, 'collection', { min: 3 }),
+  limitOf(20_000, 'collection', { max: 10_000 }),
+]
+const ERRORS = [
+  ...Object.values(PROXY_PROBLEMS),
+  nothingText(['collection']),
+  nothingText(['brand', 'collection']),
 ]
 
 const setContent = vi.fn(() => new Promise<never>(() => {}))
@@ -264,13 +271,53 @@ describe.each([260, 289, 305, 335, 410])('in %i px', (width) => {
       expect(await placesOf({ rows: withData(null, null, null) })).toEqual(
         loading,
       )
-      for (const proxyProblem of Object.values(PROXY_PROBLEMS)) {
+      for (const proxyProblem of ERRORS) {
         expect(await placesOf({ rows: unread, proxyProblem })).toEqual(loading)
       }
-      for (const limit of LIST_PROBLEMS) {
-        expect(await placesOf({ rows: withData(...items), limit })).toEqual(
-          loading,
-        )
+      const typeProblem = otherTypeText('collection')
+      expect(await placesOf({ rows: unread, typeProblem })).toEqual(loading)
+      for (const limit of LIMITS) {
+        for (const rows of [items, items.slice(0, 2), [null, null, null]]) {
+          const [, ...heights] = loading
+          const { length } = rows
+          const places = await placesOf({ rows: withData(...rows), limit })
+          expect(places.slice(1)).toEqual(heights.slice(0, length))
+          const others = heights
+            .slice(length)
+            .reduce((sum, one) => sum + one, 0)
+          expect(places[0]).toBe(Number(loading[0]) - others)
+        }
+      }
+    },
+  )
+
+  it.each([false, true])(
+    'the empty field is as high with each text and error, in QA: %s',
+    async (isQa) => {
+      const heightOf = async (
+        more: Partial<React.ComponentProps<typeof Field>>,
+      ) => {
+        const { container, unmount } = await showField(width, {
+          rows: [],
+          isQa,
+          ...more,
+        })
+        const { height } = container.getBoundingClientRect()
+        await unmount()
+        return height
+      }
+      const usual = isQa && width < 305 ? 102 : 86
+      const several = [...TYPES]
+      const limit = limitOf(0, undefined, { min: 100 })
+      const states: Partial<React.ComponentProps<typeof Field>>[] = [
+        {},
+        { limit: limitOf(0, 'collection', { min: 10_000 }) },
+        { offered: several },
+        { offered: several, limit },
+        ...ERRORS.map((proxyProblem) => ({ offered: several, proxyProblem })),
+      ]
+      for (const state of states) {
+        expect(await heightOf(state), JSON.stringify(state)).toBe(usual)
       }
     },
   )
@@ -345,7 +392,7 @@ describe('the box', () => {
     const one = { type: 'product', rows: withData(shownItem('Chair')) } as const
     const { unmount } = await showField(335, {
       ...one,
-      limit: LIST_PROBLEMS[0],
+      limit: LIMITS[0],
     })
     expect(chevron()).not.toBeNull()
     await unmount()

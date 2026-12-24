@@ -8,7 +8,12 @@ import {
 } from 'react'
 import { announce } from 'ui/lib/announce'
 import { leave, leftByPrevious } from 'ui/lib/previous-page'
-import { type AskProxy, connect, type ProxyProblem } from 'ui/lib/proxy'
+import {
+  type AskProxy,
+  connect,
+  PROXY_PROBLEMS,
+  type ProxyProblem,
+} from 'ui/lib/proxy'
 import {
   type Items,
   keyOf,
@@ -19,7 +24,7 @@ import {
 } from './catalogue'
 import { demoProxy } from './demo/proxy'
 import type { Options } from './options'
-import { isProblem, textOf } from './proxy'
+import { isProblem, nothingText, otherTypeText } from './proxy'
 import type { Selection } from './saved-selection'
 import type { ItemType } from './types'
 
@@ -36,6 +41,8 @@ type Known = {
   supports?: Supports
   /** Why the last question failed. What was known before stays. */
   problem?: ProxyProblem
+  /** The type of that question, which is what `unsupported` is about. */
+  type?: ItemType
   /** Whether any question was answered, also with a problem. */
   isAnswered: boolean
 }
@@ -58,19 +65,35 @@ const knownByPrevious = (source: string): Known => {
     items,
     supports: Object(left.supports),
     problem: hasProblem ? left.problem : undefined,
+    // It is only compared, so what another plugin writes there does nothing.
+    type: left.type,
     isAnswered: true,
   }
 }
 
-/** What the field says, if anything keeps the editor from picking. */
+/** What can be picked, and what the field says about it. */
 const explain = (
-  { problem, supports }: Pick<Known, 'problem' | 'supports'>,
+  known: Pick<Known, 'problem' | 'supports' | 'type'>,
   types: ItemType[],
-  type: ItemType,
+  { type, items }: Required<Selection>,
 ) => {
-  if (offeredOf(types, supports).length === 0)
-    return textOf('unsupported', types)
-  return problem && textOf(problem, [type])
+  const { problem, supports } = known
+  // The items say it too, when the health failed.
+  const refused = problem === 'unsupported' ? known.type : undefined
+  const isOffered = (one: ItemType) =>
+    one !== refused && offeredOf([one], supports).length > 0
+  const offered = types.filter(isOffered)
+  const canBeRead = isOffered(type)
+  if (offered.length === 0)
+    return { offered: types, canBeRead, problem: nothingText(types) }
+  if (problem && problem !== 'unsupported')
+    return { offered, canBeRead, problem: PROXY_PROBLEMS[problem] }
+  const hasOther = items.length > 0 && !canBeRead
+  return {
+    offered,
+    canBeRead,
+    typeProblem: hasOther ? otherTypeText(type) : undefined,
+  }
 }
 
 /**
@@ -130,15 +153,19 @@ export const useCatalogue = (
     if (latestSource.current !== source) return undefined
     setStored((before) => {
       const base = before.source === source ? before : nothingOf(source)
+      const last =
+        mine === latest.current ? { problem: answer.problem, type } : base
       return {
         source,
         items: { ...base.items, ...answer.items },
         supports: answer.supports ?? base.supports,
-        problem: mine === latest.current ? answer.problem : base.problem,
+        problem: last.problem,
+        type: last.type,
         isAnswered: true,
       }
     })
-    return { text: explain(answer, types, type) }
+    const said = explain({ ...answer, type }, types, { type, items })
+    return { text: said.problem ?? said.typeProblem }
   }
 
   /**
@@ -173,24 +200,28 @@ export const useCatalogue = (
     setTried(source)
     announce('Trying…')
     const told = await ask(proxy, SHORTEST_TRY)
+    // Also for options that aren't the ones of now, which can come back.
+    setTried((now) => (now === source ? undefined : now))
     if (!told) return
-    setTried(undefined)
     announce(told.text ?? 'It works again')
   }
 
-  const problem = explain(known, types, type)
-  const offered = offeredOf(types, known.supports)
+  const { offered, canBeRead, problem, typeProblem } = explain(known, types, {
+    type,
+    items,
+  })
   return {
     /** What is known of an item: `null` is a missing one. */
     find: (id: number) => known.items[keyOf(type, id)],
     /** Whether what isn't known yet is on its way. */
-    isLoading: proxy !== undefined && known.problem === undefined,
+    isLoading: proxy !== undefined && known.problem === undefined && canBeRead,
     /** What can be picked. When the connection has none of it, `problem` says so. */
-    offered: offered.length > 0 ? offered : types,
+    offered,
+    /** What keeps the editor from picking. */
     problem,
+    /** What picking something of another type corrects. */
+    typeProblem,
     isTrying,
     retry,
   }
 }
-
-export type Catalogue = ReturnType<typeof useCatalogue>
