@@ -61,6 +61,7 @@ export const useProxyCheck = (
   const retry = async () => {
     if (!proxy || isTrying) return
     setTried(() => proxy)
+    announce('Trying…')
     const [problem] = await Promise.all([
       checkProxy(proxy),
       new Promise((resolve) => setTimeout(resolve, SHORTEST_TRY)),

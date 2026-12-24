@@ -15,6 +15,7 @@ window.matchMedia ??= (query) =>
 afterEach(() => {
   cleanup()
   toast.dismiss()
+  document.querySelector('#announcements')?.remove()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   sessionStorage.clear()

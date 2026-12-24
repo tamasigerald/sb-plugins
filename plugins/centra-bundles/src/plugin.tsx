@@ -5,6 +5,7 @@ import type {
 import { useEffect, useMemo, useRef } from 'react'
 import { Toaster } from 'ui/components/sonner'
 import { useNewVersion } from 'ui/hooks/use-new-version'
+import { announce } from 'ui/lib/announce'
 import { useEditorTheme } from 'ui/lib/theme'
 import { version } from '../package.json'
 import { Field } from './field'
@@ -41,8 +42,14 @@ export function Plugin({ data, actions }: Props) {
   const { options, problem } = readOptions(data.options)
   const saved = useMemo(() => readSavedOrders(data.content), [data.content])
   const isReadable = typeof saved === 'object'
+  const fieldProblem =
+    problem ?? (isReadable ? undefined : SAVED_PROBLEMS[saved])
+  // The field has nothing that takes the focus then, so it could go unnoticed.
+  useEffect(() => {
+    if (fieldProblem) announce(fieldProblem)
+  }, [fieldProblem])
   const proxy = useProxyCheck(
-    problem ? { ...options, proxyUrl: undefined } : options,
+    fieldProblem ? { ...options, proxyUrl: undefined } : options,
     data.token,
   )
   const newVersion = useNewVersion({
@@ -75,7 +82,7 @@ export function Plugin({ data, actions }: Props) {
           ref={field}
           count={isReadable ? saved.bundles.length : 'unknown'}
           isQa={isQa}
-          problem={problem ?? (isReadable ? undefined : SAVED_PROBLEMS[saved])}
+          problem={fieldProblem}
           proxyProblem={proxy.problem}
           isTrying={proxy.isTrying}
           onRetry={proxy.retry}

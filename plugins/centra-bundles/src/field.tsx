@@ -90,7 +90,6 @@ export function Field({
       <button
         ref={ref}
         type="button"
-        aria-haspopup={error ? undefined : 'dialog'}
         onClick={error ? onRetry : onOpen}
         className={cn(
           BOX,

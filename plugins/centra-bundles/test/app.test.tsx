@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'ui/lib/toast'
 import { describe, expect, it, vi } from 'vitest'
@@ -207,6 +214,39 @@ describe('an error', () => {
   })
 })
 
+const heard = (says: RegExp) =>
+  waitFor(() =>
+    expect(document.querySelector('#announcements')?.textContent).toMatch(says),
+  )
+
+describe('a screen reader', () => {
+  it('hears what trying again does', async () => {
+    const network = serve()
+    const works = network.answer
+    network.answer = noAnswer
+    const { user } = open({ content: SAVED })
+    await heard(/doesn’t answer/)
+
+    network.answer = never
+    await user.click(field())
+    await heard(/^Trying/)
+    cleanup()
+
+    network.answer = noAnswer
+    open({ content: SAVED })
+    await heard(/doesn’t answer/)
+    network.answer = works
+    await user.click(field())
+    await heard(/^It works again$/)
+  })
+
+  it('hears an error that has nothing to press', async () => {
+    serve()
+    open({ options: { environment: 'staging' } })
+    await heard(/environment is wrong/)
+  })
+})
+
 describe('the editor’s token', () => {
   it('goes only to the proxy, in a header', async () => {
     const network = serve()
@@ -263,7 +303,7 @@ describe('saved data that can’t be used', () => {
     const { events } = open({ content })
     expect(screen.getByText(says)).toBeVisible()
     expect(screen.queryByRole('button')).toBeNull()
-    await answers(network)
+    expect(network.asked).toEqual([])
     expect(events).not.toContain('update')
   })
 })
@@ -316,6 +356,13 @@ describe('the modal', () => {
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(field()).toHaveFocus()
     expect(events).not.toContain('update')
+  })
+
+  it('doesn’t ask Storyblok for the kind that loads the plugin again', () => {
+    serve()
+    const { messages } = open()
+    expect(messages[0]).toMatchObject({ event: 'loaded' })
+    expect(messages[0]).not.toMatchObject({ enablePortalModal: true })
   })
 
   it('keeps an undo that was offered in it', async () => {
