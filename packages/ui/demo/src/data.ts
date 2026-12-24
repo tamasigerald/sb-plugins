@@ -267,6 +267,22 @@ export const savedOrders: Orders = Object.fromEntries([
   [MISSING_BUNDLE, { 1: [4100, 4101] }],
 ])
 
+const isObject = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The ones of the page before. Another plugin could have written them. */
+export const readOrders = (value: unknown): Orders | undefined => {
+  const isOrder = (ids: unknown) =>
+    Array.isArray(ids) && ids.every(Number.isSafeInteger)
+  return isObject(value) &&
+    Object.values(value).every(
+      (sections) =>
+        isObject(sections) && Object.values(sections).every(isOrder),
+    )
+    ? (value as Orders)
+    : undefined
+}
+
 /** Saved products keep their place, missing ones too. New ones go at the end. */
 export const itemsOf = (section: Section, saved?: number[]): Item[] => {
   if (!saved) {

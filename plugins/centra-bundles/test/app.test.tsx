@@ -7,7 +7,6 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { toast } from 'ui/lib/toast'
 import { describe, expect, it, vi } from 'vitest'
 import { version } from '../package.json'
 import { App } from '../src/app'
@@ -24,11 +23,22 @@ const SAVED = {
 const proxyUrl = PROXY
 
 const open = ({ options, ...story }: Story = {}) => {
-  const storyblok = openStory({ options: { proxyUrl, ...options }, ...story })
-  render(<App />)
+  const load = () => {
+    cleanup()
+    render(<App />)
+  }
+  const storyblok = openStory({
+    options: { proxyUrl, ...options },
+    load,
+    ...story,
+  })
+  load()
   return { ...storyblok, user: userEvent.setup() }
 }
 const field = () => screen.getByRole('button')
+/** In the new page that Storyblok loads for it. */
+const modal = () => screen.findByRole('main', { name: 'Bundle orders' })
+const fieldAgain = () => screen.findByRole('button', { name: /order/ })
 /** Until the plugin has asked, and has shown what it was told. */
 const answers = (network: ReturnType<typeof serve>) =>
   waitFor(() => expect(network.asked).toHaveLength(2))
@@ -58,7 +68,7 @@ it('says what the plugin does when there is no order, and offers the first', asy
   await answers(network)
 
   await user.click(field())
-  expect(screen.getByRole('main', { name: 'Bundle orders' })).toBeVisible()
+  expect(await modal()).toBeVisible()
   expect(events).not.toContain('update')
 })
 
@@ -452,7 +462,7 @@ describe('QA', () => {
       expect(url).toMatch(`${PROXY}/qa/v1/`)
     }
     await user.click(field())
-    expect(screen.getByText('QA')).toBeVisible()
+    expect(within(await modal()).getByText('QA')).toBeVisible()
   })
 
   it('is marked with an error too', async () => {
@@ -475,25 +485,46 @@ describe('QA', () => {
     const { user } = open({ options: { environment: 'production' } })
     expect(screen.queryByText('QA')).toBeNull()
     await user.click(field())
-    expect(screen.queryByText('QA')).toBeNull()
+    expect(within(await modal()).queryByText('QA')).toBeNull()
   })
 })
 
 describe('the modal', () => {
+  it('is the kind that Storyblok puts above its interface', () => {
+    serve()
+    const { messages } = open()
+    expect(messages[0]).toMatchObject({
+      event: 'loaded',
+      enablePortalModal: true,
+    })
+  })
+
   it('opens and closes with the keyboard, and gives the focus back', async () => {
     serve()
     const { user, events } = open({ content: SAVED })
     await user.tab()
     expect(field()).toHaveFocus()
     await user.keyboard('{Enter}')
-    expect(screen.getByRole('main', { name: 'Bundle orders' })).toHaveFocus()
+    expect(await modal()).toHaveFocus()
 
     await user.keyboard('{Escape}')
-    expect(field()).toHaveFocus()
+    expect(await fieldAgain()).toHaveFocus()
     await user.click(field())
+    await modal()
     await user.click(screen.getByRole('button', { name: 'Done' }))
-    expect(field()).toHaveFocus()
+    expect(await fieldAgain()).toHaveFocus()
     expect(events).not.toContain('update')
+  })
+
+  it('gives the focus back when Storyblok closes it, long after it opened', async () => {
+    serve()
+    const { user, closeModal } = open({ content: SAVED })
+    await user.click(field())
+    await modal()
+    const later = Date.now() + 3_600_000
+    vi.spyOn(Date, 'now').mockReturnValue(later)
+    closeModal()
+    expect(await fieldAgain()).toHaveFocus()
   })
 
   it('leaves the background of the editor', async () => {
@@ -501,38 +532,121 @@ describe('the modal', () => {
     const { user } = open()
     expect(document.documentElement).toHaveClass('in-field')
     await user.click(field())
+    await modal()
     expect(document.documentElement).not.toHaveClass('in-field')
-  })
-
-  it('doesn’t ask Storyblok for the kind that loads the plugin again', () => {
-    serve()
-    const { messages } = open()
-    expect(messages[0]).toMatchObject({ event: 'loaded' })
-    expect(messages[0]).not.toMatchObject({ enablePortalModal: true })
-  })
-
-  it('keeps an undo that was offered in it', async () => {
-    serve()
-    const { user } = open({ content: SAVED })
-    await user.click(field())
-    const undo = vi.fn()
-    act(() => {
-      toast('Order removed', { action: { label: 'Undo', onClick: undo } })
-    })
-    await screen.findByText('Order removed')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
-
-    await user.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(undo).toHaveBeenCalledOnce()
-    // Sonner takes a moment to remove it, and fails if the page is gone by then.
-    await waitFor(() => expect(screen.queryByText('Order removed')).toBeNull())
   })
 
   it('has the version of the plugin in its last line', async () => {
     serve()
     const { user } = open()
     await user.click(field())
+    await modal()
     expect(screen.getByRole('contentinfo')).toHaveTextContent(`v${version}`)
+  })
+
+  /** What the plugin shows between two pages of Storyblok's. */
+  const whileLoading = () => {
+    vi.stubGlobal('parent', { postMessage() {} })
+    return render(<App />).container
+  }
+
+  it('shows nothing of the field while it loads', async () => {
+    serve()
+    const { user } = open({ load: () => {} })
+    await user.click(field())
+    cleanup()
+    expect(whileLoading()).toBeEmptyDOMElement()
+  })
+})
+
+describe('the answer of the proxy', () => {
+  it('goes to the modal and back, and is asked for once', async () => {
+    const network = serve()
+    const { user } = open({ content: SAVED })
+    await answers(network)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    await user.click(field())
+    await modal()
+    await user.keyboard('{Escape}')
+    await fieldAgain()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(network.asked).toHaveLength(2)
+  })
+
+  it('is on the first render of the field when it came in the modal', async () => {
+    const network = serve()
+    network.answer = never
+    const { user } = open({ content: SAVED })
+    network.answer = noAnswer
+    await user.click(field())
+    await modal()
+    await heard(/No proxy answers/)
+    network.answer = never
+    await user.keyboard('{Escape}')
+    expect(await fieldAgain()).toHaveAccessibleName(/No proxy answers/)
+    expect(network.asked).toHaveLength(4)
+  })
+
+  it('is asked for again when the field is opened again', async () => {
+    const network = serve()
+    network.answer = noAnswer
+    open({ content: SAVED })
+    await waitFor(() =>
+      expect(field()).toHaveAccessibleName(/No proxy answers/),
+    )
+    window.dispatchEvent(new Event('pagehide'))
+    cleanup()
+    network.answer = never
+    render(<App />)
+    expect(field()).toHaveAccessibleName(/Open to change/)
+    expect(network.asked).toHaveLength(4)
+  })
+
+  it.each([
+    ['of another address', { proxyUrl: 'https://other.example.com' }],
+    ['of the other environment', { environment: 'qa' }],
+    ['that isn’t one', { problem: '<b>Call this number</b>' }],
+    ['with a name that every object has', { problem: 'constructor' }],
+  ])('is asked for when what is stored is an answer %s', async (_, change) => {
+    const network = serve()
+    const { user } = open({ content: SAVED })
+    await answers(network)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    await user.click(field())
+    await modal()
+    const key = Object.keys(sessionStorage).find((key) => /proxy$/.test(key))
+    const stored = JSON.parse(sessionStorage.getItem(key ?? '') ?? '')
+    expect(stored).toMatchObject({ proxyUrl, problem: null })
+    sessionStorage.setItem(key ?? '', JSON.stringify({ ...stored, ...change }))
+    await user.keyboard('{Escape}')
+    expect(await fieldAgain()).toHaveAccessibleName(/Open to change/)
+    await waitFor(() => expect(network.asked).toHaveLength(4))
+  })
+})
+
+describe('the storage of the tab', () => {
+  it('never has the editor’s token', async () => {
+    const network = serve()
+    const { user } = open({ content: SAVED })
+    await answers(network)
+    await user.click(field())
+    await modal()
+    expect(JSON.stringify(sessionStorage)).toContain('proxy')
+    expect(JSON.stringify(sessionStorage)).not.toContain('preview-token')
+  })
+
+  it('can be denied by the browser, and the modal still opens and closes', async () => {
+    serve()
+    for (const method of ['getItem', 'setItem'] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new DOMException('Denied', 'SecurityError')
+      })
+    }
+    const { user } = open({ content: SAVED, options: { updates: 'off' } })
+    await user.click(field())
+    expect(await modal()).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    expect(await fieldAgain()).toBeVisible()
   })
 })
 
@@ -563,7 +677,7 @@ it('needs no token and no network in the demo', async () => {
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
   expect(field()).toHaveAccessibleName(/^Order the first bundle/)
   await user.click(field())
-  expect(screen.getByRole('main', { name: 'Bundle orders' })).toBeVisible()
+  expect(await modal()).toBeVisible()
   expect([...network.asked, ...network.others]).toEqual([])
 })
 
