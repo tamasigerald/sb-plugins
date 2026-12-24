@@ -95,6 +95,8 @@ export function PickerSelection({
                   <SortableHandle
                     disabled={items.length === 1}
                     className={cn(
+                      // Its dots start where the title of the modal does.
+                      'pointer-coarse:pr-3.5',
                       items.length === 1 &&
                         'cursor-default! hover:bg-transparent hover:text-faint',
                     )}
@@ -116,7 +118,8 @@ export function PickerSelection({
                     size="icon"
                     variant="ghost"
                     aria-label={`Remove ${label}`}
-                    className="text-muted-foreground"
+                    // Its icon ends where the row does.
+                    className="-mr-2.5 text-muted-foreground pointer-coarse:-mr-3.5"
                     onClick={() => onRemove(item)}
                   >
                     <Trash2Icon />

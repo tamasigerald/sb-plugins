@@ -32,7 +32,7 @@ const NAMES = [120, 167, 104, 151, 138, 175, 112, 159, 96, 143, 130, 170]
 
 const ROW = 'flex min-h-14 items-center gap-3 py-1.5'
 /** There is room for it: a result has nothing at its other end. */
-const GAP = '@max-xs:gap-x-3'
+const GAP = '@max-xs:gap-x-2.5'
 
 /** Why nothing more can be picked, in the one line that is over the results. */
 const fullText = (count: number, max: number) =>
@@ -366,7 +366,7 @@ export function PickerResults({
           />
         ))}
       </ListSearch>
-      <div className="flex shrink-0 items-center @max-3xl:my-1 @max-3xl:gap-2 @max-3xl:pr-3">
+      <div className="flex shrink-0 items-center @max-3xl:mt-3 @max-3xl:mb-2 @max-3xl:gap-2 @max-3xl:pr-3">
         <ListStatus
           id={statusId}
           problem={problem && STOPPED[problem]}
