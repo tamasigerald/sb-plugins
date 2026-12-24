@@ -82,6 +82,25 @@ bun run build      # builds every piece that has a build
 
 A starter is not part of the workspace. It has its own lock file and plain versions, because the deploy button copies that folder alone.
 
+### Try a plugin in a space
+
+One command at the root builds a plugin and publishes it to your own Storyblok account:
+
+```shell
+bun run deploy centra-bundles
+```
+
+Copy `.env.storyblok.example` to `.env.storyblok` first, at the root of the main checkout, and fill it in. Every worktree uses that one file.
+
+The command shows the name, the place and the code that it is about to publish, and asks once. It warns you when that code isn't an up-to-date `main` without changes.
+
+| Option | What it does |
+|---|---|
+| `--name acme-bundles-test` | Publishes with that name, without your prefix, so a test version doesn't replace the plugin |
+| `--yes` | Doesn't ask. Without another `--name`, it refuses code that isn't an up-to-date `main` without changes |
+
+A new plugin in `my-plugins` still has to be assigned to a space, in **My account → My plugins**. Other teams don't use this command: they install the compiled file of a [release](#versions-and-releases).
+
 ## Versions and releases
 
 [release-please](https://github.com/googleapis/release-please) gives every piece its own version, changelog and tag, such as `centra-bundles-v0.1.0`.

@@ -9,8 +9,7 @@
     "dev": "vite",
     "typecheck": "tsc",
     "test": "vitest run",
-    "build": "vite build",
-    "deploy": "bun run build && bunx @storyblok/field-plugin-cli@latest deploy"
+    "build": "vite build"
   },
   "dependencies": {
     "@storyblok/field-plugin": "catalog:",

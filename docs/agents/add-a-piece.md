@@ -17,7 +17,7 @@ A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` check
 
 1. Generate it with Storyblok's CLI in a temporary folder outside the repository: it installs with npm, which fails on `workspace:` versions.
 2. Run its tests and its build there. In the workspace its old Vitest would mix with the root's, and the tests would fail.
-3. Move it to `plugins/` without `node_modules`, `package-lock.json`, `.nvmrc`, `.prettierrc` and the ESLint config with its dependencies and script.
+3. Move it to `plugins/` without `node_modules`, `package-lock.json`, `.nvmrc`, `.prettierrc` and the ESLint config with its dependencies and script. Remove its `deploy` script and its `.env.local.example` too: `bun run deploy <plugin>`, at the root, publishes every plugin with one token.
 4. Fix what `bun run lint` finds, and commit it as generated.
 5. Update it in a commit of its own: use `catalog:` for each version, and remove `"esModuleInterop": false`, which TypeScript 7 refuses. The tests and the build pass again, and `dist/` has one JavaScript file.
 6. Add what every piece needs, above. One `tsconfig.json` is enough, so remove `tsconfig.node.json`.
