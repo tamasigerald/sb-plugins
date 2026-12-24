@@ -1,15 +1,16 @@
 {
   "name": "centra-bundles",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
+  "description": "Storyblok field plugin where editors order the products inside a Centra bundle",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc",
     "test": "vitest run",
-    "test:ui": "vitest --ui",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "deploy": "npm run build && npx @storyblok/field-plugin-cli@latest deploy"
+    "build": "vite build",
+    "deploy": "bun run build && bunx @storyblok/field-plugin-cli@latest deploy"
   },
   "dependencies": {
     "@storyblok/field-plugin": "catalog:",
@@ -23,12 +24,10 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "@vitest/ui": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-css-injected-by-js": "catalog:",
     "vitest": "catalog:"
-  },
-  "license": "MIT"
+  }
 }

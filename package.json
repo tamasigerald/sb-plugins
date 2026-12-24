@@ -29,10 +29,7 @@
     }
   },
   "sherif": {
-    "failOnWarnings": true,
-    "ignoreRule": [
-      "non-existant-packages"
-    ]
+    "failOnWarnings": true
   },
   "scripts": {
     "lint": "biome check",
