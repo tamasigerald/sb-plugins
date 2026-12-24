@@ -183,6 +183,32 @@ describe('where both panes fit', () => {
     await page.getByRole('searchbox').fill('o')
     await expect.poll(() => list.scrollTop).toBe(0)
   })
+
+  it.each([500, 400])(
+    'is at the top of the results of another type, also after its undo, %i px high',
+    async (height) => {
+      await open([1230, height], { content: PICKED, options: { types: TYPES } })
+      await loaded()
+      // Their names are here from now on, so the list is there at once.
+      await page.getByRole('tab', { name: 'Categories' }).click()
+      await loaded('Categories')
+      const list = get('[data-slot=list-scroller]')
+      const scrollers = [list, pane()]
+      const scrollDown = () => {
+        for (const one of scrollers) one.scrollTop = 150
+        expect(scrollers.some((one) => one.scrollTop > 100)).toBe(true)
+      }
+      const places = () => scrollers.map((one) => one.scrollTop)
+      scrollDown()
+      get('[data-sonner-toast] button').click()
+      await loaded()
+      expect(places()).toEqual([0, 0])
+      scrollDown()
+      get('[role=tab]:nth-of-type(2)').click()
+      await loaded('Categories')
+      expect(places()).toEqual([0, 0])
+    },
+  )
 })
 
 describe.each<[string, Size]>([
@@ -208,6 +234,22 @@ describe.each<[string, Size]>([
     await expect.element(opener()).toHaveFocus()
     expect(list.scrollTop).toBe(700)
     expect(title().query()).toBeNull()
+  })
+
+  it('is at the top when an undo next to the selection brings another type', async () => {
+    await open(size, { content: PICKED, options: { types: TYPES } })
+    await loaded()
+    await page.getByRole('tab', { name: 'Categories' }).click()
+    await loaded('Categories')
+    const list = scrollerOf(pane())
+    list.scrollTop = 300
+    get('[data-slot=status] + button').click()
+    await expect.element(title()).toHaveFocus()
+    get('[data-sonner-toast] button').click()
+    await expect.poll(() => rows().length).toBe(6)
+    await page.getByRole('button', { name: 'All products' }).click()
+    await loaded()
+    expect(list.scrollTop).toBe(0)
   })
 
   it('leads back to the results when the last one is removed', async () => {

@@ -23,5 +23,10 @@ export const useListScroll = (pane: RefObject<HTMLElement | null>) => {
         one.scrollTop = left.current[index] ?? 0
       }
     },
+    /** For another list, which starts at its top, also when it is hidden. */
+    reset: () => {
+      left.current = []
+      for (const one of scrollersOf(pane.current)) one.scrollTop = 0
+    },
   }
 }

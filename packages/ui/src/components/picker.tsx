@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { type Ref, useRef, useState } from 'react'
+import { type Ref, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { PickerResults } from '#components/picker-results'
 import { PickerSelection } from '#components/picker-selection'
@@ -139,6 +139,8 @@ export function Picker<Item extends PickerItem>({
   const selection = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const scroll = useListScroll(pane)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another kind is another list
+  useLayoutEffect(() => scroll.reset(), [kind.one])
 
   const showSelection = () => {
     scroll.keep()
