@@ -1210,6 +1210,39 @@ describe('fresh data', () => {
     await waitFor(() => expect(results()).toHaveLength(50))
   })
 
+  it('says at once that the next page failed, and asks for it again', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    change(network, isOf('brands'), never)
+    await user.click(fresh())
+    // As long as it is seen, at least.
+    await wait(500)
+    expect(statusLine()).toBe('Getting fresh data…')
+    const works = change(network, isSearch, noAnswer)
+    await user.click(button('Show 25 more'))
+    await says(STOPPED.down)
+    expect(results()).toHaveLength(25)
+    works()
+    await user.click(button('Try again'))
+    await waitFor(() => expect(results()).toHaveLength(50))
+    expect(statusLine()).toBe('Getting fresh data…')
+  })
+
+  it('says that the products failed only when it can be asked again', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    change(network, isSearch, noAnswer)
+    const release = hold(network, isOf('brands'))
+    await user.click(fresh())
+    // As long as it is seen, at least.
+    await wait(500)
+    expect(statusLine()).toBe('Getting fresh data…')
+    release()
+    await says(STOPPED.down)
+  })
+
   it('gives way to another type, and can be asked again there', async () => {
     const network = serve()
     const { user } = await openPicker({ options: { types: TYPES } })
@@ -1270,6 +1303,21 @@ describe('fresh data', () => {
     await says(/^1 product$/)
     await user.click(tab('Categories'))
     expect(statusLine()).toBe('120 categories')
+  })
+
+  it('says nothing of an old failure of what is picked while it is asked again', async () => {
+    const network = serve()
+    const { user } = await openPicker({ content: saveOf('product', SHIRT) })
+    await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+    await says('254 products')
+    const works = change(network, isOfPicked, noAnswer)
+    await user.click(fresh())
+    await says(STOPPED.down)
+    works()
+    change(network, isOfPicked, never)
+    await user.click(button('Try again'))
+    await user.type(search(), 'shirt')
+    await says(/^1 product$/)
   })
 
   it('is only said to fail by the latest one', async () => {

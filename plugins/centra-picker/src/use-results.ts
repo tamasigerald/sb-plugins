@@ -151,6 +151,7 @@ export const useResults = ({
     const mine = {}
     latest.current = mine
     latestPicked.current = mine
+    setPickedProblem(undefined)
     setIsRefreshing(isFresh)
     const problems = await Promise.all([
       isProduct
@@ -180,8 +181,11 @@ export const useResults = ({
     state,
     isSearching,
     isRefreshing,
+    // The next page can be asked for during a refresh, and fail on its own.
     problem: isRefreshing
-      ? undefined
+      ? products.isMoreFailed
+        ? products.problem
+        : undefined
       : (problem ??
         (isSearching ? undefined : (filterProblem ?? pickedProblem))),
     refresh,
