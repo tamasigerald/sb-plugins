@@ -31,19 +31,28 @@ beforeEach(async () => {
 afterEach(() => document.documentElement.classList.remove('dark'))
 
 // Storyblok's column is 300 to 450 px wide, with 20 px at each side.
-describe.each([260, 280, 300, 335, 410])('in %i px', (width) => {
-  it('has the same height with every error of the proxy', async () => {
-    const height = async (props = {}) => {
-      const { container, unmount } = await show(width, props)
-      const { offsetHeight } = container
+describe.each([260, 289, 290, 304, 305, 335, 410])('in %i px', (width) => {
+  it.each([
+    ['', { count: 5 }],
+    [' without orders', { count: 0 }],
+    [' in QA', { count: 1234, isQa: true }],
+    [' in QA without orders', { count: 0, isQa: true }],
+  ])('an error of the proxy moves nothing%s', async (_, props) => {
+    const measure = async (more = {}) => {
+      const { container, unmount } = await show(width, { ...props, ...more })
+      const title = container.querySelector('.font-medium')
+      const box = container.getBoundingClientRect()
+      const at = {
+        height: box.height,
+        title: title && title.getBoundingClientRect().top - box.top,
+      }
       await unmount()
-      return offsetHeight
+      return at
     }
-    const expected = await height()
-    expect(await height({ count: 0, isQa: true })).toBe(expected)
+    const before = await measure()
     for (const proxyProblem of Object.values(PROXY_PROBLEMS)) {
-      expect(await height({ proxyProblem }), proxyProblem).toBe(expected)
-      expect(await height({ proxyProblem, isTrying: true })).toBe(expected)
+      expect(await measure({ proxyProblem }), proxyProblem).toEqual(before)
+      expect(await measure({ proxyProblem, isTrying: true })).toEqual(before)
     }
   })
 })

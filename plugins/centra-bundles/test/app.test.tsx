@@ -77,7 +77,7 @@ describe('an error', () => {
   it.each<Case>([
     [
       'a page that isn’t the proxy',
-      /wasn’t found.*check the option proxyUrl/,
+      /No proxy found.*check the option proxyUrl/,
       {},
       {
         answer: async () => new Response('<!doctype html>'),
@@ -85,7 +85,7 @@ describe('an error', () => {
     ],
     [
       'JSON that isn’t the proxy’s',
-      /proxy wasn’t found/,
+      /No proxy found/,
       {},
       {
         answer: async () => Response.json({ hello: 'world' }),
@@ -93,7 +93,7 @@ describe('an error', () => {
     ],
     [
       'a path that the proxy doesn’t have',
-      /proxy wasn’t found/,
+      /No proxy found/,
       {
         basePath: '/other',
       },

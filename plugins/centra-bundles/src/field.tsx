@@ -3,12 +3,11 @@ import { QaMark } from 'ui/components/marks'
 import { ChevronRightIcon, LayersIcon, TriangleAlertIcon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
 
-/**
- * As high with an error as without one, because one of the proxy arrives later.
- * In a narrow column that takes four lines.
- */
 const BOX =
-  'flex min-h-[102px] w-full items-center gap-3 rounded-lg border border-input bg-background py-2 pr-2 pl-3 text-left @min-[290px]:min-h-[86px]'
+  'flex min-h-[86px] w-full items-center gap-2 rounded-lg border border-input bg-background pr-2 pl-3 text-left @min-[290px]:gap-3'
+
+/** In QA, "Try again" doesn't fit next to the mark, and goes under the error. */
+const HIGHER_IN_QA = 'min-h-[102px] @min-[305px]:min-h-[86px]'
 
 type Props = {
   ref?: Ref<HTMLButtonElement>
@@ -59,13 +58,21 @@ export function Field({
         {error ? <TriangleAlertIcon /> : <LayersIcon />}
       </span>
       {/* The spaces separate the texts in the name that a screen reader reads. */}
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 font-medium tabular-nums">
-          {titleOf(count)} {isQa && <QaMark />}
+      <span
+        className={cn(
+          'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-2',
+          // From the top, so that the count stays where it is when an error
+          // arrives with more lines.
+          problem ? 'py-2' : 'self-start pt-4 pb-2 @min-[290px]:pt-5',
+        )}
+      >
+        <span className="flex items-center gap-2 whitespace-nowrap">
+          <span className="font-medium tabular-nums">{titleOf(count)}</span>{' '}
+          {isQa && <QaMark />}
         </span>{' '}
         <span
           className={cn(
-            'block text-pretty text-xs/4',
+            'col-span-2 text-pretty text-xs/4',
             error ? 'text-destructive' : 'text-muted-foreground',
           )}
         >
@@ -74,14 +81,25 @@ export function Field({
               ? 'Choose which products shoppers see first'
               : 'Open to change them or add more')}
         </span>
-      </span>{' '}
+        {proxyProblem && !problem && (
+          // Read after the error, and shown next to the count where it fits.
+          <TryAgain
+            isTrying={isTrying}
+            className={
+              isQa
+                ? 'row-start-3 @min-[305px]:col-start-2 @min-[305px]:row-start-1 @min-[305px]:pr-1'
+                : 'col-start-2 row-start-1 @min-[290px]:pr-1'
+            }
+          />
+        )}
+      </span>
     </>
   )
 
   if (problem) {
     return (
       <Column>
-        <div className={BOX}>{content}</div>
+        <div className={cn(BOX, isQa && HIGHER_IN_QA)}>{content}</div>
       </Column>
     )
   }
@@ -93,13 +111,12 @@ export function Field({
         onClick={error ? onRetry : onOpen}
         className={cn(
           BOX,
+          isQa && HIGHER_IN_QA,
           'transition-[border-color] duration-150 ease-out hover:border-ring focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring',
         )}
       >
         {content}
-        {error ? (
-          <TryAgain isTrying={isTrying} />
-        ) : (
+        {!error && (
           <ChevronRightIcon
             aria-hidden
             className="size-4 shrink-0 text-faint"
@@ -110,7 +127,7 @@ export function Field({
   )
 }
 
-/** What the box measures itself with, to know how many lines an error takes. */
+/** What the box measures itself with, because a plugin can be in any column. */
 function Column({ children }: { children: ReactNode }) {
   return (
     <div
@@ -121,8 +138,15 @@ function Column({ children }: { children: ReactNode }) {
     </div>
   )
 }
+
 /** Both texts take the same room, so the error next to it doesn't move. */
-function TryAgain({ isTrying }: { isTrying: boolean }) {
+function TryAgain({
+  isTrying,
+  className,
+}: {
+  isTrying: boolean
+  className: string
+}) {
   const text = (words: string, isShown: boolean): ReactNode => (
     <span
       aria-hidden={!isShown}
@@ -132,7 +156,12 @@ function TryAgain({ isTrying }: { isTrying: boolean }) {
     </span>
   )
   return (
-    <span className="grid shrink-0 pr-1 font-medium text-primary-ink text-xs">
+    <span
+      className={cn(
+        'grid items-center font-medium text-primary-ink text-xs/5',
+        className,
+      )}
+    >
       {text('Try again', !isTrying)}
       {text('Trying…', isTrying)}
     </span>

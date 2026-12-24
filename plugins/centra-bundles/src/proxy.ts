@@ -2,9 +2,9 @@ import type { ErrorBody, ErrorCode, Health } from 'sb-centra-proxy'
 import { demoProxy } from './demo/proxy'
 import { DEMO, type Options } from './options'
 
-/** What the field says. Each one is as long as fits in the height of the field. */
+/** What the field says. Each one takes two lines at most, so it moves nothing. */
 export const PROXY_PROBLEMS = {
-  url: 'The proxy wasn’t found. Ask your developer to check the option proxyUrl.',
+  url: 'No proxy found. Ask your developer to check the option proxyUrl.',
   down: 'The proxy doesn’t answer. Try again in a minute, or tell your developer.',
   denied:
     'The proxy refused access. Ask your developer to add this space to it.',
@@ -12,7 +12,7 @@ export const PROXY_PROBLEMS = {
     'This space has no preview token. An admin can create one in Settings.',
   qa: 'QA isn’t set up in the proxy. Ask your developer to add it.',
   unsupported:
-    'This connection has no bundles. Ask your developer to use the Storefront API.',
+    'This API has no bundles. Ask your developer to use the Storefront API.',
   settings:
     'The proxy isn’t set up right. Ask your developer to check its settings.',
   centra:
