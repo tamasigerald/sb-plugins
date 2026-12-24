@@ -219,7 +219,7 @@ export function BundlePane({
             onKeyDown={(event) => {
               if (event.key === 'Tab' && event.shiftKey) onLeave(event)
             }}
-            className="w-fit wrap-anywhere rounded-sm font-medium text-base focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+            className="w-fit wrap-anywhere rounded-sm font-medium text-base focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-0"
           >
             {name}
           </h2>
