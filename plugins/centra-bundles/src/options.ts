@@ -25,8 +25,9 @@ const FIX = 'Ask your developer to set it to'
 const WRONG = {
   noProxyUrl: `The option proxyUrl is missing. ${FIX} the proxy’s URL, or to demo.`,
   proxyUrl: `The option proxyUrl is wrong. ${FIX} a URL with https://, without ? or #, or to demo.`,
+  proxyUrlOfQa: `The option proxyUrl is wrong. ${FIX} the proxy’s URL without /qa, and the option environment to qa.`,
   environment: `The option environment is wrong. ${FIX} production or qa.`,
-  show: `The option show is wrong. ${FIX} brand, collection, category or names of custom attributes, separated by commas.`,
+  show: `The option show is wrong. ${FIX} brand, collection, category or up to ${MOST_ATTRIBUTES} names of custom attributes, separated by commas.`,
   priceList: `The option pricelist is wrong. ${FIX} the ID of a price list, which is a number.`,
   updates: `The option updates is wrong. ${FIX} off, or leave it empty.`,
 }
@@ -48,6 +49,10 @@ const readProxyUrl = (text: string) => {
     ? `${url.origin}${url.pathname}`.replace(/\/+$/, '')
     : undefined
 }
+
+/** The proxy's address of QA. Its products would be shown without the QA mark. */
+const isOfQa = (proxyUrl: string) =>
+  proxyUrl !== DEMO && new URL(proxyUrl).pathname.endsWith('/qa')
 
 const readShow = (text: string) => {
   const names = text
@@ -91,7 +96,9 @@ export const readOptions = (
     (text: string) =>
       values.find((value) => value === text.toLowerCase())
 
-  const proxyUrl = read('proxyUrl', WRONG.proxyUrl, readProxyUrl)
+  const address = read('proxyUrl', WRONG.proxyUrl, readProxyUrl)
+  const proxyUrl = address && isOfQa(address) ? undefined : address
+  if (proxyUrl !== address) problems.push(WRONG.proxyUrlOfQa)
   if (!written.proxyUrl?.trim()) problems.push(WRONG.noProxyUrl)
   const environment = read(
     'environment',

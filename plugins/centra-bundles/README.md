@@ -12,9 +12,9 @@ They are written in the field's settings, in the block's schema. The field says 
 
 | Option | Value | Without it |
 |---|---|---|
-| `proxyUrl` | URL of the proxy, with `https://` and without the `/v1`. `http://localhost` works too. `demo` shows invented products, and needs no proxy | The field explains how to set it |
+| `proxyUrl` | URL of the proxy, with `https://` and without `/v1` or `/qa` at the end. `http://localhost` works too. `demo` shows invented products, and needs no proxy | The field explains how to set it |
 | `environment` | `production` or `qa` | `production` |
-| `show` | Data to add to each product: `brand`, `collection`, `category` or names of custom attributes, separated by commas | Picture, name, variant and product number |
+| `show` | Data to add to each product: `brand`, `collection`, `category` or up to 20 names of custom attributes, separated by commas | Picture, name, variant and product number |
 | `pricelist` | ID of the price list whose prices are shown | No prices |
 | `updates` | `off`, to stop looking for new versions of the plugin | Space admins are told about them |
 

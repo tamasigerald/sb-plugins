@@ -62,7 +62,7 @@ describe('the options', () => {
     [{ show: 'a'.repeat(101) }, /show is wrong/],
     [
       { show: Array.from({ length: 21 }, (_, i) => `a${i}`).join() },
-      /show is wrong/,
+      /show is wrong.*up to 20 names/,
     ],
     [{ pricelist: 'EUR' }, /pricelist is wrong.*ID of a price list/],
     [{ pricelist: '0' }, /pricelist is wrong/],
@@ -94,6 +94,31 @@ describe('the proxy’s URL', () => {
   it('can be demo with a capital letter', () => {
     expect(readOptions({ proxyUrl: 'Demo' }).options.proxyUrl).toBe('demo')
   })
+
+  it.each([
+    ['/qa', 'production'],
+    ['/api/centra/qa/', 'production'],
+    ['/qa', 'qa'],
+  ])('can’t be the one of QA, %s, in %s', (path, environment) => {
+    const { options, problem } = readOptions({
+      proxyUrl: `${PROXY}${path}`,
+      environment,
+    })
+    expect(options.proxyUrl).toBeUndefined()
+    expect(problem).toMatch(
+      /proxyUrl is wrong.*without \/qa.*environment to qa/,
+    )
+  })
+
+  it.each(['https://qa', 'https://proxy.example.com/centra-qa'])(
+    'can have qa in another place: %s',
+    (proxyUrl) => {
+      expect(readOptions({ proxyUrl })).toMatchObject({
+        options: { proxyUrl },
+        problem: undefined,
+      })
+    },
+  )
 
   it.each([
     'proxy.example.com',
