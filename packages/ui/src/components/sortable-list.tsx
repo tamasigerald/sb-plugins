@@ -111,12 +111,20 @@ function SortableList<Item extends { id: Id }>({
       ?.focus()
   }, [items])
 
+  // The drag library keeps the announcements of the first render, so they read
+  // from here what is there now.
+  const latest = useRef({ items, labelOf })
+  useLayoutEffect(() => {
+    latest.current = { items, labelOf }
+  }, [items, labelOf])
   const nameOf = (source: Source) => {
+    const { items, labelOf } = latest.current
     const item = items.find(({ id }) => id === source.id)
     return item ? labelOf(item) : ''
   }
   const indexOf = (source: Source) => (isSortable(source) ? source.index : -1)
-  const placeOf = (source: Source) => placeIn(indexOf(source) + 1, items.length)
+  const placeOf = (source: Source) =>
+    placeIn(indexOf(source) + 1, latest.current.items.length)
 
   const moveTo = (item: Item, position: number) => {
     const to = Math.max(1, Math.min(items.length, position)) - 1
@@ -266,7 +274,9 @@ function SortableItem({
           // Without the menu that iOS opens for a held picture, which ends the drag.
           'bg-background [-webkit-touch-callout:none]',
           layout === 'rows' ? ROW : 'relative flex flex-col rounded-lg',
-          isDragging && 'rounded-lg border-transparent shadow-lift',
+          // In the dark theme nobody sees the shadow.
+          isDragging &&
+            'rounded-lg border-transparent shadow-lift dark:outline dark:outline-border',
         )}
       >
         {children}

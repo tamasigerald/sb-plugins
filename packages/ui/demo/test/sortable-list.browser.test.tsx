@@ -421,6 +421,79 @@ describe('with the keyboard', () => {
   })
 })
 
+describe('when the items change after the first render', () => {
+  type Item = { id: number; name: string }
+  const before = NAMES.map((name, id) => ({ id, name }))
+  const nameOf = ({ name }: Item) => name
+  const listOf = (items: Item[], labelOf = nameOf) => (
+    <SortableList
+      items={items}
+      labelOf={labelOf}
+      onReorder={reordered}
+    >
+      {() => (
+        <>
+          <SortableHandle />
+          <SortablePosition />
+        </>
+      )}
+    </SortableList>
+  )
+  const change = async (...now: Parameters<typeof listOf>) => {
+    await cleanup()
+    const { rerender } = await render(listOf(before))
+    await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
+    await rerender(listOf(...now))
+  }
+  const edited = before.map((item) =>
+    item.id === 0 ? { id: 0, name: 'Alder wood' } : item,
+  )
+  const added = [{ id: 4, name: 'Elm' }, ...before]
+
+  it.each([
+    ['an edited name', 'Alder wood', 4, [1, 0, 2, 3], edited, nameOf],
+    ['an added item', 'Elm', 5, [0, 4, 1, 2, 3], added, nameOf],
+    ['one less item', 'Birch', 3, [2, 1, 3], before.slice(1), nameOf],
+    [
+      'other labels',
+      'Oak Alder',
+      4,
+      [1, 0, 2, 3],
+      before,
+      ({ name }: Item) => `Oak ${name}`,
+    ],
+  ])(
+    'says and orders what is there now, with %s',
+    async (_, name, total, ids, items, labelOf) => {
+      await change(items, labelOf)
+      const element = handle(name)
+      await expect.element(element).toHaveAttribute('aria-describedby')
+      ;(element.element() as HTMLElement).focus()
+      await userEvent.keyboard(' ')
+      await announcement(
+        `${name} picked up, position 1 of ${total}.`,
+      ).toBeInTheDocument()
+      await userEvent.keyboard('{ArrowDown}')
+      await announcement(`Now position 2 of ${total}.`).toBeInTheDocument()
+      await userEvent.keyboard(' ')
+      await announcement(
+        `Dropped at position 2 of ${total}.`,
+      ).toBeInTheDocument()
+      await vi.waitFor(() =>
+        expect(reordered).toHaveBeenCalledExactlyOnceWith(ids),
+      )
+    },
+  )
+
+  it('moves an added item to the number that is typed', async () => {
+    await change(added)
+    await page.getByRole('textbox', { name: 'Position of Elm' }).fill('5')
+    await userEvent.keyboard('{Enter}')
+    expect(reordered).toHaveBeenCalledExactlyOnceWith([0, 1, 2, 3, 4])
+    await announcement('Elm moved to position 5 of 5').toBeInTheDocument()
+  })
+})
+
 describe('when an item removes itself', () => {
   const remove = async (name: string) => {
     const button = page.getByRole('button', { name: `Remove ${name}` })

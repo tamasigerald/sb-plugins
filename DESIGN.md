@@ -85,6 +85,7 @@ Storyblok's editor has a dark theme, and gives it to a plugin as `theme` in its 
 | Primary | text `#60b2ae`, focus `#359993`. A button keeps `#05807f` |
 | Error | text `#ff7a72`, button `#d4352c` |
 | Alerts | error `#480a07`, warning `#451903`, information `#1b243f`, success `#08261d` |
+| What is dragged | also an outline of `#8f93a2`, because its shadow can’t be seen |
 
 ### Contrast
 
@@ -127,8 +128,10 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - **The version line** has room for the notice of a new version before it arrives: two lines where it is narrow.
 - **Empty** says what belongs there and has a button for the next step.
 - **Error** says what happened and who can fix it, and has "Try again", unless only a new option or other saved data can correct it. What was loaded stays on the screen, and the saved order isn't touched.
+- **A field that isn't saved** because of its errors says so once, under its list and in the place of the count: "Not saved until you fix the errors". Each error stays next to its row, and nothing moves. When a limit has changed and allows those texts, the same place has the button "Save the list".
 - **Removing a product** with the keyboard gives the focus to the one that takes its place.
 - **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds. The notice also has to be there after the modal closes: [ADR 8](docs/adr/0008-the-modal-is-a-page-of-its-own.md) says how. When a notice goes away with the focus, the focus goes back at once to where it was before the notice, also while other notices stay. A press, or Tab, takes it out of a notice as out of anything else.
+- **A field without a modal** shows its notices over the version line, one at a time, so that they cover neither its list nor its button. When the newest goes away, the one before it is shown for the time it has left.
 - **Missing** items keep their place, with their ID as the name, because only IDs are saved.
 - **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. In Safari neither happens, because it doesn't give the focus to a new page that nobody has touched: it is on Storyblok's "×", and then on the first link or button of the editor. Opening a bundle takes the focus to its title, and Shift and Tab from there go back to its row. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position. The name of the handle ends with that position: after a drop the focus goes back to the handle, and VoiceOver reads it instead of the notice.
 
