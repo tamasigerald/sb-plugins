@@ -28,12 +28,26 @@ import {
 type ListProps = { list: BundleList }
 
 /** Next to a list that was already loaded, where there is only one line. */
-const STOPPED: Partial<Record<ProxyProblem, string>> = {
+const STOPPED: Record<ProxyProblem, string> = {
   down: 'The proxy stopped answering.',
   centra: 'Centra stopped answering.',
   storyblok: 'Storyblok stopped answering.',
   denied: 'The proxy refused access.',
+  failed: 'The proxy failed.',
+  // Trying again doesn't correct these, so they say who can.
+  token: 'No preview token. Ask a space admin.',
+  url: 'No proxy found. Ask your developer.',
+  qa: 'QA isn’t set up. Ask your developer.',
+  settings: 'Wrong proxy setup. Ask your developer.',
+  unsupported: 'No bundle support. Ask your developer.',
 }
+const FOR_OTHERS: ProxyProblem[] = [
+  'token',
+  'url',
+  'qa',
+  'settings',
+  'unsupported',
+]
 
 function Filters({ list }: ListProps) {
   return (
@@ -67,7 +81,7 @@ function Filters({ list }: ListProps) {
         }
       >
         <SelectTrigger
-          aria-label="Order"
+          aria-label="Bundle order"
           className="w-full"
         >
           <SelectValue />
@@ -109,14 +123,16 @@ function Status({ list, onRetry }: ListProps & { onRetry: () => void }) {
             aria-hidden
             className="size-3.5 shrink-0"
           />
-          {STOPPED[list.problem] ?? 'The proxy failed.'}
-          <button
-            type="button"
-            onClick={onRetry}
-            className="relative rounded-sm font-medium underline underline-offset-2 before:absolute before:-inset-x-2.5 before:-inset-y-3.5 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-          >
-            Try again
-          </button>
+          {STOPPED[list.problem]}
+          {!FOR_OTHERS.includes(list.problem) && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="relative rounded-sm font-medium underline underline-offset-2 before:absolute before:-inset-x-2.5 before:-inset-y-3.5 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+            >
+              Try again
+            </button>
+          )}
         </span>
       ) : (
         statusOf(list)
@@ -158,7 +174,7 @@ type RowProps = {
 
 const rowLook = (isOpen: boolean) =>
   cn(
-    'w-full rounded-lg px-3 text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2',
+    'w-full rounded-lg px-3 text-left transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2',
     isOpen
       ? 'bg-muted forced-colors:outline-2 forced-colors:-outline-offset-2'
       : 'hover:bg-accent active:bg-muted',
@@ -219,14 +235,16 @@ function BundleRow(props: RowProps) {
         />
         {/* The spaces separate the texts in the name that a screen reader reads. */}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2">{row.name}</span>{' '}
+          <span className="line-clamp-2 wrap-anywhere">{row.name}</span>{' '}
           {bundle.bundleType === 'fixed' && (
             <span className="block text-muted-foreground text-xs">
               Nothing to order: one product per section
             </span>
           )}{' '}
+          {/* The open bundle has all of them, where there is no height here. */}
           <NotSoldIn
             markets={(bundle.hiddenInMarkets ?? []).map(({ name }) => name)}
+            className="short:line-clamp-1"
           />
         </span>{' '}
         {row.hasOrder && (

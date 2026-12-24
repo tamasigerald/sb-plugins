@@ -1,20 +1,44 @@
 import axe from 'axe-core'
 import { useState } from 'react'
+import type { Page, Product } from 'sb-centra-client'
 import { showTheme } from 'ui/lib/theme'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { demoProxy } from '../src/demo/proxy'
 import { Modal } from '../src/modal'
-import { type AskProxy, ProxyFailure } from '../src/proxy'
+import {
+  type AskProxy,
+  PROXY_PROBLEMS,
+  ProxyFailure,
+  type ProxyProblem,
+} from '../src/proxy'
 import '../src/style.css'
 
 const NOTHING = () => {}
 /** Two that are missing, and the ones with most lines in their row. */
 const ORDERS = [612, 613, 501, 504, 507].map((id) => ({ id, sections: [] }))
 
-function Story({ ask }: { ask: AskProxy }) {
-  const [orders, setOrders] = useState(ORDERS)
+/** The demo's proxy, with other products from the moment that a test says. */
+const changing = (change = (products: Product[]) => products) => {
+  const store = {
+    change,
+    ask: async (path: string) => {
+      const answer = (await demoProxy(path)) as Page<Product>
+      return { ...answer, items: store.change(answer.items) }
+    },
+  }
+  return store
+}
+const without = (id: number) => (products: Product[]) =>
+  products.filter((product) => product.id !== id)
+const each = (change: Partial<Product>) =>
+  changing((products) => products.map((one) => ({ ...one, ...change }))).ask
+
+type StoryProps = { ask: AskProxy; saved: typeof ORDERS }
+
+function Story({ ask, saved }: StoryProps) {
+  const [orders, setOrders] = useState(saved)
   return (
     <Modal
       ask={ask}
@@ -35,9 +59,18 @@ const setTouch = (enabled: boolean) =>
     maxTouchPoints: 1,
   })
 type Size = [width: number, height: number]
-const open = async ([width, height]: Size, ask: AskProxy = demoProxy) => {
+const open = async (
+  [width, height]: Size,
+  ask: AskProxy = demoProxy,
+  saved = ORDERS,
+) => {
   await page.viewport(width, height)
-  await render(<Story ask={ask} />)
+  await render(
+    <Story
+      ask={ask}
+      saved={saved}
+    />,
+  )
 }
 const loaded = () =>
   expect.element(page.getByRole('list', { name: 'Bundles' })).toBeVisible()
@@ -49,6 +82,17 @@ const get = (selector: string) => {
   return element
 }
 const rowOf = (id: number) => get(`[data-bundle="${id}"]`)
+/** Chrome keeps the place of a list that is hidden, and a browser can lose it. */
+const forgetScroll = (list: HTMLElement) => {
+  const pane = get('[data-slot=list-pane]')
+  expect(pane.checkVisibility()).toBe(false)
+  pane.style.display = 'flex'
+  list.scrollTop = 0
+  pane.style.display = ''
+}
+const freshButton = () => page.getByRole('button', { name: /^Get fresh data/ })
+const isRefreshed = () =>
+  expect.element(freshButton()).toHaveAttribute('aria-busy', 'false')
 /** The part of the pane that scrolls. */
 const scroller = () => {
   const pane = get('[data-slot=list-pane]')
@@ -74,32 +118,46 @@ describe('a phone on its side', () => {
   // An iPhone of 956 × 440 leaves 175 px between the title and the version.
   const SIDE: Size = [780, 276]
 
-  it('scrolls the search and the filters away, and then any two bundles fit', async () => {
-    await open(SIDE)
-    await loaded()
-    const list = scroller()
-    expect(list.clientHeight).toBe(175)
-    expect(boxOf(get('[data-slot=search]')).top).toBeGreaterThan(56)
-    // Both panes are there.
-    expect(
-      page.getByRole('heading', { level: 2 }).element().checkVisibility(),
-    ).toBe(true)
+  it.each<[string, AskProxy]>([
+    ['the demo’s bundles', demoProxy],
+    [
+      'bundles that aren’t sold in 12 markets',
+      each({
+        hiddenInMarkets: Array.from({ length: 12 }, (_, index) => ({
+          id: index,
+          name: `Invented market ${index}`,
+        })),
+      }),
+    ],
+  ])(
+    'scrolls the search and the filters away, and then any two fit, with %s',
+    async (_, ask) => {
+      await open(SIDE, ask)
+      await loaded()
+      const list = scroller()
+      expect(list.clientHeight).toBe(175)
+      expect(boxOf(get('[data-slot=search]')).top).toBeGreaterThan(56)
+      // Both panes are there.
+      expect(
+        page.getByRole('heading', { level: 2 }).element().checkVisibility(),
+      ).toBe(true)
 
-    const rows = [...list.querySelectorAll('li')]
-    expect(rows).toHaveLength(25)
-    for (const [index, row] of rows.slice(0, -1).entries()) {
-      row.scrollIntoView()
-      const view = boxOf(list)
-      expect(boxOf(get('search')).bottom).toBeLessThanOrEqual(view.top)
-      const next = rows[index + 1] as Element
-      for (const one of [row, next]) {
-        expect(boxOf(one).top).toBeGreaterThanOrEqual(view.top - 0.5)
-        expect(boxOf(one).bottom, one.textContent ?? '').toBeLessThanOrEqual(
-          view.bottom,
-        )
+      const rows = [...list.querySelectorAll('li')]
+      expect(rows).toHaveLength(25)
+      for (const [index, row] of rows.slice(0, -1).entries()) {
+        row.scrollIntoView()
+        const view = boxOf(list)
+        expect(boxOf(get('search')).bottom).toBeLessThanOrEqual(view.top)
+        const next = rows[index + 1] as Element
+        for (const one of [row, next]) {
+          expect(boxOf(one).top).toBeGreaterThanOrEqual(view.top - 0.5)
+          expect(boxOf(one).bottom, one.textContent ?? '').toBeLessThanOrEqual(
+            view.bottom,
+          )
+        }
       }
-    }
-  })
+    },
+  )
 })
 
 describe.each<[string, Size]>([
@@ -119,7 +177,7 @@ describe.each<[string, Size]>([
     await expect
       .element(page.getByRole('heading', { name: 'Window sill' }))
       .toHaveFocus()
-    expect(list.checkVisibility()).toBe(false)
+    forgetScroll(list)
 
     await page.getByRole('button', { name: 'All bundles' }).click()
     expect(row).toHaveFocus()
@@ -148,6 +206,39 @@ describe.each<[string, Size]>([
       .getByRole('button', { name: 'Remove order', exact: true })
       .click()
     expect(rowOf(612)).toHaveFocus()
+  })
+
+  it('goes back to the same place when fresh data no longer has the open bundle', async () => {
+    const store = changing()
+    await open(size, store.ask)
+    await loaded()
+    const list = scroller()
+    rowOf(516).scrollIntoView()
+    const { scrollTop } = list
+    expect(scrollTop).toBeGreaterThan(300)
+    const next = rowOf(516).closest('li')?.nextElementSibling
+    const nextId = next?.querySelector<HTMLElement>('button')?.dataset.bundle
+    store.change = without(516)
+    // The button scrolls away where it is low, so the page doesn't press it.
+    get('[aria-label^="Get fresh data"]').click()
+    rowOf(516).click()
+    await expect
+      .element(page.getByRole('heading', { name: 'Window sill' }))
+      .toHaveFocus()
+    forgetScroll(list)
+    await expect.poll(() => list.checkVisibility()).toBe(true)
+    expect(list.scrollTop).toBe(scrollTop)
+    expect(document.activeElement).toBe(rowOf(Number(nextId)))
+
+    // It is back, and nobody opened it.
+    store.change = (products) => products
+    await isRefreshed()
+    get('[aria-label^="Get fresh data"]').click()
+    await expect
+      .poll(() => document.querySelector('[data-bundle="516"]'))
+      .not.toBeNull()
+    expect(list.checkVisibility()).toBe(true)
+    expect(get('h2').checkVisibility()).toBe(false)
   })
 
   it('goes from the title to the way back with Shift and Tab', async () => {
@@ -186,6 +277,111 @@ it('has a bundle open once there is room for both panes', async () => {
   expect(get('h2').checkVisibility()).toBe(true)
 })
 
+describe('next to the list, with fresh data', () => {
+  const NEWEST = 'The newest one'
+  const withNewest = (products: Product[]) => [
+    { ...(products[0] as Product), id: 900, name: NEWEST },
+    ...products,
+  ]
+  const heading = () => page.getByRole('heading', { level: 2 })
+
+  it('the first bundle stays open until it is gone', async () => {
+    const store = changing()
+    await open([1230, 700], store.ask, [])
+    await expect.element(heading()).toHaveTextContent('Dining room for six')
+
+    store.change = withNewest
+    await freshButton().click()
+    await expect.element(page.getByText(NEWEST)).toBeVisible()
+    await expect.element(heading()).toHaveTextContent('Dining room for six')
+
+    store.change = (products) => without(501)(withNewest(products))
+    await isRefreshed()
+    await freshButton().click()
+    await expect.element(heading()).toHaveTextContent(NEWEST)
+  })
+
+  it('the next open bundle has the focus only when the one before had it', async () => {
+    const store = changing()
+    await open([1230, 700], store.ask)
+    await loaded()
+    store.change = without(502)
+    await freshButton().click()
+    rowOf(502).click()
+    await expect.element(heading()).toHaveTextContent('Breakfast for two')
+    await expect.element(heading()).toHaveTextContent('Dining room for six')
+    await expect.element(heading()).toHaveFocus()
+
+    await isRefreshed()
+    rowOf(503).click()
+    store.change = without(503)
+    await freshButton().click()
+    await expect.element(heading()).toHaveTextContent('Dining room for six')
+    await expect.element(freshButton()).toHaveFocus()
+  })
+})
+
+it('stays where it is when an order is removed next to it', async () => {
+  await open([1230, 500])
+  await loaded()
+  rowOf(612).click()
+  scroller().scrollTop = 600
+  const { top } = boxOf(rowOf(516))
+  await page.getByRole('button', { name: 'Remove order', exact: true }).click()
+  expect(document.querySelector('[data-bundle="612"]')).toBeNull()
+  await expect.poll(() => boxOf(rowOf(516)).top).toBe(top)
+})
+
+it('fades the background of a row when it is pressed', async () => {
+  await open([1230, 700])
+  await loaded()
+  for (const id of [612, 501]) {
+    const { transitionProperty, transitionDuration } = getComputedStyle(
+      rowOf(id),
+    )
+    expect([transitionProperty, transitionDuration]).toEqual([
+      'background-color',
+      '0.15s',
+    ])
+  }
+})
+
+describe('on a phone of 320 px', () => {
+  const PHONE: Size = [270, 518]
+  /** Whether each letter is inside, because what is cut has its size too. */
+  const isInside = (text: Element, box: Element) => {
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    return boxOf(box).right >= range.getBoundingClientRect().right
+  }
+
+  it('has the whole name of a long category', async () => {
+    const name = ['Living', 'Wohnzimmereinrichtungsgegenständeversicherung']
+    const category = { id: 1, name, uri: 'long' }
+    await open(PHONE, each({ category }))
+    await loaded()
+    await page.getByRole('combobox', { name: 'Category' }).click()
+    const option = page.getByRole('option', { name: name.join(' / ') })
+    await expect.element(option).toBeVisible()
+    const menu = get('[data-slot=select-content]')
+    expect(isInside(option.element(), menu)).toBe(true)
+    expect(boxOf(menu).right).toBeLessThanOrEqual(270)
+  })
+
+  it('has the whole name of a bundle with a long word', async () => {
+    await open(PHONE, each({ name: 'Wohnzimmereinrichtungsgegenstände' }))
+    await loaded()
+    const row = rowOf(501)
+    const name = row.querySelector('.line-clamp-2') as Element
+    expect(row.textContent).toMatch(/Custom order$/)
+    expect(isInside(name, name)).toBe(true)
+    row.click()
+    const title = get('h2')
+    await expect.element(title).toHaveFocus()
+    expect(isInside(title, title.parentElement as Element)).toBe(true)
+  })
+})
+
 it('keeps the search over a list that scrolls, where there is height', async () => {
   await open([1230, 700])
   await loaded()
@@ -204,7 +400,7 @@ it('is at the top of the list after a search', async () => {
 
 it.each([
   ['Category', 'Living'],
-  ['Order', 'Centra’s order'],
+  ['Bundle order', 'Centra’s order'],
 ])('is at the top of the list after the filter %s', async (label, option) => {
   await open([1230, 500])
   await loaded()
@@ -227,7 +423,7 @@ it('keeps room in the search for its button only while there is text', async () 
 describe.each([270, 352, 780])('in %i px', (width) => {
   it('moves nothing when the bundles arrive, or an error', async () => {
     const answer = Promise.withResolvers<void>()
-    let problem: 'storyblok' | undefined
+    let problem: ProxyProblem | undefined
     await open([width, 612], async (path) => {
       await answer.promise
       if (problem) throw new ProxyFailure(problem)
@@ -245,13 +441,19 @@ describe.each([270, 352, 780])('in %i px', (width) => {
     await loaded()
     expect(measure()).toEqual(before)
 
-    // The longest of the texts.
-    problem = 'storyblok'
-    await page.getByRole('button', { name: /^Get fresh data/ }).click()
-    await expect.element(page.getByText(/Storyblok stopped/)).toBeVisible()
-    expect(measure()).toEqual(before)
-    expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
-    expect(document.documentElement.scrollWidth).toBe(width)
+    for (const one of Object.keys(PROXY_PROBLEMS) as ProxyProblem[]) {
+      problem = one
+      const { textContent } = line
+      await freshButton().click()
+      await expect.poll(() => line.textContent).not.toBe(textContent)
+      await isRefreshed()
+      const text = get('[data-slot=status] .text-destructive')
+      // The same 16 px as on the other side.
+      expect(boxOf(text).right, one).toBeLessThanOrEqual(boxOf(line).right - 16)
+      expect(measure(), one).toEqual(before)
+      expect(line.scrollWidth, one).toBeLessThanOrEqual(line.clientWidth)
+      expect(document.documentElement.scrollWidth, one).toBe(width)
+    }
   })
 })
 

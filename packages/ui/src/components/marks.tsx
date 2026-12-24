@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { GlobeIcon, TriangleAlertIcon } from 'lucide-react'
 import { Badge } from '#components/badge'
 
@@ -27,8 +28,14 @@ function QaMark() {
 
 const inWords = new Intl.ListFormat('en-GB')
 
+type NotSoldInProps = {
+  markets: string[]
+  /** Of the text, to limit its lines. */
+  className?: string
+}
+
 /** Information, not an error: the item can still be used. */
-function NotSoldIn({ markets }: { markets: string[] }) {
+function NotSoldIn({ markets, className }: NotSoldInProps) {
   if (markets.length === 0) return null
   return (
     // A block, so that Safari separates it from the name when it reads a button.
@@ -38,7 +45,7 @@ function NotSoldIn({ markets }: { markets: string[] }) {
           aria-hidden
           className="mt-0.5 size-3 shrink-0"
         />
-        <span className="text-pretty">
+        <span className={cn('text-pretty', className)}>
           Not sold in {inWords.format(markets)}
         </span>
       </span>

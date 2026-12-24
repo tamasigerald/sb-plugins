@@ -154,11 +154,11 @@ describe('the search and the filters', () => {
   it('leave the bundles with an order, or without one', async () => {
     const { user } = await openModal({ content: saved(502, 612) })
     await list()
-    await choose(user, 'Order', 'Custom order')
+    await choose(user, 'Bundle order', 'Custom order')
     await says('2 bundles')
     expect(row(/^Breakfast for two.*Custom order$/)).toBeVisible()
     expect(row(/^Bundle 612/)).toBeVisible()
-    await choose(user, 'Order', 'Centra’s order')
+    await choose(user, 'Bundle order', 'Centra’s order')
     await says('31 bundles')
   })
 
@@ -175,7 +175,7 @@ describe('the search and the filters', () => {
     const { user } = await openModal()
     await list()
     await choose(user, 'Category', 'Kitchen')
-    await choose(user, 'Order', 'Centra’s order')
+    await choose(user, 'Bundle order', 'Centra’s order')
     await user.type(search(), 'curtains')
     expect(await screen.findByText('No bundle matches')).toBeVisible()
     expect(status()).toBe('0 bundles')
@@ -186,9 +186,9 @@ describe('the search and the filters', () => {
     expect(
       screen.getByRole('combobox', { name: 'Category' }),
     ).toHaveTextContent('All categories')
-    expect(screen.getByRole('combobox', { name: 'Order' })).toHaveTextContent(
-      'All bundles',
-    )
+    expect(
+      screen.getByRole('combobox', { name: 'Bundle order' }),
+    ).toHaveTextContent('All bundles')
   })
 })
 
@@ -550,7 +550,8 @@ describe('an error', () => {
     ],
     [
       'something else',
-      async () => new Response('<!doctype html>'),
+      async () =>
+        Response.json({ error: { code: 'unexpected' } }, { status: 500 }),
       'The proxy failed.',
     ],
   ])(
@@ -576,12 +577,34 @@ describe('an error', () => {
     },
   )
 
+  it.each([
+    ['no_token', 'No preview token. Ask a space admin.'],
+    ['unknown_route', 'No proxy found. Ask your developer.'],
+    ['qa_not_set_up', 'QA isn’t set up. Ask your developer.'],
+    ['misconfigured', 'Wrong proxy setup. Ask your developer.'],
+    ['unsupported', 'No bundle support. Ask your developer.'],
+  ])(
+    'over a list says who can fix %s, which trying again can’t',
+    async (code, text) => {
+      const network = serve()
+      const { user } = await openModal(real)
+      await list()
+      network.answer = async () =>
+        Response.json({ error: { code } }, { status: 400 })
+      await user.click(freshButton())
+      await says(text)
+      expect(rows()).toHaveLength(2)
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    },
+  )
+
   it('of an option that changes meanwhile takes the place of the list', async () => {
     const { change } = await openModal()
     await list()
     change({ options: { proxyUrl: 'demo', environment: 'staging' } })
     expect(await screen.findByText('The bundles can’t be shown')).toBeVisible()
-    expect(screen.getByText(/environment is wrong/)).toBeVisible()
+    const main = within(screen.getByRole('main'))
+    expect(main.getByText(/environment is wrong/)).toBeVisible()
   })
 
   it('of the saved data takes the place of the list too', async () => {

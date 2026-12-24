@@ -1,4 +1,11 @@
-import { type RefObject, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  type RefObject,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { flushSync } from 'react-dom'
 import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
@@ -93,16 +100,26 @@ function Bundles({
   const list = useBundleList(ask, orders)
   const pane = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
-  /** Where each scroller was, because a hidden one can forget it. */
-  const position = useRef<number[]>([])
-  // What the editor opened. Where there is room for both panes, the first
-  // bundle that can be ordered is open from the start.
+  /**
+   * The row that was opened, and where each scroller was, because a hidden one
+   * can forget it.
+   */
+  const left = useRef<{ index: number; scroll: number[] }>({
+    index: 0,
+    scroll: [],
+  })
+  // What the editor opened.
   const [openedId, setOpenedId] = useState<number>()
   const opened = list.all.find(({ id }) => id === openedId)
-  const shown =
-    opened ??
+  // Where there is room for both panes, the first bundle that can be ordered is
+  // open from the start. Fresh data can have a newer one, and doesn't change it.
+  const [firstId, setFirstId] = useState<number>()
+  const first =
+    list.all.find(({ id }) => id === firstId) ??
     list.all.find(({ bundle }) => bundle?.bundleType === 'flexible') ??
     list.all[0]
+  if (first?.id !== firstId) setFirstId(first?.id)
+  const shown = opened ?? first
 
   const isNextToList = useSyncExternalStore(onWidth, hasBothPanes)
 
@@ -110,18 +127,47 @@ function Bundles({
     pane.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
 
   const openBundle = (id: number) => {
-    position.current = scrollersOf(pane.current).map((one) => one.scrollTop)
+    left.current = {
+      index: list.rows.findIndex((row) => row.id === id),
+      scroll: scrollersOf(pane.current).map((one) => one.scrollTop),
+    }
     flushSync(() => setOpenedId(id))
     // Without this, the keyboard has the rest of the list before the bundle.
     title.current?.focus()
   }
 
-  const showList = () => {
-    flushSync(() => setOpenedId(undefined))
+  const restoreScroll = () => {
+    // Next to an open bundle, the list was never hidden.
+    if (isNextToList) return
     for (const [index, one] of scrollersOf(pane.current).entries()) {
-      one.scrollTop = position.current[index] ?? 0
+      one.scrollTop = left.current.scroll[index] ?? 0
     }
   }
+  const showList = () => {
+    flushSync(() => setOpenedId(undefined))
+    restoreScroll()
+  }
+
+  /** After the open bundle went away, and the focus with it. */
+  const focusNext = (index: number) => {
+    // The next bundle is open now, or only the list is there.
+    title.current?.focus()
+    if (document.activeElement === title.current) return
+    const rows = pane.current?.querySelectorAll<HTMLElement>('[data-bundle]')
+    ;(rows?.item(index) ?? rows?.item(index - 1) ?? searchRef.current)?.focus()
+  }
+
+  // Fresh data may not have it. It is forgotten, or it would open by itself when
+  // it comes back.
+  const isGone = opened?.id !== openedId
+  const forgetOpened = useEffectEvent(() => {
+    setOpenedId(undefined)
+    restoreScroll()
+    if (document.activeElement === document.body) focusNext(left.current.index)
+  })
+  useLayoutEffect(() => {
+    if (isGone) forgetOpened()
+  }, [isGone])
 
   return (
     <div className="flex min-w-0 flex-1">
@@ -158,16 +204,7 @@ function Bundles({
               const index = list.rows.findIndex(({ id }) => id === shown.id)
               onRemoveOrder(shown.id)
               showList()
-              // The next bundle is open now, or only the list is there.
-              title.current?.focus()
-              if (document.activeElement === title.current) return
-              const rows =
-                pane.current?.querySelectorAll<HTMLElement>('[data-bundle]')
-              ;(
-                rows?.item(index) ??
-                rows?.item(index - 1) ??
-                searchRef.current
-              )?.focus()
+              focusNext(index)
             }}
           />
         ) : (
