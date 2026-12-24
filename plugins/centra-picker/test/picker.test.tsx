@@ -1,7 +1,7 @@
 // The picker, in the modal that the field opens.
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
-import { PROXY_PROBLEMS } from 'ui/lib/proxy'
+import { PROXY_PROBLEMS, STOPPED } from 'ui/lib/proxy'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { type Answer, never, noAnswer, PROXY, serve } from './network'
 import { button, header, heard, open, saveOf, shown, wait } from './open'
@@ -33,8 +33,13 @@ const statusLine = () =>
   document.querySelector('[data-slot=status]')?.textContent
 const says = (text: string | RegExp) =>
   waitFor(() => expect(statusLine()).toMatch(text))
+const announced = () =>
+  document.querySelector('#announcements')?.textContent ?? ''
 const selection = () => screen.getByRole('region', { name: 'Selection' })
 const search = () => screen.getByRole('searchbox')
+const skeletons = (within: Element | null) =>
+  within?.querySelectorAll('[data-slot=skeleton]').length
+const listPane = () => document.querySelector('[data-slot=list-pane]')
 const tab = (name: string) => screen.getByRole('tab', { name })
 const choose = async (user: UserEvent, label: string, option: string) => {
   const filter = screen.getByRole('combobox', { name: label })
@@ -45,6 +50,8 @@ const choose = async (user: UserEvent, label: string, option: string) => {
 const queryOf = ({ url }: Request) => new URL(url).searchParams
 const isSearch = (request: Request) =>
   /\/v1\/products\?/.test(request.url) && queryOf(request).has('page')
+const isOf = (path: string) => (request: Request) =>
+  new URL(request.url).pathname.endsWith(`/v1/${path}`)
 const NO_ITEMS = () =>
   Response.json({ items: [], total: 0, page: 1, lastPage: 1 })
 const unsupported = () =>
@@ -66,6 +73,23 @@ const change = (
 beforeEach(() => {
   Element.prototype.checkVisibility = () => true
 })
+
+/** Counts the errors that were on the screen, also for a moment. */
+const countAlerts = () => {
+  let count = 0
+  const observer = new MutationObserver((records) => {
+    for (const node of records.flatMap(({ addedNodes }) => [...addedNodes])) {
+      if (!(node instanceof Element)) continue
+      if (node.matches('[role=alert]') || node.querySelector('[role=alert]'))
+        count += 1
+    }
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+  return () => {
+    observer.disconnect()
+    return count
+  }
+}
 
 describe('each type', () => {
   it.each([
@@ -127,11 +151,57 @@ describe('each type', () => {
   })
 
   it('has no tabs when there is only one, and no filters for names', async () => {
-    serve()
+    const network = serve()
     await openPicker({ options: { types: 'category' } })
     await says('120 categories')
     expect(screen.queryByRole('tablist')).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
+    expect(network.asked.some(isSearch)).toBe(false)
+  })
+
+  it('comes in pages of names too, until the last one', async () => {
+    serve()
+    const { user } = await openPicker({ options: { types: 'collection' } })
+    await says('110 collections')
+    for (const shownNow of [25, 50, 75]) {
+      expect(results()).toHaveLength(shownNow)
+      await user.click(button('Show 25 more'))
+    }
+    expect(results()).toHaveLength(100)
+    await user.click(button('Show 10 more'))
+    expect(results()).toHaveLength(110)
+    // The button went away with the focus.
+    expect(results()[100]).toHaveFocus()
+    expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull()
+  })
+
+  it('has its own search, and its names are read once', async () => {
+    const network = serve()
+    const { user } = await openPicker({ options: { types: TYPES } })
+    await user.type(search(), 'shirt')
+    await says(/^1 product$/)
+    await user.click(tab('Brands'))
+    expect(search()).toHaveValue('')
+    await says(/^\d\d+ brands$/)
+    change(network, isSearch, never)
+    await user.click(tab('Products'))
+    expect(search()).toHaveValue('')
+    // What the old search found says nothing of this one.
+    expect(results()).toEqual([])
+    const asked = network.asked.filter(isOf('brands')).map(queryOf)
+    expect(asked.filter((one) => one.get('page') === '1')).toHaveLength(1)
+  })
+
+  it('comes back at once when it had no search', async () => {
+    const network = serve()
+    const { user } = await openPicker({ options: { types: TYPES } })
+    await says('254 products')
+    await user.click(tab('Brands'))
+    await says(/brands$/)
+    change(network, isSearch, never)
+    await user.click(tab('Products'))
+    expect(statusLine()).toBe('254 products')
+    expect(results()).toHaveLength(25)
   })
 
   it('opens on the type of what is picked', async () => {
@@ -143,6 +213,19 @@ describe('each type', () => {
     expect(tab('Brands')).toHaveAttribute('aria-selected', 'true')
     await says(/brands$/)
     expect(picked()).toHaveLength(1)
+  })
+
+  it('opens on the type of an empty selection, and leaves it', async () => {
+    serve()
+    const { user, saved } = await openPicker({
+      content: saveOf('brand'),
+      options: { types: TYPES },
+    })
+    expect(tab('Brands')).toHaveAttribute('aria-selected', 'true')
+    await user.click(tab('Products'))
+    expect(tab('Products')).toHaveAttribute('aria-selected', 'true')
+    expect(within(selection()).getByText('0 products')).toBeVisible()
+    expect(saved).toEqual([])
   })
 })
 
@@ -239,6 +322,52 @@ describe('picking', () => {
     expect(within(selection()).getByText('Nothing is picked yet')).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Selection' })).toHaveFocus()
   })
+
+  it('gives the focus to the next one when there is another', async () => {
+    serve()
+    const { user } = await openPicker({
+      content: saveOf('product', SHIRT, TROUSERS, OUTFIT),
+    })
+    await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+    within(selection())
+      .getByRole('button', { name: /^Remove Example shirt/ })
+      .focus()
+    await user.keyboard('{Enter}')
+    expect(
+      within(selection()).getByRole('button', {
+        name: /^Move Example trousers.*position 1 of 2/,
+      }),
+    ).toHaveFocus()
+
+    // The handle of the only one can't be used.
+    within(selection())
+      .getByRole('button', { name: /^Remove Example trousers/ })
+      .focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('heading', { name: 'Selection' })).toHaveFocus()
+  })
+
+  it('gives the focus to nothing when nothing had it', async () => {
+    serve()
+    await openPicker({ content: saveOf('product', SHIRT) })
+    const remove = await within(selection()).findByRole('button', {
+      name: /^Remove Example shirt/,
+    })
+    // As in Safari, where a press doesn't give the focus to a button.
+    act(() => (document.activeElement as HTMLElement).blur())
+    act(() => remove.click())
+    expect(shown()).toEqual([])
+    expect(document.body).toHaveFocus()
+  })
+
+  it('says how many more are needed', async () => {
+    serve()
+    await openPicker({
+      content: saveOf('product', SHIRT),
+      options: { min: '3' },
+    })
+    expect(selection()).toHaveTextContent('1 product. Pick 2 more.')
+  })
 })
 
 describe('the most that is allowed', () => {
@@ -251,6 +380,7 @@ describe('the most that is allowed', () => {
       ...MAX,
       content: saveOf('product', SHIRT),
     })
+    expect(within(selection()).getByText('1 of 2 products')).toBeVisible()
     await user.click(await result(/^Example trousers/))
     await says(FULL)
     expect(within(selection()).getByText('2 of 2 products')).toBeVisible()
@@ -335,15 +465,52 @@ describe('another type', () => {
     expect(shown()[0]).toMatch(/^Example shirt/)
   })
 
+  it('is forgotten once its undo brings the first one back', async () => {
+    serve()
+    const { user, saved } = await openPicker({
+      content: saveOf('product', SHIRT),
+      options: { types: TYPES },
+    })
+    await result(/^Example shirt/)
+    await user.click(tab('Brands'))
+    await user.click(button('Undo'))
+    await user.click(await result(/^Example shirt/))
+    expect(saved.at(-1)).toEqual(saveOf('product'))
+    expect(tab('Products')).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('changes nothing in the story when nothing is picked', async () => {
     serve()
     const { user, saved } = await openPicker({ options: { types: TYPES } })
+    expect(within(selection()).getByText('0 products')).toBeVisible()
     await user.click(tab('Brands'))
     await says(/brands$/)
+    expect(within(selection()).getByText('0 brands')).toBeVisible()
     await user.click(tab('Products'))
     expect(await result(/^Example shirt/)).toBeVisible()
     expect(saved).toEqual([])
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+
+  it('has its own words for what is missing, when the field no longer takes it', async () => {
+    serve()
+    await openPicker({
+      content: saveOf('brand', 9999),
+      options: { types: 'product' },
+    })
+    await within(selection()).findByText('1 brand, 1 missing')
+    expect(shown()[0]).toMatch(/Brand 9999Missing/)
+    expect(button('Remove Brand 9999')).toBeVisible()
+  })
+
+  it('gives way when the field no longer takes the one that is open', async () => {
+    serve()
+    const { user, change } = await openPicker({ options: { types: TYPES } })
+    await user.click(tab('Brands'))
+    await says(/brands$/)
+    change({ options: { proxyUrl: PROXY, types: 'product,category' } })
+    await says('254 products')
+    expect(tab('Products')).toHaveAttribute('aria-selected', 'true')
   })
 
   it('is replaced by picking when the field no longer takes it', async () => {
@@ -359,6 +526,8 @@ describe('another type', () => {
     expect(picked()).toEqual([])
     await user.click(tab('Categories'))
     await says('120 categories')
+    // One of them has the same ID.
+    expect(await result(/^Category 005$/)).not.toBeChecked()
     expect(saved).toEqual([])
 
     await user.click(await result(/^Category 002$/))
@@ -422,6 +591,11 @@ describe('the products', () => {
     const network = serve()
     const { user } = await openPicker()
     await says('254 products')
+    const [first] = network.asked.filter(isSearch)
+    expect([...queryOf(first as Request).keys()].sort()).toEqual([
+      'limit',
+      'page',
+    ])
     network.asked.length = 0
     await user.type(search(), '  example s ')
     await says(/^1 product$/)
@@ -455,6 +629,95 @@ describe('the products', () => {
     await waitFor(() => expect(results()).toHaveLength(50))
     expect(results()[25]).toHaveFocus()
     expect(new Set(results().map((one) => one.dataset.result)).size).toBe(50)
+  })
+
+  it('leave the focus alone when nothing had it', async () => {
+    const network = serve()
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const { answer } = network
+    change(network, isSearch, async (request) => {
+      await promise
+      return answer(request)
+    })
+    await openPicker()
+    act(() => search().blur())
+    resolve()
+    await says('254 products')
+    expect(document.body).toHaveFocus()
+  })
+
+  it('are asked once for each page, and from the proxy’s memory', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    await user.dblClick(button('Show 25 more'))
+    await waitFor(() => expect(results()).toHaveLength(50))
+    await user.type(search(), 'shirt')
+    await says(/^1 product$/)
+    const asked = network.asked.filter(isSearch).map(queryOf)
+    expect(asked.map((one) => one.get('page'))).toEqual(['1', '2', '1'])
+    expect(asked.some((one) => one.has('fresh'))).toBe(false)
+  })
+
+  it('come without the details that the store’s Centra doesn’t have', async () => {
+    const network = serve()
+    change(
+      network,
+      (request) => isSearch(request) && queryOf(request).has('attributes'),
+      async () => unsupported(),
+    )
+    await openPicker({ options: { show: 'care' } })
+    await says('254 products')
+    expect(await result(/^Example shirt/)).not.toHaveAccessibleName(/Wash cold/)
+  })
+
+  it('wait until it is known what the connection supports', async () => {
+    const network = serve()
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const { answer } = network
+    change(network, isOf('health'), async (request) => {
+      await promise
+      return answer(request)
+    })
+    const alerts = countAlerts()
+    await openPicker()
+    await wait()
+    expect(statusLine()).toBe('Getting the products…')
+    const isAsked = () =>
+      network.asked.some((one) => isSearch(one) || isOf('brands')(one))
+    expect(isAsked()).toBe(false)
+    resolve()
+    await says('254 products')
+    expect(isAsked()).toBe(true)
+    expect(alerts()).toBe(0)
+  })
+
+  it.each([
+    ['can’t give its names', unsupported],
+    ['has none', NO_ITEMS],
+  ])('have a filter that is off when the store %s', async (_, answer) => {
+    const network = serve()
+    change(network, isOf('brands'), async () => answer())
+    await openPicker()
+    await says('254 products')
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Category' })).toBeEnabled(),
+    )
+    expect(screen.getByRole('combobox', { name: 'Brand' })).toBeDisabled()
+    expect(statusLine()).toBe('254 products')
+  })
+
+  it('stay when the names of a filter can’t be loaded, which is said', async () => {
+    const network = serve()
+    const works = change(network, isOf('brands'), noAnswer)
+    const { user } = await openPicker()
+    await says(STOPPED.down)
+    expect(results()).toHaveLength(25)
+    works()
+    await user.click(button('Try again'))
+    await says('254 products')
+    await choose(user, 'Brand', 'Brand 005')
+    await says(/^1 product$/)
   })
 
   it('leave the focus where the editor went meanwhile', async () => {
@@ -515,16 +778,61 @@ describe('the products', () => {
 describe('until there is an answer', () => {
   it('has the shape of the results, with the selection there', async () => {
     const network = serve()
-    const story = { content: saveOf('product', SHIRT) }
     change(network, isSearch, never)
-    await openPicker(story)
+    await openPicker({ content: saveOf('product', SHIRT) })
     expect(statusLine()).toBe('Getting the products…')
     expect(results()).toEqual([])
-    const pane = document.querySelector('[data-slot=list-pane]')
     // A picture and two lines in each of the 12 rows.
-    expect(pane?.querySelectorAll('[data-slot=skeleton]')).toHaveLength(36)
+    expect(skeletons(listPane())).toBe(36)
     expect(screen.queryByText(/no products|No product/)).toBeNull()
     await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+  })
+
+  it('has one line in each row for names, which have no price', async () => {
+    const network = serve()
+    change(network, isOf('brands'), never)
+    await openPicker({ options: { types: 'brand', pricelist: '8' } })
+    await says('Getting the brands…')
+    expect(skeletons(listPane())).toBe(12)
+  })
+
+  it('has the place of what is picked, unless it can’t be loaded', async () => {
+    const network = serve()
+    const { promise, resolve } = Promise.withResolvers<void>()
+    change(
+      network,
+      (request) => queryOf(request).has('ids'),
+      async (request) => {
+        await promise
+        return noAnswer(request)
+      },
+    )
+    await openPicker({ content: saveOf('product', SHIRT) })
+    expect(skeletons(selection())).toBeGreaterThan(0)
+    resolve()
+    await waitFor(() => expect(skeletons(selection())).toBe(0))
+    expect(shown()[0]).toMatch(/Product 101$/)
+  })
+
+  it('has no old empty list, and never an error on the way', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    const alerts = countAlerts()
+    await user.type(search(), 'curtains')
+    expect(statusLine()).toBe('Getting the products…')
+    expect(await screen.findByText('No product matches')).toBeVisible()
+    await user.clear(search())
+    await says('254 products')
+    await user.type(search(), 'curtains')
+    await screen.findByText('No product matches')
+    change(network, isSearch, never)
+    await user.type(search(), 'x')
+    await says('Getting the products…')
+    await wait(300)
+    expect(screen.queryByText('No product matches')).toBeNull()
+    expect(skeletons(listPane())).toBe(36)
+    expect(alerts()).toBe(0)
   })
 
   it('keeps the results of the search before', async () => {
@@ -549,6 +857,9 @@ describe('an empty list', () => {
     await choose(user, 'Category', 'Women / Shirts')
     await user.type(search(), 'curtains')
     expect(await screen.findByText('No product matches')).toBeVisible()
+    expect(
+      screen.getByText('Try another word, or remove the filters.'),
+    ).toBeVisible()
     expect(statusLine()).toBe('0 products')
     await user.click(button('Clear search and filters'))
     await says('254 products')
@@ -559,12 +870,25 @@ describe('an empty list', () => {
     ).toHaveTextContent('All categories')
   })
 
+  it('says that nothing matches when only a filter leaves all out', async () => {
+    const network = serve()
+    change(
+      network,
+      (request) => isSearch(request) && queryOf(request).has('brands'),
+      async () => NO_ITEMS(),
+    )
+    const { user } = await openPicker()
+    await choose(user, 'Brand', 'Brand 005')
+    expect(await screen.findByText('No product matches')).toBeVisible()
+  })
+
   it('only has a search to clear where there are no filters', async () => {
     serve()
     const { user } = await openPicker({ options: { types: 'brand' } })
     await says(/brands$/)
     await user.type(search(), 'curtains')
     expect(await screen.findByText('No brand matches')).toBeVisible()
+    expect(screen.getByText('Try another word.')).toBeVisible()
     await user.click(button('Clear search'))
     await says(/^\d\d+ brands$/)
   })
@@ -613,6 +937,7 @@ describe('results that can’t be loaded', () => {
     expect(alert).toHaveTextContent(PROXY_PROBLEMS.down)
     // There is nothing picked to be safe.
     expect(alert).not.toHaveTextContent('safe')
+    expect(statusLine()).toBe('')
     works()
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(results().length).toBeGreaterThan(0))
@@ -627,10 +952,36 @@ describe('results that can’t be loaded', () => {
     await user.type(search(), 'shirt')
     expect(await screen.findByRole('alert')).toBeVisible()
     expect(results()).toEqual([])
+    expect(
+      network.asked.filter((one) => queryOf(one).has('search')),
+    ).toHaveLength(1)
     works()
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const { answer } = network
+    change(network, isSearch, async (request) => {
+      await promise
+      return answer(request)
+    })
     await user.click(button('Try again'))
+    expect(statusLine()).toBe('Getting the products…')
+    expect(screen.queryByRole('alert')).toBeNull()
+    resolve()
     await says(/^1 product$/)
     expect(search()).toHaveValue('shirt')
+    await wait()
+    expect(announced()).not.toMatch('up to date')
+  })
+
+  it('have no button for what trying again can’t correct', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    change(network, isSearch, async () =>
+      Response.json({ error: { code: 'no_token' } }, { status: 401 }),
+    )
+    await user.click(button('Show 25 more'))
+    await says(STOPPED.token)
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
 
   it('leave the ones that are there when it is the next page', async () => {
@@ -644,6 +995,7 @@ describe('results that can’t be loaded', () => {
     works()
     network.asked.length = 0
     await user.click(again)
+    expect(statusLine()).toBe('254 products')
     await waitFor(() => expect(results()).toHaveLength(50))
     expect(network.asked.map((one) => queryOf(one).get('page'))).toEqual(['2'])
   })
@@ -700,10 +1052,111 @@ describe('fresh data', () => {
     const again = await screen.findByRole('button', { name: 'Try again' })
     expect(statusLine()).toMatch(/stopped|answer/i)
     expect(results()).toHaveLength(25)
+    await wait()
+    expect(announced()).not.toMatch('up to date')
     network.answer = answer
     await user.click(again)
     await heard('The list is up to date')
     await says('254 products')
+  })
+
+  it('says when only what is picked can’t be read again', async () => {
+    const network = serve()
+    const { user } = await openPicker({ content: saveOf('product', SHIRT) })
+    await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+    await says('254 products')
+    const works = change(
+      network,
+      (request) => queryOf(request).has('ids'),
+      noAnswer,
+    )
+    await user.click(fresh())
+    await says(STOPPED.down)
+    expect(shown()[0]).toMatch(/Example shirt/)
+    // It isn't of the search that is on its way.
+    await user.type(search(), 'shirt')
+    expect(statusLine()).toBe('Getting the products…')
+    await says(STOPPED.down)
+    works()
+    await user.click(button('Try again'))
+    await says(/^1 product$/)
+  })
+
+  it('only asks for the lists when nothing is picked', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    network.asked.length = 0
+    await user.click(fresh())
+    await heard('The list is up to date')
+    expect(network.asked.some(isOf('health'))).toBe(false)
+  })
+
+  it('corrects what the field said', async () => {
+    const network = serve()
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const works = change(network, isOf('categories'), async (request) => {
+      await promise
+      return noAnswer(request)
+    })
+    const { user } = await openPicker()
+    resolve()
+    await says(STOPPED.down)
+    works()
+    await user.click(fresh())
+    await says('254 products')
+    await closePicker(user)
+    expect(header()).not.toHaveTextContent(PROXY_PROBLEMS.down)
+  })
+
+  it('takes the place of what there was, also for names', async () => {
+    const network = serve()
+    const { user } = await openPicker({ options: { types: 'product,brand' } })
+    await says('254 products')
+    const one = (item: object) => async () =>
+      Response.json({ items: [item], total: 1, page: 1, lastPage: 1 })
+    change(
+      network,
+      isSearch,
+      one({ id: 7, name: 'New', variant: '', productNumber: 'N', uri: 'new' }),
+    )
+    await user.click(fresh())
+    await says(/^1 product$/)
+    expect(results()).toHaveLength(1)
+
+    await user.click(tab('Brands'))
+    await says(/^\d\d+ brands$/)
+    change(network, isOf('brands'), one({ id: 7, name: 'New', uri: 'new' }))
+    await user.click(fresh())
+    expect(statusLine()).toBe('Getting fresh data…')
+    await says(/^1 brand$/)
+  })
+
+  it('waits for what is on its way', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    change(network, isSearch, never)
+    const isFresh = () => network.asked.some((one) => queryOf(one).has('fresh'))
+    await user.click(button('Show 25 more'))
+    await user.click(fresh())
+    expect(isFresh()).toBe(false)
+    await user.type(search(), 'shirt')
+    await wait(300)
+    expect(network.asked.filter(isSearch)).toHaveLength(3)
+    await user.click(fresh())
+    expect(isFresh()).toBe(false)
+  })
+
+  it('is waited for by the next page', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    change(network, isSearch, never)
+    await user.click(fresh())
+    network.asked.length = 0
+    await user.click(button('Show 25 more'))
+    expect(network.asked.filter(isSearch)).toEqual([])
   })
 
   it('isn’t asked twice at the same time', async () => {
@@ -762,6 +1215,12 @@ describe('a slow answer', () => {
     await says(/^1 product$/)
     release()
     await wait(100)
+    const searches = network.asked.filter(isSearch).map(queryOf)
+    expect(searches.map((one) => one.get('search'))).toEqual([
+      null,
+      'sock',
+      'shirt',
+    ])
     expect(statusLine()).toBe('1 product')
     expect(results()).toHaveLength(1)
     expect(await result(/^Example shirt/)).toBeVisible()
@@ -802,6 +1261,23 @@ describe('a slow answer', () => {
     await wait(100)
     expect(statusLine()).toBe('254 products')
     expect(results()).toHaveLength(25)
+    // The list of now was still here.
+    expect(network.asked.filter(isSearch)).toHaveLength(2)
+  })
+
+  it('to a longer search that was taken back leaves the one of before', async () => {
+    const network = serve()
+    hold(network, searched('shirts'))
+    const { user } = await openPicker()
+    await user.type(search(), 'shirt')
+    await says(/^1 product$/)
+    await user.type(search(), 's')
+    await waitFor(() =>
+      expect(network.asked.some(searched('shirts'))).toBe(true),
+    )
+    await user.keyboard('{Backspace}')
+    await says(/^1 product$/)
+    expect(results()).toHaveLength(1)
   })
 
   it('to a filter never replaces another one', async () => {
@@ -848,6 +1324,28 @@ describe('a slow answer', () => {
     await wait(100)
     expect(statusLine()).toMatch(/^\d+ brands$/)
     expect(await result(/^Brand 002$/)).toBeVisible()
+  })
+
+  it('with old names never replaces the fresh ones', async () => {
+    const network = serve()
+    const only = (name: string) => async () =>
+      Response.json({
+        items: [{ id: 7, name, uri: 'one' }],
+        total: 1,
+        page: 1,
+        lastPage: 1,
+      })
+    change(network, isOf('brands'), only('Old'))
+    const release = hold(network, isOf('brands'))
+    const { user } = await openPicker()
+    await says('254 products')
+    change(network, isOf('brands'), only('New'))
+    await user.click(button(/^Get fresh data from Centra/))
+    await heard('The list is up to date')
+    release()
+    await wait(100)
+    await user.click(screen.getByRole('combobox', { name: 'Brand' }))
+    expect(await screen.findByRole('option', { name: 'New' })).toBeVisible()
   })
 
   it('of another address isn’t shown', async () => {

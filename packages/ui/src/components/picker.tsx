@@ -154,7 +154,8 @@ export function Picker<Item extends PickerItem>({
   const removePicked = (item: PickedItem) => {
     const hadFocus = document.activeElement !== document.body
     flushSync(() => onRemove(item))
-    // The list gives it to the next item, unless there is none.
+    // The list gives it to the handle of the next item, unless less than two are
+    // left: the only one has nothing to order.
     if (hadFocus && document.activeElement === document.body)
       title.current?.focus()
   }

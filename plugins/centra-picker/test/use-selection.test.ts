@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
-import { leave, leavePlace } from 'ui/lib/previous-page'
-import { toast } from 'ui/lib/toast'
+import { announce } from 'ui/lib/announce'
+import { leave, leavePlace, leftByPrevious } from 'ui/lib/previous-page'
+import { FIELD_NOTICE, toast } from 'ui/lib/toast'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ItemType } from '../src/types'
 import { useSelection } from '../src/use-selection'
@@ -12,6 +13,7 @@ vi.mock('ui/lib/toast', () => ({
   FIELD_NOTICE: {},
   toast: Object.assign(vi.fn(), { dismiss: vi.fn() }),
 }))
+vi.mock('ui/lib/announce')
 const notices = () => vi.mocked(toast).mock.calls
 const undo = (notice: number) => {
   const action = notices()[notice]?.[1]?.action as unknown as {
@@ -27,7 +29,7 @@ beforeEach(() => {
 const brands = (...ids: number[]) => saveOf('brand', ...ids)
 
 /** A page of the plugin, whose saves are answered when the test says. */
-const openPage = (content: unknown) => {
+const openPage = (content: unknown, isInModal = false) => {
   const answers: PromiseWithResolvers<void>[] = []
   const saved: unknown[] = []
   const setContent = (next: unknown) => {
@@ -40,7 +42,7 @@ const openPage = (content: unknown) => {
     (story: { content: unknown; language: string }) =>
       useSelection({
         ...story,
-        isInModal: false,
+        isInModal,
         setContent,
         withCopies: ({ items }) => items,
       }),
@@ -131,6 +133,21 @@ describe('picking', () => {
     undo(0)
     expect(saved).toEqual([brands(2), brands(2, 1)])
   })
+
+  it('leaves the undo of another item', () => {
+    const { add, remove, ids } = openPage(brands(1, 2, 3))
+    remove(1)
+    remove(2)
+    add('brand', 1)
+    undo(1)
+    expect(ids()).toEqual([3, 1, 2])
+  })
+
+  it('changes nothing in what can’t be read', () => {
+    const { add, saved } = openPage({ format: 99 })
+    add('brand', 1)
+    expect(saved).toEqual([])
+  })
 })
 
 describe('changing the type', () => {
@@ -151,6 +168,22 @@ describe('changing the type', () => {
     changeType('brand')
     expect(saved).toEqual([])
     expect(notices()).toEqual([])
+  })
+
+  it('needs another type, and one before', () => {
+    const same = openPage(products(1))
+    same.changeType('product')
+    expect(same.saved).toEqual([])
+    const first = openPage(undefined)
+    first.changeType('product')
+    expect(first.saved).toEqual([])
+  })
+
+  it('says when one item is back', () => {
+    const { changeType } = openPage(products(1))
+    changeType('brand')
+    undo(0)
+    expect(announce).toHaveBeenLastCalledWith('1 product is back')
   })
 
   it('also happens by picking an item of another one', () => {
@@ -196,6 +229,25 @@ describe('changing the type', () => {
     const next = openPage(brands())
     undo(1)
     expect(next.saved).toEqual([products(1, 2)])
+  })
+})
+
+describe('the notice', () => {
+  it.each([
+    ['the place of the field', false, FIELD_NOTICE],
+    ['the usual place of the modal', true, undefined],
+  ])('is in %s', (_, isInModal, classNames) => {
+    openPage(brands(1), isInModal).remove(1)
+    expect(notices()[0]?.[1]?.classNames).toBe(classNames)
+  })
+
+  it('says that the modal was here just now, however long ago it opened', () => {
+    const isRemembered = () => leftByPrevious('undo') !== undefined
+    sessionStorage.clear()
+    openPage(brands(1), false).remove(1)
+    expect(isRemembered()).toBe(false)
+    openPage(brands(1), true).remove(1)
+    expect(isRemembered()).toBe(true)
   })
 })
 

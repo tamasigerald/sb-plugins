@@ -56,4 +56,13 @@ describe('reading the bundles', () => {
     const ids = asked.flatMap((query) => query.get('ids') ?? [])
     expect(ids).toEqual([lost.slice(0, 100).join(), '1100'])
   })
+
+  it.each([
+    [true, 'true'],
+    [false, null],
+  ])('asks by ID as for the pages, fresh or not: %s', async (isFresh, sent) => {
+    const { ask, asked } = store(1)
+    await readBundles(ask, { savedIds: [1000], isFresh })
+    expect(asked.map((query) => query.get('fresh'))).toEqual([sent, sent])
+  })
 })

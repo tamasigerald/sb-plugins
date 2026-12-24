@@ -49,13 +49,21 @@ const PROXY = { proxyUrl: 'https://proxy.example.com' }
 const serve = () => {
   const proxy = {
     code: undefined as string | undefined,
+    /** What the connection says instead of what the demo does. */
+    supports: {},
     wait: Promise.resolve(),
   }
   vi.stubGlobal('fetch', async (input: string | URL) => {
     await proxy.wait
     if (proxy.code)
       return Response.json({ error: { code: proxy.code } }, { status: 500 })
-    return Response.json(await demoProxy(String(input).split('/v1/')[1] ?? ''))
+    const path = String(input).split('/v1/')[1] ?? ''
+    const answer = Object(await demoProxy(path))
+    return Response.json(
+      path === 'health'
+        ? { ...answer, supports: { ...answer.supports, ...proxy.supports } }
+        : answer,
+    )
   })
   return proxy
 }
@@ -125,6 +133,36 @@ describe('where both panes fit', () => {
     expect(boxOf(pane()).width).toBe(320)
     await expect.element(title()).toBeVisible()
     expect(opener().query()).toBeNull()
+  })
+
+  it.each([
+    ['three, the first one in a whole line', {}, [295, 143.5, 143.5]],
+    ['two, in one line', { brands: false }, [143.5, 143.5]],
+  ])(
+    'has the filters without an empty place: %s',
+    async (_, supports, widths) => {
+      const proxy = serve()
+      proxy.supports = supports
+      await open(WIDE, { options: PROXY })
+      await loaded()
+      const filters = [...pane().querySelectorAll('[role=combobox]')]
+      expect(filters.map((one) => boxOf(one).width)).toEqual(widths)
+    },
+  )
+
+  it('turns the icon of the button for fresh data until it is there', async () => {
+    const proxy = serve()
+    await open(WIDE, { options: PROXY })
+    await loaded()
+    const icon = () =>
+      getComputedStyle(get('[aria-label^="Get fresh"] svg')).animationName
+    expect(icon()).toBe('none')
+    const answer = Promise.withResolvers<void>()
+    proxy.wait = answer.promise
+    await freshButton().click()
+    await expect.poll(icon).toBe('spin')
+    answer.resolve()
+    await expect.poll(icon).toBe('none')
   })
 
   it('shows an item that is picked at the end of a long selection', async () => {
@@ -328,9 +366,21 @@ describe('the pointer', () => {
     const row = boxes()[0]?.closest('label') as Element
     expect(cursor(row)).toBe('default')
     expect(cursor(boxes()[0] as Element)).toBe('default')
+    const look = () => getComputedStyle(boxes()[0] as Element).backgroundColor
+    const blocked = look()
     await page.getByRole('button', { name: /^Remove Alder ext/ }).click()
     await expect.poll(() => cursor(row)).toBe('pointer')
     expect(cursor(boxes()[0] as Element)).toBe('pointer')
+    await expect.poll(look).not.toBe(blocked)
+  })
+
+  it('is an arrow over the handle of the only item', async () => {
+    await open(WIDE, { content: saveOf('product', 4107, 4205) })
+    await loaded()
+    const handle = () => get('[data-slot=sortable-handle]')
+    expect(cursor(handle())).toBe('grab')
+    await page.getByRole('button', { name: /^Remove Alder ext/ }).click()
+    await expect.poll(() => cursor(handle())).toBe('default')
   })
 })
 

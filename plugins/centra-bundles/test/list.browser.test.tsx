@@ -384,6 +384,18 @@ it('stays where it is when an order is removed next to it', async () => {
   await expect.poll(() => boxOf(rowOf(516)).top).toBe(top)
 })
 
+it('shows which bundle is open by the background of its row', async () => {
+  await open([1230, 700])
+  await loaded()
+  const colour = (row: Element | null) =>
+    row && getComputedStyle(row).backgroundColor
+  const [closed] = document.querySelectorAll(
+    '[data-bundle]:not([aria-current])',
+  )
+  expect(colour(closed ?? null)).toBe('rgba(0, 0, 0, 0)')
+  expect(colour(get('[aria-current]'))).not.toBe('rgba(0, 0, 0, 0)')
+})
+
 it('fades the background of a row when it is pressed', async () => {
   await open([1230, 700])
   await loaded()
