@@ -34,13 +34,29 @@ They are written in the field's settings, in the block's schema, so each field c
 |---|---|---|
 | `maxRows` | The most texts in the list, from 1 to 10000 | No limit |
 | `maxLength` | The most characters in a text, from 1 to 10000 | No limit |
+| `blockSaving` | `on`, to save an empty value while a text is over a limit. **Only for a field marked Required**: see below | `off`: the last list without errors stays saved |
 | `updates` | `off`, to stop looking for new versions of the plugin | Space admins are told about them |
 
-What goes over a limit is explained next to its row:
+A wrong option is explained in the field. A wrong limit sets no limit, and a wrong `blockSaving` counts as `off`.
 
-![A text that is 2 characters too long, and a fourth one where 3 are allowed](docs/limits.png)
+## What happens over a limit
 
-**It is saved too**, so that nobody loses what they wrote. If a longer list would break your page, cut it in the store. A wrong option is explained in the field, and sets no limit.
+The error is next to its row, and the field says that it isn't saved:
+
+![A text that is 2 characters too long, a fourth one where 3 are allowed, and "Not saved until you fix the errors" under the list](docs/limits.png)
+
+The editor's texts stay on the screen, and the whole list is saved once every error is fixed. Until then, `blockSaving` decides what the story has:
+
+| `blockSaving` | What the story has | Saving the story |
+|---|---|---|
+| `off` | The last list without errors | Works, without the new changes |
+| `on` | An empty value | Meant to be blocked by Storyblok, if the field is **Required** |
+
+- **`blockSaving` needs Required.** Storyblok [disables saving when a required field is empty](https://www.storyblok.com/docs/concepts/fields), and that is all that this option uses. The plugin can't know whether its field is Required. **Without it, a story that is saved with errors loses its list.**
+- **Try `blockSaving` in your space first.** Storyblok doesn't document which value of a plugin it takes as empty, and this hasn't been verified there yet.
+- **Texts with errors are only on the screen.** If the plugin is loaded again before they are fixed, they are gone. With `off`, the last list without errors is there. With `on`, the field is empty.
+- **A list that was already over a limit**, because the limit is newer, stays as it is until an editor changes one of its texts or their order.
+- **Another version or language of the story** replaces texts with errors, because saving them there later would overwrite it.
 
 ## Read it in a store
 
@@ -48,7 +64,7 @@ What goes over a limit is explained next to its row:
 { "format": 1, "texts": ["Free returns within 30 days", "Two-year warranty"] }
 ```
 
-The texts are in the editor's order, without empty ones. A field that was never saved has no `texts`:
+The texts are in the editor's order, without empty ones. A field that was never saved has no `texts`, and neither has one that `blockSaving` emptied:
 
 ```tsx
 const texts = blok.selling_points?.texts ?? []
@@ -72,7 +88,9 @@ They are plain texts, so escape them as any other. React and Vue already do.
 | All of them look the same | Editors choose how each one looks |
 | The list is a detail of a block | The list is a section of its own, or its items are used elsewhere |
 
-- **Set both limits** to what your design has room for. Editors then see them while they write.
+- **Set both limits** to what your design has room for. Editors then see them while they write, and a new list over them is never saved.
+- **Check the lists that you already have when you lower a limit.** They stay over it until an editor changes them, so cut them in the store if they would break your page.
+- **Leave `blockSaving` off unless the field is Required.** Use it when a story must not be saved with an unfinished list.
 - **Start with blocks if the items may grow.** Going from texts to blocks later means converting every story.
 - **Translate the whole field.** When it is translatable, each language has its own list, with its own order.
 - **Two editors in the same story:** the second one to save gets Storyblok's [Content Conflict warning](https://www.storyblok.com/docs/manuals/content-authoring). **Copy Over** opens the version of the first editor in a new window, to add the changes there. **Overwrite** replaces the first editor's whole list, and the rest of their changes. Storyblok's Content Locking app avoids this, because it locks a story while someone edits it.
@@ -83,7 +101,7 @@ Download the files of the new release, and run the same command with the same na
 
 The last line of the field has the version. To tell a space admin about a new one, the plugin asks GitHub for the latest version, so **the admin's browser contacts GitHub**, at most once each time a story is opened. Other editors' browsers never do. Set `updates` to `off` to stop it.
 
-Data that the plugin can't read, or that a newer version saved, is never touched. The field explains it.
+Data that the plugin can't read, or that a newer version saved, is never touched, also with `blockSaving`. The field explains it.
 
 ## Development
 
@@ -98,6 +116,7 @@ Open the Sandbox URL that it prints. The options come from `field-plugin.config.
 | `src/options.ts`, `src/saved-texts.ts` | What the installer writes and what the story has, both checked |
 | `src/use-rows.ts` | The rows on the screen, and every change to them |
 | `src/problems.ts` | The limits, and what their errors say |
+| `src/plugin.tsx` | What is saved, with and without errors |
 
 The tests run the plugin inside the SDK's test container. The ones that end in `.browser.test.tsx` need Google Chrome.
 

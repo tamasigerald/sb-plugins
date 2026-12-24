@@ -8,6 +8,7 @@ import {
   type Limits,
   type Problem,
   problemsOf,
+  UNSAVED,
 } from './problems'
 import { toSave } from './saved-texts'
 
@@ -28,23 +29,34 @@ const orEmpty = (rows: Row[]) => (rows.length > 0 ? rows : [newRow()])
 /** A textarea gives every other line break as \n. */
 const LINE_BREAK = /[\n\u2028\u2029]/
 
+const textsOf = (rows: Row[]) => rows.map(({ text }) => text)
+
 const isSame = (some: string[], others: string[]) =>
   JSON.stringify(toSave(some)) === JSON.stringify(toSave(others))
 
+/** Each gives a promise of Storyblok's answer to that save. */
+export type Saving = {
+  onSave: (texts: string[]) => Promise<unknown>
+  /** Saves an empty value while a row has an error. Without it, nothing is saved. */
+  onErrors?: () => Promise<unknown>
+}
+
 /**
- * The rows on the screen. They have more than what is saved: an empty row, or a
- * space that was just written at the end. So they are kept here, and what
- * Storyblok sends replaces them only when its texts are others. `onSave` gives
- * a promise of Storyblok's answer to that save.
+ * The rows on the screen. They have more than what is saved: an empty row, a
+ * space that was just written at the end, or a list with errors. So they are
+ * kept here, and what Storyblok sends replaces them only when its texts aren't
+ * the ones that it already had.
  */
 export const useRows = (
   saved: string[],
   limits: Limits,
-  onSave: (texts: string[]) => Promise<unknown>,
+  { onSave, onErrors }: Saving,
 ) => {
   const [rows, setRows] = useState(() =>
     orEmpty(saved.map((text) => newRow(text))),
   )
+  /** Whether the rows have errors, and Storyblok something else. */
+  const [isUnsaved, setIsUnsaved] = useState(false)
   const [caret, setCaret] = useState<Caret>()
   /** The row where Enter found no room for another one. */
   const [fullAt, setFullAt] = useState<number>()
@@ -65,43 +77,60 @@ export const useRows = (
   // What the story has now may be something that this field can't show.
   useLayoutEffect(() => forgetUndos, [forgetUndos])
 
+  /** What Storyblok has: the last texts that it sent, or that were saved. */
+  const stored = useRef(saved)
   /** The newest save, until Storyblok answers it. */
   const unanswered = useRef<Promise<unknown>>(undefined)
   useLayoutEffect(() => {
     // Until then, what comes is older than the rows, and that save replaces it.
     if (unanswered.current) return
-    const shown = latest.current.map(({ text }) => text)
-    if (isSame(saved, shown)) return
+    if (isSame(saved, stored.current)) return
+    stored.current = saved
     const next = orEmpty(saved.map((text) => newRow(text)))
     latest.current = next
     setRows(next)
+    setIsUnsaved(false)
     forgetUndos()
   }, [saved, forgetUndos])
 
-  const change = (next: Row[]) => {
+  const isWaiting = (current: Row[]) =>
+    problemsOf(current, limits).size > 0 &&
+    !isSame(textsOf(current), stored.current)
+
+  /** `said` goes before what else a screen reader hears about the change. */
+  const change = (next: Row[], said?: string) => {
     const before = latest.current
+    const wasWaiting = isWaiting(before)
     show(next)
     setFullAt(undefined)
 
     const old = problemsOf(before, limits)
+    const now = problemsOf(next, limits)
     const isNew = ([id, { kind }]: [number, Problem]) =>
       old.get(id)?.kind !== kind
-    const problem = [...problemsOf(next, limits)].find(isNew)
-    if (problem) announce(problem[1].text)
+    const problem = [...now].find(isNew)?.[1].text
 
-    const texts = next.map(({ text }) => text)
-    if (
-      isSame(
-        texts,
-        before.map(({ text }) => text),
-      )
-    )
-      return
-    const answer = onSave(texts)
-    unanswered.current = answer
-    answer.then(() => {
-      if (unanswered.current === answer) unanswered.current = undefined
-    })
+    const texts = textsOf(next)
+    if (!isSame(texts, textsOf(before))) {
+      const answer = now.size > 0 ? onErrors?.() : onSave(texts)
+      if (answer) {
+        stored.current = now.size > 0 ? [] : texts
+        unanswered.current = answer
+        answer.then(() => {
+          if (unanswered.current === answer) unanswered.current = undefined
+        })
+      }
+    }
+
+    const isNowWaiting = isWaiting(next)
+    setIsUnsaved(isNowWaiting)
+    const news = [
+      said,
+      problem,
+      isNowWaiting && !wasWaiting && UNSAVED,
+      wasWaiting && now.size === 0 && 'The errors are fixed',
+    ].filter(Boolean)
+    if (news.length > 0) announce(news.join('. '))
   }
 
   const focus = (row: Row | undefined, at = row?.text.length ?? 0) => {
@@ -135,6 +164,7 @@ export const useRows = (
   return {
     rows,
     problems,
+    isUnsaved,
     caret,
 
     /**
@@ -181,7 +211,7 @@ export const useRows = (
 
     /**
      * With its button. Gives how to undo it, unless the row was empty. That
-     * says whether it did, because the rows may be others by then.
+     * does nothing, and says nothing, when the rows are others by then.
      */
     remove: (id: number, isKeyboard: boolean) => {
       const index = indexOf(id)
@@ -199,15 +229,14 @@ export const useRows = (
       }
       if (isEmpty(row)) return undefined
       const made = generation.current
-      return () => {
-        if (made !== generation.current) return false
+      return (said: string) => {
+        if (made !== generation.current) return
         const { current } = latest
         const isOnlyEmpty = current.length === 1 && current.every(isEmpty)
         // Next to the row that it was next to, which may have moved since then.
         const [under, over] = [indexOf(below), indexOf(above)]
         const at = under >= 0 ? under : over >= 0 ? over + 1 : index
-        change(isOnlyEmpty ? [row] : current.toSpliced(at, 0, row))
-        return true
+        change(isOnlyEmpty ? [row] : current.toSpliced(at, 0, row), said)
       }
     },
 

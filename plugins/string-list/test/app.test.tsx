@@ -452,10 +452,8 @@ describe('the most rows', () => {
         'Only 1 text is allowed',
       )
     }
-    expect(screen.getByText('3 of 1 text')).toBeVisible()
     await heard('Only 1 text is allowed')
-    // Nothing that was written is lost.
-    expect(saved.at(-1)).toEqual(saveOf('A', 'B', 'C'))
+    expect(saved).toEqual([])
 
     await user.click(button('Remove A'))
     expect(row(1)).toBeValid()
@@ -485,7 +483,7 @@ describe('the longest text', () => {
     await heard('1 character too long')
     await user.type(row(1), ' x')
     expect(row(1)).toHaveAccessibleDescription('3 characters too long')
-    expect(saved.at(-1)).toEqual(saveOf('Alders x', 'Birch'))
+    expect(saved).toEqual([])
 
     await user.keyboard('{Backspace>3/}')
     expect(row(1)).toBeValid()
@@ -527,6 +525,200 @@ describe('the longest text', () => {
     open({ texts: ['Alder', 'Daphne'], options })
     expect(row(2)).toBeInvalid()
   })
+})
+
+const UNSAVED = 'Not saved until you fix the errors'
+
+// Without blockSaving nothing is saved while a row has an error. With it, an
+// empty value is, once for each change.
+describe.each([
+  ['off', []],
+  ['on', ['']],
+])(
+  'while a row has an error, with blockSaving "%s"',
+  (blockSaving, blocked) => {
+    const long = { blockSaving, maxLength: '5' }
+    const many = { blockSaving, maxRows: '2' }
+    const isUnsaved = () => screen.queryByText(UNSAVED, { selector: 'div p' })
+
+    it('keeps a text that is too long on the screen, and saves it once it is fixed', async () => {
+      const { user, saved } = open({ texts: ['Alder', 'Birch'], options: long })
+      expect(isUnsaved()).not.toBeInTheDocument()
+      await user.type(row(1), 's')
+      expect(shown()).toEqual(['Alders', 'Birch'])
+      expect(row(1)).toHaveFocus()
+      expect(saved).toEqual(blocked)
+      expect(isUnsaved()).toBeVisible()
+      await heard(`1 character too long. ${UNSAVED}`)
+
+      // A row without an error isn't saved alone.
+      await user.type(row(2), '{Backspace}')
+      expect(saved).toEqual([...blocked, ...blocked])
+
+      await user.type(row(1), '{Backspace}')
+      expect(saved.at(-1)).toEqual(saveOf('Alder', 'Birc'))
+      expect(isUnsaved()).not.toBeInTheDocument()
+      await heard('The errors are fixed')
+    })
+
+    it('keeps the lines that were pasted, and saves them once the ones too many are removed', async () => {
+      const { user, saved } = open({ options: many })
+      await user.click(row(1))
+      await user.paste('A\nB\nC')
+      expect(shown()).toEqual(['A', 'B', 'C'])
+      expect(row(3)).toHaveFocus()
+      expect(saved).toEqual(blocked)
+      expect(isUnsaved()).toBeVisible()
+      expect(screen.queryByText('3 of 2 texts')).not.toBeInTheDocument()
+
+      await user.click(button('Remove A'))
+      expect(saved.at(-1)).toEqual(saveOf('B', 'C'))
+      expect(isUnsaved()).not.toBeInTheDocument()
+      expect(screen.getByText('2 of 2 texts')).toBeVisible()
+
+      // Undoing it brings the error back.
+      const count = saved.length
+      await user.click(await screen.findByRole('button', { name: 'Undo' }))
+      expect(shown()).toEqual(['A', 'B', 'C'])
+      expect(saved.slice(count)).toEqual(blocked)
+      expect(isUnsaved()).toBeVisible()
+      await heard(`“A” is back. Only 2 texts are allowed. ${UNSAVED}`)
+    })
+
+    it('keeps a pasted text that is too long', async () => {
+      const { user, saved } = open({ texts: ['Alder'], options: long })
+      await user.click(row(1))
+      await user.paste('\nDaphne')
+      expect(shown()).toEqual(['Alder', 'Daphne'])
+      expect(saved).toEqual(blocked)
+      await user.click(button('Remove Daphne'))
+      expect(saved.at(-1)).toEqual(saveOf('Alder'))
+    })
+
+    it('marks a text that is one too many while it is written', async () => {
+      const { user, saved } = open({ texts: ['A', 'B'], options: many })
+      await user.clear(row(2))
+      await user.keyboard('{Enter}')
+      await user.click(row(1))
+      await user.paste('\nX')
+      const count = saved.length
+      await user.type(row(3), 'Y')
+      expect(shown()).toEqual(['A', 'X', 'Y'])
+      expect(saved.slice(count)).toEqual(blocked)
+      await user.keyboard('{Backspace}')
+      expect(saved.at(-1)).toEqual(saveOf('A', 'X'))
+    })
+
+    it.each([
+      ['too many', many, ['Ab', 'B', 'C']],
+      ['too long', long, ['Alder', 'Daphne', 'Birch']],
+    ])(
+      'doesn’t touch a list that was already %s until its texts change',
+      async (_, options, texts) => {
+        const { user, saved } = open({ texts, options })
+        // An empty row or a space isn't a change for a store.
+        await user.type(row(1), ' {Enter}')
+        expect(saved).toEqual([])
+        expect(isUnsaved()).not.toBeInTheDocument()
+
+        await user.type(row(1), '{Backspace}{Backspace}')
+        expect(saved).toEqual(blocked)
+        expect(isUnsaved()).toBeVisible()
+        await heard(UNSAVED)
+      },
+    )
+
+    it('says it to a screen reader once, and not with each key', async () => {
+      const { user } = open({ texts: ['Alder'], options: long })
+      await user.type(row(1), 's')
+      await heard(UNSAVED)
+      const announced = vi.fn()
+      const observer = new MutationObserver(announced)
+      observer.observe(document.querySelector('#announcements') as Element, {
+        childList: true,
+      })
+      await user.type(row(1), 'xyz')
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      observer.disconnect()
+      expect(announced).not.toHaveBeenCalled()
+    })
+
+    it('keeps the rows, the focus and "Undo" when Storyblok answers and repeats what it has', async () => {
+      const { user, change, hold, release, saved } = open({
+        texts: ['Alder', 'B', 'C'],
+        options: long,
+      })
+      hold()
+      await user.click(button('Remove B'))
+      await user.type(row(1), 's{Enter}')
+      const has = saved.at(-1)
+      expect(has).toEqual(blockSaving === 'on' ? '' : saveOf('Alder', 'C'))
+      await act(async () => release())
+      act(() => change(structuredClone(has)))
+      act(() => change(structuredClone(has)))
+      expect(shown()).toEqual(['Alders', '', 'C'])
+      expect(row(2)).toHaveFocus()
+      expect(isUnsaved()).toBeVisible()
+      await user.click(button('Undo'))
+      expect(shown()).toEqual(['Alders', '', 'B', 'C'])
+      await user.type(row(1), '{Backspace}')
+      expect(saved.at(-1)).toEqual(saveOf('Alder', 'B', 'C'))
+    })
+
+    it('shows another version that comes from outside', async () => {
+      const { user, change, saved } = open({ texts: ['Alder'], options: long })
+      await user.type(row(1), 's')
+      const count = saved.length
+      act(() => change(saveOf('Elm')))
+      expect(shown()).toEqual(['Elm'])
+      expect(isUnsaved()).not.toBeInTheDocument()
+      act(() => change(saveOf('Alder')))
+      expect(shown()).toEqual(['Alder'])
+      expect(saved).toHaveLength(count)
+      await user.type(row(1), '{Backspace}')
+      expect(saved.at(-1)).toEqual(saveOf('Alde'))
+    })
+
+    it('doesn’t carry the rows to another language, also when it has the same', async () => {
+      const { user, change, saved } = open({ texts: ['Alder'], options: long })
+      await user.type(row(1), 's')
+      const count = saved.length
+      const has = blockSaving === 'on' ? '' : saveOf('Alder')
+      act(() => change(has, 'de'))
+      expect(shown()).toEqual([blockSaving === 'on' ? '' : 'Alder'])
+      expect(isUnsaved()).not.toBeInTheDocument()
+      expect(saved).toHaveLength(count)
+    })
+
+    it.each([
+      ['can’t be read', { value: 'red' }],
+      ['is of a newer version', { format: 2, texts: ['A'] }],
+    ])('never touches what %s', async (_, content) => {
+      const opened = open({ content, options: long })
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+      expect(opened.saved).toEqual([])
+      // Also when it comes while a row has an error.
+      act(() => opened.change(saveOf('Alder')))
+      await opened.user.type(row(1), 's')
+      const count = opened.saved.length
+      act(() => opened.change(content))
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(opened.saved).toHaveLength(count)
+    })
+  },
+)
+
+it('saves nothing while a row has an error when blockSaving is wrong, and explains it', async () => {
+  const { user, saved } = open({
+    texts: ['Alder'],
+    options: { blockSaving: 'yes', maxLength: '5' },
+  })
+  expect(
+    screen.getByText(/^The option blockSaving is wrong, so it is off\./),
+  ).toBeVisible()
+  await user.type(row(1), 's')
+  expect(saved).toEqual([])
 })
 
 describe('a wrong option', () => {

@@ -2,17 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { readOptions } from '../src/options'
 
 it('has no limits, and looks for new versions, when nothing is written', () => {
-  const nothing = { options: { updates: true }, problem: undefined }
+  const nothing = {
+    options: { blockSaving: false, updates: true },
+    problem: undefined,
+  }
   expect(readOptions({})).toEqual(nothing)
   // Storyblok adds the names of the options without a value.
-  expect(readOptions({ maxRows: '', maxLength: ' ', updates: '' })).toEqual(
-    nothing,
-  )
+  expect(
+    readOptions({ maxRows: '', maxLength: ' ', blockSaving: '', updates: '' }),
+  ).toEqual(nothing)
 })
 
 it('reads both limits', () => {
   expect(readOptions({ maxRows: '5', maxLength: ' 120 ' })).toEqual({
-    options: { maxRows: 5, maxLength: 120, updates: true },
+    options: { maxRows: 5, maxLength: 120, blockSaving: false, updates: true },
     problem: undefined,
   })
 })
@@ -35,10 +38,34 @@ describe.each(['maxRows', 'maxLength'] as const)('the option %s', (name) => {
   })
 })
 
+describe('the option blockSaving', () => {
+  it.each([
+    ['on', true],
+    [' ON ', true],
+    ['off', false],
+    ['OFF', false],
+  ])('with "%s" is %s', (blockSaving, expected) => {
+    const { options, problem } = readOptions({ blockSaving })
+    expect(options.blockSaving).toBe(expected)
+    expect(problem).toBeUndefined()
+  })
+
+  it.each(['yes', 'true', '1', 'on off'])(
+    'is off with "%s", and says so',
+    (blockSaving) => {
+      const { options, problem } = readOptions({ blockSaving })
+      expect(options.blockSaving).toBe(false)
+      expect(problem).toBe(
+        'The option blockSaving is wrong, so it is off. Ask your developer to set it to on, or to leave it empty.',
+      )
+    },
+  )
+})
+
 describe('the option updates', () => {
   it.each(['off', ' OFF '])('is off with "%s"', (updates) => {
     expect(readOptions({ updates })).toEqual({
-      options: { updates: false },
+      options: { blockSaving: false, updates: false },
       problem: undefined,
     })
   })

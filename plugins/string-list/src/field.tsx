@@ -1,14 +1,19 @@
 import { useLayoutEffect } from 'react'
 import { Button } from 'ui/components/button'
 import { SortableList } from 'ui/components/sortable-list'
-import { announce } from 'ui/lib/announce'
 import { PlusIcon } from 'ui/lib/icons'
 import { toast } from 'ui/lib/toast'
 import { cn } from 'ui/lib/utils'
-import { charactersOf, countOf, countText, type Limits } from './problems'
+import {
+  charactersOf,
+  countOf,
+  countText,
+  type Limits,
+  UNSAVED,
+} from './problems'
 import { focusText } from './text-element'
 import { TextRow } from './text-row'
-import { type Row, useRows } from './use-rows'
+import { type Row, type Saving, useRows } from './use-rows'
 
 const BOX = 'rounded-lg border border-input bg-background'
 
@@ -31,17 +36,19 @@ const NOTICE = {
   title: 'truncate',
 }
 
-type Props = {
+type Props = Saving & {
   /** What the story has. */
   texts: string[]
   limits: Limits
-  /** Its promise is Storyblok's answer to that save. */
-  onSave: (texts: string[]) => Promise<unknown>
 }
 
 /** One row for each text, to write in, order and remove. */
-export function Field({ texts, limits, onSave }: Props) {
-  const { rows, problems, caret, ...list } = useRows(texts, limits, onSave)
+export function Field({ texts, limits, ...saving }: Props) {
+  const { rows, problems, isUnsaved, caret, ...list } = useRows(
+    texts,
+    limits,
+    saving,
+  )
   const { maxRows } = limits
 
   useLayoutEffect(() => {
@@ -56,9 +63,7 @@ export function Field({ texts, limits, onSave }: Props) {
       classNames: NOTICE,
       action: {
         label: 'Undo',
-        onClick: () => {
-          if (undo()) announce(`${name} is back`)
-        },
+        onClick: () => undo(`${name} is back`),
       },
     })
   }
@@ -102,7 +107,13 @@ export function Field({ texts, limits, onSave }: Props) {
           <PlusIcon aria-hidden />
           Add a text
         </Button>
-        {maxRows !== undefined && (
+        {/* In the place of the count, because nothing may move while writing. */}
+        {isUnsaved && (
+          <p className="text-balance text-right text-destructive text-xs/4">
+            {UNSAVED}
+          </p>
+        )}
+        {!isUnsaved && maxRows !== undefined && (
           <p
             className={cn(
               'text-right text-xs tabular-nums',

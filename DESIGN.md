@@ -123,6 +123,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - **The version line** has room for the notice of a new version before it arrives: two lines where it is narrow.
 - **Empty** says what belongs there and has a button for the next step.
 - **Error** says what happened and who can fix it, and has "Try again", unless only a new option or other saved data can correct it. What was loaded stays on the screen, and the saved order isn't touched.
+- **A field that isn't saved** because of its errors says so once, under its list and in the place of the count: "Not saved until you fix the errors". Each error stays next to its row, and nothing moves.
 - **Removing a product** with the keyboard gives the focus to the one that takes its place.
 - **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds. When a notice goes away with the focus, the focus goes back at once to where it was before the notice, also while other notices stay. A press, or Tab, takes it out of a notice as out of anything else.
 - **A field without a modal** shows its notices over the version line, one at a time, so that they cover neither its list nor its button. When the newest goes away, the one before it is shown for the time it has left.

@@ -2,6 +2,7 @@
   "options": [
     { "name": "maxRows", "value": "" },
     { "name": "maxLength", "value": "" },
+    { "name": "blockSaving", "value": "" },
     { "name": "updates", "value": "" }
   ]
 }

@@ -64,12 +64,13 @@ export const openStory = ({ content, options = {} }: Story = {}) => {
   return {
     /** Everything the plugin saved, the last one at the end. */
     saved,
-    /** As when Storyblok shows another language or an older version. */
-    change: (next: unknown) => {
+    /** As when Storyblok shows an older version, or another language. */
+    change: (next: unknown, language = 'default') => {
       model = next
       deliver({
         ...last,
         model,
+        language,
         action: 'state-changed',
         callbackId: undefined,
       })

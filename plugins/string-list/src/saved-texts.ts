@@ -6,9 +6,18 @@ const FORMAT = 1
 /** Why saved data can't be used: it isn't ours, or a newer version wrote it. */
 export type SavedProblem = 'unreadable' | 'newer'
 
+/**
+ * What blockSaving saves while a row has an error, so that Storyblok takes the
+ * field as empty. Its documentation doesn't say what is empty for a plugin.
+ */
+export const EMPTY = ''
+
 /** Storyblok gives nothing, or an empty text, for a field that was never saved. */
 const isNothing = (content: unknown) =>
-  content === undefined || content === null || content === ''
+  content === undefined ||
+  content === null ||
+  content === '' ||
+  content === EMPTY
 
 /** Reads what the story has, and changes nothing there. */
 export const readSavedTexts = (content: unknown): string[] | SavedProblem => {

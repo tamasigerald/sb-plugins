@@ -25,6 +25,9 @@ export const countOf = (rows: Row[]) =>
 export const countText = (rows: Row[], maxRows: number) =>
   `${countOf(rows)} of ${plural(maxRows, 'text')}`
 
+/** Next to "Add a text", in two lines where it is narrow. */
+export const UNSAVED = 'Not saved until you fix the errors'
+
 const onlySome = (maxRows: number) =>
   `Only ${plural(maxRows, 'text')} ${maxRows === 1 ? 'is' : 'are'} allowed`
 

@@ -4,6 +4,8 @@ export type Options = {
   maxRows?: number
   /** The most characters in a text. */
   maxLength?: number
+  /** Whether an empty value is saved while a row has an error. */
+  blockSaving: boolean
   /** Whether space admins are told about new versions. */
   updates: boolean
 }
@@ -39,6 +41,12 @@ export const readOptions = (
 
   const maxRows = readLimit('maxRows')
   const maxLength = readLimit('maxLength')
+  const blockSaving = written.blockSaving?.trim().toLowerCase()
+  if (blockSaving && blockSaving !== 'on' && blockSaving !== 'off') {
+    problems.push(
+      'The option blockSaving is wrong, so it is off. Ask your developer to set it to on, or to leave it empty.',
+    )
+  }
   const updates = written.updates?.trim().toLowerCase()
   if (updates && updates !== 'off') {
     problems.push(
@@ -47,8 +55,13 @@ export const readOptions = (
   }
 
   return {
-    // Someone who wrote anything in updates didn't want GitHub to be asked.
-    options: { maxRows, maxLength, updates: !updates },
+    options: {
+      maxRows,
+      maxLength,
+      blockSaving: blockSaving === 'on',
+      // Someone who wrote anything here didn't want GitHub to be asked.
+      updates: !updates,
+    },
     problem: problems[0],
   }
 }

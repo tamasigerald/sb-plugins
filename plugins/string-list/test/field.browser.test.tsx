@@ -14,9 +14,11 @@ const TEXTS = [
   'Made in Porto, by hand, from wool that was a jumper once before',
   'Gift wrap',
 ]
+const UNSAVED = 'Not saved until you fix the errors'
 /** Storyblok, before it answers. */
 const noAnswer = () => new Promise<never>(() => {})
 const save = vi.fn<(texts: string[]) => Promise<unknown>>(noAnswer)
+const saveEmpty = vi.fn<() => Promise<unknown>>(noAnswer)
 const show = (texts: string[], limits: Limits = {}, width = 300) =>
   render(
     <div style={{ width }}>
@@ -24,16 +26,18 @@ const show = (texts: string[], limits: Limits = {}, width = 300) =>
         texts={texts}
         limits={limits}
         onSave={save}
+        onErrors={saveEmpty}
       />
     </div>,
   )
-const showPlugin = (texts: string[]) =>
+const showPlugin = (texts: string[], options = {}) =>
   render(
     <Plugin
       data={{
         content: { format: 1, texts },
-        options: { updates: 'off' },
+        options: { updates: 'off', ...options },
         storyId: 1,
+        storyLang: 'default',
       }}
       actions={{
         setContent: noAnswer,
@@ -48,6 +52,7 @@ const handle = (name: string) =>
 
 beforeEach(async () => {
   save.mockClear()
+  saveEmpty.mockClear()
   document.documentElement.lang = 'en'
   document.documentElement.classList.add('in-field')
   await document.fonts.load('14px "Roboto Variable"')
@@ -139,6 +144,27 @@ describe('ordering', () => {
   })
 })
 
+it('takes a new order as a change of a list that was already over a limit', async () => {
+  const [first = '', second = '', third = ''] = TEXTS
+  const { container } = await show(TEXTS, { maxRows: 2 })
+  await expect.element(handle('Free')).toHaveAttribute('aria-describedby')
+  ;(handle('Free').element() as HTMLElement).focus()
+  await userEvent.keyboard(' ')
+  await expect
+    .element(page.getByText('Free returns picked up, position 1 of 3.'))
+    .toBeInTheDocument()
+  await userEvent.keyboard('{ArrowDown}')
+  await expect
+    .element(page.getByText('Now position 2 of 3.'))
+    .toBeInTheDocument()
+  expect(saveEmpty).not.toHaveBeenCalled()
+  await userEvent.keyboard(' ')
+  await vi.waitFor(() => expect(shown()).toEqual([second, first, third]))
+  expect(saveEmpty).toHaveBeenCalledOnce()
+  expect(save).not.toHaveBeenCalled()
+  await vi.waitFor(() => expect(container.textContent).toContain(UNSAVED))
+})
+
 // Storyblok's column is 300 to 450 px wide, with 20 px at each side.
 describe.each([260, 300, 410])('in %i px', (width) => {
   const heights = () =>
@@ -156,6 +182,32 @@ describe.each([260, 300, 410])('in %i px', (width) => {
     await expect.element(page.getByText(error).first()).toBeVisible()
     expect(heights()).toEqual(expected)
   })
+
+  it.each([
+    ['with a count', { maxLength: '12', maxRows: '3' }],
+    ['without one', { maxLength: '12' }],
+  ])(
+    'says that it isn’t saved without moving anything, %s',
+    async (_, options) => {
+      await page.viewport(width, 600)
+      const { container } = await showPlugin(['Free returns'], options)
+      const add = page.getByRole('button', { name: 'Add a text' }).element()
+      const places = () => [
+        container.getBoundingClientRect().height,
+        page.getByText(/^v\d/).element().getBoundingClientRect().top,
+        ...Object.values(add.getBoundingClientRect().toJSON()),
+      ]
+      const before = places()
+      await userEvent.click(rows()[0] as Element)
+      await userEvent.keyboard('{End}!')
+      const message = page.getByText(UNSAVED, { exact: true })
+      await expect.element(message).toBeVisible()
+      expect(places()).toEqual(before)
+      const box = message.element().getBoundingClientRect()
+      expect(box.left).toBeGreaterThan(add.getBoundingClientRect().right)
+      expect(box.right).toBeLessThanOrEqual(width)
+    },
+  )
 
   it('shows every line of a text', async () => {
     await show(TEXTS, {}, width)
@@ -223,6 +275,19 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
     expect(violations).toEqual([])
   })
 })
+
+it.each(['light', 'dark'])(
+  'has no problem that axe finds while it isn’t saved, in the %s theme',
+  async (theme) => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    const { container } = await show(['Alder'], { maxLength: 5 })
+    await userEvent.click(rows()[0] as Element)
+    await userEvent.keyboard('s')
+    await expect.element(page.getByText(UNSAVED, { exact: true })).toBeVisible()
+    const { violations } = await axe.run(container)
+    expect(violations).toEqual([])
+  },
+)
 
 it('shows the whole outline of the focus on "Add a text"', async () => {
   await showPlugin(TEXTS)

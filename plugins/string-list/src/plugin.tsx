@@ -12,7 +12,7 @@ import { TriangleAlertIcon } from 'ui/lib/icons'
 import { version } from '../package.json'
 import { Field, FieldFrame } from './field'
 import { readOptions } from './options'
-import { readSavedTexts, type SavedProblem, toSave } from './saved-texts'
+import { EMPTY, readSavedTexts, type SavedProblem, toSave } from './saved-texts'
 
 const SAVED_PROBLEMS: Record<SavedProblem, string> = {
   unreadable:
@@ -25,7 +25,10 @@ const SAVED_PROBLEMS: Record<SavedProblem, string> = {
 const VERSION_LINE = 'mt-1.5 pointer-coarse:mt-6.5'
 
 type Props = {
-  data: Pick<FieldPluginData<unknown>, 'content' | 'options' | 'storyId'>
+  data: Pick<
+    FieldPluginData<unknown>,
+    'content' | 'options' | 'storyId' | 'storyLang'
+  >
   actions: Pick<
     FieldPluginActions<unknown>,
     'requestUserContext' | 'setContent'
@@ -59,9 +62,14 @@ export function Plugin({ data, actions }: Props) {
         )}
         {isReadable && (
           <Field
+            // Rows that aren't saved must not end up in another language.
+            key={data.storyLang}
             texts={saved}
             limits={options}
             onSave={(texts) => actions.setContent(toSave(texts))}
+            onErrors={
+              options.blockSaving ? () => actions.setContent(EMPTY) : undefined
+            }
           />
         )}
       </div>
