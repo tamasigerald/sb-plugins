@@ -8,7 +8,8 @@ export type SavedProblem = 'unreadable' | 'newer'
 
 /**
  * What blockSaving saves while a row has an error, so that Storyblok takes the
- * field as empty. Its documentation doesn't say what is empty for a plugin.
+ * field as empty. Its documentation doesn't say what is empty for a plugin. In a
+ * real space, on 2026-12-24, a required field with this could not be saved.
  */
 export const EMPTY = ''
 

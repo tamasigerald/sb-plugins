@@ -34,7 +34,7 @@ They are written in the field's settings, in the block's schema, so each field c
 |---|---|---|
 | `maxRows` | The most texts in the list, from 1 to 10000 | No limit |
 | `maxLength` | The most characters in a text, from 1 to 10000 | No limit |
-| `blockSaving` | `on`, to save an empty value while a text is over a limit. **Only for a field marked Required**: see below | `off`: the last list without errors stays saved |
+| `blockSaving` | `on`, to save an empty value while a text is over a limit. **Only with "Required field" marked**: see below | `off`: the last list without errors stays saved |
 | `updates` | `off`, to stop looking for new versions of the plugin | Space admins are told about them |
 
 A wrong option is explained in the field. A wrong limit sets no limit, and a wrong `blockSaving` counts as `off`.
@@ -50,10 +50,10 @@ The editor's texts stay on the screen, and the whole list is saved once every er
 | `blockSaving` | What the story has | Saving the story |
 |---|---|---|
 | `off` | The last list without errors | Works, without the new changes |
-| `on` | An empty value | Meant to be blocked by Storyblok, if the field is **Required** |
+| `on` | An empty value | Storyblok refuses to save or publish it, if **Required field** is marked |
 
-- **`blockSaving` needs Required.** Storyblok [disables saving when a required field is empty](https://www.storyblok.com/docs/concepts/fields), and that is all that this option uses. The plugin can't know whether its field is Required. **Without it, a story that is saved with errors loses its list.**
-- **Try `blockSaving` in your space first.** Storyblok doesn't document which value of a plugin it takes as empty, and this hasn't been verified there yet.
+- **`blockSaving` needs "Required field".** Mark it in the field's settings, in the block's schema. Storyblok's other setting, "Required field(s) (comma separated)", can stay empty. The plugin can't know whether its field is required. **If it isn't, a story that is saved with errors loses its list.**
+- **What the editor sees:** "Saving failed. Some required items are missing", and under the field that it is required. Storyblok documents that [a required field can't be saved empty](https://www.storyblok.com/docs/concepts/fields), but not which value of a plugin counts as empty. This was seen in a real space on 2026-12-24, with a small test plugin that saves the same values.
 - **Texts with errors are only on the screen.** If the plugin is loaded again before they are fixed, they are gone. With `off`, the last list without errors is there. With `on`, the field is empty.
 - **A list that was already over a limit**, because the limit is newer, stays as it is until an editor changes one of its texts or their order.
 - **Another version or language of the story** replaces texts with errors, because saving them there later would overwrite it.
@@ -90,7 +90,7 @@ They are plain texts, so escape them as any other. React and Vue already do.
 
 - **Set both limits** to what your design has room for. Editors then see them while they write, and a new list over them is never saved.
 - **Check the lists that you already have when you lower a limit.** They stay over it until an editor changes them, so cut them in the store if they would break your page.
-- **Leave `blockSaving` off unless the field is Required.** Use it when a story must not be saved with an unfinished list.
+- **Leave `blockSaving` off unless "Required field" is marked.** Use it when a story must not be saved with an unfinished list.
 - **Start with blocks if the items may grow.** Going from texts to blocks later means converting every story.
 - **Translate the whole field.** When it is translatable, each language has its own list, with its own order.
 - **Two editors in the same story:** the second one to save gets Storyblok's [Content Conflict warning](https://www.storyblok.com/docs/manuals/content-authoring). **Copy Over** opens the version of the first editor in a new window, to add the changes there. **Overwrite** replaces the first editor's whole list, and the rest of their changes. Storyblok's Content Locking app avoids this, because it locks a story while someone edits it.
