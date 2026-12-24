@@ -137,6 +137,21 @@ describe.each<[string, Size]>([
     expect(rowOf(613)).toHaveFocus()
     expect(rowOf(613).checkVisibility()).toBe(true)
   })
+
+  it('gives the focus to the search when no other bundle matches', async () => {
+    await open(size)
+    await loaded()
+    await page.getByRole('searchbox').fill('612')
+    await expect
+      .element(page.getByText('1 bundle', { exact: true }))
+      .toBeVisible()
+    rowOf(612).click()
+    await page
+      .getByRole('button', { name: 'Remove order', exact: true })
+      .click()
+    await expect.element(page.getByText('No bundle matches')).toBeVisible()
+    await expect.element(page.getByRole('searchbox')).toHaveFocus()
+  })
 })
 
 it('has a bundle open once there is room for both panes', async () => {

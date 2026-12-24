@@ -163,7 +163,11 @@ function Bundles({
               if (document.activeElement === title.current) return
               const rows =
                 pane.current?.querySelectorAll<HTMLElement>('[data-bundle]')
-              ;(rows?.item(index) ?? rows?.item(index - 1))?.focus()
+              ;(
+                rows?.item(index) ??
+                rows?.item(index - 1) ??
+                searchRef.current
+              )?.focus()
             }}
           />
         ) : (
