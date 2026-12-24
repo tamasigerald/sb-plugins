@@ -37,7 +37,6 @@ export function useBundle(ask: AskProxy, path: string | undefined) {
           ...all,
           [path]: {
             ...all[path],
-            problem: undefined,
             ...known,
             isAsking: false,
           },
@@ -68,7 +67,7 @@ export function useBundle(ask: AskProxy, path: string | undefined) {
   }
   return {
     bundle: known?.bundle,
-    problem: known?.isAsking ? undefined : known?.problem,
+    problem: known?.problem,
     isRefreshing: known?.bundle !== undefined && known.isAsking,
     /** What is on the screen stays there meanwhile. The others are forgotten. */
     refresh: () => {

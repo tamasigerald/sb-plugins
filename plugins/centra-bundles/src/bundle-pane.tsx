@@ -23,7 +23,7 @@ export type View = 'rows' | 'pictures'
 
 const layoutOf = (view: View) => (view === 'rows' ? 'rows' : 'grid')
 
-/** At least as many products as fit on the screen while they load. */
+/** Enough products to fill most screens while they load. */
 const LOADING = 16
 
 type LoadingProps = { order?: BundleOrder; view: View; hasPrice: boolean }
