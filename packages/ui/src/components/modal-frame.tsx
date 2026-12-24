@@ -17,6 +17,30 @@ type Props = Omit<React.ComponentProps<'main'>, 'title' | 'ref'> & {
 }
 
 /**
+ * On an iPhone, Storyblok's header covers the top of the modal: every browser
+ * there cuts the modal to the area of the editor that scrolls, which starts
+ * under the header. The plugin isn't told how much, or whether: its page has the
+ * same size, and an `IntersectionObserver` says that all of it is seen. So it is
+ * known by the browser, and by the editor, which gives its host in the URL.
+ */
+const isUnderHeader = () => {
+  const host = new URLSearchParams(location.search).get('host')
+  if (!host || host === 'plugin-sandbox.storyblok.com') return false
+  return CSS.supports('-webkit-touch-callout', 'none')
+}
+
+/**
+ * The most that the header covers on a phone, in the page of the modal, so that
+ * nothing moves when the bars of the browser come and go. Storyblok's header
+ * ends at 105 px. Its white frame is 80% of the screen without those bars, in
+ * the middle of what they leave, with 32 px of padding: upright, with bars of 102 px,
+ * the most that was measured, that covers 116 px less an eighth of this page. It
+ * never covers more than 73 px, because the frame doesn't start above the screen.
+ */
+const BELOW_HEADER =
+  '[@media(max-width:383px)_or_(max-height:383px)]:pt-[clamp(0px,116px-12.5dvh,73px)]'
+
+/**
  * Fills the page: in Storyblok, the page of the plugin is the modal. What is
  * inside scrolls by itself, and measures itself with container queries.
  */
@@ -57,6 +81,7 @@ function ModalFrame({
       aria-labelledby={titleId}
       className={cn(
         'modal-in @container flex h-dvh flex-col bg-background outline-none',
+        isUnderHeader() && BELOW_HEADER,
         className,
       )}
       {...props}
