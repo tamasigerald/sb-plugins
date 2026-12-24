@@ -40,7 +40,10 @@ function NotSoldIn({ markets, className }: NotSoldInProps) {
   return (
     // A block, so that Safari separates it from the name when it reads a button.
     <span className="block">
-      <span className="flex items-start gap-1 text-info-ink text-xs">
+      <span
+        data-slot="not-sold-in"
+        className="flex items-start gap-1 text-info-ink text-xs"
+      >
         <GlobeIcon
           aria-hidden
           className="mt-0.5 size-3 shrink-0"

@@ -493,6 +493,33 @@ describe('the pointer', () => {
   })
 })
 
+it('greys all of a result that can’t be picked, and nothing of the others', async () => {
+  // The first one isn't sold everywhere.
+  await open(WIDE, {
+    content: saveOf('product', 4205, 4702),
+    options: { max: '2' },
+  })
+  await loaded()
+  const market = () => get('[data-slot=list-pane] [data-slot=not-sold-in]')
+  const row = () => market().closest('label') as Element
+  const look = () => {
+    const picture = row().querySelector('[data-slot=picture]') as Element
+    return {
+      picture: getComputedStyle(picture).opacity,
+      isGrey:
+        getComputedStyle(market()).color === getComputedStyle(row()).color,
+    }
+  }
+  expect(look()).toEqual({ picture: '0.5', isGrey: true })
+  const picked = get('[data-slot=sortable-item] [data-slot=picture]')
+  expect(getComputedStyle(picked).opacity).toBe('1')
+  await page
+    .getByRole('button', { name: /^Remove/ })
+    .first()
+    .click()
+  await expect.poll(look).toEqual({ picture: '1', isGrey: false })
+})
+
 it('goes through the picker with the keyboard, and picks', async () => {
   await open(WIDE, { options: { types: TYPES } })
   await loaded()

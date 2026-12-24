@@ -61,7 +61,7 @@ function ResultRow({ item, kind, isPicked, blockedBy, onChange }: RowProps) {
             // Two quick presses would select its text.
             'select-none has-focus-visible:outline-2 has-focus-visible:outline-ring has-focus-visible:-outline-offset-2',
             blockedBy &&
-              'cursor-default! text-muted-foreground hover:bg-transparent active:bg-transparent',
+              'cursor-default! text-muted-foreground hover:bg-transparent active:bg-transparent [&_[data-slot=not-sold-in]]:text-muted-foreground [&_[data-slot=picture]]:opacity-50',
           ),
         )}
       >
