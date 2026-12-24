@@ -146,7 +146,7 @@ export const useRows = ({
    * `start` is what the story had before.
    */
   const edit = useRef<{ id: number; start: SavedList }>(undefined)
-  /** The same, for the drop of a text that was just dragged out of its row. */
+  /** What the story had before a text was dragged out, if that was just now. */
   const dragged = useRef<SavedList>(undefined)
 
   /**
@@ -164,15 +164,13 @@ export const useRows = ({
   ) => {
     const before = latest.current
     setFullAt(undefined)
-    const isDrop = inputType === 'insertFromDrop'
     if (typedIn === undefined) edit.current = undefined
-    else if (isDrop && dragged.current) {
-      edit.current = { id: typedIn, start: dragged.current }
-    } else if (edit.current?.id !== typedIn) {
-      edit.current = { id: typedIn, start: before.stored }
+    else if (edit.current?.id !== typedIn) {
+      // A drag to another row is one edit, which began in the row that it left.
+      const from = inputType === 'insertFromDrop' ? dragged.current : undefined
+      edit.current = { id: typedIn, start: from ?? before.stored }
     }
-    dragged.current =
-      inputType === 'deleteByDrag' ? edit.current?.start : undefined
+    dragged.current = inputType === 'deleteByDrag' ? before.stored : undefined
 
     const old = problemsOf(before.rows, limits)
     const now = problemsOf(next, limits)

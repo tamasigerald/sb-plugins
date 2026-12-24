@@ -925,6 +925,38 @@ describe('typing past a limit, with blockSaving "off"', () => {
     expect(saved.at(-1)).toEqual(saveOf('every order', 'Gift wrap for'))
   })
 
+  it('keeps what was written in a row before a text was dragged out of it', async () => {
+    const { user, saved } = open({ texts: ['Free', 'Gift wrap for'], options })
+    await user.type(row(1), ' returns order')
+    fireEvent.input(row(1), {
+      target: { value: 'Free returns' },
+      inputType: 'deleteByDrag',
+    })
+    act(() => row(2).focus())
+    fireEvent.input(row(2), {
+      target: { value: 'Gift wrap for order' },
+      inputType: 'insertFromDrop',
+    })
+    expect(saved.at(-1)).toEqual(saveOf('Free returns', 'Gift wrap for order'))
+    await user.keyboard(' always')
+    expect(saved.at(-1)).toEqual(saveOf('Free returns order', 'Gift wrap for'))
+  })
+
+  it('goes on with the same edit when a text is dragged inside its row', async () => {
+    const { user, saved } = open({ texts: ['Gift wrap'], options })
+    await user.type(row(1), ' for')
+    fireEvent.input(row(1), {
+      target: { value: 'wrap for' },
+      inputType: 'deleteByDrag',
+    })
+    fireEvent.input(row(1), {
+      target: { value: 'wrap for Gift' },
+      inputType: 'insertFromDrop',
+    })
+    await user.keyboard(' every order')
+    expect(saved.at(-1)).toEqual(saveOf('Gift wrap'))
+  })
+
   it('keeps what was written in another row when a text from outside gets too long', async () => {
     const { user, saved } = open({ texts: ['Gift wrap', 'B'], options })
     await user.type(row(1), ' for')
@@ -946,11 +978,12 @@ describe('typing past a limit, with blockSaving "off"', () => {
       inputType: 'deleteByDrag',
     })
     await user.type(row(2), ' for')
+    act(() => row(2).blur())
     fireEvent.input(row(2), {
       target: { value: 'Gift wrap for something else' },
       inputType: 'insertFromDrop',
     })
-    expect(saved.at(-1)).toEqual(saveOf('Gift wrap'))
+    expect(saved.at(-1)).toEqual(saveOf('Gift wrap for'))
   })
 
   it('goes back when the browser’s own undo began the edit from another row', async () => {
