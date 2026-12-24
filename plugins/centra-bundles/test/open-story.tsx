@@ -1,3 +1,4 @@
+import { toast } from 'ui/lib/toast'
 import { cdp, page } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { demoProxy } from '../src/demo/proxy'
@@ -11,6 +12,8 @@ export const openStory = async (
   { ask = demoProxy, saved = [], ...props }: Partial<StoryProps> = {},
 ) => {
   await page.viewport(width, height)
+  // Notices are outside React, and a new page has none.
+  toast.dismiss()
   await render(
     <Story
       ask={ask}
