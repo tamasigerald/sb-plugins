@@ -31,11 +31,13 @@ To add a control, run `bunx shadcn@latest add <name>` in this folder, and then g
 | `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row. A plugin can make its own handle with `useSortableItem`. After a number is typed with Enter, the list scrolls to the item |
 | `section-header` | The line above a list. Without a title, it is loading. Where it is sticky, what scrolls needs `scroll-pt-12`, so that no item stops under it, nor its outline |
 | `field-button` | What opens the modal: what the field has, the QA mark, and an error in the place of the text under it, with "Try again" when that can help |
-| `product-row`, `product-card` | A product, in a list or alone, and a product that is dragged as a whole in a `sortable-list` with the layout `grid`. That list takes its class from `GRID` in `lib/sortable`. A row is also for what has no picture, with `hasPicture={false}`, and where the list says once why its items are missing, with `hasReason={false}` |
+| `product-row`, `product-card` | A product, in a list or alone, and a product that is dragged as a whole in a `sortable-list` with the layout `grid`. That list takes its class from `GRID` in `lib/sortable`. A row is also for what has no picture, with `hasPicture={false}`, and where the list says once why its items are missing, with `hasReason={false}`. `LoadingProduct` has its shape until the data arrives |
 | `marks` | New, missing with its reason, QA, and the markets that don't sell an item |
 | `picture` | The picture of a product, or an icon when there is none or it can't be loaded |
 | `search` | Escape clears it first, and then closes the modal |
 | `tabs` | The ones that don't fit are reached by scrolling |
+| `list-pane` | The left pane of a modal: the search, the filters, the one line for the count, the progress and the error, the rows and "Show more". Where there is little height, all of it scrolls. `useListScroll` keeps its place while something else is shown |
+| `picker` | Picks items and puts them in order, inside a `modal-frame`. See [below](#the-picker) |
 | `placeholder`, `states` | Loading, empty and error |
 | `version-line` | The version, and the notice of a new one |
 
@@ -45,17 +47,29 @@ A plugin with a modal calls `useFieldPlugin({ enablePortalModal: true })`, so St
 
 - Call `useModal` once, at the root of the plugin. It gives `openModal`, `closeModal` and the `ref` of the field, and does the theme, the height and the focus.
 - What the next page needs goes through `lib/previous-page`: `leave(name, value)` each time it changes, and `leftByPrevious(name)` in the first render. Check what you read, because other plugins can write there, and never leave a secret.
-- What the story has, each change to it and the "Undo" of a removal go through `useSavedContent`, which leaves the undo to the next page. The plugin gives it how to read what is saved, how to put back what was removed, and the text of each notice. `beforeOf` and `withId`, in the same file, keep the place of an item in a list. A plugin that removes something in the modal also calls `leavePlace('modal')` then, because "×" closes it without telling the plugin.
+- What the story has, each change to it and the "Undo" of a removal go through `useSavedContent`, which leaves the undo to the next page. The plugin gives it how to read what is saved, how to put back what was removed, and the text of each notice. An "Undo" that a later change leaves without a place goes away. `beforeOf` and `withId`, in the same file, keep the place of an item in a list. A plugin that removes something in the modal also calls `leavePlace('modal')` then, because "×" closes it without telling the plugin.
 - While the SDK is loading, show nothing when `isModalExpected()`, and otherwise an empty field as high as `previousFieldHeight()`.
+
+### The picker
+
+`picker` has the look and the behaviour, and asks for nothing: the plugin reads the store, keeps what is picked and saves it.
+
+- `kind` has the words of what is listed, and whether it has a picture and a price.
+- `list` is what can be picked: its state, its search, its filters and its pages. Give it the results of the search before with `isSearching` until the new ones arrive, and never an answer to an old search.
+- `picked` is the selection in its order, with `onPick`, `onRemove` and `onReorder`. `max` stops the picking and says why.
+- `types` adds a tab for each type. Without it there is no choice, as in a plugin that only has products. `pickedKind` is for a selection whose type isn't the one that is listed.
+
+`plugins/centra-picker/src/use-results.ts` is how a plugin fills `list` from the proxy, and `demo/src/picking.tsx` the smallest use of the component.
 
 ### Reading Centra
 
-Three files are for the plugins that read a store through [`sb-centra-proxy`](../sb-centra-proxy/README.md):
+Four files are for the plugins that read a store through [`sb-centra-proxy`](../sb-centra-proxy/README.md):
 
 | Where | What is there |
 |---|---|
 | `lib/centra-options` | The options that all of them have, checked, and `createReader` for the ones of a plugin |
 | `lib/proxy` | `connect`, which asks the proxy with the editor's token and gives it to no other address, and what to say of each error |
+| `lib/pages` | `readPages` and `readEveryPage`, which read a list that has several pages, again when it changes meanwhile |
 | `lib/product-details` | What the options `show` and `pricelist` ask of each product, and its line of details |
 
 ### The version line

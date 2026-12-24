@@ -26,6 +26,20 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 - **Version:** the last line of the modal has the plugin's version, under both panes. The pictures are older and don't show it there. For a space admin the same line also says "New version: v0.2.0", with a link to its changes. A plugin without a modal has the line at the bottom of its field.
 - **Variant and product number:** under the name, so that products with the same name can be told apart. What the option `show` adds is in the same line, after a "·", so a row is as high with it where it fits. Nothing of it is cut: where it doesn't fit, the product is higher.
 
+### The picker
+
+The modal of `centra-picker` has the same two panes, with the results on the left and the selection on the right. It has no pictures of its own: match the list and the rows of the bundles.
+
+- **What can be picked** is on the left: the tabs with the types, the search with the button for fresh data, the filters, the count and the results. The tabs are only there when a field takes several types.
+- **Filters** are only for products: category, brand and collection, and only the ones that the connection supports. An odd one takes the whole line, so that no place is empty.
+- **A result** is a row with a box, and all of the row picks it. A picked one keeps its place in the results, and goes to the end of the selection, which scrolls to show it.
+- **What is picked** is on the right, in its order, with a handle, its position and a button that removes it. Its header has the count, how many are missing and, with a limit, the most: "6 of 8 products, 1 missing". When there are too few, it adds in red how many more to pick.
+- **Where one pane fits,** the results are first. A button in the line of the count, "6 picked", opens the selection, and an arrow goes back to the same place in the results. The button isn't at the bottom, where a notice would cover it. In that line there is room for two lines of text.
+- **The most that is allowed** takes the place of the count of the results: "8 of 8 picked. Remove one to pick another." The other results are grey and have an arrow over them. They keep the focus, and a screen reader hears why.
+- **Another type** empties the selection at once, with a notice: "6 products removed. A selection has one type." Its "Undo" also opens the type that comes back. With nothing picked, opening a type changes nothing in the story, so it has no notice.
+- **A new search** keeps the results of the one before until the new ones are there, and the line over them says "Getting the products…". Only an answer to the latest search is shown.
+- **Nothing picked** and nothing found are the usual empty states. When the results can't be loaded, the selection stays, and can still be ordered and removed.
+
 ### Rejected
 
 - **One list**, where the bundle replaces the list. It is the closest to Storyblok, but an editor goes back between bundles, and moving a product far needs a long drag.
