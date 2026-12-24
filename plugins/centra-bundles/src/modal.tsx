@@ -1,5 +1,6 @@
 import {
   type RefObject,
+  useEffect,
   useEffectEvent,
   useLayoutEffect,
   useRef,
@@ -11,19 +12,24 @@ import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
 import { EmptyState } from 'ui/components/states'
 import { VersionLine } from 'ui/components/version-line'
+import { announce } from 'ui/lib/announce'
 import type { NewVersion } from 'ui/lib/new-version'
 import { cn } from 'ui/lib/utils'
-import { BundlePane } from './bundle-pane'
+import { BundlePane, type View } from './bundle-pane'
+import { pathOf } from './bundles'
 import { ListPane } from './list-pane'
+import type { Options } from './options'
 import type { AskProxy } from './proxy'
 import type { BundleOrder } from './saved-orders'
-import { useBundleList } from './use-bundle-list'
+import { useBundle } from './use-bundle'
+import { type BundleList, useBundleList } from './use-bundle-list'
+import type { OrderChanges } from './use-orders'
 
 type BundlesProps = {
   ask: AskProxy
   orders: BundleOrder[]
-  onRemoveOrder: (id: number) => void
-}
+  changes: OrderChanges
+} & Pick<Options, 'show' | 'priceList'>
 
 type Props = Omit<BundlesProps, 'ask'> & {
   /** None when there is a problem. */
@@ -94,7 +100,9 @@ const scrollersOf = (pane: HTMLElement | null) =>
 function Bundles({
   ask,
   orders,
-  onRemoveOrder,
+  changes,
+  show,
+  priceList,
   searchRef,
 }: BundlesProps & { searchRef: RefObject<HTMLInputElement | null> }) {
   const list = useBundleList(ask, orders)
@@ -122,6 +130,45 @@ function Bundles({
   const shown = opened ?? first
 
   const isNextToList = useSyncExternalStore(onWidth, hasBothPanes)
+
+  const [view, setView] = useState<View>('rows')
+  const isSeen = opened !== undefined || isNextToList
+  const products = useBundle(
+    ask,
+    isSeen && shown?.bundle?.bundleType === 'flexible'
+      ? pathOf(shown.id, { show, priceList })
+      : undefined,
+  )
+  /** The editor asked for fresh data, and wasn't told yet that it is there. */
+  const isAwaited = useRef(false)
+  /** The line over the list says how both are, because only that one is always there. */
+  const isRefreshing = list.isRefreshing || products.isRefreshing
+  const both: BundleList = {
+    ...list,
+    isRefreshing,
+    problem: isRefreshing
+      ? undefined
+      : (list.problem ?? (products.bundle && products.problem)),
+    refresh: () => {
+      if (isRefreshing) return
+      if (list.state === 'ready') {
+        isAwaited.current = true
+        products.refresh()
+      }
+      list.refresh()
+    },
+  }
+  // Once nothing is on its way, also when another bundle is open by then.
+  const isReading = list.isRefreshing || products.isAsking
+  const sayUpToDate = useEffectEvent(() => {
+    // What failed is said by its own line or alert.
+    const hasFailed = list.problem ?? products.problem
+    if (isAwaited.current && !hasFailed) announce('The list is up to date')
+    isAwaited.current = false
+  })
+  useEffect(() => {
+    if (!isReading) sayUpToDate()
+  }, [isReading])
 
   const rowOf = (id: number) =>
     pane.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
@@ -181,10 +228,10 @@ function Bundles({
     <div className="flex min-w-0 flex-1">
       <ListPane
         ref={pane}
-        list={list}
+        list={both}
         open={isNextToList ? shown?.id : undefined}
         onOpen={openBundle}
-        onRemoveOrder={onRemoveOrder}
+        onRemoveOrder={changes.removeOrder}
         searchRef={searchRef}
         className={cn(
           'w-full @3xl:w-80 @3xl:border-r',
@@ -196,6 +243,13 @@ function Bundles({
           <BundlePane
             key={shown.id}
             row={shown}
+            order={orders.find(({ id }) => id === shown.id)}
+            open={products}
+            changes={changes}
+            view={view}
+            onView={setView}
+            show={show}
+            hasPrice={priceList !== undefined}
             titleRef={title}
             onBack={() => {
               showList()
@@ -210,7 +264,7 @@ function Bundles({
             }}
             onRemoveOrder={() => {
               const index = list.rows.findIndex(({ id }) => id === shown.id)
-              onRemoveOrder(shown.id)
+              changes.removeOrder(shown.id)
               showList()
               focusNext(index)
             }}

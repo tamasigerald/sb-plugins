@@ -3,57 +3,33 @@ import { Button } from '#components/button'
 import { NotSoldIn } from '#components/marks'
 import { Placeholder } from '#components/placeholder'
 import { SectionHeader } from '#components/section-header'
-import { Skeleton } from '#components/skeleton'
 import { SortableList } from '#components/sortable-list'
 import { EmptyState, ErrorState } from '#components/states'
 import { ToggleGroup, ToggleGroupItem } from '#components/toggle-group'
 import { ArrowLeftIcon, LayoutGridIcon, Rows3Icon } from '#lib/icons'
+import { GRID } from '#lib/sortable'
 import { type Bundle, itemsOf, labelOf, type Section, summaryOf } from './data'
 import { useDemo } from './demo-context'
 import { BundleCard, BundleRow } from './products'
 
 export type View = 'rows' | 'pictures'
 
-const GRID =
-  'grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 px-4 py-4 @3xl:grid-cols-[repeat(auto-fill,minmax(148px,1fr))] @3xl:px-6'
-
 /** As many products as fit on the screen while they load. */
 const LOADING = 8
 
-function LoadingCard() {
-  return (
-    <div className="grid gap-2 pb-6">
-      <Skeleton className="aspect-square w-full rounded-lg" />
-      <Skeleton className="h-3.5 w-4/5" />
-      <Skeleton className="h-3 w-1/2" />
-    </div>
-  )
-}
+const layoutOf = (view: View) => (view === 'rows' ? 'rows' : 'grid')
 
 function LoadingSections({ bundle, view }: { bundle: Bundle; view: View }) {
-  return bundle.sections.map((section) => {
-    const count = Math.min(section.products.length, LOADING)
-    return (
-      <div key={section.id}>
-        <SectionHeader />
-        {view === 'rows' ? (
-          <Placeholder
-            label="Getting the products…"
-            rows={count}
-          />
-        ) : (
-          <div
-            aria-hidden
-            className={GRID}
-          >
-            {section.products.slice(0, count).map(({ id }) => (
-              <LoadingCard key={id} />
-            ))}
-          </div>
-        )}
-      </div>
-    )
-  })
+  return bundle.sections.map((section) => (
+    <div key={section.id}>
+      <SectionHeader />
+      <Placeholder
+        label="Getting the products…"
+        count={Math.min(section.products.length, LOADING)}
+        layout={layoutOf(view)}
+      />
+    </div>
+  ))
 }
 
 type SectionProps = { bundle: Bundle; section: Section; view: View }
@@ -72,7 +48,7 @@ function ProductSection({ bundle, section, view }: SectionProps) {
       <SortableList
         items={items}
         labelOf={labelOf}
-        layout={view === 'rows' ? 'rows' : 'grid'}
+        layout={layoutOf(view)}
         onReorder={(ids) => setSection(bundle, section.id, ids)}
         className={view === 'pictures' ? GRID : undefined}
       >
@@ -162,7 +138,7 @@ export function BundlePane({
           size="icon"
           variant="ghost"
           aria-label="All bundles"
-          className="-ml-1.5 @3xl:hidden"
+          className="-ml-1.5 pointer-coarse:-ml-3 @3xl:hidden"
           onClick={onBack}
         >
           <ArrowLeftIcon />
@@ -205,7 +181,7 @@ export function BundlePane({
       <div
         aria-busy={states.bundle === 'loading'}
         // What gets the focus isn't left under the name of its section.
-        className="min-h-0 flex-1 scroll-pt-10 overflow-y-auto pb-6"
+        className="min-h-0 flex-1 scroll-pt-12 overflow-y-auto pb-6"
       >
         <Products
           bundle={bundle}

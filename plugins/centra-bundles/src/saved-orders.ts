@@ -32,16 +32,22 @@ const readAll = <Item>(
   return items.every((item) => item !== undefined) ? items : undefined
 }
 
+/** The first of each ID: a bundle or a section that is twice has one order. */
+const once = <Item extends { id: number }>(items: Item[]) =>
+  items.filter(
+    ({ id }, index) => items.findIndex((one) => one.id === id) === index,
+  )
+
 const readSection = (value: unknown): SectionOrder | undefined => {
   if (!isObject(value) || !isId(value.id)) return undefined
   const products = readAll(value.products, (id) => (isId(id) ? id : undefined))
-  return products && { id: value.id, products }
+  return products && { id: value.id, products: [...new Set(products)] }
 }
 
 const readBundle = (value: unknown): BundleOrder | undefined => {
   if (!isObject(value) || !isId(value.id)) return undefined
   const sections = readAll(value.sections, readSection)
-  return sections && { id: value.id, sections }
+  return sections && { id: value.id, sections: once(sections) }
 }
 
 /** Storyblok gives nothing, or an empty text, for a field that was never saved. */
@@ -62,7 +68,7 @@ export const readSavedOrders = (
   while (isObject(data) && typeof data.format === 'number') {
     if (data.format === FORMAT) {
       const bundles = readAll(data.bundles, readBundle)
-      return bundles ? { format: FORMAT, bundles } : 'unreadable'
+      return bundles ? { format: FORMAT, bundles: once(bundles) } : 'unreadable'
     }
     if (data.format > FORMAT) return 'newer'
     const { format } = data

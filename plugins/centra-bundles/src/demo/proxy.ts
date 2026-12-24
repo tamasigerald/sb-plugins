@@ -1,6 +1,6 @@
-import type { Found, Page, Product } from 'sb-centra-client'
+import type { Attribute, Bundle, Found, Page, Product } from 'sb-centra-client'
 import type { Health } from 'sb-centra-proxy'
-import type { AskProxy } from '../proxy'
+import { type AskProxy, ProxyFailure } from '../proxy'
 import { demoBundles } from './products'
 
 const HEALTH: Health = {
@@ -37,6 +37,40 @@ const findIds = (ids: number[]): Found<Product> => ({
   missing: ids.filter((id) => !products.some((one) => one.id === id)),
 })
 
+const attributeOf = (name: string): Attribute => ({
+  name,
+  elements: [{ key: 'text', value: 'Example' }],
+})
+
+/** As the proxy, it gives of each product only what is asked for. */
+const findBundle = (id: number, query: URLSearchParams): Bundle => {
+  const bundle = demoBundles.find((one) => one.id === id)
+  if (!bundle) throw new ProxyFailure('gone')
+  const include = query.get('include')?.split(',') ?? []
+  const attributes = query.get('attributes')?.split(',').map(attributeOf)
+  const toAnswer = ({
+    brand,
+    collection,
+    category,
+    price,
+    ...product
+  }: Product): Product => ({
+    ...product,
+    ...(include.includes('brand') && { brand }),
+    ...(include.includes('collection') && { collection }),
+    ...(include.includes('category') && { category }),
+    ...(attributes && { attributes }),
+    ...(query.has('priceList') && { price }),
+  })
+  return {
+    ...bundle,
+    sections: bundle.sections.map((section) => ({
+      ...section,
+      products: section.products.map(toAnswer),
+    })),
+  }
+}
+
 /** Answers inside the plugin, so the demo needs no proxy, no token and no Centra. */
 export const demoProxy: AskProxy = async (path) => {
   const { pathname, searchParams } = new URL(path, 'https://demo.example.com')
@@ -45,5 +79,7 @@ export const demoProxy: AskProxy = async (path) => {
     const ids = searchParams.get('ids')
     return ids ? findIds(ids.split(',').map(Number)) : pageOf(searchParams)
   }
+  const [, bundle] = /^\/bundles\/(\d+)$/.exec(pathname) ?? []
+  if (bundle) return findBundle(Number(bundle), searchParams)
   throw new Error(`The demo has no ${pathname}`)
 }

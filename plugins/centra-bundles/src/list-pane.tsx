@@ -34,6 +34,7 @@ const STOPPED: Record<ProxyProblem, string> = {
   storyblok: 'Storyblok stopped answering.',
   denied: 'The proxy refused access.',
   failed: 'The proxy failed.',
+  gone: 'Centra has no such bundle.',
   // Trying again doesn't correct these, so they say who can.
   token: 'No preview token. Ask a space admin.',
   url: 'No proxy found. Ask your developer.',

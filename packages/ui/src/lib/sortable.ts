@@ -12,6 +12,9 @@ export const MOTION = {
 /** A row of a `SortableList`, also while it loads. */
 export const ROW =
   'flex min-h-14 items-center gap-1 border-b py-1.5 pr-4 pl-1 @max-xs:gap-x-0.5 @sm:gap-2 @3xl:pr-6 @3xl:pl-3'
+/** The class of a `SortableList` with the layout `grid`, also while it loads. */
+export const GRID =
+  'grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 px-4 py-4 @3xl:grid-cols-[repeat(auto-fill,minmax(148px,1fr))] @3xl:px-6'
 export const HANDLE = 'h-10 w-8 shrink-0 pointer-coarse:size-11'
 export const POSITION = 'h-8 w-10 shrink-0 pointer-coarse:size-11'
 

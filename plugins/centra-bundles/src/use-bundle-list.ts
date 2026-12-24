@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import { announce } from 'ui/lib/announce'
 import { type ListedBundle, readBundles } from './bundles'
 import { type AskProxy, type ProxyProblem, problemOf } from './proxy'
 import type { BundleOrder } from './saved-orders'
@@ -61,7 +60,6 @@ const useBundles = (ask: AskProxy, savedIds: number[]) => {
         if (latest.current !== mine) return
         setBundles(found)
         setProblem(undefined)
-        if (isFresh) announce('The list is up to date')
       } catch (reason) {
         if (latest.current !== mine) return
         setProblem(problemOf(reason))
