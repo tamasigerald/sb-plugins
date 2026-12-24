@@ -1,0 +1,186 @@
+import axe from 'axe-core'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cdp, page, userEvent } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
+import { Field, FieldFrame } from '../src/field'
+import type { Limits } from '../src/problems'
+import '../src/style.css'
+
+const TEXTS = [
+  'Free returns',
+  // It takes several lines, so the rows have different heights.
+  'Made in Porto, by hand, from wool that was a jumper once before',
+  'Gift wrap',
+]
+const save = vi.fn<(texts: string[]) => void>()
+const show = (texts: string[], limits: Limits = {}, width = 300) =>
+  render(
+    <div style={{ width }}>
+      <Field
+        texts={texts}
+        limits={limits}
+        onSave={save}
+      />
+    </div>,
+  )
+const rows = () => [...document.querySelectorAll('textarea')]
+const shown = () => rows().map(({ value }) => value)
+const handle = (name: string) =>
+  page.getByRole('button', { name: new RegExp(`^Move ${name}`) })
+
+beforeEach(async () => {
+  save.mockClear()
+  document.documentElement.lang = 'en'
+  document.documentElement.classList.add('in-field')
+  await document.fonts.load('14px "Roboto Variable"')
+})
+afterEach(async () => {
+  document.documentElement.classList.remove('dark')
+  await userEvent.keyboard('{Escape}')
+})
+
+describe('ordering', () => {
+  const [first = '', second = '', third = ''] = TEXTS
+  const send = (method: string, params: object) =>
+    cdp().send(method as 'Input.dispatchMouseEvent', params as never)
+  const mouse = (type: string, at: object) =>
+    send('Input.dispatchMouseEvent', {
+      type,
+      button: 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount: 1,
+      ...at,
+    })
+  const finger = (type: string, ...touchPoints: object[]) =>
+    send('Input.dispatchTouchEvent', { type, touchPoints })
+  const middleOf = (name: string) => {
+    const box = handle(name).element().getBoundingClientRect()
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  beforeEach(async () => {
+    await show(TEXTS)
+    // The drag library adds this one frame after the list.
+    await expect.element(handle('Gift')).toHaveAttribute('aria-describedby')
+  })
+
+  it.each([
+    [
+      'the pointer',
+      (at: object) => mouse('mousePressed', at),
+      (at: object) => mouse('mouseMoved', at),
+      (at: object) => mouse('mouseReleased', at),
+    ],
+    [
+      'a finger',
+      (at: object) => finger('touchStart', at),
+      (at: object) => finger('touchMove', at),
+      () => finger('touchEnd'),
+    ],
+  ])('moves a text with %s', async (_, press, move, release) => {
+    const { x, y } = middleOf('Gift')
+    const to = middleOf('Free').y - 10
+    await press({ x, y })
+    for (let step = 1; step <= 10; step++) {
+      await move({ x, y: y + ((to - y) * step) / 10 })
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    }
+    await expect
+      .element(handle('Gift'))
+      .toHaveAccessibleName('Move Gift wrap, position 1 of 3')
+    expect(save).not.toHaveBeenCalled()
+    await release({ x, y: to })
+    await vi.waitFor(() => expect(shown()).toEqual([third, first, second]))
+    expect(save).toHaveBeenCalledExactlyOnceWith([third, first, second])
+  })
+
+  it('moves a text with the keyboard, and keeps the focus on it', async () => {
+    ;(handle('Free').element() as HTMLElement).focus()
+    await userEvent.keyboard(' ')
+    await expect
+      .element(page.getByText('Free returns picked up, position 1 of 3.'))
+      .toBeInTheDocument()
+    await userEvent.keyboard('{ArrowDown}')
+    await expect
+      .element(page.getByText('Now position 2 of 3.'))
+      .toBeInTheDocument()
+    await userEvent.keyboard(' ')
+    await vi.waitFor(() => expect(shown()).toEqual([second, first, third]))
+    expect(save).toHaveBeenCalledExactlyOnceWith([second, first, third])
+    await expect.element(handle('Free')).toHaveFocus()
+  })
+
+  it('selects and edits with the arrows and space inside a text', async () => {
+    const [text] = rows()
+    text?.focus()
+    await userEvent.keyboard('{End} {ArrowLeft}{ArrowDown}')
+    expect(shown()[0]).toBe('Free returns ')
+    expect(shown().slice(1)).toEqual([second, third])
+  })
+})
+
+// Storyblok's column is 300 to 450 px wide, with 20 px at each side.
+describe.each([260, 300, 410])('in %i px', (width) => {
+  const heights = () =>
+    rows().map((row) => row.closest('li')?.getBoundingClientRect().height)
+
+  it.each([
+    ['too long', { maxLength: 7 }, 'Too long by 5 characters'],
+    ['one too many', { maxRows: 1 }, 'Only 1 text is allowed'],
+  ])('a text that is %s moves nothing', async (_, limits, error) => {
+    const texts = ['Alder', 'Free returns', TEXTS[1] ?? '']
+    const before = await show(texts, {}, width)
+    const expected = heights()
+    await before.unmount()
+    await show(texts, limits, width)
+    await expect.element(page.getByText(error).first()).toBeVisible()
+    expect(heights()).toEqual(expected)
+  })
+
+  it('shows every line of a text', async () => {
+    await show(TEXTS, {}, width)
+    for (const row of rows()) {
+      expect(row.scrollHeight).toBeLessThanOrEqual(row.clientHeight)
+    }
+    const [short = 0, long = 0] = heights()
+    expect(long).toBeGreaterThan(short)
+  })
+
+  it('has the first row in its place before Storyblok answers', async () => {
+    const frame = await render(<FieldFrame />)
+    const { height } = frame.container.getBoundingClientRect()
+    await frame.unmount()
+    await show([], {}, width)
+    const list = document.querySelector('ol')
+    expect(list?.getBoundingClientRect().height).toBe(height)
+  })
+})
+
+describe('removing with the keyboard', () => {
+  const press = async (name: string) => {
+    const button = page.getByRole('button', { name })
+    ;(button.element() as HTMLElement).focus()
+    await userEvent.keyboard('{Enter}')
+  }
+
+  it('goes to the row that takes its place, and to the text of the only one', async () => {
+    await show(TEXTS)
+    await press('Remove Free returns')
+    await expect.element(handle('Made')).toHaveFocus()
+    await press('Remove Gift wrap')
+    expect(document.activeElement).toBe(rows()[0])
+  })
+})
+
+describe.each(['light', 'dark'])('in the %s theme', (theme) => {
+  it.each([
+    ['with texts', TEXTS, {}],
+    ['empty', [], {}],
+    ['with errors', TEXTS, { maxRows: 2, maxLength: 5 }],
+  ])('has no problem that axe finds, %s', async (_, texts, limits) => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    const { container } = await show(texts, limits)
+    const { violations } = await axe.run(container)
+    expect(violations).toEqual([])
+  })
+})
