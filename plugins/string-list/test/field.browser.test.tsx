@@ -125,7 +125,7 @@ describe.each([260, 300, 410])('in %i px', (width) => {
     rows().map((row) => row.closest('li')?.getBoundingClientRect().height)
 
   it.each([
-    ['too long', { maxLength: 7 }, 'Too long by 5 characters'],
+    ['too long', { maxLength: 7 }, '5 characters too long'],
     ['one too many', { maxRows: 1 }, 'Only 1 text is allowed'],
   ])('a text that is %s moves nothing', async (_, limits, error) => {
     const texts = ['Alder', 'Free returns', TEXTS[1] ?? '']

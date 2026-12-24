@@ -48,7 +48,7 @@ export const problemsOf = (rows: Row[], { maxRows, maxLength }: Limits) => {
     if (over > 0) {
       problems.set(row.id, {
         kind: 'too-long',
-        text: `Too long by ${plural(over, 'character')}`,
+        text: `${plural(over, 'character')} too long`,
       })
     }
   }

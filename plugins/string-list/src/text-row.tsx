@@ -85,7 +85,7 @@ export function TextRow({
           onBlur={onLeave}
           className={cn(
             TEXT,
-            'size-full resize-none overflow-hidden rounded-lg bg-transparent placeholder:text-muted-foreground focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring aria-invalid:focus-visible:outline-destructive',
+            'size-full touch-manipulation resize-none overflow-hidden rounded-lg bg-transparent placeholder:text-muted-foreground focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring aria-invalid:focus-visible:outline-destructive',
           )}
         />
         {problem && (
