@@ -316,10 +316,17 @@ describe('picking', () => {
 
   it('shows the details of the option, and the price of the list', async () => {
     serve()
-    await openPicker({ options: { show: 'care', pricelist: '8' } })
-    expect(await result(/^Example shirt/)).toHaveAccessibleName(
-      /Wash cold.*20\.00/,
-    )
+    const { user } = await openPicker({
+      options: { show: 'care', pricelist: '8' },
+    })
+    const shirt = await result(/^Example shirt/)
+    expect(shirt).toHaveAccessibleName(/Wash cold.*20\.00/)
+    await user.click(shirt)
+    expect(shown()[0]).toMatch(/Wash cold.*20\.00/)
+    const picture = (within?: Element | null) =>
+      within?.querySelector('img')?.getAttribute('src')
+    expect(picture(selection())).toBeTruthy()
+    expect(picture(selection())).toBe(picture(shirt.closest('li')))
   })
 
   it('gives the focus to the title when the last one is removed', async () => {
