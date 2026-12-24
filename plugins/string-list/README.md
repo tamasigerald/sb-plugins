@@ -52,6 +52,7 @@ The editor's texts stay on the screen, and the whole list is saved once every er
 | `off` | The last saved list | Works, without the new changes |
 | `on` | A list without texts, and the editor's texts next to it, in `unsaved` | Storyblok refuses to save or publish it, with the two settings below |
 
+- **A text that gets too long while it is written** isn't cut. With `off`, the story goes back to the list from before that typing began in the row, or to the first one without errors if that list had some.
 - **If the plugin is loaded again** before the errors are fixed, `on` shows the editor's texts again, with their errors. With `off` they are lost, and the last saved list is there. Storyblok loads it again when the editor opens another block and comes back.
 - **If the page is refreshed or the story is closed** before the errors are fixed, the editor's texts are lost, also with `on` and its two settings. Storyblok refused to save them, so they are only in the open story. Refreshing was tried in a real space on 2026-12-24. Closing the story wasn't, and follows from the refused save.
 - **A list that was already over a limit**, because the limit is newer, stays as it is while nobody changes its texts or their order. After a change that leaves an error, `off` keeps the old list in the story until every error is fixed. With `on` and its two settings, that change empties the list in the open story, which can't be saved until every error is fixed. The store keeps the old list until then.

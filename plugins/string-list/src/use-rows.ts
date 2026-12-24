@@ -141,10 +141,26 @@ export const useRows = ({
     return next
   }
 
-  /** `said` goes before what else a screen reader hears about the change. */
-  const change = (next: Row[], said?: string) => {
+  /**
+   * The typing in one row, until the editor leaves it or changes something else.
+   * `start` is what the story had before.
+   */
+  const edit = useRef<{ id: number; start: SavedList }>(undefined)
+
+  /**
+   * `said` goes before what else a screen reader hears about the change, and
+   * `typedIn` is the row that was written in.
+   */
+  const change = (
+    next: Row[],
+    { said, typedIn }: { said?: string; typedIn?: number } = {},
+  ) => {
     const before = latest.current
     setFullAt(undefined)
+    if (typedIn === undefined) edit.current = undefined
+    else if (edit.current?.id !== typedIn) {
+      edit.current = { id: typedIn, start: before.stored }
+    }
 
     const old = problemsOf(before.rows, limits)
     const now = problemsOf(next, limits)
@@ -158,9 +174,18 @@ export const useRows = ({
       { texts: textsOf(before.rows), unsaved: [] },
     )
     let { stored } = before
-    if (isChanged && now.size === 0) stored = save({ texts, unsaved: [] })
-    else if (isChanged && blockSaving)
+    const start = edit.current?.start
+    const canGoBack = start && problemsOf(rowsOf(start), limits).size === 0
+    if (isChanged && now.size === 0) {
+      stored = save({ texts, unsaved: [] })
+      // The first list without errors is the one to go back to.
+      if (edit.current && !canGoBack) edit.current.start = stored
+    } else if (isChanged && blockSaving) {
       stored = save({ texts: [], unsaved: texts })
+    } else if (isChanged && canGoBack && !isSame(start, stored)) {
+      // Each key was saved until now, so the story has a text cut in the middle.
+      stored = save(start)
+    }
     const after = { rows: next, stored }
     show(after)
 
@@ -234,6 +259,7 @@ export const useRows = ({
           latest.current.rows.map((row) =>
             row.id === id ? { id, text: value } : row,
           ),
+          { typedIn: id },
         )
         return
       }
@@ -295,7 +321,7 @@ export const useRows = ({
         const at = under >= 0 ? under : over >= 0 ? over + 1 : index
         latestChange.current(
           isOnlyEmpty ? [row] : current.toSpliced(at, 0, row),
-          said,
+          { said },
         )
       }
     },
@@ -307,6 +333,9 @@ export const useRows = ({
         ),
       ),
 
-    leave: () => setFullAt(undefined),
+    leave: () => {
+      setFullAt(undefined)
+      edit.current = undefined
+    },
   }
 }

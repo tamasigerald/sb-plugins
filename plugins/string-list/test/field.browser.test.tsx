@@ -177,6 +177,40 @@ it('takes a new order as a change of a list that was already over a limit', asyn
   await vi.waitFor(() => expect(container.textContent).toContain(UNSAVED))
 })
 
+it('goes back to the new order when the text that was moved gets too long', async () => {
+  await render(
+    <Field
+      saved={{ texts: ['Warranty', 'Gift wrap'], unsaved: [] }}
+      limits={{ maxLength: 20 }}
+      blockSaving={false}
+      onSave={save}
+    />,
+  )
+  rows()[0]?.focus()
+  await userEvent.keyboard('{End} for two')
+  await expect.element(handle('Warranty')).toHaveAttribute('aria-describedby')
+  ;(handle('Warranty').element() as HTMLElement).focus()
+  await userEvent.keyboard(' ')
+  await expect
+    .element(page.getByText(/picked up, position 1 of 2\./))
+    .toBeInTheDocument()
+  await userEvent.keyboard('{ArrowDown}')
+  await expect
+    .element(page.getByText('Now position 2 of 2.'))
+    .toBeInTheDocument()
+  await userEvent.keyboard(' ')
+  await vi.waitFor(() =>
+    expect(shown()).toEqual(['Gift wrap', 'Warranty for two']),
+  )
+  rows()[1]?.focus()
+  await userEvent.keyboard('{End} long years')
+  expect(shown()).toEqual(['Gift wrap', 'Warranty for two long years'])
+  expect(save).toHaveBeenLastCalledWith({
+    texts: ['Gift wrap', 'Warranty for two'],
+    unsaved: [],
+  })
+})
+
 // Storyblok's column is 300 to 450 px wide, with 20 px at each side.
 describe.each([260, 300, 410])('in %i px', (width) => {
   const heights = () =>

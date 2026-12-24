@@ -832,6 +832,163 @@ describe.each(['off', 'on'])(
   },
 )
 
+// Each key is saved while the list is valid, so the start of a text that ends too
+// long was in the story.
+describe('typing past a limit, with blockSaving "off"', () => {
+  const options = { maxLength: '20' }
+  const LONG = 'A fifth text that is far too long'
+  const four = ['First', 'Second', 'Third', 'Fourth']
+
+  it('leaves no cut text in the story, and saves the whole one once it is fixed', async () => {
+    const { user, saved } = open({ texts: four, options })
+    await user.type(row(4), '{Enter}')
+    await user.keyboard(LONG)
+    expect(row(5)).toHaveAccessibleDescription('13 characters too long')
+    expect(saved).toContainEqual(saveOf(...four, 'A fifth text that is'))
+    expect(saved.at(-1)).toEqual(saveOf(...four))
+    expect(shown()).toEqual([...four, LONG])
+    expect(screen.getByText(UNSAVED, { selector: 'div p' })).toBeVisible()
+    await heard(`2 characters too long. ${UNSAVED}`)
+
+    // It goes back once, and not with each key.
+    const count = saved.length
+    await user.keyboard('er')
+    expect(saved).toHaveLength(count)
+
+    await user.keyboard('{Backspace>15/}')
+    expect(saved.slice(count)).toEqual([
+      saveOf(...four, 'A fifth text that is'),
+    ])
+    await heard('The errors are fixed')
+
+    // It is still the same edit.
+    await user.keyboard(' far')
+    expect(saved.at(-1)).toEqual(saveOf(...four))
+  })
+
+  it('goes back to the text that the row had', async () => {
+    const { user, saved } = open({ texts: ['Warranty', 'B'], options })
+    await user.type(row(1), ' for two years')
+    expect(saved.at(-1)).toEqual(saveOf('Warranty', 'B'))
+  })
+
+  it('goes back after a line that was pasted into the row, too', async () => {
+    const { user, saved } = open({ texts: ['Warranty'], options })
+    await user.type(row(1), ' for')
+    await user.paste(' two years')
+    expect(saved.at(-1)).toEqual(saveOf('Warranty'))
+  })
+
+  it('sends nothing when nothing of the edit was saved', async () => {
+    const { user, saved } = open({ texts: ['Warranty'], options })
+    await user.click(row(1))
+    await user.paste(' for two years')
+    await user.keyboard('!')
+    expect(saved).toEqual([])
+  })
+
+  it('goes back to an empty list in a field that was never saved', async () => {
+    const { user, saved } = open({ content: '', options })
+    await user.type(row(1), LONG)
+    expect(saved.at(-1)).toEqual(saveOf())
+    expect(shown()).toEqual([LONG])
+  })
+
+  it('goes back no further than when the editor left the field', async () => {
+    const { user, saved } = open({ texts: ['Warranty'], options })
+    await user.type(row(1), ' for two')
+    act(() => row(1).blur())
+    await user.type(row(1), ' long years')
+    expect(saved.at(-1)).toEqual(saveOf('Warranty for two'))
+  })
+
+  it('goes back no further than when another row was written', async () => {
+    const { user, saved } = open({ texts: ['Warranty', 'B'], options })
+    await user.type(row(1), ' for two')
+    // Without leaving the row, as a tool that writes for the editor may do.
+    fireEvent.change(row(2), { target: { value: 'Bo' } })
+    fireEvent.change(row(2), { target: { value: LONG } })
+    expect(saved.at(-1)).toEqual(saveOf('Warranty for two', 'B'))
+  })
+
+  it('goes back no further than a removal and its undo', async () => {
+    const { user, saved } = open({ texts: ['Warranty', 'B'], options })
+    await user.type(row(1), ' for')
+    // Without leaving the row, as a finger does in some browsers.
+    fireEvent.click(button('Remove B'))
+    await user.keyboard(' two long years')
+    expect(saved.at(-1)).toEqual(saveOf('Warranty for'))
+    await user.keyboard('{Backspace>12/}')
+    expect(saved.at(-1)).toEqual(saveOf('Warranty for tw'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    const undone = saved.at(-1)
+    await user.keyboard(' long years')
+    expect(saved.at(-1)).toEqual(undone)
+  })
+
+  it('goes back to another version that came from outside', async () => {
+    const { user, change, saved } = open({ texts: ['Warranty'], options })
+    await user.type(row(1), ' for')
+    act(() => change(saveOf('Guarantee')))
+    await user.type(row(1), ' for two years')
+    expect(saved.at(-1)).toEqual(saveOf('Guarantee'))
+  })
+
+  it.each([
+    ['in the list', saveOf(`${LONG}!`, 'B')],
+    ['kept apart', keptOf(`${LONG}!`, 'B')],
+  ])(
+    'never goes back to a list with errors, %s, but to the first one without them',
+    async (_, content) => {
+      const { user, saved } = open({ content, options })
+      await user.type(row(1), '{Backspace>14/}')
+      expect(saved).toEqual([saveOf('A fifth text that is', 'B')])
+      await user.keyboard('{Backspace>3/} was so long')
+      expect(saved.at(-1)).toEqual(saveOf('A fifth text that is', 'B'))
+    },
+  )
+
+  it('goes back to kept texts that are allowed now', async () => {
+    const { user, saved } = open({ content: keptOf('Warranty'), options })
+    await user.type(row(1), ' for two years')
+    expect(saved.at(-1)).toEqual(keptOf('Warranty'))
+  })
+
+  it('keeps the rows and the focus while Storyblok is slow to answer', async () => {
+    const { user, change, hold, release, saved } = open({
+      texts: ['Warranty', 'B'],
+      options,
+    })
+    hold()
+    await user.type(row(1), ' for two years')
+    const typed = ['Warranty for two years', 'B']
+    const count = saved.length
+    expect(saved.at(-1)).toEqual(saveOf('Warranty', 'B'))
+    for (let answered = 0; answered < count; answered += 1) {
+      await act(async () => release(1))
+      expect(shown()).toEqual(typed)
+      expect(row(1)).toHaveFocus()
+    }
+    await act(async () => release())
+    act(() => change(saveOf('Warranty', 'B')))
+    expect(shown()).toEqual(typed)
+    expect(saved).toHaveLength(count)
+    act(() => change(saveOf('Elm')))
+    expect(shown()).toEqual(['Elm'])
+  })
+
+  it('goes back too when the limit gets lower in the middle of the edit', async () => {
+    const { user, changeOptions, saved } = open({
+      texts: ['Warranty'],
+      options,
+    })
+    await user.type(row(1), ' for two')
+    act(() => changeOptions({ maxLength: '10' }))
+    await user.keyboard('!')
+    expect(saved.at(-1)).toEqual(saveOf('Warranty'))
+  })
+})
+
 it('says nothing to a screen reader while there is no error', async () => {
   const { user } = open({ texts: ['A'], options: { maxLength: '5' } })
   await user.type(row(1), 'bc')
