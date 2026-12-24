@@ -140,7 +140,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds. The notice also has to be there after the modal closes: [ADR 8](docs/adr/0008-the-modal-is-a-page-of-its-own.md) says how. When a notice goes away with the focus, the focus goes back at once to where it was before the notice, also while other notices stay. A press, or Tab, takes it out of a notice as out of anything else.
 - **A field with a list and a modal** has a place for its notice under the list. It is there from the first removal until the field is loaded again, so what is below moves once.
 - **A field without a modal** shows its notices over the version line, one at a time, so that they cover neither its list nor its button. When the newest goes away, the one before it is shown for the time it has left.
-- **Missing** items keep their place, with their ID as the name, because only IDs are saved. Missing bundles have no place in Centra's list, so they are at its top.
+- **Missing** items keep their place, with the name that the story saved, as the option `save` of `centra-picker` can do, and otherwise with their ID as the name. Missing bundles have no place in Centra's list, so they are at its top.
 - **A bundle with nothing to order,** fixed or missing, opens as any other and says why. The pictures are older, and there a fixed one can't be opened.
 - **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. In Safari neither happens, because it doesn't give the focus to a new page that nobody has touched: it is on Storyblok's "×", and then on the first link or button of the editor. Opening a bundle takes the focus to its title, and Shift and Tab from there go back to its row. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position. The name of the handle ends with that position: after a drop the focus goes back to the handle, and VoiceOver reads it instead of the notice.
 
@@ -149,7 +149,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - Sentence case, short sentences, and no "please".
 - **Custom order** is the mark of a bundle that has an order, and **Centra's order** is the other one. "Ordered" reads as "bought".
 - Use "New", "Missing in Centra" and "QA" for the marks.
-- A missing item adds: "It may be inactive, or outside the markets that the proxy allows." In a field with a list, the button says it once for all of them, and it has to fit in two lines: "2 missing, maybe inactive or outside the proxy’s markets."
+- A missing item adds: "It may be inactive, or outside the markets that the proxy allows." In a field with a list, the button says it once for all of them, and it has to fit in two lines: "2 missing, maybe inactive or outside the proxy’s markets." With a limit that is broken it says both, in the same two lines: "Pick 1 more. 2 missing, maybe inactive or not sold here."
 - A button says what it does: "Remove order", "Reset to Centra's order", "Clear search and filters".
 - A new major version adds this, and below 1.0.0 a new minor one too: "The store may need changes."
 - Name the person who can fix a problem: "Ask your developer to check the option proxyUrl."
