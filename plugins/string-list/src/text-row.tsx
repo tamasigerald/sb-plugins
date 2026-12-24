@@ -8,7 +8,7 @@ import type { Row } from './use-rows'
 
 /** The same for the text and for its copy, so that both wrap in the same place. */
 const TEXT =
-  'col-start-1 row-start-1 whitespace-pre-wrap px-2 py-4.5 text-sm/5 [overflow-wrap:anywhere] pointer-coarse:text-base/6'
+  'col-start-1 row-start-1 whitespace-pre-wrap px-2 py-5 text-sm/5 [overflow-wrap:anywhere] pointer-coarse:text-base/6'
 
 type Props = {
   row: Row
@@ -42,7 +42,7 @@ export function TextRow({
       <SortableHandle
         disabled={isAlone}
         className={cn(
-          'mt-2',
+          'mt-2.5',
           isAlone && 'cursor-default! hover:bg-transparent hover:text-faint',
         )}
       />
@@ -92,7 +92,7 @@ export function TextRow({
           // In the room under the text, so that the row stays as high as it was.
           <p
             id={problemId}
-            className="pointer-events-none -mt-4.5 mb-0.5 px-2 text-destructive text-xs/4"
+            className="pointer-events-none -mt-5 mb-1 px-2 text-destructive text-xs/4"
           >
             {problem.text}
           </p>
@@ -104,7 +104,7 @@ export function TextRow({
         aria-label={`Remove ${label}`}
         disabled={isAlone && row.text === ''}
         onClick={(event) => onRemove(event.detail === 0)}
-        className="mt-3 text-muted-foreground pointer-coarse:mt-2"
+        className="mt-3.5 text-muted-foreground pointer-coarse:mt-2.5"
       >
         <Trash2Icon />
       </Button>

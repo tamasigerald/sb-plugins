@@ -266,7 +266,9 @@ function SortableItem({
           // Without the menu that iOS opens for a held picture, which ends the drag.
           'bg-background [-webkit-touch-callout:none]',
           layout === 'rows' ? ROW : 'relative flex flex-col rounded-lg',
-          isDragging && 'rounded-lg border-transparent shadow-lift',
+          // In the dark theme nobody sees the shadow.
+          isDragging &&
+            'rounded-lg border-transparent shadow-lift dark:outline dark:outline-border',
         )}
       >
         {children}

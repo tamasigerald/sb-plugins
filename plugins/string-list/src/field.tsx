@@ -19,6 +19,13 @@ const labelOf = ({ text }: Row, most = 40) => {
   return words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words
 }
 
+/** Low enough to cover the version line and not "Add a text", with its shadow. */
+const NOTICE = {
+  toast: 'px-3! py-1.5! shadow-raised!',
+  content: 'min-w-0',
+  title: 'truncate',
+}
+
 type Props = {
   /** What the story has. */
   texts: string[]
@@ -40,6 +47,7 @@ export function Field({ texts, limits, onSave }: Props) {
     if (!undo) return
     const name = `“${labelOf(row, 20)}”`
     toast(`${name} removed`, {
+      classNames: NOTICE,
       action: {
         label: 'Undo',
         onClick: () => {
@@ -108,7 +116,7 @@ export function FieldFrame() {
   return (
     <div
       aria-hidden
-      className={cn(BOX, 'h-14.5 pointer-coarse:h-15.5')}
+      className={cn(BOX, 'h-15.5 pointer-coarse:h-16.5')}
     />
   )
 }

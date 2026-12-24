@@ -63,14 +63,16 @@ export function Plugin({ data, actions }: Props) {
         )}
       </div>
       <VersionLine
+        // A notice is higher on a touch screen, because of its button.
+        className="mt-1.5 pointer-coarse:mt-6.5"
         version={version}
         newVersion={newVersion}
       />
-      {/* Over the version line, so that it covers the least of the list. */}
+      {/* Over the version line, so that it covers nothing of the list. */}
       <Toaster
         position="bottom-right"
-        offset={0}
-        mobileOffset={0}
+        offset={{ bottom: 4, right: 0 }}
+        mobileOffset={{ bottom: 4, left: 0, right: 0 }}
       />
     </>
   )

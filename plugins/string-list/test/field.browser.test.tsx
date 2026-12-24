@@ -1,8 +1,10 @@
 import axe from 'axe-core'
+import { toast } from 'ui/lib/toast'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Field, FieldFrame } from '../src/field'
+import { Plugin } from '../src/plugin'
 import type { Limits } from '../src/problems'
 import '../src/style.css'
 
@@ -36,6 +38,8 @@ beforeEach(async () => {
 })
 afterEach(async () => {
   document.documentElement.classList.remove('dark')
+  // The next notices would be shown with the ones of this test.
+  toast.dismiss()
   await userEvent.keyboard('{Escape}')
 })
 
@@ -184,3 +188,36 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
     expect(violations).toEqual([])
   })
 })
+
+it.each([260, 410])(
+  'shows the notice of what was removed under the button, in %i px',
+  async (width) => {
+    await page.viewport(width, 600)
+    const { container } = await render(
+      <Plugin
+        data={{
+          content: { format: 1, texts: TEXTS },
+          options: { updates: 'off' },
+          storyId: 1,
+        }}
+        actions={{
+          setContent: vi.fn(),
+          requestUserContext: vi.fn(),
+        }}
+      />,
+    )
+    // Storyblok makes the plugin's frame as high as its content.
+    await page.viewport(width, Math.ceil(container.clientHeight))
+    await page.getByRole('button', { name: /^Remove Made/ }).click()
+    const undo = page.getByRole('button', { name: 'Undo' })
+    await expect.element(undo).toBeVisible()
+    await page.viewport(width, Math.ceil(container.clientHeight))
+    const add = page.getByRole('button', { name: 'Add a text' }).element()
+    const notice = undo.element().closest('li')
+    await vi.waitFor(() =>
+      expect(notice?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        add.getBoundingClientRect().bottom,
+      ),
+    )
+  },
+)
