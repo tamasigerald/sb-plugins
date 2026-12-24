@@ -22,6 +22,8 @@ export function ItemRow({ type, row, isAlone, isLoading, onRemove }: Props) {
       <SortableHandle
         disabled={isAlone}
         className={cn(
+          // Its dots start where the icon of the button above does.
+          'w-6 pointer-coarse:-mr-1 pointer-coarse:justify-items-start pointer-coarse:pl-1',
           isAlone && 'cursor-default! hover:bg-transparent hover:text-faint',
         )}
       />
@@ -42,7 +44,8 @@ export function ItemRow({ type, row, isAlone, isLoading, onRemove }: Props) {
         size="icon"
         aria-label={`Remove ${labelOf(type, row)}`}
         onClick={onRemove}
-        className="text-muted-foreground"
+        // Its end is the one of the arrow above.
+        className="text-muted-foreground pointer-coarse:justify-end pointer-coarse:pr-1.75"
       >
         <Trash2Icon />
       </Button>

@@ -97,7 +97,7 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 
 - **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
 - **The field** is 86 px high, or 102 px in QA where it is narrower than 305 px. `USUAL_HEIGHT` in `packages/ui/src/lib/previous-page.ts` has the first number too, so change both.
-- **A field with a list**, as in `centra-picker`, is one box: the button that opens the modal, and the rows under it, inside the same border. A row has its handle, the item and the button that removes it. The number of its position has no room there.
+- **A field with a list**, as in `centra-picker`, is one box: the button that opens the modal, and the rows under it, inside the same border. A row has its handle, the item and the button that removes it, on the same margins as what the button above has. The number of its position has no room there.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px, and are Storyblok's. The plugin rounds its two lower ones to 7 px, because the dialog has a border of 1 px and doesn't cut what is in it. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
 - **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline. Where a list or tabs that scroll would cut the outline, it is inside.

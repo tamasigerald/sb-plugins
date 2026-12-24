@@ -109,7 +109,7 @@ export function Field({
           labelOf={(row) => labelOf(type, row)}
           onReorder={onReorder}
           className={cn(
-            'rounded-b-lg border border-input border-t-0 bg-background *:pr-1.5 *:last:rounded-b-[7px] *:last:border-b-0',
+            'rounded-b-lg border border-input border-t-0 bg-background *:px-1 *:last:rounded-b-[7px] *:last:border-b-0',
             // A name of two lines fits, and the mark of a missing one, so a row is
             // as high before its data.
             type === 'product' ? '*:min-h-17.25' : '*:min-h-15.25',
