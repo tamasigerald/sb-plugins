@@ -76,7 +76,7 @@ export const previousFieldHeight = () => {
     : undefined
 }
 
-/** The one of the field in DESIGN.md. */
+/** The height of the field in DESIGN.md, which each plugin's `field.tsx` has. */
 const USUAL_HEIGHT = 86
 
 /**

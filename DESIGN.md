@@ -93,6 +93,7 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 ## Ours
 
 - **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
+- **The field** is 86 px high, or 102 px in QA where it is narrower than 305 px. `USUAL_HEIGHT` in `packages/ui/src/lib/previous-page.ts` has the first number too, so change both.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px, and are Storyblok's. The plugin rounds its two lower ones to 7 px, because the dialog has a border of 1 px and doesn't cut what is in it. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
 - **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline. Where a list or tabs that scroll would cut the outline, it is inside.
@@ -120,7 +121,8 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 ## States
 
 - **Nothing jumps.** What arrives by itself takes the place of something with the same height. The field has the same height with and without an error, and its count stays in the same place: "Try again" is next to it, and not in the middle as in the picture, so that the error fits in two lines. Where the column is narrow, the QA mark goes under the text. The list has one line for its count, its progress and its error.
-- **Opening and closing the modal** loads the plugin again. The dialog is empty for about 0.2 s, and then all of the modal is there at once, with what the field already knew. On closing, the field's place is empty for as long, and nothing under it moves, because the page of the modal keeps the height of the field.
+- **Opening and closing the modal** loads the plugin again. The dialog is empty for about 0.2 s, and then all of the modal is there at once, with what the field already knew. On closing, the field's place is empty for as long, and it has its height from the start, because the page of the modal keeps it.
+- **The exception to "Nothing jumps":** when the modal opens, the fields under ours move up by the height of our field, because Storyblok takes its frame away. It is seen for a moment behind the dialog while it fades in. They come back when the modal closes. A plugin can't avoid it.
 - **Loading** has the shape of what is coming: rows or cards, in their sections. A loading row is as high as a product with a name of one line.
 - **The version line** has room for the notice of a new version before it arrives: two lines where it is narrow.
 - **Empty** says what belongs there and has a button for the next step.

@@ -13,6 +13,7 @@ The portal has a price: Storyblok puts the modal in another `iframe`, so it load
 
 - When the modal closes in Safari, the focus isn't in the field: Safari doesn't give it to a page that nobody has touched. Storyblok moves it to the first link or button of its own page. In Chrome the field has it, until Chrome follows the same rule of the HTML standard.
 - The dialog is empty for a moment when it opens, and the field when it closes, about 0.2 s in our measures.
+- The fields under ours move up by the height of our field when the dialog opens, and come back when it closes, because Storyblok takes the frame of the field away. It is seen for a moment behind the dialog while it fades in. The plugin has no page left there to keep the place.
 - Storyblok's "×", a press outside the modal and Escape outside the plugin close the modal without telling the plugin. So what has to survive is written when it changes, never only when the page goes away: the old page can also go after the new one has started.
 - Every plugin of a space shares that storage. What is read is checked as any input from outside, and nothing secret, such as the editor's token, is written.
 - Chrome denies the storage when the editor blocks third-party cookies. The plugin then works, but it loses the focus on closing, asks the proxy again, and a field that isn't 86 px high moves what is under it when the modal closes.
