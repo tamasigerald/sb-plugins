@@ -147,7 +147,7 @@ export const useCatalogue = (
    */
   const asked = useRef({
     source: known.isAnswered ? source : undefined,
-    keys: new Set(Object.keys(known.items)),
+    keys: new Set<string>(),
   })
   const askNew = useEffectEvent(async () => {
     if (!proxy) return
