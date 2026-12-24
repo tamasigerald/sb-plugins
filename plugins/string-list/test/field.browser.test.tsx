@@ -192,7 +192,7 @@ it('goes back to the new order when the text that was moved gets too long', asyn
   ;(handle('Warranty').element() as HTMLElement).focus()
   await userEvent.keyboard(' ')
   await expect
-    .element(page.getByText(/picked up, position 1 of 2\./))
+    .element(page.getByText('Warranty for two picked up, position 1 of 2.'))
     .toBeInTheDocument()
   await userEvent.keyboard('{ArrowDown}')
   await expect
@@ -209,6 +209,33 @@ it('goes back to the new order when the text that was moved gets too long', asyn
     texts: ['Gift wrap', 'Warranty for two'],
     unsaved: [],
   })
+})
+
+it('says the rows as they are after writing, adding and removing', async () => {
+  await show(['Alder', 'Birch'])
+  await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
+  const move = async (name: string, key: string, from: number, to: number) => {
+    await expect.element(handle(name)).toHaveAttribute('aria-describedby')
+    ;(handle(name).element() as HTMLElement).focus()
+    const total = rows().length
+    for (const [pressed, said] of [
+      [' ', `${name} picked up, position ${from} of ${total}.`],
+      [key, `Now position ${to} of ${total}.`],
+      [' ', `Dropped at position ${to} of ${total}.`],
+    ] as const) {
+      await userEvent.keyboard(pressed)
+      await expect.element(page.getByText(said)).toBeInTheDocument()
+    }
+  }
+  rows()[0]?.focus()
+  await userEvent.keyboard('{End} wood{Enter}Elm')
+  await move('Elm', '{ArrowDown}', 2, 3)
+  await vi.waitFor(() =>
+    expect(shown()).toEqual(['Alder wood', 'Birch', 'Elm']),
+  )
+  await page.getByRole('button', { name: 'Remove Birch' }).click()
+  await move('Alder wood', '{ArrowDown}', 1, 2)
+  await vi.waitFor(() => expect(shown()).toEqual(['Elm', 'Alder wood']))
 })
 
 // Storyblok's column is 300 to 450 px wide, with 20 px at each side.
