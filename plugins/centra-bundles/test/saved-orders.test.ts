@@ -24,10 +24,21 @@ describe('the saved orders', () => {
     ['a list', [SAVED]],
     ['another plugin’s data', { items: [1] }],
     ['no format', { bundles: SAVED.bundles }],
-    ['a format that is a text', { ...SAVED, format: '1' }],
+    ['a format that is a text', { ...SAVED, format: '2' }],
     ['a format that never existed', { ...SAVED, format: 0 }],
     ['no bundles', { format: 1 }],
+    ['a bundle that is nothing', { format: 1, bundles: [null] }],
+    ['a bundle without an ID', { format: 1, bundles: [{ sections: [] }] }],
+    ['an ID that is 0', { format: 1, bundles: [{ id: 0, sections: [] }] }],
     ['a bundle without sections', { format: 1, bundles: [{ id: 501 }] }],
+    [
+      'a section that is nothing',
+      { format: 1, bundles: [{ id: 501, sections: [null] }] },
+    ],
+    [
+      'a section without an ID',
+      { format: 1, bundles: [{ id: 501, sections: [{ products: [102] }] }] },
+    ],
     [
       'one wrong ID among right ones',
       {

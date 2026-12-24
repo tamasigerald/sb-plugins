@@ -8,7 +8,8 @@ const BOX =
 
 /**
  * In a narrow column, the QA mark and "Try again" don't fit next to the count.
- * They have a line of their own, which the mark also takes without an error.
+ * They have a line of their own, which the mark also takes without an error. A
+ * short text about an option is as high as that.
  */
 const HIGHER_IN_QA = 'min-h-[102px] @min-[305px]:min-h-[86px]'
 
@@ -101,7 +102,7 @@ export function Field({
               ? 'Choose which products shoppers see first'
               : 'Open to change them or add more')}
         </span>
-        {proxyProblem && !problem && (
+        {proxyProblem && (
           // Read after the error, and shown before it.
           <TryAgain
             isTrying={isTrying}
@@ -132,7 +133,6 @@ export function Field({
         onClick={error ? onRetry : onOpen}
         className={cn(
           BOX,
-          isQa && HIGHER_IN_QA,
           'transition-[border-color] duration-150 ease-out hover:border-ring focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring',
         )}
       >

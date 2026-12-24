@@ -1,7 +1,8 @@
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
-import { Field } from '../src/field'
+import { Field, FieldFrame } from '../src/field'
+import { readOptions } from '../src/options'
 import { PROXY_PROBLEMS } from '../src/proxy'
 import '../src/style.css'
 
@@ -63,6 +64,35 @@ describe.each([260, 289, 290, 304, 305, 335, 410])('in %i px', (width) => {
       expect(await measure({ proxyProblem, isTrying: true })).toEqual(before)
     }
   })
+})
+
+it('is as high before Storyblok answers, and with a short text about an option', async () => {
+  const heightOf = async (field: ReturnType<typeof show>) => {
+    const { container, unmount } = await field
+    const { height } = container.getBoundingClientRect()
+    await unmount()
+    return height
+  }
+  const frame = render(
+    <div style={{ width: 300 }}>
+      <FieldFrame />
+    </div>,
+  )
+  expect(await heightOf(frame)).toBe(await heightOf(show(300)))
+  const { problem } = readOptions({ proxyUrl: 'demo', environment: 'staging' })
+  expect(await heightOf(show(300, { isQa: true, problem }))).toBe(
+    await heightOf(show(300, { isQa: true })),
+  )
+})
+
+it('shows only one of "Try again" and "Trying…"', async () => {
+  const { container } = await show(300, {
+    proxyProblem: PROXY_PROBLEMS.down,
+  })
+  const shown = [...container.querySelectorAll('span')]
+    .filter(({ textContent }) => /^Try(ing…| again)$/.test(textContent ?? ''))
+    .filter((text) => getComputedStyle(text).visibility === 'visible')
+  expect(shown.map(({ textContent }) => textContent)).toEqual(['Try again'])
 })
 
 describe.each(['light', 'dark'])('in the %s theme', (theme) => {

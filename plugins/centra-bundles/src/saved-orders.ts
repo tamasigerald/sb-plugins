@@ -17,7 +17,7 @@ export type Conversions = Readonly<Record<number, (older: object) => unknown>>
 const CONVERSIONS: Conversions = {}
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+  typeof value === 'object' && value !== null
 
 const isId = (value: unknown): value is number =>
   Number.isSafeInteger(value) && Number(value) > 0
