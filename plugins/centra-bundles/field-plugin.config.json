@@ -1,0 +1,9 @@
+{
+  "options": [
+    { "name": "proxyUrl", "value": "demo" },
+    { "name": "environment", "value": "production" },
+    { "name": "show", "value": "" },
+    { "name": "pricelist", "value": "" },
+    { "name": "updates", "value": "" }
+  ]
+}

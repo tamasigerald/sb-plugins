@@ -2,6 +2,7 @@
 // `bun run generate` runs it on the extract itself, which needs no token, and
 // `schema.ts` on Centra's full schema.
 import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
   assertValidSchema,
   buildASTSchema,
@@ -23,7 +24,9 @@ import {
   visitWithTypeInfo,
 } from 'graphql'
 
-export const EXTRACT = new URL('../schema/storefront.graphql', import.meta.url)
+// A path and not a URL, because the tests of a plugin run it as a page, where the
+// address of this file isn't one of the disk.
+export const EXTRACT = join(import.meta.dirname, '../schema/storefront.graphql')
 const QUERIES = new URL('../src/storefront/queries.ts', import.meta.url)
 
 const HEADER = `# What the queries of this package need of Centra's Storefront API.

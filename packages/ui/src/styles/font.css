@@ -1,11 +1,12 @@
 /* Only the Latin files, because a plugin carries them inside its one file.
-   Other alphabets use the system's font. */
+   Other alphabets use the system's font.
+   By its path, because a plugin compiles this file and can't find the package. */
 @font-face {
   font-family: "Roboto Variable";
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url("@fontsource-variable/roboto/files/roboto-latin-ext-wght-normal.woff2")
+  src: url("../../node_modules/@fontsource-variable/roboto/files/roboto-latin-ext-wght-normal.woff2")
     format("woff2-variations");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
@@ -18,7 +19,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url("@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2")
+  src: url("../../node_modules/@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2")
     format("woff2-variations");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
