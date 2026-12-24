@@ -18,7 +18,7 @@ it('reads both limits', () => {
 })
 
 describe.each(['maxRows', 'maxLength'] as const)('the option %s', (name) => {
-  it.each(['0', '-1', '2.5', '1e3', 'five', '5 rows', '99999999'])(
+  it.each(['0', '-1', '2.5', '1e3', 'five', '5 rows', '10001', '99999999'])(
     'can’t be "%s", which sets no limit',
     (value) => {
       const { options, problem } = readOptions({ [name]: value })

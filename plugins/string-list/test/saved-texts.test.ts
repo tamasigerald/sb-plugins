@@ -22,9 +22,10 @@ describe('what it can’t read', () => {
     ['a list without a format', ['Free returns']],
     ['another plugin’s data', { value: 'red' }],
     ['no texts', { format: 1 }],
+    ['one text instead of a list', { format: 1, texts: 'A' }],
     ['one text that isn’t one', { format: 1, texts: ['A', 2] }],
     ['a format that never existed', { format: 0, texts: ['A'] }],
-    ['a format that isn’t a number', { format: '1', texts: ['A'] }],
+    ['a format that isn’t a number', { format: '2', texts: ['A'] }],
   ])('%s', (_, content) => {
     expect(readSavedTexts(content)).toBe('unreadable')
   })

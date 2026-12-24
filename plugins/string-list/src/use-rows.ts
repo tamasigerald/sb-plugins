@@ -24,7 +24,8 @@ const newRow = (text = ''): Row => {
 /** There is always a row to write in. */
 const orEmpty = (rows: Row[]) => (rows.length > 0 ? rows : [newRow()])
 
-const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/
+/** A textarea gives every other line break as \n. */
+const LINE_BREAK = /[\n\u2028\u2029]/
 
 const isSame = (some: string[], others: string[]) =>
   JSON.stringify(toSave(some)) === JSON.stringify(toSave(others))
@@ -68,7 +69,6 @@ export const useRows = (
     const next = orEmpty(saved.map((text) => newRow(text)))
     latest.current = next
     setRows(next)
-    setFullAt(undefined)
   }, [saved])
 
   const change = (next: Row[]) => {

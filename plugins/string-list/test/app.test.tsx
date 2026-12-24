@@ -43,6 +43,7 @@ describe('when the field opens', () => {
     expect(row(1)).toHaveAttribute('placeholder', 'Write a text')
     expect(row(1)).toHaveAccessibleName('Text 1 of 1')
     expect(button('Remove empty text')).toBeDisabled()
+    expect(button(/^Move/)).toBeDisabled()
     expect(saved).toEqual([])
 
     await user.type(row(1), 'Hi')
@@ -166,6 +167,8 @@ describe('removing', () => {
     await user.keyboard('{Backspace}')
     expect(shown()).toEqual(TEXTS.slice(1))
     expect(row(1)).toHaveFocus()
+    await user.keyboard('!')
+    expect(row(1)).toHaveValue('!Made in Porto')
   })
 
   it('keeps the last row, and the row of a text that Backspace has just emptied', () => {
@@ -215,6 +218,32 @@ describe('removing', () => {
     expect(shown()).toEqual(['A'])
   })
 
+  it('keeps what was written since then when it undoes', async () => {
+    const { user } = open({ texts: ['A'] })
+    await user.click(button('Remove A'))
+    await user.keyboard('B')
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(shown()).toEqual(['A', 'B'])
+  })
+
+  it('keeps several empty rows when it undoes', async () => {
+    const { user } = open({ texts: ['A'] })
+    await user.click(row(1))
+    await user.keyboard('{Enter}')
+    await user.click(row(1))
+    await user.keyboard('{Enter}')
+    await user.click(button('Remove A'))
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(shown()).toEqual(['A', '', ''])
+  })
+
+  it('doesn’t open a phone’s keyboard on the text that stays', async () => {
+    const { user } = open({ texts: ['A', 'B'] })
+    await user.click(button('Remove A'))
+    expect(shown()).toEqual(['B'])
+    expect(row(1)).not.toHaveFocus()
+  })
+
   it('has nothing to undo when the row was empty', async () => {
     const { user } = open({ texts: ['A'] })
     await user.click(button('Add a text'))
@@ -252,6 +281,11 @@ describe('pasting', () => {
     expect(row(3)).toHaveFocus()
     await user.keyboard('!')
     expect(row(3)).toHaveValue('Gift wrap!')
+  })
+
+  it('knows the line breaks that some documents have', async () => {
+    await paste(1, 'A\u2028B\u2029C', undefined, {})
+    expect(shown()).toEqual(['A', 'B', 'C'])
   })
 
   it('splits the text around the caret, which stays after what was pasted', async () => {
@@ -306,6 +340,11 @@ describe('the most rows', () => {
 
     await user.keyboard('!')
     expect(row(2)).not.toHaveAccessibleDescription()
+
+    await user.keyboard('{Enter}')
+    expect(row(2)).toHaveAccessibleDescription('Only 3 texts are allowed')
+    await user.click(row(1))
+    expect(row(2)).not.toHaveAccessibleDescription()
   })
 
   it('goes to the empty row there is, when there is no room for another', async () => {
@@ -317,6 +356,7 @@ describe('the most rows', () => {
     await user.keyboard('{Enter}')
     expect(shown()).toEqual(['Free returns', '', 'Made in Porto'])
     expect(row(2)).toHaveFocus()
+    await user.click(row(1))
     await user.click(button('Add a text'))
     expect(row(2)).toHaveFocus()
   })
@@ -379,6 +419,31 @@ describe('the longest text', () => {
     expect(row(2)).toBeValid()
   })
 
+  it('is announced once, and not again with each letter', async () => {
+    const { user } = open({ texts: ['Alder'], options })
+    await user.type(row(1), 's')
+    await heard('1 character too long')
+    await user.type(row(1), 's')
+    expect(row(1)).toHaveAccessibleDescription('2 characters too long')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await heard('1 character too long')
+  })
+
+  it('keeps its error when Enter finds no room for another row', async () => {
+    const { user } = open({
+      texts: ['Alders'],
+      options: { ...options, maxRows: '1' },
+    })
+    await user.click(row(1))
+    await user.keyboard('{Enter}')
+    expect(row(1)).toHaveAccessibleDescription('1 character too long')
+  })
+
+  it('says first that a text is one too many', () => {
+    open({ texts: ['A', 'Daphne'], options: { ...options, maxRows: '1' } })
+    expect(row(2)).toHaveAccessibleDescription('Only 1 text is allowed')
+  })
+
   it('marks a text that was saved before the limit', () => {
     open({ texts: ['Alder', 'Daphne'], options })
     expect(row(2)).toBeInvalid()
@@ -413,6 +478,31 @@ describe('what Storyblok sends', () => {
     act(() => change(saveOf('A')))
     expect(shown()).toEqual(['A'])
     expect(saved).toEqual([])
+  })
+
+  it('goes on from another version of the story', async () => {
+    const { change, user, saved } = open({ texts: TEXTS })
+    act(() => change(saveOf('A', 'B')))
+    await user.type(row(1), '!')
+    expect(shown()).toEqual(['A!', 'B'])
+    expect(saved).toEqual([saveOf('A!', 'B')])
+  })
+
+  it('shows an older version that it saved itself', async () => {
+    const { change, user } = open({ texts: ['A'] })
+    await user.type(row(1), 'bc')
+    act(() => change(saveOf('Ab')))
+    expect(shown()).toEqual(['Ab'])
+  })
+
+  it('shows what it saved when that comes back after another version', async () => {
+    const { change, hold, user } = open({ texts: ['A'] })
+    hold()
+    await user.type(row(1), 'b')
+    act(() => change(saveOf('Z')))
+    expect(shown()).toEqual(['Z'])
+    act(() => change(saveOf('Ab')))
+    expect(shown()).toEqual(['Ab'])
   })
 
   it('doesn’t bring back what was there before the last letters', async () => {

@@ -160,6 +160,17 @@ describe.each([260, 300, 410])('in %i px', (width) => {
   })
 })
 
+it('shows the count in the colour of an error when there are too many', async () => {
+  const colourOf = (text: string) =>
+    getComputedStyle(page.getByText(text).element()).color
+  const full = await show(TEXTS, { maxRows: 3 })
+  const usual = colourOf('3 of 3 texts')
+  await full.unmount()
+  await show(TEXTS, { maxRows: 2 })
+  expect(colourOf('3 of 2 texts')).toBe(colourOf('Only 2 texts are allowed'))
+  expect(colourOf('3 of 2 texts')).not.toBe(usual)
+})
+
 describe('removing with the keyboard', () => {
   const press = async (name: string) => {
     const button = page.getByRole('button', { name })
@@ -189,7 +200,8 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
   })
 })
 
-it.each([260, 410])(
+// The notices have another place from 600 px, as in Storyblok's Sandbox.
+it.each([260, 410, 640])(
   'shows the notice of what was removed under the button, in %i px',
   async (width) => {
     await page.viewport(width, 600)
@@ -214,10 +226,13 @@ it.each([260, 410])(
     await page.viewport(width, Math.ceil(container.clientHeight))
     const add = page.getByRole('button', { name: 'Add a text' }).element()
     const notice = undo.element().closest('li')
-    await vi.waitFor(() =>
-      expect(notice?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-        add.getBoundingClientRect().bottom,
-      ),
+    // It comes from below, so it is measured once it has stopped.
+    await vi.waitFor(() => {
+      expect(notice).toHaveAttribute('data-mounted', 'true')
+      expect(notice?.getAnimations()).toEqual([])
+    })
+    expect(notice?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      add.getBoundingClientRect().bottom,
     )
   },
 )
