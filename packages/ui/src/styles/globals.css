@@ -12,6 +12,13 @@
    component would follow the system, and not Storyblok's editor. */
 @custom-variant dark (&:is(.dark *));
 
+/* A phone on its side: what is above a list scrolls with it, to leave it room. */
+@custom-variant short {
+  @media (max-height: 480px) {
+    @slot;
+  }
+}
+
 @theme inline {
   --font-sans: "Roboto Variable", Roboto, system-ui, sans-serif;
   --font-heading: var(--font-sans);
