@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Toaster } from '#components/sonner'
+import { useModal } from '#hooks/use-modal'
 import { announce } from '#lib/announce'
 import type { NewVersion } from '#lib/new-version'
-import { useEditorTheme } from '#lib/theme'
+import { leave, leftByPrevious } from '#lib/previous-page'
 import { ComponentsPage } from './components-page'
 import { DemoTools } from './controls'
 import { DemoContext } from './demo-context'
 import { Field } from './field'
 import { Modal } from './modal'
-import type { States } from './states'
+import { readStates, type States } from './states'
 import { useOrders } from './use-orders'
 
 const EVERYTHING_WORKS: States = {
@@ -17,6 +18,13 @@ const EVERYTHING_WORKS: States = {
   bundle: 'ready',
   qa: false,
 }
+
+const PREVIOUS_STATES = 'demo-states'
+const PREVIOUS_MODAL = 'demo-modal'
+
+const isOfComponents = () =>
+  location.hash === '#components' ||
+  leftByPrevious(PREVIOUS_MODAL) === 'components'
 
 type Props = {
   version: string
@@ -32,19 +40,18 @@ export function Demo({
   isModalOpen,
   setModalOpen,
 }: Props) {
-  useEditorTheme(isModalOpen)
+  const { field, openModal, closeModal } = useModal({
+    isModalOpen,
+    setModalOpen,
+  })
   const { reset, ...orders } = useOrders()
-  const [states, setStates] = useState(EVERYTHING_WORKS)
-  const [modal, setModal] = useState<'bundles' | 'components'>(
-    location.hash === '#components' ? 'components' : 'bundles',
+  const [states, setStates] = useState(
+    () => readStates(leftByPrevious(PREVIOUS_STATES)) ?? EVERYTHING_WORKS,
   )
-  const field = useRef<HTMLButtonElement>(null)
-  const wasOpen = useRef(isModalOpen)
-
-  useEffect(() => {
-    if (wasOpen.current && !isModalOpen) field.current?.focus()
-    wasOpen.current = isModalOpen
-  }, [isModalOpen])
+  useEffect(() => leave(PREVIOUS_STATES, states), [states])
+  const [modal, setModal] = useState<'bundles' | 'components'>(() =>
+    isOfComponents() ? 'components' : 'bundles',
+  )
 
   const changeStates = (changes: Partial<States>) => {
     const isEmpty = states.field === 'empty'
@@ -68,9 +75,10 @@ export function Demo({
         newVersion,
         openModal: (which = 'bundles') => {
           setModal(which)
-          setModalOpen(true)
+          leave(PREVIOUS_MODAL, which)
+          openModal()
         },
-        closeModal: () => setModalOpen(false),
+        closeModal,
       }}
     >
       {isModalOpen ? (

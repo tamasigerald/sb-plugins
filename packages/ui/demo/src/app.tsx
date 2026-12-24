@@ -1,6 +1,7 @@
 import { useFieldPlugin } from '@storyblok/field-plugin/react'
 import { useState } from 'react'
 import { useNewVersion } from '#hooks/use-new-version'
+import { isModalExpected, previousFieldHeight } from '#lib/previous-page'
 import { Demo } from './demo'
 
 /** What a real plugin reads from its `package.json`. */
@@ -26,11 +27,16 @@ function Plugin({ data, actions }: Pick<Loaded, 'data' | 'actions'>) {
 }
 
 function InStoryblok() {
-  // Without the SDK's enablePortalModal: with it, Storyblok loads the plugin
-  // again when the modal opens and closes, and the undo and the focus are lost.
-  const { type, data, actions, error } = useFieldPlugin()
+  // The portal puts the modal above Storyblok's interface. It also loads the
+  // plugin again when the modal opens and closes, so nothing in memory survives.
+  const { type, data, actions, error } = useFieldPlugin({
+    enablePortalModal: true,
+  })
   if (type === 'error') return <p role="alert">{error.message}</p>
-  if (type === 'loading') return null
+  if (type === 'loading') {
+    if (isModalExpected()) return null
+    return <div style={{ height: previousFieldHeight() }} />
+  }
   return (
     <Plugin
       data={data}

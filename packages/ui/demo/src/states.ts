@@ -28,6 +28,20 @@ export type States = {
   qa: boolean
 }
 
+const isOneOf = (options: object, value: unknown) =>
+  typeof value === 'string' && Object.hasOwn(options, value)
+
+/** The ones of the page before. Another plugin could have written them. */
+export const readStates = (value: unknown): States | undefined => {
+  const { field, list, bundle, qa } = Object(value)
+  return isOneOf(FIELD_STATES, field) &&
+    isOneOf(DATA_STATES, list) &&
+    isOneOf(DATA_STATES, bundle) &&
+    typeof qa === 'boolean'
+    ? { field, list, bundle, qa }
+    : undefined
+}
+
 export const FIELD_ERRORS: Record<FieldError, string> = {
   url: 'The proxy’s URL is missing or wrong. Ask your developer to check the option proxyUrl.',
   down: 'No proxy answers. Try again, or ask your developer to check proxyUrl.',

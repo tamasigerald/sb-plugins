@@ -16,7 +16,8 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 | Phone | [List](docs/design/two-panes/phone-list.png), [rows](docs/design/two-panes/phone-rows.png), [pictures](docs/design/two-panes/phone-pictures.png) |
 
 - **Panes:** the list is 320 px wide. When the modal is narrower than 768 px, one pane is shown at a time, with a button that goes back to the list.
-- **Phone:** Storyblok leaves only 250 to 290 px for the modal. Below 384 px, the price and the buttons of a row go under its name, and below 320 px the filters are one under the other.
+- **Phone:** Storyblok leaves the width of the screen less 50 px for the modal: 270 px on a phone of 320 px, and 352 px on one of 402 px. Below 384 px, the price and the buttons of a row go under its name, and below 320 px the filters are one under the other.
+- **The dialog is Storyblok's:** it opens above the whole editor, 24 px from the edges of the window, with its own "×" in a line of about 52 px above our title. The plugin fills what is left. "×", a press outside and Escape close it as "Done" does, because everything is saved at each change. The pictures are older, and don't show that line. [ADR 8](docs/adr/0008-the-modal-is-a-page-of-its-own.md) says why the modal is this one.
 - **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
 - **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. After Enter, the list shows it there. While something is dragged, every number shows where its product would land.
 - **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section. Where they don't fit next to its name, they go under it, in the same height.
@@ -70,14 +71,15 @@ The values are in `packages/ui/src/styles/storyblok.css`, and the demo in `packa
 Storyblok's editor has a dark theme, and gives it to a plugin as `theme` in its URL. `lib/theme.ts` in `packages/ui` reads it.
 
 - **The field follows the editor**, with the background of the page around it, so it doesn't look like a box on top.
-- **The modal is always light.** Storyblok puts it in a white frame with 32 px of padding, also in its dark theme, and a plugin can't change that.
-- **A change of theme while the story is open** reaches the plugin when the story is loaded again. Until then the field keeps its own background, so it can still be read.
+- **The modal follows it too**, with the background of Storyblok's dialog around it, white or `#242429`, so that no edge is seen between them. A form field in the dark modal has that same background, and its white border tells it apart.
+- **A change of theme while the story is open** reaches the plugin when the story is loaded again. Until then the plugin keeps its own background, so it can still be read.
 
 `@storyblok/mui` has no dark theme, so these values were measured in the editor. The other ones of the dark theme are in `storyblok.css`.
 
 | What | Dark value |
 |---|---|
 | Background around a field | `#333338` |
+| Background of the modal | `#242429` |
 | Form field | `#242429`, with a white border |
 | Text | `#ffffff`, secondary `#dbdde2` |
 | Primary | text `#60b2ae`, focus `#359993`. A button keeps `#05807f` |
@@ -91,8 +93,9 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 ## Ours
 
 - **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
+- **The field** is 86 px high, or 102 px in QA where it is narrower than 305 px. `USUAL_HEIGHT` in `packages/ui/src/lib/previous-page.ts` has the first number too, so change both.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
-- **Modal corners** are 8 px. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
+- **Modal corners** are 8 px, and are Storyblok's. The plugin rounds its two lower ones to 7 px, because the dialog has a border of 1 px and doesn't cut what is in it. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
 - **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline. Where a list or tabs that scroll would cut the outline, it is inside.
 - **What can be touched** is at least 44 px in both directions on a touch screen.
 - **One primary button** per screen. In the modal it is "Done".
@@ -107,25 +110,27 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 |---|---|---|
 | A dropped item settles | 220 ms | `cubic-bezier(0.25, 1, 0.5, 1)` |
 | The others make room | 260 ms | the same |
-| The modal opens, from 98% of its size | 200 ms | the same |
 | Hover and press | 150 ms | `ease-out` |
 
 - A dragged item follows the pointer without delay. With a finger, a handle drags as soon as it moves. A card has to be held first, because moving over it scrolls. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.
 - A reset, an undo and a typed position move the products as a drag does.
 - Opening a bundle and changing the view are instant.
-- With reduced motion, items don't slide and the modal only fades.
+- Storyblok fades its dialog in, in 300 ms. The plugin adds no motion of its own to it.
+- With reduced motion, items don't slide.
 
 ## States
 
 - **Nothing jumps.** What arrives by itself takes the place of something with the same height. The field has the same height with and without an error, and its count stays in the same place: "Try again" is next to it, and not in the middle as in the picture, so that the error fits in two lines. Where the column is narrow, the QA mark goes under the text. The list has one line for its count, its progress and its error.
+- **Opening and closing the modal** loads the plugin again. The dialog is empty for about 0.2 s, and then all of the modal is there at once, with what the field already knew. On closing, the field's place is empty for as long, and it has its height from the start, because the page of the modal keeps it.
+- **The exception to "Nothing jumps":** when the modal opens, the fields under ours move up by the height of our field, because Storyblok takes its frame away. It is seen for a moment behind the dialog while it fades in. They come back when the modal closes. A plugin can't avoid it.
 - **Loading** has the shape of what is coming: rows or cards, in their sections. A loading row is as high as a product with a name of one line.
 - **The version line** has room for the notice of a new version before it arrives: two lines where it is narrow.
 - **Empty** says what belongs there and has a button for the next step.
 - **Error** says what happened and who can fix it, and has "Try again", unless only a new option or other saved data can correct it. What was loaded stays on the screen, and the saved order isn't touched.
 - **Removing a product** with the keyboard gives the focus to the one that takes its place.
-- **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds. When a notice goes away with the focus, the focus goes back at once to where it was before the notice, also while other notices stay. A press, or Tab, takes it out of a notice as out of anything else.
+- **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds. The notice also has to be there after the modal closes: [ADR 8](docs/adr/0008-the-modal-is-a-page-of-its-own.md) says how. When a notice goes away with the focus, the focus goes back at once to where it was before the notice, also while other notices stay. A press, or Tab, takes it out of a notice as out of anything else.
 - **Missing** items keep their place, with their ID as the name, because only IDs are saved.
-- **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. Opening a bundle takes the focus to its title, and Shift and Tab from there go back to its row. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position. The name of the handle ends with that position: after a drop the focus goes back to the handle, and VoiceOver reads it instead of the notice.
+- **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. In Safari neither happens, because it doesn't give the focus to a new page that nobody has touched: it is on Storyblok's "×", and then on the first link or button of the editor. Opening a bundle takes the focus to its title, and Shift and Tab from there go back to its row. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position. The name of the handle ends with that position: after a drop the focus goes back to the handle, and VoiceOver reads it instead of the notice.
 
 ## Wording
 

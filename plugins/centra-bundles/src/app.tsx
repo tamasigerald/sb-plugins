@@ -1,12 +1,15 @@
 import { useFieldPlugin } from '@storyblok/field-plugin/react'
+import { isModalExpected, previousFieldHeight } from 'ui/lib/previous-page'
 import { FieldFrame } from './field'
 import { Plugin } from './plugin'
 
 /** Connects the plugin to Storyblok. */
 export function App() {
-  // Without the SDK's enablePortalModal: with it, Storyblok loads the plugin
-  // again when the modal opens and closes, and the undo and the focus are lost.
-  const { type, data, actions, error } = useFieldPlugin()
+  // The portal puts the modal above Storyblok's interface. It also loads the
+  // plugin again when the modal opens and closes, so nothing in memory survives.
+  const { type, data, actions, error } = useFieldPlugin({
+    enablePortalModal: true,
+  })
   if (type === 'error') {
     return (
       <p
@@ -17,7 +20,11 @@ export function App() {
       </p>
     )
   }
-  if (type === 'loading') return <FieldFrame />
+  if (type === 'loading') {
+    // In the modal, nothing until all of it can be shown.
+    if (isModalExpected()) return null
+    return <FieldFrame height={previousFieldHeight()} />
+  }
   return (
     <Plugin
       data={data}

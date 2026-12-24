@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { addAnnouncements } from './announce'
+import { holdFieldHeight, isModalExpected } from './previous-page'
 import { showTheme } from './theme'
 
 /**
@@ -24,7 +25,9 @@ export const mount = (plugin: ReactNode) => {
     }
   })
   document.documentElement.lang = 'en'
-  showTheme('field')
+  const isModal = isModalExpected()
+  showTheme(isModal ? 'modal' : 'field')
+  holdFieldHeight(isModal)
   const root = document.createElement('div')
   root.id = 'app'
   // Storyblok makes the page transparent. This keeps the text readable when the

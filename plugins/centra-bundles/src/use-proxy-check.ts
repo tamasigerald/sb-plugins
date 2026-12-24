@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { announce } from 'ui/lib/announce'
+import { leave, leftByPrevious } from 'ui/lib/previous-page'
 import type { Options } from './options'
 import {
   type AskProxy,
@@ -12,12 +13,31 @@ import {
 /** Long enough to see that something was tried when the answer is immediate. */
 const SHORTEST_TRY = 400
 
+const PREVIOUS = 'proxy'
+
+type Address = Pick<Options, 'proxyUrl' | 'environment'>
+
+/** What the page before was told by the same proxy, so that it isn't asked again. */
+const previousAnswer = (address: Address) => {
+  const left = Object(leftByPrevious(PREVIOUS))
+  const isSame =
+    left.proxyUrl === address.proxyUrl &&
+    left.environment === address.environment
+  if (!isSame) return undefined
+  const { problem } = left
+  if (problem === null) return { problem: undefined }
+  return typeof problem === 'string' && Object.hasOwn(PROXY_PROBLEMS, problem)
+    ? { problem: problem as ProxyProblem }
+    : undefined
+}
+
 /**
  * Asks the proxy when the field opens, and when its address changes. Without one
- * nothing is asked: the options say why.
+ * nothing is asked: the options say why. The modal takes the answer of the field,
+ * and the field takes it back.
  */
 export const useProxyCheck = (
-  { proxyUrl, environment }: Pick<Options, 'proxyUrl' | 'environment'>,
+  { proxyUrl, environment }: Address,
   token: string | undefined,
 ) => {
   const latestToken = useRef(token)
@@ -35,18 +55,35 @@ export const useProxyCheck = (
 
   // With the proxy that it is of, because an answer of an old address can come
   // after the new one is there.
-  const [checked, setChecked] = useState<{
-    proxy: AskProxy
-    problem?: ProxyProblem
-  }>()
+  const [checked, setChecked] = useState<
+    | {
+        proxy: AskProxy
+        problem?: ProxyProblem
+      }
+    | undefined
+  >(() => {
+    const answer = previousAnswer({ proxyUrl, environment })
+    return proxy && answer && { proxy, ...answer }
+  })
   const [tried, setTried] = useState<AskProxy>()
   const problem = checked?.proxy === proxy ? checked?.problem : undefined
   const isTrying = proxy !== undefined && tried === proxy
   const latestProxy = useRef(proxy)
+  const known = useRef(checked?.proxy)
+
+  useEffect(() => {
+    const isAnswered = proxy !== undefined && checked?.proxy === proxy
+    leave(
+      PREVIOUS,
+      isAnswered
+        ? { proxyUrl, environment, problem: checked.problem ?? null }
+        : undefined,
+    )
+  }, [proxy, proxyUrl, environment, checked])
 
   useEffect(() => {
     latestProxy.current = proxy
-    if (!proxy) return
+    if (!proxy || known.current === proxy) return
     let isCurrent = true
     const check = async () => {
       const problem = await checkProxy(proxy)

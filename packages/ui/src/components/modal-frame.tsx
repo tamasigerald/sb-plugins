@@ -56,7 +56,7 @@ function ModalFrame({
       tabIndex={-1}
       aria-labelledby={titleId}
       className={cn(
-        'modal-in @container flex h-dvh flex-col bg-background outline-none',
+        '@container flex h-dvh flex-col bg-background outline-none',
         className,
       )}
       {...props}

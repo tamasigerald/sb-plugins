@@ -34,7 +34,7 @@ const twoFrames = () =>
     requestAnimationFrame(() => requestAnimationFrame(done)),
   )
 
-/** With the keyboard, so no control is under the pointer and changes for it. */
+/** With the keyboard, because a click leaves the mouse over a control. */
 const press = async (name: string | RegExp) => {
   const button = page.getByRole('button', { name })
   await expect.element(button).toBeVisible()
@@ -44,9 +44,12 @@ const press = async (name: string | RegExp) => {
   await userEvent.keyboard('{Enter}')
 }
 
-it('opens and closes the modal without a trace of the other theme', async () => {
+it('opens and closes the modal in the dark theme, and no colour fades', async () => {
   const html = document.documentElement
   await render(<Alone />)
+  // The mouse stays where the test file before this one left it, when both run
+  // in the same tab. In the corner there is no control, also in the modal.
+  await userEvent.hover(html, { position: { x: 1, y: 1 } })
   expect(html.classList.contains('dark')).toBe(true)
 
   await press(/custom orders/)
@@ -54,7 +57,9 @@ it('opens and closes the modal without a trace of the other theme', async () => 
     .element(page.getByRole('heading', { name: 'Bundle orders' }))
     .toBeVisible()
   await twoFrames()
-  expect(html.classList.contains('dark')).toBe(false)
+  expect(html.classList.contains('dark')).toBe(true)
+  const { backgroundColor } = getComputedStyle(page.getByRole('main').element())
+  expect(backgroundColor).toBe('rgb(36, 36, 41)')
   expect(fading).toEqual([])
 
   await press('Done')
