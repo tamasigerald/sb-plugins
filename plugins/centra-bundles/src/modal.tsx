@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from 'react'
+import { type RefObject, useRef, useState, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
@@ -70,6 +70,15 @@ export function Modal({
   )
 }
 
+/** The modal is as wide as its page. In CSS it is `@3xl`. */
+const BOTH_PANES = '(min-width: 48rem)'
+const onWidth = (change: () => void) => {
+  const query = matchMedia(BOTH_PANES)
+  query.addEventListener('change', change)
+  return () => query.removeEventListener('change', change)
+}
+const hasBothPanes = () => matchMedia(BOTH_PANES).matches
+
 /** What scrolls in the list: the pane, or what is under its search. */
 const scrollersOf = (pane: HTMLElement | null) =>
   pane ? [pane, ...pane.querySelectorAll<HTMLElement>(':scope > div')] : []
@@ -95,6 +104,8 @@ function Bundles({
     list.all.find(({ bundle }) => bundle?.bundleType === 'flexible') ??
     list.all[0]
 
+  const isNextToList = useSyncExternalStore(onWidth, hasBothPanes)
+
   const rowOf = (id: number) =>
     pane.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
 
@@ -117,7 +128,7 @@ function Bundles({
       <ListPane
         ref={pane}
         list={list}
-        open={shown?.id}
+        open={isNextToList ? shown?.id : undefined}
         onOpen={openBundle}
         onRemoveOrder={onRemoveOrder}
         searchRef={searchRef}

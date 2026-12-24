@@ -159,10 +159,9 @@ type RowProps = {
 const rowLook = (isOpen: boolean) =>
   cn(
     'w-full rounded-lg px-3 text-left focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2',
-    // Where one pane is shown at a time, no bundle is open next to the list.
     isOpen
-      ? '@max-3xl:hover:bg-accent @3xl:bg-muted @3xl:forced-colors:outline-2 @3xl:forced-colors:-outline-offset-2'
-      : 'hover:bg-accent',
+      ? 'bg-muted forced-colors:outline-2 forced-colors:-outline-offset-2'
+      : 'hover:bg-accent active:bg-muted',
   )
 
 /** Its button is next to the one that opens it, and not inside. */
@@ -242,6 +241,7 @@ function BundleRow(props: RowProps) {
 
 type Props = ListProps & {
   ref: Ref<HTMLDivElement>
+  /** Where one pane is shown at a time, none is open next to the list. */
   open?: number
   onOpen: (id: number) => void
   onRemoveOrder: (id: number) => void

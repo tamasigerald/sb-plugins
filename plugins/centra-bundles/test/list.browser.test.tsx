@@ -109,6 +109,8 @@ describe.each<[string, Size]>([
   it('goes back to the same place in the list', async () => {
     await open(size)
     await loaded()
+    // A screen reader would say that one of them is open.
+    expect(document.querySelector('[aria-current]')).toBeNull()
     const list = scroller()
     list.scrollTop = 700
     const row = rowOf(516)
@@ -135,6 +137,15 @@ describe.each<[string, Size]>([
     expect(rowOf(613)).toHaveFocus()
     expect(rowOf(613).checkVisibility()).toBe(true)
   })
+})
+
+it('has a bundle open once there is room for both panes', async () => {
+  await open([767, 612])
+  await loaded()
+  expect(document.querySelector('[aria-current]')).toBeNull()
+  await page.viewport(768, 612)
+  await expect.poll(() => rowOf(501).ariaCurrent).toBe('true')
+  expect(get('h2').checkVisibility()).toBe(true)
 })
 
 it('keeps the search over a list that scrolls, where there is height', async () => {
