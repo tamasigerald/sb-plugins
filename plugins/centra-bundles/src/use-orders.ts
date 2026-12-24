@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react'
 import { announce } from 'ui/lib/announce'
-import { leave, leftByPrevious } from 'ui/lib/previous-page'
+import { leave, leavePlace, leftByPrevious } from 'ui/lib/previous-page'
 import { toast } from 'ui/lib/toast'
 import {
   type BundleOrder,
@@ -127,6 +127,9 @@ export const useOrders = (
       const one = { order, index, until: Date.now() + UNDO_TIME }
       removed.current = [...removed.current, one]
       save(bundles.toSpliced(index, 1))
+      // Orders are only removed in the modal. The next page has to know that it
+      // was here just now, however long ago it opened.
+      leavePlace('modal')
       offerUndo(one)
     },
   }

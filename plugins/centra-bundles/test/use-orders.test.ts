@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { leavePlace, leftByPrevious } from 'ui/lib/previous-page'
-import { describe, expect, it } from 'vitest'
+import { toast } from 'ui/lib/toast'
+import { describe, expect, it, vi } from 'vitest'
 import { useOrders } from '../src/use-orders'
 
 const saved = (...ids: number[]) => ({
@@ -40,6 +41,21 @@ describe('the orders of the story', () => {
     await story.answer(1)
     story.give(502)
     expect(story.now()).toEqual(saved(502))
+  })
+
+  it('leave an undo to a page that starts before this one goes away', async () => {
+    leavePlace('modal')
+    const story = open(501, 612)
+    // The modal was open for longer than any reload.
+    const now = Date.now() + 60_000
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    story.remove(612)
+    toast.dismiss()
+    expect(toast.getToasts()).toEqual([])
+
+    // Storyblok's "×": no "Done", and no `pagehide` yet.
+    open(501)
+    expect(toast.getToasts()).toMatchObject([{ id: 612 }])
   })
 
   it('leave no undo to the next page once the story has changed', async () => {
