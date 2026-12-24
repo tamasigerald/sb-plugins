@@ -530,12 +530,29 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     })
   })
 
-  test('brands are only those of the markets that the catalogue may read', async () => {
-    const { missing } = await createCatalogue({ markets: [2] }).brandsById([
-      5, 6,
-    ])
+  test.each([
+    { markets: [1], sold: [5] },
+    { markets: [2], sold: [6] },
+    { markets: [1, 2, 3], sold: [5, 6] },
+  ])(
+    'brands of the markets $markets are only those of a product that can be read',
+    async ({ markets, sold }) => {
+      const catalogue = createCatalogue({ markets })
+      // The only product of 8 is in Preview, the one of 9 is inactive, and 10 has none.
+      const ids = [5, 6, 8, 9, 10]
 
-    expect(missing).toEqual([5])
+      const { items } = await catalogue.brands()
+      const { missing } = await catalogue.brandsById(ids)
+
+      expect(items.map(({ id }) => id)).toEqual(sold)
+      expect(missing).toEqual(ids.filter((id) => !sold.includes(id)))
+    },
+  )
+
+  test('brands are all of them without markets, also those without a product that can be read', async () => {
+    const { missing } = await createCatalogue().brandsById([8, 9, 10])
+
+    expect(missing).toEqual([])
   })
 
   describe('a bundle', () => {

@@ -256,7 +256,10 @@ export const createCheckoutCatalogue = (
     return byName([...new Map(all.map((item) => [item.id, item])).values()])
   }
 
-  /** Keeps the brands or the collections of the products that can be read. */
+  /**
+   * Keeps the brands or the collections of the products that can be read. Without
+   * this, a catalogue with `markets` would offer those of every other market.
+   */
   const onlyUsed = async <Item extends { id: number; name: string }>(
     field: 'brand' | 'collection',
     items: Promise<Item[]>,
