@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from 'ui/lib/announce'
+import { toast } from 'ui/lib/toast'
 import {
   countOf,
   isEmpty,
@@ -54,11 +55,26 @@ export const useRows = (
     setRows(next)
   }
 
+  /** An "Undo" is for the rows that it was made for, and not for later ones. */
+  const generation = useRef(0)
+  const forgetUndos = useCallback(() => {
+    generation.current += 1
+    toast.dismiss()
+  }, [])
+  // What the story has now may be something that this field can't show.
+  useLayoutEffect(() => forgetUndos, [forgetUndos])
+
   const lastSeen = useRef(saved)
   /** What was sent to Storyblok, and it hasn't answered yet. */
   const unanswered = useRef<string[][]>([])
   useLayoutEffect(() => {
-    if (isSame(saved, lastSeen.current)) return
+    if (isSame(saved, lastSeen.current)) {
+      // Several answers can come at once, and the last one can be the same as
+      // what was there before them.
+      const last = unanswered.current.at(-1)
+      if (last && isSame(last, saved)) unanswered.current = []
+      return
+    }
     lastSeen.current = saved
     const answered = unanswered.current.findIndex((one) => isSame(one, saved))
     if (answered >= 0) {
@@ -69,7 +85,8 @@ export const useRows = (
     const next = orEmpty(saved.map((text) => newRow(text)))
     latest.current = next
     setRows(next)
-  }, [saved])
+    forgetUndos()
+  }, [saved, forgetUndos])
 
   const change = (next: Row[]) => {
     const before = latest.current
@@ -114,7 +131,7 @@ export const useRows = (
     }
   }
 
-  const indexOf = (id: number) =>
+  const indexOf = (id?: number) =>
     latest.current.findIndex((row) => row.id === id)
 
   const problems = problemsOf(rows, limits)
@@ -169,11 +186,16 @@ export const useRows = (
       else focus(next[0], 0)
     },
 
-    /** With its button. Gives how to undo it, unless the row was empty. */
+    /**
+     * With its button. Gives how to undo it, unless the row was empty. That
+     * says whether it did, because the rows may be others by then.
+     */
     remove: (id: number, isKeyboard: boolean) => {
       const index = indexOf(id)
       const row = latest.current[index]
       if (!row) return undefined
+      const above = latest.current[index - 1]?.id
+      const below = latest.current[index + 1]?.id
       const next = orEmpty(latest.current.toSpliced(index, 1))
       change(next)
       // The list gives the focus to the handle that takes its place, and an only
@@ -183,10 +205,16 @@ export const useRows = (
         focus(only)
       }
       if (isEmpty(row)) return undefined
+      const made = generation.current
       return () => {
+        if (made !== generation.current) return false
         const { current } = latest
         const isOnlyEmpty = current.length === 1 && current.every(isEmpty)
-        change(isOnlyEmpty ? [row] : current.toSpliced(index, 0, row))
+        // Next to the row that it was next to, which may have moved since then.
+        const [under, over] = [indexOf(below), indexOf(above)]
+        const at = under >= 0 ? under : over >= 0 ? over + 1 : index
+        change(isOnlyEmpty ? [row] : current.toSpliced(at, 0, row))
+        return true
       }
     },
 

@@ -10,7 +10,7 @@ import { useNewVersion } from 'ui/hooks/use-new-version'
 import { announce } from 'ui/lib/announce'
 import { TriangleAlertIcon } from 'ui/lib/icons'
 import { version } from '../package.json'
-import { Field } from './field'
+import { Field, FieldFrame } from './field'
 import { readOptions } from './options'
 import { readSavedTexts, type SavedProblem, toSave } from './saved-texts'
 
@@ -20,6 +20,9 @@ const SAVED_PROBLEMS: Record<SavedProblem, string> = {
   newer:
     'A newer version of this plugin saved these texts. Ask your developer to update it.',
 }
+
+/** Under the field. A notice is higher on a touch screen, because of its button. */
+const VERSION_LINE = 'mt-1.5 pointer-coarse:mt-6.5'
 
 type Props = {
   data: Pick<FieldPluginData<unknown>, 'content' | 'options' | 'storyId'>
@@ -63,16 +66,29 @@ export function Plugin({ data, actions }: Props) {
         )}
       </div>
       <VersionLine
-        // A notice is higher on a touch screen, because of its button.
-        className="mt-1.5 pointer-coarse:mt-6.5"
+        className={VERSION_LINE}
         version={version}
         newVersion={newVersion}
       />
-      {/* Over the version line, so that it covers nothing of the list. */}
+      {/* Over the version line, which has room for one. */}
       <Toaster
+        visibleToasts={1}
         position="bottom-right"
         offset={{ bottom: 4, right: 0 }}
         mobileOffset={{ bottom: 4, left: 0, right: 0 }}
+      />
+    </>
+  )
+}
+
+/** The plugin before Storyblok answers, as high as an empty one. */
+export function PluginFrame() {
+  return (
+    <>
+      <FieldFrame />
+      <VersionLine
+        className={VERSION_LINE}
+        version={version}
       />
     </>
   )

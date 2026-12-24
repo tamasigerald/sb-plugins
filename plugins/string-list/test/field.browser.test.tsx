@@ -3,8 +3,8 @@ import { toast } from 'ui/lib/toast'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { Field, FieldFrame } from '../src/field'
-import { Plugin } from '../src/plugin'
+import { Field } from '../src/field'
+import { Plugin, PluginFrame } from '../src/plugin'
 import type { Limits } from '../src/problems'
 import '../src/style.css'
 
@@ -24,6 +24,20 @@ const show = (texts: string[], limits: Limits = {}, width = 300) =>
         onSave={save}
       />
     </div>,
+  )
+const showPlugin = (texts: string[]) =>
+  render(
+    <Plugin
+      data={{
+        content: { format: 1, texts },
+        options: { updates: 'off' },
+        storyId: 1,
+      }}
+      actions={{
+        setContent: vi.fn(),
+        requestUserContext: vi.fn(),
+      }}
+    />,
   )
 const rows = () => [...document.querySelectorAll('textarea')]
 const shown = () => rows().map(({ value }) => value)
@@ -150,11 +164,19 @@ describe.each([260, 300, 410])('in %i px', (width) => {
     expect(long).toBeGreaterThan(short)
   })
 
-  it('has the first row in its place before Storyblok answers', async () => {
-    const frame = await render(<FieldFrame />)
-    const { height } = frame.container.getBoundingClientRect()
+  it('has everything in its place before Storyblok answers', async () => {
+    await page.viewport(width, 600)
+    const places = (container: Element) => ({
+      height: container.getBoundingClientRect().height,
+      version: page.getByText(/^v\d/).element().getBoundingClientRect().top,
+    })
+    const frame = await render(<PluginFrame />)
+    const before = places(frame.container)
+    const row = frame.container.querySelector('.border')
+    const { height } = row?.getBoundingClientRect() ?? {}
     await frame.unmount()
-    await show([], {}, width)
+    const { container } = await showPlugin([])
+    expect(places(container)).toEqual(before)
     const list = document.querySelector('ol')
     expect(list?.getBoundingClientRect().height).toBe(height)
   })
@@ -200,32 +222,39 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
   })
 })
 
+it('shows the whole outline of the focus on "Add a text"', async () => {
+  await showPlugin(TEXTS)
+  const add = page.getByRole('button', { name: 'Add a text' }).element()
+  await userEvent.click(rows().at(-1) as Element)
+  await userEvent.keyboard('{Tab}{Tab}')
+  expect(document.activeElement).toBe(add)
+  const { outlineStyle, outlineOffset, outlineWidth } = getComputedStyle(add)
+  expect(outlineStyle).toBe('solid')
+  const outside =
+    Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth)
+  expect(outside).toBeLessThanOrEqual(0)
+})
+
 // The notices have another place from 600 px, as in Storyblok's Sandbox.
 it.each([260, 410, 640])(
-  'shows the notice of what was removed under the button, in %i px',
+  'shows one notice at a time, under the button, in %i px',
   async (width) => {
     await page.viewport(width, 600)
-    const { container } = await render(
-      <Plugin
-        data={{
-          content: { format: 1, texts: TEXTS },
-          options: { updates: 'off' },
-          storyId: 1,
-        }}
-        actions={{
-          setContent: vi.fn(),
-          requestUserContext: vi.fn(),
-        }}
-      />,
-    )
+    const { container } = await showPlugin([...TEXTS, 'Gift card'])
     // Storyblok makes the plugin's frame as high as its content.
     await page.viewport(width, Math.ceil(container.clientHeight))
-    await page.getByRole('button', { name: /^Remove Made/ }).click()
+    for (const name of [/^Remove Made/, /^Remove Free/, /^Remove Gift wrap/]) {
+      await page.getByRole('button', { name }).click()
+    }
+    await expect.element(page.getByText('“Gift wrap” removed')).toBeVisible()
+    expect(document.querySelectorAll('[data-sonner-toast]')).toHaveLength(3)
+    // The ones behind can't be seen or reached, so this finds only one.
     const undo = page.getByRole('button', { name: 'Undo' })
     await expect.element(undo).toBeVisible()
     await page.viewport(width, Math.ceil(container.clientHeight))
     const add = page.getByRole('button', { name: 'Add a text' }).element()
     const notice = undo.element().closest('li')
+    expect(notice?.textContent).toContain('“Gift wrap” removed')
     // It comes from below, so it is measured once it has stopped.
     await vi.waitFor(() => {
       expect(notice).toHaveAttribute('data-mounted', 'true')
@@ -234,5 +263,12 @@ it.each([260, 410, 640])(
     expect(notice?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       add.getBoundingClientRect().bottom,
     )
+    const { x, y, width: w, height: h } = add.getBoundingClientRect()
+    for (const at of [y + 1, y + h / 2, y + h - 1]) {
+      expect(add.contains(document.elementFromPoint(x + w / 2, at))).toBe(true)
+    }
+
+    await undo.click()
+    await expect.element(page.getByText('“Free returns” removed')).toBeVisible()
   },
 )

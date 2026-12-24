@@ -37,6 +37,16 @@ const heard = (text: string) =>
   )
 
 describe('when the field opens', () => {
+  it('has the version before Storyblok answers', () => {
+    const { hold, release } = openStory({ content: saveOf('A') })
+    hold()
+    render(<App />)
+    expect(screen.getByText(`v${version}`)).toBeVisible()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    act(release)
+    expect(shown()).toEqual(['A'])
+  })
+
   it('has one empty row, ready to write in', async () => {
     const { user, saved } = open()
     expect(shown()).toEqual([''])
@@ -235,6 +245,75 @@ describe('removing', () => {
     await user.click(button('Remove A'))
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
     expect(shown()).toEqual(['A', '', ''])
+  })
+
+  /** Removes a text, and gives the button that undoes it. */
+  const remove = async (
+    user: ReturnType<typeof open>['user'],
+    text: string,
+  ) => {
+    await user.click(button(`Remove ${text}`))
+    const notice = (await screen.findByText(`“${text}” removed`)).closest('li')
+    if (!notice) throw new Error(`There is no notice for ${text}`)
+    return within(notice).getByRole('button', { name: 'Undo' })
+  }
+
+  it('undoes several in any order, each in its place', async () => {
+    const { user } = open({ texts: ['A', 'B', 'C'] })
+    const undoA = await remove(user, 'A')
+    const undoB = await remove(user, 'B')
+    // The one that is behind another notice can't be pressed.
+    fireEvent.click(undoA)
+    expect(shown()).toEqual(['A', 'C'])
+    await user.click(undoB)
+    expect(shown()).toEqual(['A', 'B', 'C'])
+  })
+
+  it.each([
+    ['above the text that was below it', 'B', ['x', 'A', 'B', 'C']],
+    [
+      'below the text that was above it, when it was the last',
+      'C',
+      ['x', 'A', 'B', 'C'],
+    ],
+  ])('puts a text back %s, when they have moved', async (_, text, expected) => {
+    const { user } = open({ texts: ['A', 'B', 'C'] })
+    const undo = await remove(user, text)
+    await user.click(row(1))
+    row(1).setSelectionRange(0, 0)
+    await user.paste('x\n')
+    await user.click(undo)
+    expect(shown()).toEqual(expected)
+  })
+
+  it.each([
+    ['another version', saveOf('Livraison')],
+    ['data of a newer version', { format: 2, texts: ['A'] }],
+  ])('can’t undo it over %s', async (_, content) => {
+    const { user, change, saved } = open({ texts: ['A', 'Gift', 'C'] })
+    const undo = await remove(user, 'Gift')
+    const count = saved.length
+    act(() => change(content))
+    // Also in the moment that the notice takes to go away.
+    fireEvent.click(undo)
+    expect(saved).toHaveLength(count)
+    await waitFor(() =>
+      expect(screen.queryByText('“Gift” removed')).not.toBeInTheDocument(),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(screen.queryByText('“Gift” is back')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['another version', saveOf('Livraison')],
+    ['data of a newer version', { format: 2, texts: ['A'] }],
+  ])('takes the notice away when Storyblok sends %s', async (_, content) => {
+    const { user, change } = open({ texts: ['A', 'B', 'C'] })
+    await remove(user, 'B')
+    act(() => change(content))
+    await waitFor(() =>
+      expect(screen.queryByText('“B” removed')).not.toBeInTheDocument(),
+    )
   })
 
   it('doesn’t open a phone’s keyboard on the text that stays', async () => {
@@ -516,6 +595,36 @@ describe('what Storyblok sends', () => {
     expect(row(2)).toHaveFocus()
   })
 
+  it('knows a later version from its own answers that came at once', async () => {
+    const { change, user, hold, release } = open({ texts: ['A'] })
+    hold()
+    await user.type(row(1), 'b{Backspace}')
+    act(release)
+    expect(shown()).toEqual(['A'])
+    act(() => change(saveOf('Ab')))
+    expect(shown()).toEqual(['Ab'])
+  })
+
+  it('still waits for its answer when Storyblok repeats what was there', async () => {
+    const { change, user, hold } = open({ texts: ['A'] })
+    hold()
+    await user.type(row(1), 'b{Enter}')
+    for (const text of ['A', 'Ab']) {
+      act(() => change(saveOf(text)))
+      expect(shown()).toEqual(['Ab', ''])
+    }
+  })
+
+  it('waits for every answer when the last one is like the first', async () => {
+    const { change, user, hold } = open({ texts: ['A'] })
+    hold()
+    await user.type(row(1), 'bc{Backspace}{Enter}')
+    for (const text of ['Ab', 'Abc', 'Ab']) {
+      act(() => change(saveOf(text)))
+      expect(shown()).toEqual(['Ab', ''])
+    }
+  })
+
   it('keeps an empty row and a space at the end when it answers', async () => {
     const { user } = open({ texts: ['A'] })
     await user.click(row(1))
@@ -562,6 +671,26 @@ it('names each part for a screen reader', () => {
   expect(list.getAllByRole('listitem')).toHaveLength(3)
   expect(button('Move Made in Porto, position 2 of 3')).toBeEnabled()
   expect(row(2)).toHaveAccessibleName('Text 2 of 3')
+})
+
+it('doesn’t cut an emoji in half when it shortens a text', () => {
+  open({
+    texts: ['A', `Free returns today, in the shops too, ${'👩‍👩‍👧'.repeat(9)}`],
+  })
+  expect(
+    button('Remove Free returns today, in the shops too, 👩‍👩‍👧…'),
+  ).toBeVisible()
+})
+
+it('doesn’t shorten a text that just fits', () => {
+  const text = 'Free returns today, in our shops as of 5'
+  open({ texts: ['A', text] })
+  expect(button(`Remove ${text}`)).toBeVisible()
+})
+
+it('leaves no space where it shortens a text', () => {
+  open({ texts: ['A', 'Free returns today, in our shops as of now, in Porto'] })
+  expect(button('Remove Free returns today, in our shops as of…')).toBeVisible()
 })
 
 it('shortens a long text in the names and in the notice', async () => {

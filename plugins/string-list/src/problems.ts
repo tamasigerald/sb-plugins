@@ -10,7 +10,8 @@ export type Problem = {
 const segmenter = new Intl.Segmenter()
 
 /** As a person counts them: an emoji is one, whatever it is made of. */
-const lengthOf = (text: string) => [...segmenter.segment(text.trim())].length
+export const charactersOf = (text: string) =>
+  Array.from(segmenter.segment(text.trim()), ({ segment }) => segment)
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`
@@ -44,7 +45,8 @@ export const problemsOf = (rows: Row[], { maxRows, maxLength }: Limits) => {
       problems.set(row.id, { kind: 'too-many', text: onlySome(maxRows) })
       continue
     }
-    const over = maxLength === undefined ? 0 : lengthOf(row.text) - maxLength
+    const over =
+      maxLength === undefined ? 0 : charactersOf(row.text).length - maxLength
     if (over > 0) {
       problems.set(row.id, {
         kind: 'too-long',

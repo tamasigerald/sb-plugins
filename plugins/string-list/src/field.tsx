@@ -5,7 +5,7 @@ import { announce } from 'ui/lib/announce'
 import { PlusIcon } from 'ui/lib/icons'
 import { toast } from 'ui/lib/toast'
 import { cn } from 'ui/lib/utils'
-import { countOf, countText, type Limits } from './problems'
+import { charactersOf, countOf, countText, type Limits } from './problems'
 import { focusText } from './text-element'
 import { TextRow } from './text-row'
 import { type Row, useRows } from './use-rows'
@@ -14,14 +14,19 @@ const BOX = 'rounded-lg border border-input bg-background'
 
 /** Short enough to be heard, or to fit in a notice of one line. */
 const labelOf = ({ text }: Row, most = 40) => {
-  const words = text.trim()
-  if (words === '') return 'empty text'
-  return words.length > most ? `${words.slice(0, most - 1).trimEnd()}…` : words
+  const characters = charactersOf(text)
+  if (characters.length === 0) return 'empty text'
+  if (characters.length <= most) return characters.join('')
+  return `${characters
+    .slice(0, most - 1)
+    .join('')
+    .trimEnd()}…`
 }
 
 /** Low enough to cover the version line and not "Add a text", with its shadow. */
 const NOTICE = {
-  toast: 'px-3! py-1.5! shadow-raised!',
+  // One is shown at a time, and the keyboard can't go to those behind it.
+  toast: 'px-3! py-1.5! shadow-raised! data-[visible=false]:invisible',
   content: 'min-w-0',
   title: 'truncate',
 }
@@ -51,8 +56,7 @@ export function Field({ texts, limits, onSave }: Props) {
       action: {
         label: 'Undo',
         onClick: () => {
-          undo()
-          announce(`${name} is back`)
+          if (undo()) announce(`${name} is back`)
         },
       },
     })
@@ -91,7 +95,8 @@ export function Field({ texts, limits, onSave }: Props) {
           variant="outline"
           disabled={maxRows !== undefined && countOf(rows) >= maxRows}
           onClick={list.addAtEnd}
-          className="pl-3"
+          // At the edge of the plugin's page, which would cut it outside.
+          className="pl-3 focus-visible:-outline-offset-2"
         >
           <PlusIcon aria-hidden />
           Add a text
@@ -111,12 +116,17 @@ export function Field({ texts, limits, onSave }: Props) {
   )
 }
 
-/** The field before Storyblok says what is saved: the place of its first row. */
+/**
+ * The field before Storyblok says what is saved: the place of its first row, and
+ * the room of the button under it.
+ */
 export function FieldFrame() {
   return (
     <div
       aria-hidden
-      className={cn(BOX, 'h-15.5 pointer-coarse:h-16.5')}
-    />
+      className="pb-10 pointer-coarse:pb-13"
+    >
+      <div className={cn(BOX, 'h-15.5 pointer-coarse:h-16.5')} />
+    </div>
   )
 }

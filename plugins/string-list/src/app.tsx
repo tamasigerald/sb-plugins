@@ -1,6 +1,5 @@
 import { useFieldPlugin } from '@storyblok/field-plugin/react'
-import { FieldFrame } from './field'
-import { Plugin } from './plugin'
+import { Plugin, PluginFrame } from './plugin'
 
 /** Connects the plugin to Storyblok. */
 export function App() {
@@ -15,7 +14,7 @@ export function App() {
       </p>
     )
   }
-  if (type === 'loading') return <FieldFrame />
+  if (type === 'loading') return <PluginFrame />
   return (
     <Plugin
       data={data}
