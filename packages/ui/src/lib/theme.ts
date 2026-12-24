@@ -9,5 +9,5 @@ const isEditorDark = () =>
 export const showTheme = (place: 'field' | 'modal') => {
   const { classList } = document.documentElement
   classList.toggle('in-field', place === 'field')
-  classList.toggle('dark', place === 'field' && isEditorDark())
+  classList.toggle('dark', isEditorDark())
 }

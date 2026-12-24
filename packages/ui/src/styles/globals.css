@@ -69,8 +69,6 @@
   --shadow-lift:
     0 0 0 1px var(--sb-edge), 0 2px 6px rgb(var(--sb-shade) / 0.08),
     0 12px 24px -6px rgb(var(--sb-shade) / 0.18);
-
-  --ease-settle: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* Sonner reads this one by its name. */
@@ -95,6 +93,13 @@
 
   .dark body {
     color-scheme: dark;
+  }
+
+  /* Storyblok's dialog has corners of 8 px with a border of 1 px, and doesn't cut
+     the modal that is in it. */
+  html:not(.in-field) #app {
+    overflow: clip;
+    border-radius: 0 0 7px 7px;
   }
 
   h1,

@@ -1,21 +1,3 @@
-/* The modal opens from 98% of its size. With reduced motion it only fades. */
-@keyframes modal-in {
-  from {
-    opacity: 0;
-    scale: var(--from, 0.98);
-  }
-}
-
-.modal-in {
-  animation: modal-in 200ms var(--ease-settle);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-in {
-    --from: 1;
-  }
-}
-
 /* What scrolls sideways fades where there is more of it. It follows the scroll
    and not the time, so it also does with reduced motion. A browser that can't do
    it shows no fade. */

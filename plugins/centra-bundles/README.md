@@ -41,6 +41,6 @@ Open the Sandbox URL that it prints. The options come from `field-plugin.config.
 | `src/options.ts`, `src/saved-orders.ts` | What the installer writes and what the story has, both checked |
 | `src/proxy.ts` | The requests to the proxy, and what each error says |
 | `src/demo/` | The invented products, as the proxy would give them. They are the ones of the demo of `packages/ui` |
-| `src/plugin.tsx` | What survives opening and closing the modal |
+| `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
 
 The tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The one that ends in `.browser.test.tsx` needs Google Chrome.

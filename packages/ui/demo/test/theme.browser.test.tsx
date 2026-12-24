@@ -44,7 +44,7 @@ const press = async (name: string | RegExp) => {
   await userEvent.keyboard('{Enter}')
 }
 
-it('opens and closes the modal without a trace of the other theme', async () => {
+it('opens and closes the modal in the dark theme, and no colour fades', async () => {
   const html = document.documentElement
   await render(<Alone />)
   expect(html.classList.contains('dark')).toBe(true)
@@ -54,7 +54,9 @@ it('opens and closes the modal without a trace of the other theme', async () => 
     .element(page.getByRole('heading', { name: 'Bundle orders' }))
     .toBeVisible()
   await twoFrames()
-  expect(html.classList.contains('dark')).toBe(false)
+  expect(html.classList.contains('dark')).toBe(true)
+  const { backgroundColor } = getComputedStyle(page.getByRole('main').element())
+  expect(backgroundColor).toBe('rgb(36, 36, 41)')
   expect(fading).toEqual([])
 
   await press('Done')

@@ -18,11 +18,11 @@ import { Alone } from '../src/app'
 import { VERSIONS } from '../src/hard-cases'
 import '../src/style.css'
 
-/** A desktop's modal, and the narrowest one that Storyblok leaves on a phone. */
-const SCREENS = [
-  { width: 1232, isTouch: false },
-  { width: 250, isTouch: true },
-]
+/** A desktop's modal, and the one of a phone of 320 px, in both themes. */
+const SCREENS = ['default', 'dark'].flatMap((theme) => [
+  { theme, width: 1232, isTouch: false },
+  { theme, width: 270, isTouch: true },
+])
 
 /** On a touch screen, what can be pressed is bigger. */
 const touch = (enabled: boolean) =>
@@ -31,8 +31,12 @@ const touch = (enabled: boolean) =>
     maxTouchPoints: 1,
   })
 
-const openPage = async () => {
-  location.hash = '#components'
+const openPage = async (theme = 'default') => {
+  history.replaceState(
+    null,
+    '',
+    `${location.pathname}?theme=${theme}#components`,
+  )
   await render(<Alone />)
   await expect
     .element(page.getByRole('heading', { name: 'Shared components' }))
@@ -46,14 +50,14 @@ beforeEach(() => {
   addAnnouncements()
 })
 afterEach(async () => {
-  history.replaceState(null, '', location.pathname + location.search)
+  history.replaceState(null, '', location.pathname)
   showTheme('field')
   await touch(false)
   // The next page would show the notices of this one.
   toast.dismiss()
 })
 
-/** The modal has opened, and no colour is still changing. */
+/** No colour is still changing. */
 const settle = async () => {
   // The placeholder never stops, and the fade of the tabs follows their scroll.
   const ending = document
@@ -75,34 +79,37 @@ const problems = async () => {
   ])
 }
 
-describe.each(SCREENS)('every component, at $width px', (screen) => {
-  beforeEach(async () => {
-    await touch(screen.isTouch)
-    await page.viewport(screen.width, 800)
-    await openPage()
-  })
+describe.each(SCREENS)(
+  'every component, at $width px in the theme $theme',
+  (screen) => {
+    beforeEach(async () => {
+      await touch(screen.isTouch)
+      await page.viewport(screen.width, 800)
+      await openPage(screen.theme)
+    })
 
-  it('has no accessibility problem', async () => {
-    expect(await problems()).toEqual([])
-  })
+    it('has no accessibility problem', async () => {
+      expect(await problems()).toEqual([])
+    })
 
-  it('has none when a search finds nothing', async () => {
-    await page.getByRole('searchbox').fill('zzz')
-    await expect.element(page.getByText('No product matches')).toBeVisible()
-    expect(await problems()).toEqual([])
-  })
+    it('has none when a search finds nothing', async () => {
+      await page.getByRole('searchbox').fill('zzz')
+      await expect.element(page.getByText('No product matches')).toBeVisible()
+      expect(await problems()).toEqual([])
+    })
 
-  it('never scrolls sideways', () => {
-    const wide = [...document.querySelectorAll('main, main *')].filter(
-      (element) =>
-        element.scrollWidth > element.clientWidth &&
-        ['auto', 'scroll'].includes(getComputedStyle(element).overflowX) &&
-        element.role !== 'tablist',
-    )
-    expect(wide).toEqual([])
-    expect(document.documentElement.scrollWidth).toBe(screen.width)
-  })
-})
+    it('never scrolls sideways', () => {
+      const wide = [...document.querySelectorAll('main, main *')].filter(
+        (element) =>
+          element.scrollWidth > element.clientWidth &&
+          ['auto', 'scroll'].includes(getComputedStyle(element).overflowX) &&
+          element.role !== 'tablist',
+      )
+      expect(wide).toEqual([])
+      expect(document.documentElement.scrollWidth).toBe(screen.width)
+    })
+  },
+)
 
 describe('the products of the page', () => {
   beforeEach(async () => {
