@@ -47,7 +47,15 @@ function InStoryblok() {
 
 /** Outside Storyblok, such as on a phone: a column as wide as an editor's. */
 export function Alone() {
-  const [isModalOpen, setModalOpen] = useState(location.hash === '#components')
+  const [isModalOpen, setIsModalOpen] = useState(
+    location.hash === '#components',
+  )
+  // In Storyblok the modal is a new page, which starts at its top. This one can
+  // be scrolled, and the page of the modal can't be scrolled back.
+  const setModalOpen = (isOpen: boolean) => {
+    document.documentElement.scrollTop = 0
+    setIsModalOpen(isOpen)
+  }
   return (
     <div className={isModalOpen ? undefined : 'mx-auto max-w-[450px] p-5'}>
       <Demo

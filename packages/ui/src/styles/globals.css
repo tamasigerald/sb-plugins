@@ -95,6 +95,12 @@
     color-scheme: dark;
   }
 
+  /* The page of the modal is as high as the field, which can be higher than the
+     modal. Without this it would scroll, and take "Done" out of view. */
+  html:not(.in-field) {
+    overflow: hidden;
+  }
+
   /* Storyblok's dialog has corners of 8 px with a border of 1 px, and doesn't cut
      the modal that is in it. */
   html:not(.in-field) #app {
