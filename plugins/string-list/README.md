@@ -53,7 +53,8 @@ The editor's texts stay on the screen, and the whole list is saved once every er
 | `on` | A list without texts, and the editor's texts next to it, in `unsaved` | Storyblok refuses to save or publish it, with the two settings below |
 
 - **If the plugin is loaded again** before the errors are fixed, `on` shows the editor's texts again, with their errors. With `off` they are lost, and the last saved list is there. Storyblok loads it again when the editor opens another block and comes back.
-- **A list that was already over a limit**, because the limit is newer, stays as it is while nobody changes its texts or their order. After a change that leaves an error, `off` keeps the old list in the story until every error is fixed. With `on`, that change already empties the list that the store reads.
+- **If the page is refreshed or the story is closed** before the errors are fixed, the editor's texts are lost, also with `on` and its two settings. Storyblok refused to save them, so they are only in the open story. This follows from the refused save, and wasn't tried in a real space.
+- **A list that was already over a limit**, because the limit is newer, stays as it is while nobody changes its texts or their order. After a change that leaves an error, `off` keeps the old list in the story until every error is fixed. With `on` and its two settings, that change empties the list in the open story, which can't be saved until every error is fixed. The store keeps the old list until then.
 - **If a limit is raised** and allows texts that weren't saved, the field shows them with a button, "Save the list". Opening the story saves nothing by itself.
 - **Another language of the story** shows its own list. **Another version** replaces texts that weren't saved, unless it has the same as the story had: then they stay, and are saved over it once they are fixed.
 
@@ -76,7 +77,7 @@ Storyblok documents both settings, as [`required` and `required_fields`](https:/
 { "format": 1, "texts": ["Free returns within 30 days", "Two-year warranty"] }
 ```
 
-The texts are in the editor's order, without empty ones. A field that was never saved has no `texts`. Read only `texts`: with `blockSaving`, `unsaved` has texts that are over a limit.
+The texts are in the editor's order, without empty ones. A field that was never saved has no `texts`. Read only `texts`. With `blockSaving`, a story can have `unsaved` too: the editor's whole list, also the texts without errors, kept there because something in it was over a limit. `texts` is empty then.
 
 ```tsx
 const texts = blok.selling_points?.texts ?? []
@@ -126,9 +127,9 @@ Open the Sandbox URL that it prints. The options come from `field-plugin.config.
 | Where | What is there |
 |---|---|
 | `src/options.ts`, `src/saved-texts.ts` | What the installer writes and what the story has, both checked |
-| `src/use-rows.ts` | The rows on the screen, and every change to them |
+| `src/use-rows.ts` | The rows on the screen, every change to them, and what is saved, with and without errors |
 | `src/problems.ts` | The limits, and what their errors say |
-| `src/plugin.tsx` | What is saved, with and without errors |
+| `src/plugin.tsx` | The field with its options, the explanation of a wrong option or of saved data that can't be read, and the version line |
 
 The tests run the plugin inside the SDK's test container. The ones that end in `.browser.test.tsx` need Google Chrome.
 

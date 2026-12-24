@@ -52,7 +52,7 @@ _Avoid_: Order on its own, which in Centra is a purchase
 ## Texts
 
 **Unsaved texts**:
-Texts that an **Editor** wrote over a limit, kept in the story apart from the list that a **Store** reads.
+The whole list of an **Editor**, kept in the story apart from the one that a **Store** reads, because something in it was over a limit.
 _Avoid_: Draft, which in Storyblok is a story that isn't published
 
 ## Looks
