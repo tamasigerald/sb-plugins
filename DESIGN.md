@@ -97,6 +97,7 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 
 - **Main buttons** are 44 px high on touch screens, and there the text of fields is 16 px so that iOS doesn't zoom.
 - **The field** is 86 px high, or 102 px in QA where it is narrower than 305 px. `USUAL_HEIGHT` in `packages/ui/src/lib/previous-page.ts` has the first number too, so change both.
+- **A field with a list**, as in `centra-picker`, is one box: the button that opens the modal, and the rows under it, inside the same border. A row has its handle, the item and the button that removes it. The number of its position has no room there.
 - **Rows** are at least 56 px high with a 40 px picture. **Cards** are at least 148 px wide, or 132 px on a phone.
 - **Modal corners** are 8 px, and are Storyblok's. The plugin rounds its two lower ones to 7 px, because the dialog has a border of 1 px and doesn't cut what is in it. Only what floats has a shadow: the modal, menus, notices and the item that is dragged.
 - **Focus** looks the same on a button and on a form field, and is never a shadow, which Windows' high contrast hides. There, what is selected has the system's highlight or an outline. Where a list or tabs that scroll would cut the outline, it is inside.
@@ -124,17 +125,20 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 ## States
 
 - **Nothing jumps.** What arrives by itself takes the place of something with the same height. The field has the same height with and without an error, and its count stays in the same place: "Try again" is next to it, and not in the middle as in the picture, so that the error fits in two lines. Where the column is narrow, the QA mark goes under the text. The list has one line for its count, its progress and its error.
+- **The rows of a field** are as high before their data as with it: 69 px for a product, which is a name of two lines, 93 px where its price goes under it, and 61 px for what has no picture. A row is higher only for the markets that don't sell a product and for what `show` adds.
 - **Opening and closing the modal** loads the plugin again. The dialog is empty for about 0.2 s, and then all of the modal is there at once, with what the field already knew. On closing, the field's place is empty for as long, and it has its height from the start, because the page of the modal keeps it.
 - **The exception to "Nothing jumps":** when the modal opens, the fields under ours move up by the height of our field, because Storyblok takes its frame away. It is seen for a moment behind the dialog while it fades in. They come back when the modal closes. A plugin can't avoid it.
 - **Fresh data** doesn't change the open bundle, unless Centra no longer has it and it has no order. With an order it stays open, as a missing one. Without one it goes away, and the bundle that was open by default takes its place, or the first that can be ordered if that one is gone too. Where only one pane fits, the list is there instead. The focus goes there too if the open bundle had it.
 - **Loading** has the shape of what is coming: rows or cards, in their sections. A loading row is as high as a product with a name of one line. Only a saved order says how many sections a bundle has before it is there, so without one it loads as a single section.
 - **The version line** has room for the notice of a new version before it arrives: two lines where it is narrow.
 - **Empty** says what belongs there and has a button for the next step.
+- **A limit** that a selection breaks is an error in the button of its field, which still opens the modal: "Pick at least 2 products." or "Only 8 products are allowed. Remove 1." The selection is saved all the same.
 - **Error** says what happened and who can fix it, and has "Try again", unless only a new option or other saved data can correct it. What was loaded stays on the screen, and the saved order isn't touched. When fresh data of the open bundle fails, the line over the list says it, because the bundle has no line of its own. The line over a list has no room for both, so there it says who can fix it, or has "Try again" when that can help.
 - **A field that isn't saved** because of its errors says so once, under its list and in the place of the count: "Not saved until you fix the errors". Each error stays next to its row, and nothing moves. When a limit has changed and allows those texts, the same place has the button "Save the list".
 - **A button that goes away** when it is pressed, such as "Try again" over a list, gives the focus to the one that does the same, or to what it brought.
 - **Removing a product** with the keyboard gives the focus to the one that takes its place.
 - **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds. The notice also has to be there after the modal closes: [ADR 8](docs/adr/0008-the-modal-is-a-page-of-its-own.md) says how. When a notice goes away with the focus, the focus goes back at once to where it was before the notice, also while other notices stay. A press, or Tab, takes it out of a notice as out of anything else.
+- **A field with a list and a modal** has a place for its notice under the list. It is there from the first removal until the field is loaded again, so what is below moves once.
 - **A field without a modal** shows its notices over the version line, one at a time, so that they cover neither its list nor its button. When the newest goes away, the one before it is shown for the time it has left.
 - **Missing** items keep their place, with their ID as the name, because only IDs are saved. Missing bundles have no place in Centra's list, so they are at its top.
 - **A bundle with nothing to order,** fixed or missing, opens as any other and says why. The pictures are older, and there a fixed one can't be opened.
@@ -145,7 +149,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - Sentence case, short sentences, and no "please".
 - **Custom order** is the mark of a bundle that has an order, and **Centra's order** is the other one. "Ordered" reads as "bought".
 - Use "New", "Missing in Centra" and "QA" for the marks.
-- A missing item adds: "It may be inactive, or outside the markets that the proxy allows."
+- A missing item adds: "It may be inactive, or outside the markets that the proxy allows." In a field with a list, the button says it once for all of them, and it has to fit in two lines: "2 missing, maybe inactive or outside the proxy’s markets."
 - A button says what it does: "Remove order", "Reset to Centra's order", "Clear search and filters".
 - A new major version adds this, and below 1.0.0 a new minor one too: "The store may need changes."
 - Name the person who can fix a problem: "Ask your developer to check the option proxyUrl."

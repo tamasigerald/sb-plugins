@@ -1,74 +1,83 @@
-# Storyblok Field Plugin in React
+# centra-picker
 
-This React project is designed to function as a Storyblok field plugin application. It showcases some fundamental features for field plugins, including value updates, modal toggling, and asset selection. The primary goal of this starter is to provide developers with a clear blueprint for creating custom field plugins.
+A Storyblok field plugin where editors pick products of a [Centra](https://centra.com) store and put them in order, or do the same with categories, brands or collections. The field shows what is picked, and opens the modal with the picker.
 
-To remove the example code, simply delete the `src/components/` directory and alter the imports and returned `JSX` in `src/App.tsx`.
+**In development.** Nothing can be installed yet, and [the picker](https://github.com/tamasigerald/sb-plugins/issues/13) isn't in the modal: the field only orders and removes what a story already has.
 
-For those who prefer to work with JavaScript instead of TypeScript, they can rename src/App.tsx to src/App.jsx.
+It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token.
 
-## Usage
+## Options
 
-For development, run the application locally with
+They are written in the field's settings, in the block's schema. The field says when one is wrong, and what it accepts.
 
-```shell
-npm run dev
-```
+| Option | Value | Without it |
+|---|---|---|
+| `proxyUrl` | URL of the proxy, with `https://` and without `/v1` or `/qa` at the end. `http://localhost` is accepted too, but [Chrome blocks it inside Storyblok](../../packages/sb-centra-proxy/README.md#development). `demo` shows invented items of every type, and needs no proxy | The field explains how to set it |
+| `environment` | `production` or `qa` | `production` |
+| `types` | What editors can pick: one or more of `product`, `category`, `brand` and `collection`, separated by commas | `product` |
+| `show` | Data to add to each product: `brand`, `collection`, `category` or up to 20 names of custom attributes, separated by commas | Picture, name, variant and product number |
+| `save` | Data to save next to each ID: one or more of `uri`, `name` and `productNumber`, separated by commas | Only the ID |
+| `min`, `max` | The least and the most items, from 1 to 10000 | No limit |
+| `pricelist` | ID of the price list whose prices are shown | No prices |
+| `updates` | `off`, to stop looking for new versions of the plugin | Space admins are told about them |
 
-and open the [Sandbox](https://plugin-sandbox.storyblok.com/field-plugin/).
+Options are part of the block's schema, and everyone who can read the schema can read them. Don't put a secret there.
 
-To build the project, run
+### What each type has
 
-```shell
-npm run build
-```
+`show` and `save` are one list for every type in `types`. Each type uses what it has and ignores the rest. A value that none of the field's types has is a wrong option.
 
-Deploy the field plugin with the CLI. Issue a [personal access token](https://app.storyblok.com/#/me/account?tab=token), rename `.env.local.example` to `.env.example`, open the file, set the value `STORYBLOK_PERSONAL_ACCESS_TOKEN`, and run
+| Type | Always shown | `show` adds | `save` accepts |
+|---|---|---|---|
+| `product` | Picture, name, variant and product number | `brand`, `collection`, `category` and custom attributes | `uri`, `name`, `productNumber` |
+| `category` | Name with its path, such as "Women / Shoes" | Nothing | `uri`, `name` |
+| `brand`, `collection` | Name | Nothing | `uri`, `name` |
 
-```shell
-npm run deploy
-```
+**A type that the connection doesn't support isn't offered,** such as brands and collections through Centra's Checkout API. If it is the only one of the field, the field says so. Prices and custom attributes that the connection doesn't have are left out.
 
-## Manifest File for Field Plugins
-
-The manifest file is a configuration that enhances the functionality of your field plugin. This JSON file, named `field-plugin.config.json` and located in your project's root folder, is optional but highly recommended.
-
-The manifest file allows you to configure [options](https://www.storyblok.com/docs/plugins/field-plugins#options) for your field plugin. When developing your field plugin with the [Sandbox](https://plugin-sandbox.storyblok.com/field-plugin), the options are applied by default. Also, the deploy command automatically applies the options in production. So, you no longer need to configure the options manually.
-
-### Configuring a Manifest File
-
-The options list within the file `field-plugin.config.json` should consist of key-value objects representing the essential options required for your field plugin to function correctly, along with their corresponding values. This is an example of how it should be structured:
+## What it saves
 
 ```json
-{
-  "options": [
-    {
-      "name": "myPluginInitialValue",
-      "value": 100
-    }
-  ]
-}
+{ "format": 1, "type": "category", "items": [{ "id": 7, "uri": "women/shoes" }] }
 ```
 
-Now, you just need to access these options in your code like in the example below:
+The items of one type, in the editor's order, with Centra's IDs. The rest is there only with the option `save`. The `name` of a category is its own, "Shoes", without its path.
 
-```js
-const { type, data, actions } = useFieldPlugin()
+- **What `save` adds is a copy.** It is written again when an editor changes the field, and not when the field opens, so it gets old when Centra changes. A missing item keeps the copy that it had, and so does one that couldn't be loaded.
+- **Opening the field changes nothing** in the story, whatever the options or Centra say.
+- **Data that it can't read is never touched.** The field says so.
 
-console.log(data.options.myPluginInitialValue)
-```
+## The selection
 
-## Clean up the boilerplate
+- **Ordering** works with the mouse, a finger or the keyboard: space picks an item up, the arrows move it, and space drops it. Screen readers hear its position.
+- **Removing** an item can be undone for 6 seconds, also after the modal opens or closes, unless the story has changed since.
+- **An item that Centra doesn't return** keeps its place, marked as missing. It may be inactive, or outside the markets that the proxy allows, and it may come back. Only an editor removes it.
+- **A product that some markets don't sell** says which ones.
+- **Fewer items than `min` or more than `max`** are explained in the field. The selection is saved all the same, so check the number in the store too. Missing items count.
+- **A wrong option** keeps the picker closed, and what is picked can still be ordered and removed. A wrong `save` leaves every copy as it was, and a wrong `min` or `max` sets no limit.
+- **A selection of a type that is no longer in `types`** is still shown.
 
-To start from a blank state, remove the example component `<FieldPluginExample />` from `src/App.tsx` with `<FieldPlugin />`.
-
-## Continuous delivery
-
-Set up [continuous delivery](https://www.storyblok.com/docs/plugins/field-plugins/continuous-delivery) with the CLI. Define an environmental variable `STORYBLOK_PERSONAL_ACCESS_TOKEN`, and use the `--name` and `--skipPrompts` options as such:
+## Development
 
 ```shell
-npm run deploy --name $NAME --skipPrompts
+bun run dev
 ```
 
-## Design system
+Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. Until the picker is there, a new field can only be empty. `test/field.browser.test.tsx` shows the demo with a selection of each type.
 
-[@storyblok/mui](https://www.npmjs.com/package/@storyblok/mui) contains components and a Storyblok theme for [MUI](https://mui.com/). To add it to this project, follow the instructions in the [README](https://github.com/storyblok/mui).
+To read a real store, use the plugin in a space: [publish it](../../README.md#try-a-plugin-in-a-space) with `bun run deploy centra-picker` at the root, and then write the URL of a proxy with `https://` in the option of the field.
+
+| Where | What is there |
+|---|---|
+| `src/options.ts`, `src/saved-selection.ts` | What the installer writes and what the story has, both checked |
+| `src/types.ts` | The types, their words, their path in the proxy and what each one can save |
+| `src/catalogue.ts`, `src/use-catalogue.ts` | Reading the items of a selection, what the connection supports, and the copies of `save` |
+| `src/use-selection.ts` | Each change to what the story has, and its undo |
+| `src/field.tsx`, `src/item-row.tsx` | The button that opens the picker, and the list under it |
+| `src/modal.tsx` | The place of the picker |
+| `src/demo/` | The invented proxy. Its items are in `packages/ui/demo/src/catalogue.ts` |
+| `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
+
+The requests to the proxy, the options that every plugin has and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra).
+
+The tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The ones that end in `.browser.test.tsx` need Google Chrome.
