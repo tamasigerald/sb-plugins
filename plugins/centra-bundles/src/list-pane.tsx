@@ -2,21 +2,20 @@ import type { Ref, RefObject } from 'react'
 import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from 'ui/components/button'
+import {
+  ListFilter,
+  ListScroller,
+  ListSearch,
+  ListStatus,
+  LoadingList,
+  ListPane as Pane,
+  ShowMore,
+} from 'ui/components/list-pane'
 import { MissingMark, MissingReason, NotSoldIn } from 'ui/components/marks'
 import { Picture } from 'ui/components/picture'
-import { Search } from 'ui/components/search'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from 'ui/components/select'
-import { Skeleton } from 'ui/components/skeleton'
 import { EmptyState, ErrorState } from 'ui/components/states'
-import { RefreshCwIcon, TriangleAlertIcon } from 'ui/lib/icons'
-import type { ProxyProblem } from 'ui/lib/proxy'
-import { cn } from 'ui/lib/utils'
+import { listRow } from 'ui/lib/list-row'
+import { canTryAgain, type ProxyProblem, STOPPED } from 'ui/lib/proxy'
 import { PROXY_PROBLEMS } from './proxy'
 import {
   ALL_CATEGORIES,
@@ -28,77 +27,34 @@ import {
 
 type ListProps = { list: BundleList }
 
-/** Next to a list that was already loaded, where there is only one line. */
-const STOPPED: Record<ProxyProblem, string> = {
-  down: 'The proxy stopped answering.',
-  centra: 'Centra stopped answering.',
-  storyblok: 'Storyblok stopped answering.',
-  denied: 'The proxy refused access.',
-  failed: 'The proxy failed.',
+/** With what these two mean for a bundle. */
+const STOPPED_BUNDLES: Record<ProxyProblem, string> = {
+  ...STOPPED,
   gone: 'Centra has no such bundle.',
-  // Trying again doesn't correct these, so they say who can.
-  token: 'No preview token. Ask a space admin.',
-  url: 'No proxy found. Ask your developer.',
-  qa: 'QA isn’t set up. Ask your developer.',
-  settings: 'Wrong proxy setup. Ask your developer.',
   unsupported: 'No bundle support. Ask your developer.',
 }
-const FOR_OTHERS: ProxyProblem[] = [
-  'token',
-  'url',
-  'qa',
-  'settings',
-  'unsupported',
-]
+
+const toItems = (names: string[]) =>
+  names.map((name) => ({ value: name, label: name }))
 
 function Filters({ list }: ListProps) {
   return (
     <>
-      <Select
+      <ListFilter
+        label="Category"
+        items={toItems([ALL_CATEGORIES, ...list.categories])}
         value={list.category}
-        onValueChange={(value) => list.setCategory(value ?? ALL_CATEGORIES)}
-      >
-        <SelectTrigger
-          aria-label="Category"
-          className="w-full"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent className="w-max min-w-(--anchor-width) max-w-(--available-width)">
-          {[ALL_CATEGORIES, ...list.categories].map((category) => (
-            <SelectItem
-              key={category}
-              value={category}
-            >
-              {category}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select
-        items={ORDER_FILTERS}
+        onValueChange={list.setCategory}
+      />
+      <ListFilter
+        label="Bundle order"
+        items={Object.entries(ORDER_FILTERS).map(([value, label]) => ({
+          value: value as OrderFilter,
+          label,
+        }))}
         value={list.order}
-        onValueChange={(value: OrderFilter | null) =>
-          list.setOrder(value ?? 'all')
-        }
-      >
-        <SelectTrigger
-          aria-label="Bundle order"
-          className="w-full"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {Object.entries(ORDER_FILTERS).map(([value, label]) => (
-            <SelectItem
-              key={value}
-              value={value}
-            >
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        onValueChange={list.setOrder}
+      />
     </>
   )
 }
@@ -111,76 +67,12 @@ const statusOf = ({ state, isRefreshing, total, all }: BundleList) => {
   return `${total} bundle${total === 1 ? '' : 's'}`
 }
 
-/** One line that is always there: the count, the progress, or what failed. */
-function Status({ list, onRetry }: ListProps & { onRetry: () => void }) {
-  return (
-    <div
-      aria-live="polite"
-      data-slot="status"
-      className="mt-2 flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap px-4 text-muted-foreground text-xs tabular-nums"
-    >
-      {list.state === 'ready' && list.problem ? (
-        <span className="flex items-center gap-1.5 text-destructive">
-          <TriangleAlertIcon
-            aria-hidden
-            className="size-3.5 shrink-0"
-          />
-          {STOPPED[list.problem]}
-          {!FOR_OTHERS.includes(list.problem) && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="relative rounded-sm font-medium underline underline-offset-2 before:absolute before:-inset-x-2.5 before:-inset-y-3.5 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-            >
-              Try again
-            </button>
-          )}
-        </span>
-      ) : (
-        statusOf(list)
-      )}
-    </div>
-  )
-}
-
-/** The width of each name that is loading, so they don't look like a table. */
-const LOADING_NAMES = [
-  90, 137, 184, 121, 168, 105, 152, 199, 136, 183, 120, 167,
-]
-
-function LoadingRows() {
-  return (
-    <ul aria-hidden>
-      {LOADING_NAMES.map((width) => (
-        <li
-          key={width}
-          className="flex h-12 items-center gap-2.5 px-4"
-        >
-          <Skeleton className="size-8" />
-          <Skeleton
-            className="h-3.5"
-            style={{ width }}
-          />
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 type RowProps = {
   row: Row
   isOpen: boolean
   onOpen: (id: number) => void
   onRemoveOrder: (id: number) => void
 }
-
-const rowLook = (isOpen: boolean) =>
-  cn(
-    'w-full rounded-lg px-3 text-left transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2',
-    isOpen
-      ? 'bg-muted forced-colors:outline-2 forced-colors:-outline-offset-2'
-      : 'hover:bg-accent active:bg-muted',
-  )
 
 /** Its button is next to the one that opens it, and not inside. */
 function MissingRow({ row, isOpen, onOpen, onRemoveOrder }: RowProps) {
@@ -191,7 +83,7 @@ function MissingRow({ row, isOpen, onOpen, onRemoveOrder }: RowProps) {
         data-bundle={row.id}
         aria-current={isOpen || undefined}
         onClick={() => onOpen(row.id)}
-        className={cn(rowLook(isOpen), 'grid justify-items-start gap-1 py-2')}
+        className={listRow(isOpen, 'grid justify-items-start gap-1 py-2')}
       >
         <span className="flex min-h-7 items-center pr-30 font-medium pointer-coarse:min-h-11">
           {row.name}
@@ -226,10 +118,7 @@ function BundleRow(props: RowProps) {
         data-bundle={row.id}
         aria-current={isOpen || undefined}
         onClick={() => onOpen(row.id)}
-        className={cn(
-          rowLook(isOpen),
-          'flex min-h-12 items-center gap-2.5 py-1.5',
-        )}
+        className={listRow(isOpen, 'flex min-h-12 items-center gap-2.5 py-1.5')}
       >
         <Picture
           src={bundle.picture?.url}
@@ -269,10 +158,7 @@ type Props = ListProps & {
   className?: string
 }
 
-/**
- * The search and the filters stay over the list. Where there is little height
- * they scroll with it, so the whole pane scrolls and not only the list.
- */
+/** The search, the filters and the bundles. */
 export function ListPane({
   ref,
   list,
@@ -314,7 +200,7 @@ export function ListPane({
   }
 
   const rows = () => {
-    if (list.state === 'loading') return <LoadingRows />
+    if (list.state === 'loading') return <LoadingList />
     if (list.state === 'error') {
       return (
         <ErrorState
@@ -377,49 +263,27 @@ export function ListPane({
           ))}
         </ul>
         {list.next > 0 && (
-          <div className="p-3">
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={showMore}
-            >
-              Show {list.next} more
-            </Button>
-          </div>
+          <ShowMore onClick={showMore}>Show {list.next} more</ShowMore>
         )}
       </>
     )
   }
 
+  const problem = list.state === 'ready' ? list.problem : undefined
   return (
-    <div
+    <Pane
       ref={ref}
-      data-slot="list-pane"
-      className={cn('flex shrink-0 flex-col short:overflow-y-auto', className)}
+      className={className}
     >
-      <search className="grid grid-cols-1 gap-2 px-3 pt-3 @xs:grid-cols-2">
-        <div className="flex gap-2 @xs:col-span-2">
-          <Search
-            ref={searchRef}
-            label="Search bundles"
-            value={list.query}
-            onValueChange={andScrollUp(list.setQuery)}
-          />
-          <Button
-            ref={fresh}
-            size="icon-field"
-            variant="outline"
-            aria-label="Get fresh data from Centra"
-            aria-busy={list.isRefreshing}
-            onClick={list.refresh}
-          >
-            <RefreshCwIcon
-              className={cn(
-                list.isRefreshing && 'animate-spin motion-reduce:animate-none',
-              )}
-            />
-          </Button>
-        </div>
+      <ListSearch
+        searchRef={searchRef}
+        freshRef={fresh}
+        label="Search bundles"
+        value={list.query}
+        onValueChange={andScrollUp(list.setQuery)}
+        isRefreshing={list.isRefreshing}
+        onRefresh={list.refresh}
+      >
         <Filters
           list={{
             ...list,
@@ -427,17 +291,14 @@ export function ListPane({
             setOrder: andScrollUp(list.setOrder),
           }}
         />
-      </search>
-      <Status
-        list={list}
-        onRetry={refresh}
-      />
-      <div
-        ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto border-t py-1 short:flex-none short:overflow-visible"
+      </ListSearch>
+      <ListStatus
+        problem={problem && STOPPED_BUNDLES[problem]}
+        onRetry={problem && canTryAgain(problem) ? refresh : undefined}
       >
-        {rows()}
-      </div>
-    </div>
+        {statusOf(list)}
+      </ListStatus>
+      <ListScroller ref={scroller}>{rows()}</ListScroller>
+    </Pane>
   )
 }
