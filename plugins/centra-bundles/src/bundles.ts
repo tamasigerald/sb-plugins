@@ -1,6 +1,7 @@
 import type { Bundle, BundleType, Found, Page, Product } from 'sb-centra-client'
+import { detailsQuery } from 'ui/lib/product-details'
+import { type AskProxy, ProxyFailure, problemOf } from 'ui/lib/proxy'
 import type { Options } from './options'
-import { type AskProxy, ProxyFailure, problemOf } from './proxy'
 
 /** A bundle as the list has it. Only the bundle alone has its sections. */
 export type ListedBundle = Product & { bundleType: BundleType }
@@ -80,21 +81,11 @@ export const readBundles = async (
   return [...found.values()]
 }
 
-const DETAILS = ['brand', 'collection', 'category']
-
 /** The path of a bundle, with what the installer wants to see of each product. */
 export const pathOf = (
   id: number,
-  { show, priceList }: Pick<Options, 'show' | 'priceList'>,
-) => {
-  const query = new URLSearchParams()
-  const details = show.filter((name) => DETAILS.includes(name))
-  const attributes = show.filter((name) => !DETAILS.includes(name))
-  if (details.length > 0) query.set('include', details.join())
-  if (attributes.length > 0) query.set('attributes', attributes.join())
-  if (priceList) query.set('priceList', String(priceList))
-  return `bundles/${id}?${query}`
-}
+  options: Pick<Options, 'show' | 'priceList'>,
+) => `bundles/${id}?${detailsQuery(options)}`
 
 const hasId = (value: unknown) => Number.isSafeInteger(Object(value).id)
 

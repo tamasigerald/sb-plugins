@@ -5,7 +5,7 @@ import { bundles, detailOf } from './data'
 
 export type HardProduct = { id: number } & Pick<
   ComponentProps<typeof ProductRow>,
-  'name' | 'detail' | 'picture' | 'price' | 'mark' | 'notSoldIn'
+  'name' | 'detail' | 'picture' | 'price' | 'mark' | 'notSoldIn' | 'hasPicture'
 >
 
 const pictureAt = (index: number) =>
@@ -57,6 +57,18 @@ export const HARD_PRODUCTS: HardProduct[] = [
     picture: pictureAt(0),
     price: '€65.00',
   },
+]
+
+/** What only a field has: no picture, or no room for why an item is missing. */
+export const FIELD_ROWS: HardProduct[] = [
+  {
+    id: 1,
+    name: 'Clothing / Made to last / Organic cotton / T-shirts with a boxy fit',
+    hasPicture: false,
+  },
+  { id: 2, name: 'Category 9012', mark: 'missing', hasPicture: false },
+  { id: 3, name: 'Product 9004', mark: 'missing' },
+  { id: 4, name: 'Old hat', detail: 'HA-1004', mark: 'missing' },
 ]
 
 const everyProduct = [

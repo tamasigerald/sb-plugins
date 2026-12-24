@@ -1,4 +1,5 @@
 import axe from 'axe-core'
+import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
@@ -367,6 +368,59 @@ describe('what arrives later', () => {
       expect(placeOf()).toEqual(before)
     },
   )
+})
+
+describe('a product row in a narrow field', () => {
+  const placesOf = async (
+    props: Partial<ComponentProps<typeof ProductRow>>,
+  ) => {
+    await render(
+      <div
+        className="@container flex"
+        style={{ width: 300 }}
+      >
+        <ProductRow
+          name="Mug"
+          {...props}
+        />
+      </div>,
+    )
+    const row = document.querySelector('[data-slot="product-row"]')
+    const [first, ...others] = [...(row?.children ?? [])]
+      .filter((part) => part.clientHeight > 0)
+      .map((part) => part.getBoundingClientRect())
+    const box = row?.getBoundingClientRect()
+    if (!first || !box) throw new Error('A part is missing')
+    return { box, first, last: others.at(-1) ?? first }
+  }
+  const middleOf = ({ top, height }: DOMRect) => top + height / 2
+
+  it.each([
+    ['nothing under its name', {}],
+    ['a mark', { mark: 'new' }],
+    ['a price', { price: '€18.00' }],
+    ['a button', { children: <button type="button">Remove</button> }],
+  ] as const)('has its picture in the middle, with %s', async (_, props) => {
+    const { box, first } = await placesOf(props)
+    expect(middleOf(first)).toBeCloseTo(middleOf(box), 0)
+  })
+
+  it('has the mark of a new product under its name', async () => {
+    const { first } = await placesOf({ mark: 'new' })
+    const mark = page.getByText('New').element().getBoundingClientRect()
+    expect(mark.height).toBeGreaterThan(0)
+    expect(mark.left).toBeGreaterThan(first.right)
+  })
+
+  it('gives all its width to the name and the price without a picture', async () => {
+    const { box, first, last } = await placesOf({
+      hasPicture: false,
+      price: '€18.00',
+    })
+    expect(first.width).toBe(box.width)
+    expect(last.left).toBe(box.left)
+    expect(last.top).toBeGreaterThanOrEqual(first.bottom)
+  })
 })
 
 it('has no accessibility problem in the dark field of a plugin without a modal', async () => {

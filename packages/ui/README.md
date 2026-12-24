@@ -19,7 +19,7 @@ mount(<App />)
 - Start the plugin with `mount`. Storyblok's page for a plugin has an old stylesheet that wins over Tailwind, and `mount` removes it. Storyblok's sandbox doesn't have it, so look at every plugin in a real space too.
 - The font is two files that Vite has to put inside the plugin: set `build.assetsInlineLimit` as `vite.config.ts` does here.
 - `src/styles/notices.css` has the licences of the font and of Storyblok's colours. They stay in the compiled file only while it is the first import of `globals.css`.
-- Import everything that is seen from `ui`, and never from the library behind it: Biome refuses that. Icons are in `ui/lib/icons` and notices in `ui/lib/toast`. Add there what is missing.
+- Import everything that is seen from `ui`, and never from the library behind it: Biome refuses that. Icons are in `ui/lib/icons` and notices in `ui/lib/toast`, with `FIELD_NOTICE` for the ones of a field. Add there what is missing.
 
 To add a control, run `bunx shadcn@latest add <name>` in this folder, and then give it the measures of `DESIGN.md`.
 
@@ -30,7 +30,8 @@ To add a control, run `bunx shadcn@latest add <name>` in this folder, and then g
 | `modal-frame` | The bar with the title and "Done", Escape, and the last line. Everything inside measures itself with container queries, so a component used outside it needs a parent with `@container` |
 | `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row. A plugin can make its own handle with `useSortableItem`. After a number is typed with Enter, the list scrolls to the item |
 | `section-header` | The line above a list. Without a title, it is loading. Where it is sticky, what scrolls needs `scroll-pt-12`, so that no item stops under it, nor its outline |
-| `product-row`, `product-card` | A product, in a list or alone, and a product that is dragged as a whole in a `sortable-list` with the layout `grid`. That list takes its class from `GRID` in `lib/sortable` |
+| `field-button` | What opens the modal: what the field has, the QA mark, and an error in the place of the text under it, with "Try again" when that can help |
+| `product-row`, `product-card` | A product, in a list or alone, and a product that is dragged as a whole in a `sortable-list` with the layout `grid`. That list takes its class from `GRID` in `lib/sortable`. A row is also for what has no picture, with `hasPicture={false}`, and where the list says once why its items are missing, with `hasReason={false}` |
 | `marks` | New, missing with its reason, QA, and the markets that don't sell an item |
 | `picture` | The picture of a product, or an icon when there is none or it can't be loaded |
 | `search` | Escape clears it first, and then closes the modal |
@@ -45,6 +46,16 @@ A plugin with a modal calls `useFieldPlugin({ enablePortalModal: true })`, so St
 - Call `useModal` once, at the root of the plugin. It gives `openModal`, `closeModal` and the `ref` of the field, and does the theme, the height and the focus.
 - What the next page needs goes through `lib/previous-page`: `leave(name, value)` each time it changes, and `leftByPrevious(name)` in the first render. Check what you read, because other plugins can write there, and never leave a secret.
 - While the SDK is loading, show nothing when `isModalExpected()`, and otherwise an empty field as high as `previousFieldHeight()`.
+
+### Reading Centra
+
+Three files are for the plugins that read a store through [`sb-centra-proxy`](../sb-centra-proxy/README.md):
+
+| Where | What is there |
+|---|---|
+| `lib/centra-options` | The options that all of them have, checked, and `createReader` for the ones of a plugin |
+| `lib/proxy` | `connect`, which asks the proxy with the editor's token and gives it to no other address, and what to say of each error |
+| `lib/product-details` | What the options `show` and `pricelist` ask of each product, and its line of details |
 
 ### The version line
 
@@ -70,7 +81,7 @@ const newVersion = useNewVersion({
 
 ## The demo
 
-`demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. A plugin's own demo mode takes the same products from `ui/demo/products`. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
+`demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. A plugin's own demo mode takes the same products from `ui/demo/catalogue`, as the proxy would give them. Its categories, brands and collections are there too. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
 
 Its button "Open every shared component", or `#components` at the end of its URL outside Storyblok, opens a page with each shared component in hard cases.
 

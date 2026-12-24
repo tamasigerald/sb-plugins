@@ -576,7 +576,7 @@ describe('each product', () => {
     )
     expect(details.map((one) => one?.textContent)).toEqual([
       'EX-1',
-      'EX-103 · care: Dry clean, Iron cold',
+      'EX-103\u00a0· care: Dry clean, Iron cold',
     ])
   })
 

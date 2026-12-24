@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react'
 import { Button } from 'ui/components/button'
 import { SortableList } from 'ui/components/sortable-list'
 import { PlusIcon } from 'ui/lib/icons'
-import { toast } from 'ui/lib/toast'
+import { FIELD_NOTICE, toast } from 'ui/lib/toast'
 import { cn } from 'ui/lib/utils'
 import { charactersOf, countOf, countText, UNSAVED } from './problems'
 import { focusText } from './text-element'
@@ -22,14 +22,6 @@ const labelOf = ({ text }: Row, most = 40) => {
     .trimEnd()}…`
 }
 
-/** Low enough to cover the version line and not "Add a text", with its shadow. */
-const NOTICE = {
-  // One is shown at a time, and the keyboard can't go to those behind it.
-  toast: 'px-3! py-1.5! shadow-raised! data-[visible=false]:invisible',
-  content: 'min-w-0',
-  title: 'truncate',
-}
-
 /** One row for each text, to write in, order and remove. */
 export function Field(props: RowsProps) {
   const { rows, problems, unsaved, caret, ...list } = useRows(props)
@@ -44,7 +36,8 @@ export function Field(props: RowsProps) {
     if (!undo) return
     const name = `“${labelOf(row, 20)}”`
     toast(`${name} removed`, {
-      classNames: NOTICE,
+      // Low enough to cover the version line and not "Add a text".
+      classNames: FIELD_NOTICE,
       action: {
         label: 'Undo',
         onClick: () => undo(`${name} is back`),

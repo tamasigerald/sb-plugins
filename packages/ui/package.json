@@ -14,7 +14,8 @@
     "./components/*": "./src/components/*.tsx",
     "./lib/*": "./src/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts",
-    "./demo/products": "./demo/src/data.ts"
+    "./demo/products": "./demo/src/data.ts",
+    "./demo/catalogue": "./demo/src/catalogue.ts"
   },
   "scripts": {
     "dev": "vite",
@@ -52,6 +53,8 @@
     "axe-core": "catalog:",
     "jsdom": "catalog:",
     "playwright": "catalog:",
+    "sb-centra-client": "workspace:^",
+    "sb-centra-proxy": "workspace:^",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

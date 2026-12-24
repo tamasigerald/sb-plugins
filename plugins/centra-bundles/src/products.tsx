@@ -2,7 +2,8 @@ import { Button } from 'ui/components/button'
 import { ProductCard } from 'ui/components/product-card'
 import { ProductRow } from 'ui/components/product-row'
 import { SortableHandle, SortablePosition } from 'ui/components/sortable-list'
-import { detailOf, type Item, labelOf, nameOf } from './bundle-items'
+import { detailOf } from 'ui/lib/product-details'
+import { type Item, labelOf, nameOf } from './bundle-items'
 
 type Props = {
   item: Item

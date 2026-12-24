@@ -1,5 +1,6 @@
-import { type ReactNode, useRef, useState } from 'react'
+import { type ComponentProps, type ReactNode, useRef, useState } from 'react'
 import { Button } from '#components/button'
+import { FieldButton } from '#components/field-button'
 import {
   MissingMark,
   MissingReason,
@@ -20,12 +21,14 @@ import {
 import { EmptyState, ErrorState } from '#components/states'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#components/tabs'
 import { VersionLine } from '#components/version-line'
-import type { NewVersion } from '#lib/new-version'
+import { LayersIcon } from '#lib/icons'
+import { PROXY_PROBLEMS } from '#lib/proxy'
 import { toast } from '#lib/toast'
 import { cn } from '#lib/utils'
 import { summaryOf } from './data'
 import { useDemo } from './demo-context'
 import {
+  FIELD_ROWS,
   HARD_PRODUCTS,
   type HardProduct,
   HUNDREDS,
@@ -184,12 +187,13 @@ function Searching() {
   )
 }
 
+/** A column of the editor, as narrow as it can be. */
 function InField({
   isDark,
-  ...line
+  children,
 }: {
   isDark?: boolean
-  newVersion?: NewVersion
+  children: ReactNode
 }) {
   return (
     <div
@@ -198,11 +202,31 @@ function InField({
         isDark && 'dark',
       )}
     >
-      <VersionLine
-        version="0.1.0"
-        {...line}
-      />
+      {children}
     </div>
+  )
+}
+
+/** One with orders, and what is different in this case. */
+function FieldButtonCase(
+  props: Partial<ComponentProps<typeof FieldButton>> & { isDark?: boolean },
+) {
+  const { isDark, ...button } = props
+  return (
+    <InField isDark={isDark}>
+      <div className="py-3">
+        <FieldButton
+          icon={<LayersIcon />}
+          title="12 custom orders"
+          description="Open to change them or add more"
+          isQa={false}
+          isTrying={false}
+          onRetry={() => toast('This page has no server to ask')}
+          onOpen={() => toast('This page has no modal to open')}
+          {...button}
+        />
+      </div>
+    </InField>
   )
 }
 
@@ -234,6 +258,44 @@ export function ComponentsPage() {
           about="The same products without an order, as a picker shows them."
         >
           <Searching />
+        </Part>
+        <Part
+          title="Field button"
+          about="In a field of 300 px. It is as high with an error as without it, and higher in QA. A wrong option leaves nothing to press."
+        >
+          <div className="flex flex-wrap items-start gap-3">
+            <FieldButtonCase />
+            <FieldButtonCase contentProblem="Pick 2 more. 1 missing, maybe inactive or not sold here." />
+            <FieldButtonCase
+              isDark
+              proxyProblem={PROXY_PROBLEMS.down}
+            />
+            <FieldButtonCase
+              isQa
+              proxyProblem={PROXY_PROBLEMS.token}
+            />
+            <FieldButtonCase problem="The option environment is wrong. Ask your developer to write production or qa." />
+          </div>
+        </Part>
+        <Part
+          title="Rows of a field"
+          about="Without a picture, and without why an item is missing, which the button over the list says once."
+        >
+          <InField>
+            <ul>
+              {FIELD_ROWS.map(({ id, ...row }) => (
+                <li
+                  key={id}
+                  className="flex min-h-14 items-center border-b py-1.5 last:border-b-0"
+                >
+                  <ProductRow
+                    {...row}
+                    hasReason={false}
+                  />
+                </li>
+              ))}
+            </ul>
+          </InField>
         </Part>
         <Part
           title="Marks"
@@ -333,13 +395,22 @@ export function ComponentsPage() {
           about="In a field of 300 px, in both themes. The last line of this modal has one too."
         >
           <div className="flex flex-wrap gap-3">
-            <InField />
-            <InField newVersion={VERSIONS.patch} />
-            <InField newVersion={VERSIONS.long} />
-            <InField
-              isDark
-              newVersion={VERSIONS.breaking}
-            />
+            <InField>
+              <VersionLine version="0.1.0" />
+            </InField>
+            {[VERSIONS.patch, VERSIONS.long, VERSIONS.breaking].map(
+              (newVersion) => (
+                <InField
+                  key={newVersion?.version}
+                  isDark={newVersion === VERSIONS.breaking}
+                >
+                  <VersionLine
+                    version="0.1.0"
+                    newVersion={newVersion}
+                  />
+                </InField>
+              ),
+            )}
           </div>
         </Part>
       </div>

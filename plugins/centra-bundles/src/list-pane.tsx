@@ -15,8 +15,9 @@ import {
 import { Skeleton } from 'ui/components/skeleton'
 import { EmptyState, ErrorState } from 'ui/components/states'
 import { RefreshCwIcon, TriangleAlertIcon } from 'ui/lib/icons'
+import type { ProxyProblem } from 'ui/lib/proxy'
 import { cn } from 'ui/lib/utils'
-import { PROXY_PROBLEMS, type ProxyProblem } from './proxy'
+import { PROXY_PROBLEMS } from './proxy'
 import {
   ALL_CATEGORIES,
   type BundleList,

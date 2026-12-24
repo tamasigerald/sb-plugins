@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
+import type { AskProxy } from 'ui/lib/proxy'
 import { describe, expect, it } from 'vitest'
-import type { AskProxy } from '../src/proxy'
 import { useBundleList } from '../src/use-bundle-list'
 
 const storeOf =

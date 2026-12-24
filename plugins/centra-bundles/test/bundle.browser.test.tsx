@@ -1,10 +1,10 @@
 import axe from 'axe-core'
 import type { Bundle } from 'sb-centra-client'
+import { type AskProxy, ProxyFailure } from 'ui/lib/proxy'
 import { showTheme } from 'ui/lib/theme'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { demoProxy } from '../src/demo/proxy'
-import { type AskProxy, ProxyFailure } from '../src/proxy'
 import { isStill, openStory, type Size, setTouch } from './open-story'
 
 // The first bundle of the demo: 5 tables, 9 chairs and 4 lamps.

@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { announce } from 'ui/lib/announce'
 import { leave, leftByPrevious } from 'ui/lib/previous-page'
+import { type AskProxy, connect, type ProxyProblem } from 'ui/lib/proxy'
+import { demoProxy } from './demo/proxy'
 import type { Options } from './options'
-import {
-  type AskProxy,
-  checkProxy,
-  connect,
-  PROXY_PROBLEMS,
-  type ProxyProblem,
-} from './proxy'
+import { checkProxy, PROXY_PROBLEMS } from './proxy'
 
 /** Long enough to see that something was tried when the answer is immediate. */
 const SHORTEST_TRY = 400
@@ -49,7 +45,11 @@ export const useProxyCheck = (
     () =>
       proxyUrl === undefined
         ? undefined
-        : connect({ proxyUrl, environment }, () => latestToken.current),
+        : connect(
+            { proxyUrl, environment },
+            () => latestToken.current,
+            demoProxy,
+          ),
     [proxyUrl, environment],
   )
 

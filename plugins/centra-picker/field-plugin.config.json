@@ -1,0 +1,13 @@
+{
+  "options": [
+    { "name": "proxyUrl", "value": "demo" },
+    { "name": "environment", "value": "production" },
+    { "name": "types", "value": "product" },
+    { "name": "show", "value": "" },
+    { "name": "save", "value": "" },
+    { "name": "min", "value": "" },
+    { "name": "max", "value": "" },
+    { "name": "pricelist", "value": "" },
+    { "name": "updates", "value": "" }
+  ]
+}
