@@ -30,7 +30,7 @@ export type States = {
 
 export const FIELD_ERRORS: Record<FieldError, string> = {
   url: 'The proxy’s URL is missing or wrong. Ask your developer to check the option proxyUrl.',
-  down: 'The proxy doesn’t answer. Try again in a minute, or tell your developer.',
+  down: 'No proxy answers. Try again, or ask your developer to check proxyUrl.',
   denied:
     'The proxy refused access. Ask your developer to add this space to it.',
   token: 'There is no preview token. A space admin can create one in Settings.',
