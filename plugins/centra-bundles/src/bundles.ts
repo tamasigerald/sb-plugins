@@ -7,6 +7,8 @@ export type ListedBundle = Product & { bundleType: BundleType }
 /** The most that the proxy gives in one answer. */
 const MOST_ITEMS = 100
 const MOST_ID = 2 ** 31 - 1
+/** How many times the products are read when they change meanwhile. */
+const MOST_READS = 3
 /** How many pages are asked for at the same time. */
 const AT_ONCE = 4
 
@@ -55,10 +57,10 @@ export const readBundles = async (
   const fresh = '&fresh=true'
   let end = isFresh ? fresh : ''
   let { products, isWhole } = await readProducts(ask, end)
-  if (!isWhole) {
+  for (let reads = 1; !isWhole && reads < MOST_READS; reads++) {
     // The pages that the proxy remembers can be of different moments.
     end = fresh
-    products = (await readProducts(ask, end)).products
+    ;({ products, isWhole } = await readProducts(ask, end))
   }
 
   const found = new Map<number, ListedBundle>()
