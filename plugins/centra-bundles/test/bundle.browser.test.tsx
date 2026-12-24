@@ -194,6 +194,39 @@ describe.each<[string, Size, boolean]>([
   )
 })
 
+it('asks for a bundle only when it is opened, where one pane fits', async () => {
+  const asked: string[] = []
+  await openStory([352, 612], {
+    ask: (path) => {
+      asked.push(path)
+      return demoProxy(path)
+    },
+  })
+  await expect
+    .poll(() => document.querySelector('[data-bundle="501"]'))
+    .not.toBeNull()
+  await wait(100)
+  const isBundle = (path: string) => path.startsWith('bundles/')
+  expect(asked.filter(isBundle)).toEqual([])
+  await openBundle()
+  await expect.element(section(1)).toBeVisible()
+  expect(asked.filter(isBundle)).toEqual(['bundles/501?'])
+})
+
+it('lines up the arrow and the dots with the name of the section on a phone', async () => {
+  await setTouch(true)
+  await openStory([352, 612], { saved: ordered() })
+  await openBundle()
+  await expect.element(section(1)).toBeVisible()
+  const { left } = boxOf(get('h3'))
+  const arrow = boxOf(get('[aria-label="All bundles"] svg')).left
+  // The icon has room around its dots.
+  const dots = boxOf(get('[data-slot=sortable-handle] circle')).left
+  expect(Math.abs(arrow - left)).toBeLessThanOrEqual(2)
+  expect(Math.abs(dots - left)).toBeLessThanOrEqual(2)
+  await setTouch(false)
+})
+
 it('scrolls the title and the buttons away on a phone on its side', async () => {
   await setTouch(true)
   await openStory([780, 276], { saved: ordered() })
@@ -204,6 +237,13 @@ it('scrolls the title and the buttons away on a phone on its side', async () => 
   const [, second, third] = document.querySelectorAll(
     '[data-slot=sortable-item]',
   )
+  const pane = title.parentElement?.parentElement?.parentElement as Element
+  pane.scrollTop = pane.scrollHeight
+  const last = [...document.querySelectorAll('[data-slot=sortable-item]')].at(
+    -1,
+  )
+  expect(boxOf(pane).bottom - boxOf(last as Element).bottom).toBe(24)
+  pane.scrollTop = 0
   third?.scrollIntoView({ block: 'end' })
   const top = boxOf(get('header')).bottom
   expect(boxOf(title).bottom).toBeLessThan(top)
@@ -280,6 +320,12 @@ describe('moving a product', () => {
   })
 
   it('slides nothing when the view or the bundle changes', async () => {
+    // Also when a product was on its way.
+    await page
+      .getByRole('textbox', { name: 'Position of Alder extendable table, Oat' })
+      .fill('3')
+    at(1, 0).querySelector('form')?.requestSubmit()
+    expect(await slides()).toBe(true)
     get('[data-slot=toggle-group] [aria-pressed=false]').click()
     expect(await slides()).toBe(false)
     expect(document.querySelector('[data-slot=product-card]')).not.toBeNull()
@@ -295,8 +341,11 @@ describe('moving a product', () => {
     const [first, second, third, ...rest] = names(1)
     const from = middleOf(at(1, 0))
     const to = middleOf(at(1, 2))
+    const card = at(1, 0).querySelector('button') as HTMLElement
+    expect(getComputedStyle(card).cursor).toBe('grab')
     await mouse.down(from)
     await slide(mouse, from, to)
+    expect(getComputedStyle(card).cursor).toBe('grabbing')
     await mouse.up(to)
     await expect.poll(() => names(1)).toEqual([second, third, first, ...rest])
   })
@@ -394,6 +443,9 @@ describe.each<[string, Size]>([
       }
       const list = section(1).element().parentElement as HTMLElement
       expect(list.scrollWidth).toBe(list.clientWidth)
+      for (const text of list.querySelectorAll('[class*=line-clamp]')) {
+        expect(text.scrollWidth).toBe(text.clientWidth)
+      }
       // Safari zooms into a field with a smaller text, and doesn't zoom out.
       const field = getComputedStyle(at(1, 0).querySelector('input') as Element)
       expect(field.fontSize).toBe('16px')
@@ -402,9 +454,45 @@ describe.each<[string, Size]>([
 })
 
 it.each(['Rows', 'Pictures'])(
-  'what gets the focus is never under the name of its section, as %s',
+  'cuts long details at three lines, and never why a product is missing, as %s',
   async (view) => {
-    await openStory([1230, 500], { saved: ordered() })
+    // The narrowest pictures: two in each line.
+    await openStory([view === 'Rows' ? 270 : 308, 612], {
+      saved: MARKED,
+      ask: withBundle((bundle) =>
+        JSON.parse(
+          JSON.stringify(bundle).replaceAll(
+            '"Oat"',
+            `"${'Oat and '.repeat(40)}"`,
+          ),
+        ),
+      ),
+    })
+    await openBundle()
+    await press(view)
+    await expect.element(section(1)).toBeVisible()
+    // The space that a reader can ask for between letters (WCAG 1.4.12).
+    const list = section(1).element() as HTMLElement
+    list.style.letterSpacing = '0.12em'
+    const [reason, details] = [at(1, 0), at(1, 1)].map((product) =>
+      [...product.querySelectorAll('.text-pretty')].at(0),
+    ) as [Element, Element]
+    expect(reason.textContent).toMatch(/^It may be/)
+    expect(boxOf(reason).height).toBeGreaterThan(48)
+    expect(reason.scrollHeight).toBe(reason.clientHeight)
+    expect(details.textContent).toMatch(/^Oat and/)
+    expect(boxOf(details).height).toBe(48)
+  },
+)
+
+it.each<[string, number]>([
+  ['Rows', 500],
+  ['Pictures', 500],
+  ['Rows', 400],
+])(
+  'what gets the focus is never under the name of its section, as %s in %s px',
+  async (view, height) => {
+    await openStory([1230, height], { saved: ordered() })
     await expect.element(section(3)).toBeVisible()
     await press(view)
     at(3, 3).querySelector('button')?.focus()

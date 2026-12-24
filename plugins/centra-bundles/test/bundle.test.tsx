@@ -57,6 +57,9 @@ const askedBundles = (network: ReturnType<typeof serve>) =>
 
 const section = (number: number) =>
   screen.findByRole('region', { name: `Section ${number}` })
+const summary = async (number = 1) =>
+  (await section(number)).querySelector('[data-slot=section-header] span')
+    ?.textContent
 const items = async (number = 1) =>
   within(await section(number)).queryAllByRole('listitem')
 const texts = async (number = 1) =>
@@ -70,6 +73,7 @@ const move = async (user: UserEvent, name: RegExp, to: number) => {
 const button = (name: RegExp) => screen.getByRole('button', { name })
 const title = (name = 'Example outfit') =>
   screen.getByRole('heading', { level: 2, name })
+const status = () => document.querySelector('[data-slot=status]')?.textContent
 const announced = () => document.querySelector('#announcements')?.textContent
 
 beforeEach(() => {
@@ -85,18 +89,26 @@ describe('ordering the products', () => {
       expect.stringMatching(/Example trousers/),
       expect.stringMatching(/Example shirt/),
     ])
+    // Without products, a section is only its name.
+    expect(await summary(2)).toBe('0 products')
+    expect(within(await section(2)).queryByRole('list')).toBeNull()
     expect(screen.queryByText('New')).toBeNull()
     expect(button(/^Reset to Centra’s order$/)).toBeDisabled()
     expect(events).not.toContain('update')
   })
 
   it('saves the order of every section when a product moves', async () => {
-    serve()
+    changing(serve(), ({ sections: [first, second], ...bundle }) => ({
+      ...bundle,
+      sections: [first, { ...second, products: first?.products.slice(0, 2) }],
+    }))
     const { user, saved: stored } = await openModal(real())
     await section(1)
     await move(user, /^Position of Example shirt/, 1)
     expect(stored).toEqual([
-      saved(orderOf(501, [12, [SHIRT, SCARF, TROUSERS]], [11, []])),
+      saved(
+        orderOf(501, [12, [SHIRT, SCARF, TROUSERS]], [11, [SCARF, TROUSERS]]),
+      ),
     ])
     expect((await texts())[0]).toMatch(/Example shirt/)
     await waitFor(() =>
@@ -157,7 +169,7 @@ describe('a bundle that changed in Centra after it was ordered', () => {
       expect.stringMatching(/Hidden scarf/),
       expect.stringMatching(/Example trousers.*New/),
     ])
-    expect(await section(1)).toHaveTextContent('3 products, 1 new')
+    expect(await summary()).toBe('3 products, 1 new')
     expect(stored).toEqual([])
 
     await move(user, /^Position of Example trousers/, 2)
@@ -165,7 +177,7 @@ describe('a bundle that changed in Centra after it was ordered', () => {
       saved(orderOf(501, [12, [SHIRT, TROUSERS, SCARF]], [11, []])),
     ])
     expect(screen.queryByText('New')).toBeNull()
-    expect(await section(1)).toHaveTextContent('3 products')
+    expect(await summary()).toBe('3 products')
   })
 
   it('keeps the place of a missing one, also when others move', async () => {
@@ -176,7 +188,7 @@ describe('a bundle that changed in Centra after it was ordered', () => {
     expect(missing).toHaveTextContent(`Product ${LOST}`)
     expect(missing).toHaveTextContent('Missing in Centra')
     expect(missing).toHaveTextContent('It may be inactive, or outside')
-    expect(await section(1)).toHaveTextContent('4 products, 1 missing')
+    expect(await summary()).toBe('4 products, 1 missing')
 
     await move(user, /^Position of Example trousers/, 1)
     expect(stored).toEqual([
@@ -198,8 +210,8 @@ describe('a bundle that changed in Centra after it was ordered', () => {
     )
     const { user, saved: stored } = await openModal({ ...real(), content })
     // In Centra's order, whatever the story has.
-    expect(await section(1)).toHaveTextContent('2 products, 2 new')
-    expect(await section(2)).toHaveTextContent('3 products')
+    expect(await summary(1)).toBe('2 products, 2 new')
+    expect(await summary(2)).toBe('3 products')
     expect((await texts(2))[0]).toMatch(/Example shirt/)
     expect(screen.queryByText(`Product ${LOST}`)).toBeNull()
 
@@ -222,14 +234,12 @@ describe('a bundle that changed in Centra after it was ordered', () => {
 })
 
 describe('removing a missing product', () => {
+  const other = orderOf(502, [12, [LOST]])
   const content = saved(
     orderOf(501, [12, [SHIRT, LOST, SCARF]], [11, [LOST]]),
-    orderOf(502, [13, [LOST]]),
+    other,
   )
-  const without = saved(
-    orderOf(501, [12, [SHIRT, SCARF]], [11, [LOST]]),
-    orderOf(502, [13, [LOST]]),
-  )
+  const without = saved(orderOf(501, [12, [SHIRT, SCARF]], [11, [LOST]]), other)
   const remove = async () => {
     serve()
     const story = await openModal({ ...real(), content })
@@ -256,7 +266,7 @@ describe('removing a missing product', () => {
     expect(stored.at(-1)).toEqual(
       saved(
         orderOf(501, [12, [SCARF, LOST, SHIRT, TROUSERS]], [11, [LOST]]),
-        orderOf(502, [13, [LOST]]),
+        other,
       ),
     )
     await waitFor(() => expect(announced()).toBe('Undone'))
@@ -359,6 +369,16 @@ describe('resetting to Centra’s order', () => {
     )
   })
 
+  it('isn’t offered for a missing bundle, whose order is removed', async () => {
+    serve()
+    const content = saved(orderOf(612, [1, [LOST]]))
+    const { user } = await openModal({ ...real(), content })
+    await user.click(await screen.findByRole('button', { name: /^Bundle 612/ }))
+    expect(title('Bundle 612')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Reset/ })).toBeNull()
+    expect(document.querySelector('[data-slot=placeholder]')).toBeNull()
+  })
+
   it('is offered for a fixed bundle that was ordered when it wasn’t fixed', async () => {
     serve()
     const { user, saved: stored } = await openModal({
@@ -431,6 +451,46 @@ describe('each product', () => {
     })
   })
 
+  it('leaves out what a product doesn’t have, and what says nothing', async () => {
+    const element = (value: string) => ({ key: 'text', value })
+    changing(serve(), ({ sections: [first], ...bundle }) => ({
+      ...bundle,
+      sections: [
+        {
+          ...first,
+          products: [
+            { id: SHIRT, name: 'Bare', variant: null, productNumber: 'EX-1' },
+            {
+              ...first?.products[0],
+              brand: null,
+              collection: null,
+              category: null,
+              attributes: [
+                {
+                  name: 'care',
+                  elements: [
+                    element(' Dry clean '),
+                    element(' '),
+                    element('http://example.com/care.pdf'),
+                    element('Iron cold'),
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }))
+    await openModal(real({ show: 'brand, collection, category, care' }))
+    const details = (await items()).map(
+      (item) => item.querySelectorAll('[data-slot=product-row] p')[1],
+    )
+    expect(details.map((one) => one?.textContent)).toEqual([
+      'EX-1',
+      'EX-103 · care: Dry clean, Iron cold',
+    ])
+  })
+
   it('has no price and no details without those options', async () => {
     const network = serve()
     await openModal(real())
@@ -484,15 +544,17 @@ describe('while the products are read', () => {
   it('has the shape of the sections that were ordered, and nothing to press', async () => {
     const network = serve()
     answerBundles(network, never)
+    // More than what the screen shows.
+    const many = Array.from({ length: 40 }, (_, index) => LOST + index)
     await openModal({
       ...real(),
-      content: saved(orderOf(501, [12, CENTRAS], [11, [LOST]])),
+      content: saved(orderOf(501, [12, CENTRAS], [11, many])),
     })
     await screen.findByRole('heading', { level: 2, name: 'Example outfit' })
     const shapes = document.querySelectorAll('[data-slot=placeholder]')
     expect(
       [...shapes].map((one) => one.querySelectorAll('[class*=size-10]').length),
-    ).toEqual([3, 1])
+    ).toEqual([3, 16])
     expect(
       document.querySelectorAll('[data-slot=section-header]'),
     ).toHaveLength(2)
@@ -518,6 +580,8 @@ describe('while the products are read', () => {
     expect(screen.getByText('Nothing to order')).toBeVisible()
     expect(screen.queryByRole('button', { name: /^Rows$/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Reset/ })).toBeNull()
+    expect(document.querySelector('[data-slot=placeholder]')).toBeNull()
+    expect(document.querySelector('[aria-busy=true]')).toBeNull()
     await user.click(button(/^Example outfit/))
     // At once, because it was already read.
     expect(screen.getByRole('region', { name: 'Section 1' })).toBeVisible()
@@ -562,7 +626,7 @@ describe('a bundle without products', () => {
     changing(serve(), empty)
     const content = saved(orderOf(501, [12, [LOST]]))
     await openModal({ ...real(), content })
-    expect(await section(1)).toHaveTextContent('1 product, 1 missing')
+    expect(await summary()).toBe('1 product, 1 missing')
   })
 })
 
@@ -600,6 +664,17 @@ describe('a bundle that can’t be loaded', () => {
       PROXY_PROBLEMS.url,
     ],
     [
+      'a bundle whose ID only starts the same',
+      async () => Response.json({ id: 50, sections: [] }),
+      PROXY_PROBLEMS.url,
+    ],
+    [
+      'a section whose ID isn’t a number',
+      async () =>
+        Response.json({ id: 501, sections: [{ id: '12', products: [] }] }),
+      PROXY_PROBLEMS.url,
+    ],
+    [
       'a product without an ID',
       async () =>
         Response.json({ id: 501, sections: [{ id: 12, products: [{}] }] }),
@@ -616,14 +691,31 @@ describe('a bundle that can’t be loaded', () => {
       expect(alert).toHaveTextContent(says)
       expect(alert).toHaveTextContent('The order you saved is safe.')
       expect(button(/^Reset to Centra’s order$/)).toBeDisabled()
+      // It is said once, and not over the list too.
+      expect(status()).toBe('2 bundles')
 
       works()
       await user.click(within(alert).getByRole('button', { name: 'Try again' }))
       expect(title()).toHaveFocus()
       expect((await texts())[0]).toMatch(/Example shirt/)
       expect(events).not.toContain('update')
+      // The proxy remembers no error, so Centra isn't asked for more.
+      expect(askedBundles(network).at(-1)?.url).not.toMatch(/fresh/)
     },
   )
+
+  it('is loading again after "Try again", and the list isn’t', async () => {
+    const network = serve()
+    const works = answerBundles(network, noAnswer)
+    const { user } = await openModal(real())
+    const again = within(await screen.findByRole('alert')).getByRole('button')
+    works()
+    answerBundles(network, never)
+    await user.click(again)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(document.querySelector('[data-slot=placeholder]')).not.toBeNull()
+    expect(status()).toBe('2 bundles')
+  })
 
   it('says nothing of an order that there isn’t', async () => {
     answerBundles(serve(), noAnswer)
@@ -633,7 +725,29 @@ describe('a bundle that can’t be loaded', () => {
 })
 
 describe('fresh data', () => {
-  const status = () => document.querySelector('[data-slot=status]')?.textContent
+  it.each(['/bundles/', '/products?'])(
+    'is on its way until %s has answered too',
+    async (last) => {
+      const network = serve()
+      const { user } = await openModal(real())
+      await section(1)
+      const held = Promise.withResolvers<void>()
+      const works = network.answer
+      let isOtherDone = false
+      network.answer = async (request) => {
+        if (request.url.includes(last)) await held.promise
+        else isOtherDone = true
+        return works(request)
+      }
+      await user.click(button(/^Get fresh data from Centra$/))
+      expect(isOtherDone).toBe(true)
+      // Longer than the shortest time that it is shown.
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      expect(status()).toBe('Getting fresh data…')
+      held.resolve()
+      await waitFor(() => expect(status()).toBe('2 bundles'))
+    },
+  )
 
   it('is also of the open bundle, which stays meanwhile', async () => {
     const network = serve()
@@ -647,6 +761,36 @@ describe('fresh data', () => {
     expect(await items()).toHaveLength(3)
     await waitFor(async () => expect(await items()).toHaveLength(2))
     expect(askedBundles(network).at(-1)?.url).toMatch(/fresh=true/)
+  })
+
+  it('is also of the others, when they are opened again', async () => {
+    const network = serve()
+    const works = network.answer
+    // Both can be ordered.
+    network.answer = async (request) => {
+      const text = await (await works(request)).text()
+      return new Response(text.replaceAll('"fixed"', '"flexible"'))
+    }
+    const { user } = await openModal(real())
+    await section(1)
+    await user.click(button(/^Example gift box/))
+    await section(1)
+    await user.click(button(/^Get fresh data from Centra$/))
+    await waitFor(() => expect(status()).toBe('2 bundles'))
+    expect(askedBundles(network)).toHaveLength(3)
+
+    const held = Promise.withResolvers<void>()
+    const answers = network.answer
+    network.answer = async (request) => {
+      await held.promise
+      return answers(request)
+    }
+    await user.click(button(/^Example outfit/))
+    // What it had before is old, and isn't shown.
+    expect(document.querySelector('[data-slot=placeholder]')).not.toBeNull()
+    held.resolve()
+    expect(await items()).toHaveLength(3)
+    expect(askedBundles(network).at(-1)?.url).toMatch(/501\?.*fresh=true/)
   })
 
   it('that fails for the open bundle says so over the list, and keeps it', async () => {
