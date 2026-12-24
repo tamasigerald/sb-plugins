@@ -102,6 +102,7 @@ export const useProducts = ({ ask, search, details, supports }: Props) => {
     next: found ? Math.min(PAGE, found.total - found.pages * PAGE) : 0,
     isNew,
     isGettingMore: asking === 'more',
+    isAsking: asking !== undefined,
     problem: asking ? undefined : problem?.problem,
     /** What failed is the next page. */
     isMoreFailed: problem?.isMore === true,

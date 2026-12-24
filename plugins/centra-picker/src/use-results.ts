@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PickerList } from 'ui/components/picker'
 import { announce } from 'ui/lib/announce'
 import type { AskProxy, ProxyProblem } from 'ui/lib/proxy'
@@ -28,6 +28,8 @@ type Props = {
   isReady: boolean
   supports: Supports
   details: Details
+  /** Of what is picked. Nothing, when nothing is. */
+  pickedType?: ItemType
   /** Reads what is picked again, and gives why it failed. */
   refreshPicked: () => Promise<ProxyProblem | undefined>
 }
@@ -67,6 +69,7 @@ export const useResults = ({
   isReady,
   supports,
   details,
+  pickedType,
   refreshPicked,
 }: Props) => {
   const [stored, setView] = useState(() => viewOf(type))
@@ -101,6 +104,11 @@ export const useResults = ({
     supports,
   })
 
+  /** Not while it is asked again. */
+  const nameProblem = (type: NamedType) => {
+    const { isAsking, problem } = names.of(type)
+    return isAsking ? undefined : problem
+  }
   const named = isProduct ? undefined : names.of(type)
   const words = search.toLowerCase()
   const matching = named?.items?.filter(({ name }) =>
@@ -110,10 +118,28 @@ export const useResults = ({
     ? products.isNew || settled !== search || !isReady
     : named?.items === undefined && named?.isAsking === true
   const found = isProduct ? products.items : matching?.slice(0, view.shown)
-  const problem = isProduct ? products.problem : named?.problem
+  const problem = isProduct ? products.problem : nameProblem(type)
 
   const [isRefreshing, setIsRefreshing] = useState(false)
+  /** The refresh that is on its way, unless other results took its place. */
+  const latest = useRef<object>(undefined)
+  /** The names are searched here, so a search of them asks for nothing. */
+  const question = JSON.stringify([type, isProduct && settled, filters])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another question ends it
+  useLayoutEffect(() => {
+    latest.current = undefined
+    setIsRefreshing(false)
+  }, [question])
+
   const [pickedProblem, setPickedProblem] = useState<ProxyProblem>()
+  /** The same for what is picked, which stays when the results are others. */
+  const latestPicked = useRef<object>(undefined)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what it was about has gone
+  useLayoutEffect(() => {
+    latestPicked.current = undefined
+    setPickedProblem(undefined)
+  }, [pickedType])
+
   // What didn't match the search before says nothing of this one.
   const hasOld = found !== undefined && found.length > 0
   const state =
@@ -122,6 +148,9 @@ export const useResults = ({
   const refresh = async () => {
     if (isRefreshing || isSearching || products.isGettingMore) return
     const isFresh = state === 'ready'
+    const mine = {}
+    latest.current = mine
+    latestPicked.current = mine
     setIsRefreshing(isFresh)
     const problems = await Promise.all([
       isProduct
@@ -131,10 +160,11 @@ export const useResults = ({
         names.read(one, names.of(one).items !== undefined, SHORTEST_REFRESH),
       ),
       refreshPicked().then((problem) => {
-        setPickedProblem(problem)
+        if (latestPicked.current === mine) setPickedProblem(problem)
         return problem
       }),
     ])
+    if (latest.current !== mine) return
     setIsRefreshing(false)
     // What failed is said by its own line or alert.
     if (isFresh && problems.every((one) => one === undefined))
@@ -143,7 +173,7 @@ export const useResults = ({
 
   /** A filter that this store doesn't have is off, and is no problem. */
   const filterProblem = offered
-    .map((filter) => names.of(filter).problem)
+    .map(nameProblem)
     .find((one) => one && one !== 'unsupported')
 
   return {
@@ -198,8 +228,7 @@ export const useResults = ({
     isGettingMore: products.isGettingMore,
     showMore: () => {
       if (!isProduct) change({ shown: view.shown + PAGE })
-      else if (!isSearching && !isRefreshing && !products.isGettingMore)
-        products.read('more')
+      else if (!products.isAsking) products.read('more')
     },
   } satisfies PickerList
 }

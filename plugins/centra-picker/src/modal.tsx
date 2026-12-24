@@ -130,6 +130,7 @@ function Items({
     isReady: catalogue.isAnswered,
     supports: catalogue.supports,
     details: { show, priceList },
+    pickedType: rows.length > 0 ? pickedType : undefined,
     refreshPicked: catalogue.refresh,
   })
 

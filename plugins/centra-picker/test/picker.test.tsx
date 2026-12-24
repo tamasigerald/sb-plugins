@@ -68,6 +68,20 @@ const change = (
     network.answer = answer
   }
 }
+/** Keeps back the ones that match, until they are let go. */
+const hold = (
+  network: ReturnType<typeof serve>,
+  matches: (request: Request) => boolean,
+  answer: Answer = network.answer,
+) => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  change(network, matches, async (request) => {
+    await promise
+    return answer(request)
+  })
+  return resolve
+}
+const isOfPicked = (request: Request) => queryOf(request).has('ids')
 
 // jsdom has no layout to tell what is visible, and never scrolls.
 beforeEach(() => {
@@ -1082,6 +1096,157 @@ describe('fresh data', () => {
     await says(/^1 product$/)
   })
 
+  it.each(['the type changes', 'nothing is picked'])(
+    'says nothing of what was picked once %s',
+    async (reason) => {
+      const network = serve()
+      const { user } = await openPicker({
+        content: saveOf('product', SHIRT),
+        options: { types: TYPES },
+      })
+      await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+      await says('254 products')
+      change(network, isOfPicked, noAnswer)
+      await user.click(fresh())
+      await says(STOPPED.down)
+      if (reason === 'nothing is picked') {
+        await user.click(await result(/^Example shirt/))
+        expect(statusLine()).toBe('254 products')
+      } else {
+        await user.click(tab('Categories'))
+        await says(/^120 categories$/)
+      }
+    },
+  )
+
+  it('says nothing of what was picked when it fails after that', async () => {
+    const network = serve()
+    const { user } = await openPicker({ content: saveOf('product', SHIRT) })
+    await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+    await says('254 products')
+    const release = hold(network, isOfPicked, noAnswer)
+    await user.click(fresh())
+    await user.click(await result(/^Example shirt/))
+    expect(shown()).toEqual([])
+    release()
+    await says('254 products')
+  })
+
+  it('gives way to a new search, which has its own pages', async () => {
+    const network = serve()
+    const { user } = await openPicker({ content: saveOf('product', SHIRT) })
+    await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+    await says('254 products')
+    const release = hold(network, isOfPicked)
+    await user.click(fresh())
+    await says('Getting fresh data…')
+    await user.type(search(), 'sock')
+    await says('250 products')
+    expect(fresh()).toHaveAttribute('aria-busy', 'false')
+    const before = results().length
+    await user.click(button(/^Show \d+ more$/))
+    await waitFor(() => expect(results().length).toBeGreaterThan(before))
+    release()
+    await wait(100)
+    // It was of another list.
+    expect(announced()).not.toMatch('up to date')
+  })
+
+  it('lets the next page come when only other things are on their way', async () => {
+    const network = serve()
+    const { user } = await openPicker()
+    await says('254 products')
+    change(network, isOf('brands'), never)
+    network.asked.length = 0
+    await user.click(fresh())
+    await waitFor(() => expect(network.asked.some(isSearch)).toBe(true))
+    // As long as it is seen, at least.
+    await wait(500)
+    expect(statusLine()).toBe('Getting fresh data…')
+    await user.click(button('Show 25 more'))
+    await waitFor(() => expect(results()).toHaveLength(50))
+  })
+
+  it('gives way to another type, and can be asked again there', async () => {
+    const network = serve()
+    const { user } = await openPicker({ options: { types: TYPES } })
+    await says('254 products')
+    const works = change(network, () => true, never)
+    await user.click(fresh())
+    await says('Getting fresh data…')
+    await user.click(tab('Categories'))
+    expect(statusLine()).toBe('120 categories')
+    works()
+    await user.click(fresh())
+    expect(statusLine()).toBe('Getting fresh data…')
+    await heard('The list is up to date')
+    expect(statusLine()).toBe('120 categories')
+
+    await user.click(tab('Brands'))
+    await says(/^\d+ brands$/)
+    change(network, () => true, never)
+    await user.click(fresh())
+    expect(statusLine()).toBe('Getting fresh data…')
+    await user.click(tab('Categories'))
+    expect(statusLine()).toBe('120 categories')
+  })
+
+  it('gives way to a filter', async () => {
+    const network = serve()
+    const { user } = await openPicker({ content: saveOf('product', SHIRT) })
+    await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+    await says('254 products')
+    change(network, isOfPicked, never)
+    await user.click(fresh())
+    await choose(user, 'Brand', 'Brand 006')
+    await says(/^1 product$/)
+  })
+
+  it('goes on while its names are searched, which asks for nothing', async () => {
+    const network = serve()
+    const { user } = await openPicker({ options: { types: 'category' } })
+    await says('120 categories')
+    change(network, isOf('categories'), never)
+    await user.click(fresh())
+    await user.type(search(), 'women')
+    await wait(300)
+    expect(statusLine()).toBe('Getting fresh data…')
+  })
+
+  it('says nothing of an old failure while it is asked again', async () => {
+    const network = serve()
+    const { user } = await openPicker({ options: { types: TYPES } })
+    await says('254 products')
+    const works = change(network, isOf('categories'), noAnswer)
+    await user.click(fresh())
+    await says(STOPPED.down)
+    works()
+    change(network, isOf('categories'), never)
+    await user.click(button('Try again'))
+    await user.type(search(), 'shirt')
+    await says(/^1 product$/)
+    await user.click(tab('Categories'))
+    expect(statusLine()).toBe('120 categories')
+  })
+
+  it('is only said to fail by the latest one', async () => {
+    const network = serve()
+    const { user } = await openPicker({ content: saveOf('product', SHIRT) })
+    await waitFor(() => expect(shown()[0]).toMatch(/Example shirt/))
+    await says('254 products')
+    const { answer } = network
+    const release = hold(network, isOfPicked, noAnswer)
+    await user.click(fresh())
+    await user.type(search(), 'shirt')
+    await says(/^1 product$/)
+    network.answer = answer
+    await user.click(fresh())
+    await heard('The list is up to date')
+    release()
+    await wait(100)
+    expect(statusLine()).toBe('1 product')
+  })
+
   it('only asks for the lists when nothing is picked', async () => {
     const network = serve()
     const { user } = await openPicker()
@@ -1186,20 +1351,6 @@ describe('fresh data', () => {
 })
 
 describe('a slow answer', () => {
-  /** Keeps back the ones that match, until each one is let go. */
-  const hold = (
-    network: ReturnType<typeof serve>,
-    matches: (request: Request) => boolean,
-  ) => {
-    const { promise, resolve } = Promise.withResolvers<void>()
-    const { answer } = network
-    change(network, matches, async (request) => {
-      const response = await answer(request)
-      await promise
-      return response
-    })
-    return resolve
-  }
   const searched = (text: string) => (request: Request) =>
     isSearch(request) && queryOf(request).get('search') === text
 
