@@ -38,9 +38,17 @@ To add a control, run `bunx shadcn@latest add <name>` in this folder, and then g
 | `placeholder`, `states` | Loading, empty and error |
 | `version-line` | The version, and the notice of a new one |
 
+### The modal
+
+A plugin with a modal calls `useFieldPlugin({ enablePortalModal: true })`, so Storyblok loads it again when the modal opens and closes. [ADR 8](../../docs/adr/0008-the-modal-is-a-page-of-its-own.md) has the reasons.
+
+- Call `useModal` once, at the root of the plugin. It gives `openModal`, `closeModal` and the `ref` of the field, and does the theme, the height and the focus.
+- What the next page needs goes through `lib/previous-page`: `leave(name, value)` each time it changes, and `leftByPrevious(name)` in the first render. Check what you read, because other plugins can write there, and never leave a secret.
+- While the SDK is loading, show nothing when `isModalExpected()`, and otherwise an empty field as high as `previousFieldHeight()`.
+
 ### The version line
 
-It is the `footer` of the `ModalFrame`, or the last line of the field of a plugin without a modal. Call the hook once, at the root of the plugin, so that the answer is there when the modal opens:
+It is the `footer` of the `ModalFrame`, or the last line of the field of a plugin without a modal. Call the hook once, at the root of the plugin, so that the modal, which is another page, has the answer when it opens:
 
 ```tsx
 import { VersionLine } from 'ui/components/version-line'

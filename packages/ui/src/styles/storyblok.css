@@ -40,7 +40,7 @@
   --sb-focus: #037d7c;
   --sb-radius: 8px;
 
-  /* Behind everything. Storyblok's modal is white in both themes. */
+  /* Behind everything. In the modal, it is the colour of Storyblok's dialog. */
   --sb-page: #fff;
 }
 
@@ -53,7 +53,7 @@
 /* The editor's dark theme, measured in December 2026. The package has none. The
    names keep their light meaning: "white" is the surface, "ink" the text. */
 .dark {
-  --sb-page: #333338;
+  --sb-page: #242429;
   --sb-primary-ink: #60b2ae;
   --sb-ink: #fff;
   --sb-white: #242429;
@@ -80,4 +80,10 @@
   --sb-focus: #359993;
   --sb-shade: 0 0 0;
   --sb-edge: rgb(255 255 255 / 0.16);
+}
+
+.dark.in-field,
+.dark .in-field {
+  --sb-page: #333338;
+  --sb-primary-ink: #60b2ae;
 }

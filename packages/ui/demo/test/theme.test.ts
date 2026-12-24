@@ -16,9 +16,14 @@ const valuesOf = (selector: string) => {
 
 const light = valuesOf(':root')
 const THEMES = {
-  modal: light,
+  'light modal': light,
   'light field': { ...light, ...valuesOf('.in-field') },
-  'dark field': { ...light, ...valuesOf('.dark') },
+  'dark modal': { ...light, ...valuesOf('.dark') },
+  'dark field': {
+    ...light,
+    ...valuesOf('.dark'),
+    ...valuesOf('.dark.in-field,\n.dark .in-field'),
+  },
 }
 
 type Theme = Record<string, string | undefined>
@@ -83,15 +88,22 @@ describe('the theme', () => {
     ['dark-high-contrast', true],
     ['default', false],
     ['', false],
-  ])('of the editor "%s" makes the field dark: %s', (theme, isDark) => {
-    history.replaceState(null, '', `/?theme=${theme}`)
-    showTheme('field')
-    expect(html.classList.contains('dark')).toBe(isDark)
-  })
+  ])(
+    'of the editor "%s" makes the field and the modal dark: %s',
+    (theme, isDark) => {
+      history.replaceState(null, '', `/?theme=${theme}`)
+      for (const place of ['field', 'modal'] as const) {
+        showTheme(place)
+        expect(html.classList.contains('dark')).toBe(isDark)
+        expect(html.classList.contains('in-field')).toBe(place === 'field')
+      }
+    },
+  )
 
-  it('keeps the modal light, because its frame is white', () => {
-    history.replaceState(null, '', '/?theme=dark')
-    showTheme('modal')
-    expect(html.className).toBe('')
+  it('gives the modal the colour of Storyblok’s dialog, so that no edge is seen', () => {
+    // Its dialog was #fff and #242429 in December 2026.
+    const { 'dark modal': dark } = THEMES
+    expect([light.page, light.white]).toEqual(['#fff', '#fff'])
+    expect([dark.page, dark.white]).toEqual(['#242429', '#242429'])
   })
 })

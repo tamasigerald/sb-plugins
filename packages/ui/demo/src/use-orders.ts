@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { announce } from '#lib/announce'
+import { leave, leftByPrevious } from '#lib/previous-page'
 import { toast } from '#lib/toast'
 import {
   type Bundle,
   centrasOrder,
   itemsOf,
   type Orders,
+  readOrders,
   savedOrders,
 } from './data'
 
@@ -14,9 +16,17 @@ const without = (orders: Orders, bundle: number): Orders =>
     Object.entries(orders).filter(([id]) => Number(id) !== bundle),
   )
 
-/** The orders of the story. Each removal can be undone. */
+const PREVIOUS = 'demo-orders'
+
+/**
+ * The orders, which the field and the modal give to each other because the demo
+ * saves nothing. Each removal can be undone, until the modal opens or closes.
+ */
 export function useOrders() {
-  const [orders, setOrders] = useState<Orders>(savedOrders)
+  const [orders, setOrders] = useState<Orders>(
+    () => readOrders(leftByPrevious(PREVIOUS)) ?? savedOrders,
+  )
+  useEffect(() => leave(PREVIOUS, orders), [orders])
 
   const offerUndo = (bundle: number, message: string) => {
     const before = orders[bundle]

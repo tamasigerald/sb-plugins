@@ -189,13 +189,17 @@ function TryAgain({
   )
 }
 
-/** The field before Storyblok says what is saved, in the place it will have. */
-export function FieldFrame() {
+/**
+ * The field before Storyblok says what is saved, in the place it will have. When
+ * the modal closes, that is the place it had.
+ */
+export function FieldFrame({ height }: { height?: number }) {
   return (
     <Column>
       <div
         aria-hidden
         className={BOX}
+        style={{ height }}
       />
     </Column>
   )

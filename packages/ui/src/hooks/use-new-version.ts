@@ -1,5 +1,9 @@
-import { useEffect, useEffectEvent, useState } from 'react'
-import { findNewVersion, type NewVersion } from '#lib/new-version'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { findNewVersion, noticeOf } from '#lib/new-version'
+import { leave, leftByPrevious } from '#lib/previous-page'
+
+/** What the page before found, so that it is there when the modal opens. */
+const PREVIOUS = 'new-version'
 
 type Options = {
   /** The plugin's folder in `plugins/`, such as `centra-bundles`. */
@@ -16,7 +20,7 @@ type Options = {
 
 /**
  * The newer version of the plugin, for `VersionLine`. Call it where the plugin
- * starts, so that the notice is there when the modal opens.
+ * starts: the modal is a page of its own, which takes the notice from this one.
  *
  * Only a space admin is told, and only a space admin's browser asks GitHub.
  */
@@ -27,8 +31,12 @@ export const useNewVersion = ({
   storyId,
   requestUserContext,
 }: Options) => {
-  const [newVersion, setNewVersion] = useState<NewVersion>()
   const isOff = updates?.trim().toLowerCase() === 'off'
+  const [newVersion, setNewVersion] = useState(() =>
+    isOff ? undefined : noticeOf(plugin, version, leftByPrevious(PREVIOUS)),
+  )
+  const isKnown = useRef(newVersion !== undefined)
+  useEffect(() => leave(PREVIOUS, newVersion?.version), [newVersion])
   const isAdmin = useEffectEvent(async () => {
     try {
       return (await requestUserContext()).isSpaceAdmin === true
@@ -38,6 +46,10 @@ export const useNewVersion = ({
   })
 
   useEffect(() => {
+    if (isKnown.current) {
+      isKnown.current = false
+      return
+    }
     setNewVersion(undefined)
     if (isOff) return
     let isCurrent = true

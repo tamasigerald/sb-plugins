@@ -2,11 +2,11 @@ import type {
   FieldPluginActions,
   FieldPluginData,
 } from '@storyblok/field-plugin'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Toaster } from 'ui/components/sonner'
+import { useModal } from 'ui/hooks/use-modal'
 import { useNewVersion } from 'ui/hooks/use-new-version'
 import { announce } from 'ui/lib/announce'
-import { useEditorTheme } from 'ui/lib/theme'
 import { version } from '../package.json'
 import { Field } from './field'
 import { Modal } from './modal'
@@ -33,12 +33,15 @@ type Props = {
 }
 
 /**
- * The field, or the modal: Storyblok makes the same page bigger. What has to
- * survive opening and closing it, such as a notice with "Undo", is here.
+ * The field, or the modal: each one is a page of its own. ADR 8 says how to keep
+ * something, such as an undo, when one takes the place of the other.
  */
 export function Plugin({ data, actions }: Props) {
   const { isModalOpen } = data
-  useEditorTheme(isModalOpen)
+  const { field, openModal, closeModal } = useModal({
+    isModalOpen,
+    setModalOpen: actions.setModalOpen,
+  })
   const { options, problem } = readOptions(data.options)
   const saved = useMemo(() => readSavedOrders(data.content), [data.content])
   const isReadable = typeof saved === 'object'
@@ -60,13 +63,6 @@ export function Plugin({ data, actions }: Props) {
     requestUserContext: actions.requestUserContext,
   })
 
-  const field = useRef<HTMLButtonElement>(null)
-  const wasOpen = useRef(isModalOpen)
-  useEffect(() => {
-    if (wasOpen.current && !isModalOpen) field.current?.focus()
-    wasOpen.current = isModalOpen
-  }, [isModalOpen])
-
   const isQa = options.environment === 'qa'
   return (
     <>
@@ -75,7 +71,7 @@ export function Plugin({ data, actions }: Props) {
           isQa={isQa}
           version={version}
           newVersion={newVersion}
-          onClose={() => actions.setModalOpen(false)}
+          onClose={closeModal}
         />
       ) : (
         <Field
@@ -86,7 +82,7 @@ export function Plugin({ data, actions }: Props) {
           proxyProblem={proxy.problem}
           isTrying={proxy.isTrying}
           onRetry={proxy.retry}
-          onOpen={() => actions.setModalOpen(true)}
+          onOpen={openModal}
         />
       )}
       <Toaster position="bottom-right" />

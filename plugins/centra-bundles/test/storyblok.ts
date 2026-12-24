@@ -1,7 +1,10 @@
 // Storyblok's editor around the plugin, made with the SDK's own test container.
 // That one always starts with no content and no options, so they are put here in
-// what it sends.
-import { isMessageToContainer } from '@storyblok/field-plugin'
+// what it sends. It also keeps the same page for the modal, and Storyblok doesn't.
+import {
+  isMessageToContainer,
+  isPluginLoadedMessage,
+} from '@storyblok/field-plugin'
 import { setupFieldPlugin } from '@storyblok/field-plugin/test'
 import { vi } from 'vitest'
 
@@ -9,12 +12,15 @@ export type Story = {
   content?: unknown
   options?: Record<string, string>
   token?: string | null
+  /** Shows the plugin from the start, as in the new page of a portal modal. */
+  load?: () => void
 }
 
 export const openStory = ({
   content,
   options = {},
   token = 'preview-token',
+  load = () => {},
 }: Story = {}) => {
   // The container writes each height in the console.
   vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -23,7 +29,9 @@ export const openStory = ({
   const messages: object[] = []
   let current = { content, options, token }
   let send = (_: object) => {}
-  let last: object = {}
+  let last: { isModalOpen?: unknown } = {}
+  let isPortal = false
+  let isLoading = false
 
   const listen = window.addEventListener
   vi.stubGlobal(
@@ -32,7 +40,20 @@ export const openStory = ({
       if (name !== 'message') return listen(name, listener as EventListener)
       send = (data) => {
         const { content: model, options, token } = current
-        if ('isModalOpen' in data) last = data
+        if ('isModalOpen' in data) {
+          const { isModalOpen } = last
+          last = data
+          if ('action' in data && data.action === 'loaded') isLoading = false
+          else if (isPortal && data.isModalOpen !== isModalOpen) {
+            isLoading = true
+            setTimeout(() => {
+              window.dispatchEvent(new Event('pagehide'))
+              load()
+            })
+          }
+        }
+        // The old page never hears that the modal changed.
+        if (isLoading) return
         listener({
           origin: 'https://plugin-sandbox.storyblok.com',
           data: {
@@ -60,6 +81,8 @@ export const openStory = ({
       if (isMessageToContainer(message)) {
         events.push(message.event)
         messages.push(message)
+        if (isPluginLoadedMessage(message))
+          isPortal = message.enablePortalModal === true
       }
       post(message, origin)
     },
@@ -70,6 +93,17 @@ export const openStory = ({
     events,
     /** The same, whole. */
     messages,
+    /** Its own "×", or a press outside: the plugin isn't told. */
+    closeModal: () =>
+      post(
+        {
+          action: 'plugin-changed',
+          event: 'toggleModal',
+          uid: 'test-uid',
+          status: false,
+        },
+        '*',
+      ),
     /** As when an installer changes the options, or another editor saves. */
     change: (changes: Partial<typeof current>) => {
       current = { ...current, ...changes }

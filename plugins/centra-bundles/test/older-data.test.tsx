@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { App } from '../src/app'
@@ -30,11 +30,16 @@ it('converts older data when the field opens, and saves nothing until something 
   const network = serve()
   const content = { format: 0, ids: [501, 502] }
   const before = structuredClone(content)
+  const load = () => {
+    cleanup()
+    render(<App />)
+  }
   const { events, change } = openStory({
     content,
+    load,
     options: { proxyUrl: PROXY, updates: 'off' },
   })
-  render(<App />)
+  load()
   const user = userEvent.setup()
 
   // Converted in the first render, before the proxy answers.
@@ -49,7 +54,8 @@ it('converts older data when the field opens, and saves nothing until something 
   await waitFor(() => expect(network.asked).toHaveLength(2))
 
   await user.click(screen.getByRole('button'))
-  await user.click(screen.getByRole('button', { name: 'Done' }))
+  await user.click(await screen.findByRole('button', { name: 'Done' }))
+  await screen.findByRole('button', { name: /^2 custom orders/ })
   // Another editor saves, still with the older version of the plugin.
   change({ content: { format: 0, ids: [501] } })
   await waitFor(() =>
