@@ -45,7 +45,7 @@ A script in a piece's `package.json` reads it with `node --env-file=../../.env <
 
 ## Publishing a plugin to Storyblok
 
-`bun run deploy <plugin>` is the only way to do it, and "Try a plugin in a space" in `README.md` has its options. Run it only when the user asks for it, because it changes a real Storyblok account.
+`bun run deploy <plugin>` is the only way to publish a plugin of `plugins/` to the maintainer's account, and "Try a plugin in a space" in `README.md` has its options. Run it only when the user asks for it, because it changes a real Storyblok account.
 
 Its settings are in `.env.storyblok`, at the root of the main checkout, and `.env.storyblok.example` has their names. The command finds that file from every worktree, so don't link or copy it. Its token opens the whole Storyblok account: like `.env`, the file is loaded and never opened, printed or copied, and only this command loads it.
 
