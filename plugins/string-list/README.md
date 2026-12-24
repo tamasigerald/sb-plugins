@@ -34,7 +34,7 @@ They are written in the field's settings, in the block's schema, so each field c
 |---|---|---|
 | `maxRows` | The most texts in the list, from 1 to 10000 | No limit |
 | `maxLength` | The most characters in a text, from 1 to 10000 | No limit |
-| `blockSaving` | `on`, to save an empty value while a text is over a limit. **Only with "Required field" marked**: see below | `off`: the last list without errors stays saved |
+| `blockSaving` | `on`, so that Storyblok can refuse to save a story while a text is over a limit. **It needs [two settings](#settings-for-blocksaving) of the field** | `off`: the story is saved with the last saved list |
 | `updates` | `off`, to stop looking for new versions of the plugin | Space admins are told about them |
 
 A wrong option is explained in the field. A wrong limit sets no limit, and a wrong `blockSaving` counts as `off`.
@@ -49,14 +49,26 @@ The editor's texts stay on the screen, and the whole list is saved once every er
 
 | `blockSaving` | What the story has | Saving the story |
 |---|---|---|
-| `off` | The last list without errors | Works, without the new changes |
-| `on` | An empty value | Storyblok refuses to save or publish it, if **Required field** is marked |
+| `off` | The last saved list | Works, without the new changes |
+| `on` | A list without texts, and the editor's texts next to it, in `unsaved` | Storyblok refuses to save or publish it, with the two settings below |
 
-- **`blockSaving` needs "Required field".** Mark it in the field's settings, in the block's schema. Storyblok's other setting, "Required field(s) (comma separated)", can stay empty. The plugin can't know whether its field is required. **If it isn't, a story that is saved with errors loses its list.**
-- **What the editor sees:** "Saving failed. Some required items are missing", and under the field that it is required. Storyblok documents that [a required field can't be saved empty](https://www.storyblok.com/docs/concepts/fields), but not which value of a plugin counts as empty. This was seen in a real space on 2026-12-24, with a small test plugin that saves the same values.
-- **Texts with errors are only on the screen.** If the plugin is loaded again before they are fixed, they are gone. With `off`, the last list without errors is there. With `on`, the field is empty.
-- **A list that was already over a limit**, because the limit is newer, stays as it is until an editor changes one of its texts or their order.
-- **Another version or language of the story** replaces texts with errors, because saving them there later would overwrite it.
+- **If the plugin is loaded again** before the errors are fixed, `on` shows the editor's texts again, with their errors. With `off` they are lost, and the last saved list is there. Storyblok loads it again when the editor opens another block and comes back.
+- **A list that was already over a limit**, because the limit is newer, stays as it is while nobody changes its texts or their order. After a change that leaves an error, `off` keeps the old list in the story until every error is fixed. With `on`, that change already empties the list that the store reads.
+- **If a limit is raised** and allows texts that weren't saved, the field shows them with a button, "Save the list". Opening the story saves nothing by itself.
+- **Another language of the story** shows its own list. **Another version** replaces texts that weren't saved, unless it has the same as the story had: then they stay, and are saved over it once they are fixed.
+
+### Settings for `blockSaving`
+
+Set both in the field's settings, in the block's schema:
+
+1. Tick **Required field**.
+2. Write `texts` in **Required field(s) (comma separated)**.
+
+Together they make Storyblok refuse any list without texts, also one whose texts the editor removed. **Required field** alone doesn't: it refuses an empty field, but saves a list without texts. The two settings also work without `blockSaving`, for a list that needs at least one text.
+
+**Without both settings, a story with errors can be saved, and the store gets an empty list.** The editor's texts stay in `unsaved`, and come back when the field is opened. The plugin can't know how its field is set.
+
+Storyblok documents both settings, as [`required` and `required_fields`](https://www.storyblok.com/docs/api/management/components/the-component-schema-field-object), but not which values of a plugin they refuse. What is said here was seen in a real space on 2026-12-24, with a small test plugin that saves the same values.
 
 ## Read it in a store
 
@@ -64,7 +76,7 @@ The editor's texts stay on the screen, and the whole list is saved once every er
 { "format": 1, "texts": ["Free returns within 30 days", "Two-year warranty"] }
 ```
 
-The texts are in the editor's order, without empty ones. A field that was never saved has no `texts`, and neither has one that `blockSaving` emptied:
+The texts are in the editor's order, without empty ones. A field that was never saved has no `texts`. Read only `texts`: with `blockSaving`, `unsaved` has texts that are over a limit.
 
 ```tsx
 const texts = blok.selling_points?.texts ?? []
@@ -89,8 +101,8 @@ They are plain texts, so escape them as any other. React and Vue already do.
 | The list is a detail of a block | The list is a section of its own, or its items are used elsewhere |
 
 - **Set both limits** to what your design has room for. Editors then see them while they write, and a new list over them is never saved.
-- **Check the lists that you already have when you lower a limit.** They stay over it until an editor changes them, so cut them in the store if they would break your page.
-- **Leave `blockSaving` off unless "Required field" is marked.** Use it when a story must not be saved with an unfinished list.
+- **Check the lists that you already have when you lower a limit.** They stay over it until an editor fixes them, so cut them in the store if they would break your page. With `blockSaving`, the first change that leaves an error empties the list in the story, and it can't be saved until every error is fixed.
+- **Turn `blockSaving` on together with its two settings**, when a story must not be saved with an unfinished list. Otherwise leave it off.
 - **Start with blocks if the items may grow.** Going from texts to blocks later means converting every story.
 - **Translate the whole field.** When it is translatable, each language has its own list, with its own order.
 - **Two editors in the same story:** the second one to save gets Storyblok's [Content Conflict warning](https://www.storyblok.com/docs/manuals/content-authoring). **Copy Over** opens the version of the first editor in a new window, to add the changes there. **Overwrite** replaces the first editor's whole list, and the rest of their changes. Storyblok's Content Locking app avoids this, because it locks a story while someone edits it.

@@ -49,6 +49,12 @@ _Avoid_: Group, slot
 The sequence an **Editor** gives to the products inside each **Section** of a **Bundle**.
 _Avoid_: Order on its own, which in Centra is a purchase
 
+## Texts
+
+**Unsaved texts**:
+Texts that an **Editor** wrote over a limit, kept in the story apart from the list that a **Store** reads.
+_Avoid_: Draft, which in Storyblok is a story that isn't published
+
 ## Looks
 
 **Look**:

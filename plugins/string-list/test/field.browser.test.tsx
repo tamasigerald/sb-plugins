@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-react'
 import { Field } from '../src/field'
 import { Plugin, PluginFrame } from '../src/plugin'
 import type { Limits } from '../src/problems'
+import type { SavedList } from '../src/saved-texts'
 import '../src/style.css'
 
 const TEXTS = [
@@ -17,16 +18,20 @@ const TEXTS = [
 const UNSAVED = 'Not saved until you fix the errors'
 /** Storyblok, before it answers. */
 const noAnswer = () => new Promise<never>(() => {})
-const save = vi.fn<(texts: string[]) => Promise<unknown>>(noAnswer)
-const saveEmpty = vi.fn<() => Promise<unknown>>(noAnswer)
-const show = (texts: string[], limits: Limits = {}, width = 300) =>
+const save = vi.fn<(list: SavedList) => Promise<unknown>>(noAnswer)
+const show = (
+  texts: string[],
+  limits: Limits = {},
+  width = 300,
+  unsaved: string[] = [],
+) =>
   render(
     <div style={{ width }}>
       <Field
-        texts={texts}
+        saved={{ texts, unsaved }}
         limits={limits}
+        blockSaving
         onSave={save}
-        onErrors={saveEmpty}
       />
     </div>,
   )
@@ -52,7 +57,6 @@ const handle = (name: string) =>
 
 beforeEach(async () => {
   save.mockClear()
-  saveEmpty.mockClear()
   document.documentElement.lang = 'en'
   document.documentElement.classList.add('in-field')
   await document.fonts.load('14px "Roboto Variable"')
@@ -116,7 +120,10 @@ describe('ordering', () => {
     expect(save).not.toHaveBeenCalled()
     await release({ x, y: to })
     await vi.waitFor(() => expect(shown()).toEqual([third, first, second]))
-    expect(save).toHaveBeenCalledExactlyOnceWith([third, first, second])
+    expect(save).toHaveBeenCalledExactlyOnceWith({
+      texts: [third, first, second],
+      unsaved: [],
+    })
   })
 
   it('moves a text with the keyboard, and keeps the focus on it', async () => {
@@ -131,7 +138,10 @@ describe('ordering', () => {
       .toBeInTheDocument()
     await userEvent.keyboard(' ')
     await vi.waitFor(() => expect(shown()).toEqual([second, first, third]))
-    expect(save).toHaveBeenCalledExactlyOnceWith([second, first, third])
+    expect(save).toHaveBeenCalledExactlyOnceWith({
+      texts: [second, first, third],
+      unsaved: [],
+    })
     await expect.element(handle('Free')).toHaveFocus()
   })
 
@@ -157,11 +167,13 @@ it('takes a new order as a change of a list that was already over a limit', asyn
   await expect
     .element(page.getByText('Now position 2 of 3.'))
     .toBeInTheDocument()
-  expect(saveEmpty).not.toHaveBeenCalled()
+  expect(save).not.toHaveBeenCalled()
   await userEvent.keyboard(' ')
   await vi.waitFor(() => expect(shown()).toEqual([second, first, third]))
-  expect(saveEmpty).toHaveBeenCalledOnce()
-  expect(save).not.toHaveBeenCalled()
+  expect(save).toHaveBeenCalledExactlyOnceWith({
+    texts: [],
+    unsaved: [second, first, third],
+  })
   await vi.waitFor(() => expect(container.textContent).toContain(UNSAVED))
 })
 
@@ -208,6 +220,22 @@ describe.each([260, 300, 410])('in %i px', (width) => {
       expect(box.right).toBeLessThanOrEqual(width)
     },
   )
+
+  it('has room for "Save the list" next to "Add a text"', async () => {
+    await page.viewport(width, 600)
+    const { container, unmount } = await showPlugin(['Alder'])
+    const { height } = container.getBoundingClientRect()
+    await unmount()
+    const again = await show([], {}, width, ['Alder'])
+    const top = (name: string) =>
+      page.getByRole('button', { name }).element().getBoundingClientRect()
+    expect(top('Save the list').top).toBe(top('Add a text').top)
+    expect(top('Save the list').left).toBeGreaterThan(top('Add a text').right)
+    expect(top('Save the list').right).toBeLessThanOrEqual(width)
+    expect(again.container.getBoundingClientRect().height).toBeLessThan(height)
+    const { violations } = await axe.run(again.container)
+    expect(violations).toEqual([])
+  })
 
   it('shows every line of a text', async () => {
     await show(TEXTS, {}, width)

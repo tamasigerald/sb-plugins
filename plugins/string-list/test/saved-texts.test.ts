@@ -2,17 +2,26 @@ import { describe, expect, it } from 'vitest'
 import { readSavedTexts, toSave } from '../src/saved-texts'
 
 it.each([undefined, null, ''])('has no texts when %s is saved', (content) => {
-  expect(readSavedTexts(content)).toEqual([])
+  expect(readSavedTexts(content)).toEqual({ texts: [], unsaved: [] })
 })
 
 it('reads the texts in their order', () => {
   expect(
     readSavedTexts({ format: 1, texts: ['Free returns', 'Made in Porto'] }),
-  ).toEqual(['Free returns', 'Made in Porto'])
+  ).toEqual({ texts: ['Free returns', 'Made in Porto'], unsaved: [] })
+})
+
+it('reads the texts with errors that blockSaving kept', () => {
+  expect(
+    readSavedTexts({ format: 1, texts: [], unsaved: ['Daphne', 'Elm'] }),
+  ).toEqual({ texts: [], unsaved: ['Daphne', 'Elm'] })
 })
 
 it('accepts what someone else adds next to them', () => {
-  expect(readSavedTexts({ format: 1, texts: ['A'], _uid: 'x' })).toEqual(['A'])
+  expect(readSavedTexts({ format: 1, texts: ['A'], _uid: 'x' })).toEqual({
+    texts: ['A'],
+    unsaved: [],
+  })
 })
 
 describe('what it can’t read', () => {
@@ -24,6 +33,17 @@ describe('what it can’t read', () => {
     ['no texts', { format: 1 }],
     ['one text instead of a list', { format: 1, texts: 'A' }],
     ['one text that isn’t one', { format: 1, texts: ['A', 2] }],
+    [
+      'one unsaved text instead of a list',
+      { format: 1, texts: [], unsaved: 'A' },
+    ],
+    ['no list of unsaved texts', { format: 1, texts: [], unsaved: null }],
+    [
+      'an unsaved text that isn’t one',
+      { format: 1, texts: [], unsaved: ['A', 2] },
+    ],
+    // The plugin never saves both, and showing one would lose the other.
+    ['both kinds of texts', { format: 1, texts: ['A'], unsaved: ['B'] }],
     ['a format that never existed', { format: 0, texts: ['A'] }],
     ['a format that isn’t a number', { format: '2', texts: ['A'] }],
   ])('%s', (_, content) => {
@@ -36,9 +56,13 @@ describe('what it can’t read', () => {
 })
 
 it('saves the format and the texts, without empty ones or spaces around', () => {
-  expect(toSave([' Free returns ', '', '  ', 'Made in Porto'])).toEqual({
+  const texts = [' Free returns ', '', '  ', 'Made in Porto']
+  const clean = ['Free returns', 'Made in Porto']
+  expect(toSave({ texts, unsaved: [] })).toEqual({ format: 1, texts: clean })
+  expect(toSave({ texts: [], unsaved: texts })).toEqual({
     format: 1,
-    texts: ['Free returns', 'Made in Porto'],
+    texts: [],
+    unsaved: clean,
   })
-  expect(toSave([''])).toEqual({ format: 1, texts: [] })
+  expect(toSave({ texts: [''], unsaved: [] })).toEqual({ format: 1, texts: [] })
 })

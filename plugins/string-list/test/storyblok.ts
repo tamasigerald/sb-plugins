@@ -17,6 +17,11 @@ export const openStory = ({ content, options = {} }: Story = {}) => {
   setupFieldPlugin()
   const saved: unknown[] = []
   let model = content
+  let written = options
+  const schemaOf = () => ({
+    field_type: 'string-list',
+    options: Object.entries(written).map(([name, value]) => ({ name, value })),
+  })
   let last: State = {}
   let held: State[] | undefined
   let deliver = (_: State) => {}
@@ -36,13 +41,7 @@ export const openStory = ({ content, options = {} }: Story = {}) => {
         const message = {
           ...data,
           model,
-          schema: {
-            field_type: 'string-list',
-            options: Object.entries(options).map(([name, value]) => ({
-              name,
-              value,
-            })),
-          },
+          schema: schemaOf(),
         }
         if ('isModalOpen' in data) last = message
         if (held) held.push(message)
@@ -71,6 +70,17 @@ export const openStory = ({ content, options = {} }: Story = {}) => {
         ...last,
         model,
         language,
+        action: 'state-changed',
+        callbackId: undefined,
+      })
+    },
+    /** As when someone changes the field's settings while the story is open. */
+    changeOptions: (next: Record<string, string>) => {
+      written = next
+      deliver({
+        ...last,
+        model,
+        schema: schemaOf(),
         action: 'state-changed',
         callbackId: undefined,
       })

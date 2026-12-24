@@ -4,7 +4,7 @@ export type Options = {
   maxRows?: number
   /** The most characters in a text. */
   maxLength?: number
-  /** Whether an empty value is saved while a row has an error. */
+  /** Whether Storyblok gets a list without texts while a row has an error. */
   blockSaving: boolean
   /** Whether space admins are told about new versions. */
   updates: boolean

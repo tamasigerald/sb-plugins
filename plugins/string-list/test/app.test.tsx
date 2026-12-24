@@ -529,14 +529,15 @@ describe('the longest text', () => {
 
 const UNSAVED = 'Not saved until you fix the errors'
 
-// Without blockSaving nothing is saved while a row has an error. With it, an
-// empty value is, once for each change.
-describe.each([
-  ['off', []],
-  ['on', ['']],
-])(
+const keptOf = (...unsaved: string[]) => ({ format: 1, texts: [], unsaved })
+
+// Without blockSaving nothing is saved while a row has an error. With it, no
+// texts are, and the ones on the screen go next to them.
+describe.each(['off', 'on'])(
   'while a row has an error, with blockSaving "%s"',
-  (blockSaving, blocked) => {
+  (blockSaving) => {
+    const isOn = blockSaving === 'on'
+    const blocked = (...texts: string[]) => (isOn ? [keptOf(...texts)] : [])
     const long = { blockSaving, maxLength: '5' }
     const many = { blockSaving, maxRows: '2' }
     const isUnsaved = () => screen.queryByText(UNSAVED, { selector: 'div p' })
@@ -547,13 +548,16 @@ describe.each([
       await user.type(row(1), 's')
       expect(shown()).toEqual(['Alders', 'Birch'])
       expect(row(1)).toHaveFocus()
-      expect(saved).toEqual(blocked)
+      expect(saved).toEqual(blocked('Alders', 'Birch'))
       expect(isUnsaved()).toBeVisible()
       await heard(`1 character too long. ${UNSAVED}`)
 
       // A row without an error isn't saved alone.
       await user.type(row(2), '{Backspace}')
-      expect(saved).toEqual([...blocked, ...blocked])
+      expect(saved).toEqual([
+        ...blocked('Alders', 'Birch'),
+        ...blocked('Alders', 'Birc'),
+      ])
 
       await user.type(row(1), '{Backspace}')
       expect(saved.at(-1)).toEqual(saveOf('Alder', 'Birc'))
@@ -567,7 +571,7 @@ describe.each([
       await user.paste('A\nB\nC')
       expect(shown()).toEqual(['A', 'B', 'C'])
       expect(row(3)).toHaveFocus()
-      expect(saved).toEqual(blocked)
+      expect(saved).toEqual(blocked('A', 'B', 'C'))
       expect(isUnsaved()).toBeVisible()
       expect(screen.queryByText('3 of 2 texts')).not.toBeInTheDocument()
 
@@ -580,7 +584,7 @@ describe.each([
       const count = saved.length
       await user.click(await screen.findByRole('button', { name: 'Undo' }))
       expect(shown()).toEqual(['A', 'B', 'C'])
-      expect(saved.slice(count)).toEqual(blocked)
+      expect(saved.slice(count)).toEqual(blocked('A', 'B', 'C'))
       expect(isUnsaved()).toBeVisible()
       await heard(`“A” is back. Only 2 texts are allowed. ${UNSAVED}`)
     })
@@ -590,7 +594,7 @@ describe.each([
       await user.click(row(1))
       await user.paste('\nDaphne')
       expect(shown()).toEqual(['Alder', 'Daphne'])
-      expect(saved).toEqual(blocked)
+      expect(saved).toEqual(blocked('Alder', 'Daphne'))
       await user.click(button('Remove Daphne'))
       expect(saved.at(-1)).toEqual(saveOf('Alder'))
     })
@@ -604,17 +608,22 @@ describe.each([
       const count = saved.length
       await user.type(row(3), 'Y')
       expect(shown()).toEqual(['A', 'X', 'Y'])
-      expect(saved.slice(count)).toEqual(blocked)
+      expect(saved.slice(count)).toEqual(blocked('A', 'X', 'Y'))
       await user.keyboard('{Backspace}')
       expect(saved.at(-1)).toEqual(saveOf('A', 'X'))
     })
 
     it.each([
-      ['too many', many, ['Ab', 'B', 'C']],
-      ['too long', long, ['Alder', 'Daphne', 'Birch']],
+      ['too many', many, ['Ab', 'B', 'C'], ['A', 'B', 'C']],
+      [
+        'too long',
+        long,
+        ['Alder', 'Daphne', 'Birch'],
+        ['Alde', 'Daphne', 'Birch'],
+      ],
     ])(
       'doesn’t touch a list that was already %s until its texts change',
-      async (_, options, texts) => {
+      async (_, options, texts, changed) => {
         const { user, saved } = open({ texts, options })
         // An empty row or a space isn't a change for a store.
         await user.type(row(1), ' {Enter}')
@@ -622,7 +631,7 @@ describe.each([
         expect(isUnsaved()).not.toBeInTheDocument()
 
         await user.type(row(1), '{Backspace}{Backspace}')
-        expect(saved).toEqual(blocked)
+        expect(saved).toEqual(blocked(...changed))
         expect(isUnsaved()).toBeVisible()
         await heard(UNSAVED)
       },
@@ -652,7 +661,7 @@ describe.each([
       await user.click(button('Remove B'))
       await user.type(row(1), 's{Enter}')
       const has = saved.at(-1)
-      expect(has).toEqual(blockSaving === 'on' ? '' : saveOf('Alder', 'C'))
+      expect(has).toEqual(isOn ? keptOf('Alders', 'C') : saveOf('Alder', 'C'))
       await act(async () => release())
       act(() => change(structuredClone(has)))
       act(() => change(structuredClone(has)))
@@ -680,12 +689,14 @@ describe.each([
     })
 
     it('doesn’t carry the rows to another language, also when it has the same', async () => {
-      const { user, change, saved } = open({ texts: ['Alder'], options: long })
+      const { user, change, saved } = open({
+        texts: ['Alder'],
+        options: long,
+      })
       await user.type(row(1), 's')
       const count = saved.length
-      const has = blockSaving === 'on' ? '' : saveOf('Alder')
-      act(() => change(has, 'de'))
-      expect(shown()).toEqual([blockSaving === 'on' ? '' : 'Alder'])
+      act(() => change(saveOf('Alder'), 'de'))
+      expect(shown()).toEqual(['Alder'])
       expect(isUnsaved()).not.toBeInTheDocument()
       expect(saved).toHaveLength(count)
     })
@@ -693,6 +704,7 @@ describe.each([
     it.each([
       ['can’t be read', { value: 'red' }],
       ['is of a newer version', { format: 2, texts: ['A'] }],
+      ['has broken kept texts', { format: 1, texts: [], unsaved: 'Daphne' }],
     ])('never touches what %s', async (_, content) => {
       const opened = open({ content, options: long })
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
@@ -706,8 +718,110 @@ describe.each([
       await new Promise((resolve) => setTimeout(resolve, 50))
       expect(opened.saved).toHaveLength(count)
     })
+
+    it('shows the texts that were kept when the plugin is loaded again, and touches nothing', async () => {
+      const content = keptOf('Alders', 'Birch')
+      const { user, change, saved } = open({ content, options: long })
+      expect(shown()).toEqual(['Alders', 'Birch'])
+      expect(row(1)).toHaveAccessibleDescription('1 character too long')
+      expect(isUnsaved()).toBeVisible()
+      await heard(UNSAVED)
+      await user.type(row(2), ' {Enter}')
+      act(() => change(structuredClone(content)))
+      expect(shown()).toEqual(['Alders', 'Birch ', ''])
+      expect(row(3)).toHaveFocus()
+      expect(isUnsaved()).toBeVisible()
+      expect(saved).toEqual([])
+
+      // With blockSaving off, what was kept before stays.
+      await user.type(row(2), '{Backspace}{Backspace}')
+      expect(saved).toEqual(blocked('Alders', 'Birc'))
+
+      await user.type(row(1), '{Backspace}')
+      expect(saved.at(-1)).toEqual(saveOf('Alder', 'Birc'))
+      expect(isUnsaved()).not.toBeInTheDocument()
+      await heard('The errors are fixed')
+    })
+
+    it('offers to save the kept texts when the limits now allow them', async () => {
+      const { user, saved } = open({
+        content: keptOf('Alders', 'Birch'),
+        options: { blockSaving, maxLength: '6', maxRows: '5' },
+      })
+      expect(shown()).toEqual(['Alders', 'Birch'])
+      expect(row(1)).toBeValid()
+      expect(isUnsaved()).not.toBeInTheDocument()
+      expect(screen.queryByText('2 of 5 texts')).not.toBeInTheDocument()
+      await heard('These texts aren’t saved')
+      expect(saved).toEqual([])
+
+      button('Save the list').focus()
+      await user.keyboard('{Enter}')
+      expect(saved).toEqual([saveOf('Alders', 'Birch')])
+      expect(shown()).toEqual(['Alders', 'Birch'])
+      expect(screen.queryByText('Save the list')).not.toBeInTheDocument()
+      expect(screen.getByText('2 of 5 texts')).toBeVisible()
+      expect(row(2)).toHaveFocus()
+      await heard('The list is saved')
+    })
+
+    it('saves the kept texts that are allowed now with the next change', async () => {
+      const { user, saved } = open({
+        content: keptOf('Alders'),
+        options: { blockSaving },
+      })
+      await user.type(row(1), '!')
+      expect(saved).toEqual([saveOf('Alders!')])
+      expect(screen.queryByText('Save the list')).not.toBeInTheDocument()
+    })
+
+    it('offers to save the rows when the limits change while they have errors', async () => {
+      const { user, changeOptions, saved } = open({
+        texts: ['Alder'],
+        options: long,
+      })
+      await user.type(row(1), 's')
+      const count = saved.length
+      act(() => changeOptions({ blockSaving, maxLength: '6' }))
+      expect(isUnsaved()).not.toBeInTheDocument()
+      expect(shown()).toEqual(['Alders'])
+      expect(saved).toHaveLength(count)
+      await user.click(button('Save the list'))
+      expect(saved.at(-1)).toEqual(saveOf('Alders'))
+      // A finger would open the keyboard for nothing.
+      expect(row(1)).not.toHaveFocus()
+
+      act(() => changeOptions({ blockSaving, maxLength: '3' }))
+      expect(row(1)).toBeInvalid()
+      expect(isUnsaved()).not.toBeInTheDocument()
+    })
+
+    it('shows an empty version that comes from outside', async () => {
+      const { user, change } = open({ texts: ['Alder'], options: long })
+      await user.type(row(1), 's')
+      act(() => change(''))
+      expect(shown()).toEqual([''])
+      expect(isUnsaved()).not.toBeInTheDocument()
+    })
+
+    it('shows texts with errors that come from outside', async () => {
+      const { user, change, saved } = open({ texts: ['Alder'], options: long })
+      act(() => change(keptOf('Daphne')))
+      expect(shown()).toEqual(['Daphne'])
+      expect(isUnsaved()).toBeVisible()
+      expect(saved).toEqual([])
+      await user.type(row(1), '{Backspace}')
+      expect(saved).toEqual([saveOf('Daphn')])
+    })
   },
 )
+
+it('says nothing to a screen reader while there is no error', async () => {
+  const { user } = open({ texts: ['A'], options: { maxLength: '5' } })
+  await user.type(row(1), 'bc')
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(document.querySelector('#announcements')?.textContent ?? '').toBe('')
+})
 
 it('saves nothing while a row has an error when blockSaving is wrong, and explains it', async () => {
   const { user, saved } = open({

@@ -4,16 +4,10 @@ import { SortableList } from 'ui/components/sortable-list'
 import { PlusIcon } from 'ui/lib/icons'
 import { toast } from 'ui/lib/toast'
 import { cn } from 'ui/lib/utils'
-import {
-  charactersOf,
-  countOf,
-  countText,
-  type Limits,
-  UNSAVED,
-} from './problems'
+import { charactersOf, countOf, countText, UNSAVED } from './problems'
 import { focusText } from './text-element'
 import { TextRow } from './text-row'
-import { type Row, type Saving, useRows } from './use-rows'
+import { type Row, type RowsProps, useRows } from './use-rows'
 
 const BOX = 'rounded-lg border border-input bg-background'
 
@@ -36,20 +30,10 @@ const NOTICE = {
   title: 'truncate',
 }
 
-type Props = Saving & {
-  /** What the story has. */
-  texts: string[]
-  limits: Limits
-}
-
 /** One row for each text, to write in, order and remove. */
-export function Field({ texts, limits, ...saving }: Props) {
-  const { rows, problems, isUnsaved, caret, ...list } = useRows(
-    texts,
-    limits,
-    saving,
-  )
-  const { maxRows } = limits
+export function Field(props: RowsProps) {
+  const { rows, problems, unsaved, caret, ...list } = useRows(props)
+  const { maxRows } = props.limits
 
   useLayoutEffect(() => {
     if (caret) focusText(caret)
@@ -108,12 +92,21 @@ export function Field({ texts, limits, ...saving }: Props) {
           Add a text
         </Button>
         {/* In the place of the count, because nothing may move while writing. */}
-        {isUnsaved && (
+        {unsaved === 'errors' && (
           <p className="text-balance text-right text-destructive text-xs/4">
             {UNSAVED}
           </p>
         )}
-        {!isUnsaved && maxRows !== undefined && (
+        {unsaved === 'allowed' && (
+          <Button
+            variant="outline"
+            onClick={(event) => list.save(event.detail === 0)}
+            className="px-3 focus-visible:-outline-offset-2"
+          >
+            Save the list
+          </Button>
+        )}
+        {!unsaved && maxRows !== undefined && (
           <p
             className={cn(
               'text-right text-xs tabular-nums',
