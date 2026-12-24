@@ -14,9 +14,17 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const boxOf = (element: Element) => element.getBoundingClientRect()
 const title = () => page.getByRole('heading', { level: 1 }).element()
 const done = () => page.getByRole('button', { name: 'Done' }).element()
+
+/** The tests run in a frame of the page that gets the mouse and the touch. */
+const inPage = (x: number, y: number) => {
+  const frame = window.frameElement?.getBoundingClientRect()
+  const scale = frame ? frame.width / innerWidth : 1
+  return { x: (frame?.x ?? 0) + x * scale, y: (frame?.y ?? 0) + y * scale }
+}
 
 /** What Storyblok's dialog leaves for the plugin on phones of these sizes. */
 describe.each([
@@ -34,14 +42,7 @@ describe.each([
   const touch = async (x: number, y: number) => {
     const send = (type: 'touchStart' | 'touchEnd', touchPoints: object[]) =>
       cdp().send('Input.dispatchTouchEvent', { type, touchPoints } as never)
-    // The tests run in a frame of the page that gets the touch.
-    const frame = window.frameElement?.getBoundingClientRect()
-    const scale = frame ? frame.width / innerWidth : 1
-    const at = {
-      x: (frame?.x ?? 0) + x * scale,
-      y: (frame?.y ?? 0) + y * scale,
-    }
-    await send('touchStart', [at])
+    await send('touchStart', [inPage(x, y)])
     await send('touchEnd', [])
   }
 
@@ -112,28 +113,70 @@ it('opens at its top from a page of the field that was scrolled', async () => {
   expect(scrollY).toBe(0)
 })
 
-it.each([
+describe.each([
   [640, 240],
   [1230, 500],
 ])(
-  'keeps its bar in view when the field is higher, at %i × %i px',
-  async (width, height) => {
-    await page.viewport(width, height)
-    await render(<Alone />)
-    await page.getByRole('button', { name: /custom orders/ }).click()
-    await expect
-      .element(page.getByRole('heading', { name: 'Bundle orders' }))
-      .toBeVisible()
-    expect(document.body.clientHeight).toBeGreaterThan(height)
+  'when the field is higher than the modal, at %i × %i px',
+  (width, height) => {
+    beforeEach(async () => {
+      await page.viewport(width, height)
+      await render(<Alone />)
+      await page.getByRole('button', { name: /custom orders/ }).click()
+      await expect
+        .element(page.getByRole('heading', { name: 'Bundle orders' }))
+        .toBeVisible()
+      expect(document.body.clientHeight).toBeGreaterThan(height)
+    })
 
-    const before = boxOf(done()).top
-    const scrolled = vi.fn()
-    document.addEventListener('scroll', scrolled)
-    await userEvent.wheel(title(), { delta: { y: 300 } })
-    // Longer than Chrome takes to start a scroll.
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    document.removeEventListener('scroll', scrolled)
-    expect(scrolled).not.toHaveBeenCalled()
-    expect(boxOf(done()).top).toBe(before)
+    it('keeps its bar in view with the wheel', async () => {
+      const before = boxOf(done()).top
+      const scrolled = vi.fn()
+      document.addEventListener('scroll', scrolled)
+      await userEvent.wheel(title(), { delta: { y: 300 } })
+      // Longer than Chrome takes to start a scroll.
+      await wait(200)
+      document.removeEventListener('scroll', scrolled)
+      expect(scrolled).not.toHaveBeenCalled()
+      expect(boxOf(done()).top).toBe(before)
+    })
+
+    it('keeps its bar in view when a row is held at the bottom edge', async () => {
+      const chairs = page.getByRole('region', { name: 'Chairs' })
+      // Where there is no room for both panes, the bundle isn't open yet.
+      if (!chairs.query()) {
+        await page.getByRole('button', { name: /^Dining room for six/ }).click()
+      }
+      await expect.element(chairs).toBeVisible()
+      const list = chairs.element().parentElement as HTMLElement
+      list.scrollTop = list.scrollHeight
+      await wait(100)
+
+      // The drag library scrolls the page once the list is at its end.
+      const before = boxOf(done()).top
+      const handles = page.getByRole('button', { name: /^Move / }).elements()
+      const from = boxOf(handles.at(-1) as Element)
+      const x = from.x + from.width / 2
+      const y = from.y + from.height / 2
+      const mouse = (type: string, atY: number) =>
+        cdp().send('Input.dispatchMouseEvent', {
+          type,
+          button: 'left',
+          buttons: type === 'mouseReleased' ? 0 : 1,
+          clickCount: type === 'mouseMoved' ? 0 : 1,
+          ...inPage(x, atY),
+        } as never)
+      await mouse('mousePressed', y)
+      for (let step = 1; step <= 10; step++) {
+        await mouse('mouseMoved', y + ((height - 4 - y) * step) / 10)
+        await wait(16)
+      }
+      await expect.element(page.getByText(/picked up/)).toBeInTheDocument()
+      await wait(700)
+      expect(boxOf(done()).top).toBe(before)
+      await mouse('mouseReleased', height - 4)
+      await wait(300)
+      expect(boxOf(done()).top).toBe(before)
+    })
   },
 )
