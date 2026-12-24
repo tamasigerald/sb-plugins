@@ -62,7 +62,7 @@ const newVersion = useNewVersion({
 
 ## The demo
 
-`demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
+`demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. A plugin's own demo mode takes the same products from `ui/demo/products`. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
 
 Its button "Open every shared component", or `#components` at the end of its URL outside Storyblok, opens a page with each shared component in hard cases.
 
