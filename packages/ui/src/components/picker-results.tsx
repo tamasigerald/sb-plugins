@@ -410,7 +410,8 @@ export function PickerResults({
   return (
     <ListPane
       ref={ref}
-      className={className}
+      // No result stops under the line that sticks to the bottom.
+      className={cn(whyFull && problem && 'short:scroll-pb-16', className)}
     >
       {types ? (
         <Tabs

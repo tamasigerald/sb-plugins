@@ -275,6 +275,48 @@ describe('a phone on its side', () => {
     expect(boxOf(get('search')).bottom).toBeLessThanOrEqual(boxOf(list).top)
     expect(document.documentElement.scrollWidth).toBe(780)
   })
+
+  it.each<Size>([
+    [1230, 400],
+    [617, 300],
+    [352, 300],
+    [270, 300],
+  ])(
+    'never has the focus behind why nothing more can be picked, in %i × %i px',
+    async (...size) => {
+      const proxy = serve()
+      await open(size, { content: PICKED, options: { ...PROXY, max: '6' } })
+      await loaded()
+      proxy.code = 'centra_busy'
+      await freshButton().click()
+      await expect.poll(() => status().textContent).toContain(STOPPED.centra)
+      const why = get(`[id="${boxes()[0]?.getAttribute('aria-describedby')}"]`)
+      boxes()[0]?.focus()
+      for (const [index, box] of boxes().entries()) {
+        if (index > 0) await userEvent.tab()
+        expect(document.activeElement).toBe(box)
+        const row = boxOf(box.closest('label') as Element)
+        expect(row.bottom, `${index}`).toBeLessThanOrEqual(boxOf(why).top)
+      }
+    },
+  )
+
+  it('leaves room for that line only while it is there', async () => {
+    const proxy = serve()
+    await open([1230, 400], {
+      content: PICKED,
+      options: { ...PROXY, max: '6' },
+    })
+    await loaded()
+    const room = () => getComputedStyle(pane()).scrollPaddingBottom
+    expect(room()).toBe('auto')
+    proxy.code = 'centra_busy'
+    await freshButton().click()
+    await expect.poll(room).toBe('64px')
+    await page.getByRole('button', { name: /^Remove Alder ext/ }).click()
+    await expect.poll(room).toBe('auto')
+    expect(status().textContent).toContain(STOPPED.centra)
+  })
 })
 
 describe.each([270, 352, 780])('in %i px', (width) => {
