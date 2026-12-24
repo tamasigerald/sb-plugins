@@ -111,5 +111,11 @@ export const useProxyCheck = (
     announce(problem ? PROXY_PROBLEMS[problem] : 'It works again')
   }
 
-  return { problem: problem && PROXY_PROBLEMS[problem], isTrying, retry }
+  return {
+    /** The proxy itself, for what else is asked to it. */
+    ask: proxy,
+    problem: problem && PROXY_PROBLEMS[problem],
+    isTrying,
+    retry,
+  }
 }

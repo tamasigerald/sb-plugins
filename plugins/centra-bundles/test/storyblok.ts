@@ -4,6 +4,7 @@
 import {
   isMessageToContainer,
   isPluginLoadedMessage,
+  isValueChangeMessage,
 } from '@storyblok/field-plugin'
 import { setupFieldPlugin } from '@storyblok/field-plugin/test'
 import { vi } from 'vitest'
@@ -27,6 +28,7 @@ export const openStory = ({
   setupFieldPlugin()
   const events: string[] = []
   const messages: object[] = []
+  const saved: unknown[] = []
   let current = { content, options, token }
   let send = (_: object) => {}
   let last: { isModalOpen?: unknown } = {}
@@ -81,6 +83,10 @@ export const openStory = ({
       if (isMessageToContainer(message)) {
         events.push(message.event)
         messages.push(message)
+        if (isValueChangeMessage(message)) {
+          current = { ...current, content: message.model }
+          saved.push(message.model)
+        }
         if (isPluginLoadedMessage(message))
           isPortal = message.enablePortalModal === true
       }
@@ -93,6 +99,8 @@ export const openStory = ({
     events,
     /** The same, whole. */
     messages,
+    /** Everything the plugin saved, the last one at the end. */
+    saved,
     /** Its own "×", or a press outside: the plugin isn't told. */
     closeModal: () =>
       post(

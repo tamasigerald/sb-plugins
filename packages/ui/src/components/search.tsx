@@ -35,7 +35,11 @@ function Search({ label, value, onValueChange, className, ...props }: Props) {
         autoComplete="off"
         spellCheck={false}
         data-1p-ignore
-        className="px-9 pointer-coarse:pr-11 [&::-webkit-search-cancel-button]:hidden"
+        // The room for the button only while it is there, or it cuts the label.
+        className={cn(
+          'pr-3 pl-9 [&::-webkit-search-cancel-button]:hidden',
+          value && 'pr-9 pointer-coarse:pr-11',
+        )}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         onKeyDown={(event) => {

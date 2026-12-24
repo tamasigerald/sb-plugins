@@ -2,7 +2,7 @@ import type {
   FieldPluginActions,
   FieldPluginData,
 } from '@storyblok/field-plugin'
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { Toaster } from 'ui/components/sonner'
 import { useModal } from 'ui/hooks/use-modal'
 import { useNewVersion } from 'ui/hooks/use-new-version'
@@ -11,7 +11,8 @@ import { version } from '../package.json'
 import { Field } from './field'
 import { Modal } from './modal'
 import { readOptions } from './options'
-import { readSavedOrders, type SavedProblem } from './saved-orders'
+import type { SavedProblem } from './saved-orders'
+import { useOrders } from './use-orders'
 import { useProxyCheck } from './use-proxy-check'
 
 const SAVED_PROBLEMS: Record<SavedProblem, string> = {
@@ -28,7 +29,7 @@ type Props = {
   >
   actions: Pick<
     FieldPluginActions<unknown>,
-    'requestUserContext' | 'setModalOpen'
+    'requestUserContext' | 'setContent' | 'setModalOpen'
   >
 }
 
@@ -43,7 +44,7 @@ export function Plugin({ data, actions }: Props) {
     setModalOpen: actions.setModalOpen,
   })
   const { options, problem } = readOptions(data.options)
-  const saved = useMemo(() => readSavedOrders(data.content), [data.content])
+  const { saved, removeOrder } = useOrders(data.content, actions.setContent)
   const isReadable = typeof saved === 'object'
   const fieldProblem =
     problem ?? (isReadable ? undefined : SAVED_PROBLEMS[saved])
@@ -68,9 +69,15 @@ export function Plugin({ data, actions }: Props) {
     <>
       {isModalOpen ? (
         <Modal
+          // Another proxy or environment has other bundles.
+          key={`${options.environment} ${options.proxyUrl}`}
           isQa={isQa}
           version={version}
           newVersion={newVersion}
+          ask={proxy.ask}
+          problem={fieldProblem}
+          orders={isReadable ? saved.bundles : []}
+          onRemoveOrder={removeOrder}
           onClose={closeModal}
         />
       ) : (

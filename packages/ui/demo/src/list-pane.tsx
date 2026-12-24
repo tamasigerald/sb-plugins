@@ -60,7 +60,7 @@ function Filters({ list }: ListProps) {
         }
       >
         <SelectTrigger
-          aria-label="Order"
+          aria-label="Bundle order"
           className="w-full"
         >
           <SelectValue />
