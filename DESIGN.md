@@ -17,6 +17,7 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 
 - **Panes:** the list is 320 px wide. When the modal is narrower than 768 px, one pane is shown at a time, with a button that goes back to the list.
 - **Phone:** Storyblok leaves the width of the screen less 50 px for the modal: 270 px on a phone of 320 px, and 352 px on one of 402 px. Below 384 px, the price and the buttons of a row go under its name, and below 320 px the filters are one under the other.
+- **Little height:** where the modal is at most 480 px high, as on a phone on its side, the search, the filters and the count scroll with the list. A missing bundle then says why only when it is open, so that two bundles always fit.
 - **The dialog is Storyblok's:** it opens above the whole editor, 24 px from the edges of the window, with its own "×" in a line of about 52 px above our title. The plugin fills what is left. "×", a press outside and Escape close it as "Done" does, because everything is saved at each change. The pictures are older, and don't show that line. [ADR 8](docs/adr/0008-the-modal-is-a-page-of-its-own.md) says why the modal is this one.
 - **Rows or pictures:** the editor chooses, and the choice stays when another bundle is opened. Rows are the default. It isn't an option of the installer, because it depends on the bundle.
 - **Position:** the number of a product is also a field, so a product can be moved by typing where it goes. After Enter, the list shows it there. While something is dragged, every number shows where its product would land.
@@ -129,10 +130,12 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 - **Empty** says what belongs there and has a button for the next step.
 - **Error** says what happened and who can fix it, and has "Try again", unless only a new option or other saved data can correct it. What was loaded stays on the screen, and the saved order isn't touched.
 - **A field that isn't saved** because of its errors says so once, under its list and in the place of the count: "Not saved until you fix the errors". Each error stays next to its row, and nothing moves. When a limit has changed and allows those texts, the same place has the button "Save the list".
+- **A button that goes away** when it is pressed, such as "Try again" over a list, gives the focus to the one that does the same, or to what it brought.
 - **Removing a product** with the keyboard gives the focus to the one that takes its place.
 - **Removing and resetting** happen at once, with a notice that has "Undo" for 6 seconds. The notice also has to be there after the modal closes: [ADR 8](docs/adr/0008-the-modal-is-a-page-of-its-own.md) says how. When a notice goes away with the focus, the focus goes back at once to where it was before the notice, also while other notices stay. A press, or Tab, takes it out of a notice as out of anything else.
 - **A field without a modal** shows its notices over the version line, one at a time, so that they cover neither its list nor its button. When the newest goes away, the one before it is shown for the time it has left.
-- **Missing** items keep their place, with their ID as the name, because only IDs are saved.
+- **Missing** items keep their place, with their ID as the name, because only IDs are saved. Missing bundles have no place in Centra's list, so they are at its top.
+- **A bundle with nothing to order,** fixed or missing, opens as any other and says why. The pictures are older, and there a fixed one can't be opened.
 - **Order of the keyboard:** when the modal opens, the search has the focus. When it closes, the field has it. In Safari neither happens, because it doesn't give the focus to a new page that nobody has touched: it is on Storyblok's "×", and then on the first link or button of the editor. Opening a bundle takes the focus to its title, and Shift and Tab from there go back to its row. A product is picked up with space, moved with the arrows and dropped with space, and a screen reader hears its new position. The name of the handle ends with that position: after a drop the focus goes back to the handle, and VoiceOver reads it instead of the notice.
 
 ## Wording

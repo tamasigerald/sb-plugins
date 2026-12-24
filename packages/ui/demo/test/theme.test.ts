@@ -59,6 +59,11 @@ const TEXT = [
     ['green', under],
     ['blue-ink', under],
   ]),
+  // The marks of a row, also while it is open or under the pointer.
+  ...['grey-50', 'grey-100'].flatMap((under) => [
+    ['green', under],
+    ['blue-ink', under],
+  ]),
   ['on-colour', 'primary'],
   ['on-colour', 'primary-dark'],
   ['on-colour', 'red-fill'],

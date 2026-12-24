@@ -1,21 +1,49 @@
+import { type RefObject, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
+import { EmptyState } from 'ui/components/states'
 import { VersionLine } from 'ui/components/version-line'
 import type { NewVersion } from 'ui/lib/new-version'
+import { cn } from 'ui/lib/utils'
+import { BundlePane } from './bundle-pane'
+import { ListPane } from './list-pane'
+import type { AskProxy } from './proxy'
+import type { BundleOrder } from './saved-orders'
+import { useBundleList } from './use-bundle-list'
 
-type Props = {
+type BundlesProps = {
+  ask: AskProxy
+  orders: BundleOrder[]
+  onRemoveOrder: (id: number) => void
+}
+
+type Props = Omit<BundlesProps, 'ask'> & {
+  /** None when an option is wrong. */
+  ask?: AskProxy
+  /** What only an option or the saved data can correct. */
+  problem?: string
   isQa: boolean
   version: string
   newVersion?: NewVersion
   onClose: () => void
 }
 
-/** The list of bundles and the open one go inside. */
-export function Modal({ isQa, version, newVersion, onClose }: Props) {
+export function Modal({
+  ask,
+  problem,
+  isQa,
+  version,
+  newVersion,
+  onClose,
+  ...props
+}: Props) {
+  const search = useRef<HTMLInputElement>(null)
   return (
     <ModalFrame
       title="Bundle orders"
       mark={isQa && <QaMark />}
+      initialFocus={search}
       onClose={onClose}
       footer={
         <VersionLine
@@ -24,9 +52,115 @@ export function Modal({ isQa, version, newVersion, onClose }: Props) {
         />
       }
     >
-      <p className="grid flex-1 place-items-center p-6 text-center text-muted-foreground">
-        The bundles will be here.
-      </p>
+      {ask && !problem ? (
+        <Bundles
+          ask={ask}
+          searchRef={search}
+          {...props}
+        />
+      ) : (
+        <EmptyState
+          title="The bundles can’t be shown"
+          className="flex-1"
+        >
+          {problem}
+        </EmptyState>
+      )}
     </ModalFrame>
+  )
+}
+
+/** What scrolls in the list: the pane, or what is under its search. */
+const scrollersOf = (pane: HTMLElement | null) =>
+  pane ? [pane, ...pane.querySelectorAll<HTMLElement>(':scope > div')] : []
+
+/** The list and the open bundle, one at a time where both don't fit. */
+function Bundles({
+  ask,
+  orders,
+  onRemoveOrder,
+  searchRef,
+}: BundlesProps & { searchRef: RefObject<HTMLInputElement | null> }) {
+  const list = useBundleList(ask, orders)
+  const pane = useRef<HTMLDivElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+  /** Where each scroller was, because a hidden one can forget it. */
+  const position = useRef<number[]>([])
+  // What the editor opened. Where there is room for both panes, the first
+  // bundle that can be ordered is open from the start.
+  const [openedId, setOpenedId] = useState<number>()
+  const opened = list.all.find(({ id }) => id === openedId)
+  const shown =
+    opened ??
+    list.all.find(({ bundle }) => bundle?.bundleType === 'flexible') ??
+    list.all[0]
+
+  const rowOf = (id: number) =>
+    pane.current?.querySelector<HTMLElement>(`[data-bundle="${id}"]`)
+
+  const openBundle = (id: number) => {
+    position.current = scrollersOf(pane.current).map((one) => one.scrollTop)
+    flushSync(() => setOpenedId(id))
+    // Without this, the keyboard has the rest of the list before the bundle.
+    title.current?.focus()
+  }
+
+  const showList = () => {
+    flushSync(() => setOpenedId(undefined))
+    for (const [index, one] of scrollersOf(pane.current).entries()) {
+      one.scrollTop = position.current[index] ?? 0
+    }
+  }
+
+  return (
+    <div className="flex min-w-0 flex-1">
+      <ListPane
+        ref={pane}
+        list={list}
+        open={shown?.id}
+        onOpen={openBundle}
+        onRemoveOrder={onRemoveOrder}
+        searchRef={searchRef}
+        className={cn(
+          'w-full @3xl:w-80 @3xl:border-r',
+          opened && '@max-3xl:hidden',
+        )}
+      />
+      <div className={cn('min-w-0 flex-1', !opened && '@max-3xl:hidden')}>
+        {shown ? (
+          <BundlePane
+            key={shown.id}
+            row={shown}
+            titleRef={title}
+            onBack={() => {
+              showList()
+              rowOf(shown.id)?.focus({ preventScroll: true })
+            }}
+            onLeave={(event) => {
+              const row = rowOf(shown.id)
+              // On a narrow screen the list is hidden, and has no focus.
+              if (!row?.checkVisibility()) return
+              event.preventDefault()
+              row.focus()
+            }}
+            onRemoveOrder={() => {
+              const index = list.rows.findIndex(({ id }) => id === shown.id)
+              onRemoveOrder(shown.id)
+              showList()
+              // The next bundle is open now, or only the list is there.
+              title.current?.focus()
+              if (document.activeElement === title.current) return
+              const rows =
+                pane.current?.querySelectorAll<HTMLElement>('[data-bundle]')
+              ;(rows?.item(index) ?? rows?.item(index - 1))?.focus()
+            }}
+          />
+        ) : (
+          <p className="grid h-full place-items-center p-6 text-muted-foreground">
+            {list.state === 'ready' && 'The bundle you choose opens here.'}
+          </p>
+        )}
+      </div>
+    </div>
   )
 }

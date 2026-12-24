@@ -1,4 +1,4 @@
-import type { Page, Product } from 'sb-centra-client'
+import type { Found, Page, Product } from 'sb-centra-client'
 import type { Health } from 'sb-centra-proxy'
 import type { AskProxy } from '../proxy'
 import { demoBundles } from './products'
@@ -32,10 +32,18 @@ const pageOf = (query: URLSearchParams): Page<Product> => {
   }
 }
 
+const findIds = (ids: number[]): Found<Product> => ({
+  items: ids.flatMap((id) => products.find((one) => one.id === id) ?? []),
+  missing: ids.filter((id) => !products.some((one) => one.id === id)),
+})
+
 /** Answers inside the plugin, so the demo needs no proxy, no token and no Centra. */
 export const demoProxy: AskProxy = async (path) => {
   const { pathname, searchParams } = new URL(path, 'https://demo.example.com')
   if (pathname === '/health') return HEALTH
-  if (pathname === '/products') return pageOf(searchParams)
+  if (pathname === '/products') {
+    const ids = searchParams.get('ids')
+    return ids ? findIds(ids.split(',').map(Number)) : pageOf(searchParams)
+  }
   throw new Error(`The demo has no ${pathname}`)
 }

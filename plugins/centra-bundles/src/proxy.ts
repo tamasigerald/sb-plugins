@@ -54,6 +54,10 @@ export class ProxyFailure extends Error {
   }
 }
 
+/** Why a request failed, also when the reason isn't one that is known. */
+export const problemOf = (reason: unknown): ProxyProblem =>
+  reason instanceof ProxyFailure ? reason.problem : 'failed'
+
 /** Gets a path of the proxy, such as `products?limit=1`, or fails with a `ProxyFailure`. */
 export type AskProxy = (path: string) => Promise<unknown>
 
@@ -125,10 +129,7 @@ export const checkProxy = async (
     proxy('products?limit=1'),
     proxy('health'),
   ])
-  if (products.status === 'rejected') {
-    const { reason } = products
-    return reason instanceof ProxyFailure ? reason.problem : 'failed'
-  }
+  if (products.status === 'rejected') return problemOf(products.reason)
   if (!Array.isArray((products.value as { items?: unknown }).items))
     return 'url'
   const supports =

@@ -42,6 +42,9 @@ const fieldAgain = () => screen.findByRole('button', { name: /order/ })
 /** Until the plugin has asked, and has shown what it was told. */
 const answers = (network: ReturnType<typeof serve>) =>
   waitFor(() => expect(network.asked).toHaveLength(2))
+/** What the field asks. The list of bundles has its own questions. */
+const checks = (network: ReturnType<typeof serve>) =>
+  network.asked.filter(({ url }) => /\/health$|\?limit=1$/.test(url))
 const announced = () => document.querySelector('#announcements')?.textContent
 const heard = (says: RegExp) => waitFor(() => expect(announced()).toMatch(says))
 
@@ -505,7 +508,8 @@ describe('the modal', () => {
     await user.tab()
     expect(field()).toHaveFocus()
     await user.keyboard('{Enter}')
-    expect(await modal()).toHaveFocus()
+    await modal()
+    expect(screen.getByRole('searchbox')).toHaveFocus()
 
     await user.keyboard('{Escape}')
     expect(await fieldAgain()).toHaveFocus()
@@ -570,7 +574,7 @@ describe('the answer of the proxy', () => {
     await user.keyboard('{Escape}')
     await fieldAgain()
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
-    expect(network.asked).toHaveLength(2)
+    expect(checks(network)).toHaveLength(2)
   })
 
   it('is on the first render of the field when it came in the modal', async () => {
@@ -584,7 +588,7 @@ describe('the answer of the proxy', () => {
     network.answer = never
     await user.keyboard('{Escape}')
     expect(await fieldAgain()).toHaveAccessibleName(/No proxy answers/)
-    expect(network.asked).toHaveLength(4)
+    expect(checks(network)).toHaveLength(4)
   })
 
   it('is asked for again when the field is opened again', async () => {
@@ -599,7 +603,7 @@ describe('the answer of the proxy', () => {
     network.answer = never
     render(<App />)
     expect(field()).toHaveAccessibleName(/Open to change/)
-    expect(network.asked).toHaveLength(4)
+    expect(checks(network)).toHaveLength(4)
   })
 
   it.each([
@@ -620,7 +624,7 @@ describe('the answer of the proxy', () => {
     sessionStorage.setItem(key ?? '', JSON.stringify({ ...stored, ...change }))
     await user.keyboard('{Escape}')
     expect(await fieldAgain()).toHaveAccessibleName(/Open to change/)
-    await waitFor(() => expect(network.asked).toHaveLength(4))
+    await waitFor(() => expect(checks(network)).toHaveLength(4))
   })
 })
 
