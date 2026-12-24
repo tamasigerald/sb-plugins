@@ -6,6 +6,7 @@ export {
   InfoIcon,
   LayersIcon,
   LayoutGridIcon,
+  PackageIcon,
   PlusIcon,
   RefreshCwIcon,
   Rows3Icon,

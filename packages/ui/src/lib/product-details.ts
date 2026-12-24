@@ -43,4 +43,5 @@ export const detailOf = (product: Product, show: string[]) =>
     ...shownOf(product, show),
   ]
     .filter(Boolean)
-    .join(' · ')
+    // The first space doesn't break, so that no line starts with the dot.
+    .join('\u00a0· ')
