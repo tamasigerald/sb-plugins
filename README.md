@@ -99,7 +99,7 @@ The command shows the name, the place and the code that it is about to publish, 
 | `--name acme-bundles-test` | Publishes with that name, without your prefix, so a test version doesn't replace the plugin |
 | `--yes` | Doesn't ask. Without another `--name`, it refuses code that isn't an up-to-date `main` without changes |
 
-A new plugin still has to be assigned to a space, in **My account → My plugins**. Other teams don't use this command: they install the compiled file of a [release](#versions-and-releases).
+A new plugin in `my-plugins` still has to be assigned to a space, in **My account → My plugins**. Other teams don't use this command: they install the compiled file of a [release](#versions-and-releases).
 
 ## Versions and releases
 

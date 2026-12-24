@@ -241,7 +241,7 @@ const cli = spawnSync(
   },
 )
 const output = `${cli.stdout ?? ''}${cli.stderr ?? ''}`
-if (cli.error && cli.pid === 0) {
+if (cli.pid === 0) {
   stop(`Storyblok's CLI didn't start. Run bun install. ${NOTHING}`)
 }
 if (cli.status !== 0 && output.includes('DUPLICATED_NAME')) {

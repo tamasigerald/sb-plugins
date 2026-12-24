@@ -210,6 +210,16 @@ describe('the place', () => {
     expect(calls('storyblok')[0]?.args).toEqual([url])
     expect(calls('cli')[0]?.args).toContain(`--scope=${place}`)
   })
+
+  test('is my-plugins with the empty lines of the example', () => {
+    settings({
+      STORYBLOK_PERSONAL_ACCESS_TOKEN: TOKEN,
+      STORYBLOK_PLUGIN_PREFIX: '',
+      STORYBLOK_PLUGIN_SCOPE: '',
+    })
+    deploy(['pears', '--yes'])
+    expect(calls('cli')[0]?.args).toContain('--scope=my-plugins')
+  })
 })
 
 describe('is refused before anything runs:', () => {
@@ -246,6 +256,14 @@ describe('is refused before anything runs:', () => {
     expect(calls()).toEqual([])
   })
 
+  test('a folder without git', () => {
+    rmSync(join(repo, '.git'), { recursive: true })
+    const { ok, output } = deploy(['pears', '--yes'])
+    expect(ok).toBe(false)
+    expect(output).toContain('needs the git repository')
+    expect(calls()).toEqual([])
+  })
+
   test('no file, also with a token in the shell', () => {
     rmSync(join(repo, '.env.storyblok'))
     const { ok, output } = deploy(['pears', '--yes'], {
@@ -279,6 +297,17 @@ describe('on an up-to-date main without changes', () => {
     expect(deploy(['pears'], { answer: 'y\n' }).output).toContain(
       'creates a new plugin',
     )
+    // The third page is the first empty one.
+    expect(calls('storyblok')).toHaveLength(3)
+  })
+
+  test('it looks for the name in 100 pages at most, as the CLI does', () => {
+    storyblokThat(`if (page > 100) throw new Error('one page too many')
+  return Response.json({ field_types: [{ id: page, name: 'acme-plums' }] })`)
+    const { ok, output } = deploy(['pears'], { answer: 'y\n' })
+    expect(ok).toBe(true)
+    expect(output).toContain('creates a new plugin')
+    expect(calls('storyblok')).toHaveLength(100)
   })
 
   test.each(['n\n', '\n', 'yellow\n', ''])(
@@ -314,6 +343,11 @@ describe.each([
     () => write('plugins/pears/new.ts', ''),
   ],
   [
+    "when git can't say whether something changed",
+    'uncommitted changes',
+    () => writeFileSync(join(repo, '.git/index'), 'broken'),
+  ],
+  [
     'on an old main, which git does not know yet',
     'not the last one of main on GitHub',
     () => {
@@ -346,6 +380,9 @@ describe.each([
     const question = output.split('\n').find((line) => line.includes('[y/N]'))
     expect(question).toMatch(/^This isn't an up-to-date main without changes/)
     expect(question).toContain(reason)
+    expect(output).toMatch(
+      reason === 'uncommitted changes' ? /Changes +some/ : /Changes +none\n/,
+    )
     expect(calls('cli')).toHaveLength(1)
   })
 
@@ -409,7 +446,17 @@ describe('when something fails, the command fails and says what was published:',
     [
       'refuses the token',
       `return Response.json({ error: 'Unauthorized' }, { status: 401 })`,
-      '401',
+      'refused the token',
+    ],
+    [
+      'forbids the place',
+      `return Response.json({ error: 'Forbidden' }, { status: 403 })`,
+      'refused the token',
+    ],
+    [
+      'fails with a list',
+      `return Response.json({ field_types: [] }, { status: 500 })`,
+      "didn't give the list of plugins (500)",
     ],
     [
       "can't be reached",
@@ -434,6 +481,13 @@ describe('when something fails, the command fails and says what was published:',
     expect(ok).toBe(false)
     expect(output).toContain('is taken')
     expect(output).toContain('Nothing was published')
+  })
+
+  test('the plugin, when the CLI only mentions that error', () => {
+    cliThat(`console.log('DUPLICATED_NAME')`)
+    const { ok, output } = deploy(['pears', '--yes'])
+    expect(ok).toBe(true)
+    expect(output).not.toContain('Nothing was published')
   })
 
   test('nothing, when the CLI is not installed', () => {
