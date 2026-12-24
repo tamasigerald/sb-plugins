@@ -23,6 +23,10 @@ export const serve = (settings: Parameters<typeof start>[0] = {}) => {
     if (/centra|storyblok/.test(hostname)) return services(input, init)
     if (!String(input).startsWith(PROXY)) {
       network.others.push(hostname)
+      // As a browser does when the other site doesn't allow the header.
+      if (new Headers(init?.headers).has('Authorization')) {
+        throw new TypeError('Failed to fetch')
+      }
       return new Response('', { status: 404 })
     }
     const request = new Request(input, init)

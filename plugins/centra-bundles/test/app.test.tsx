@@ -102,7 +102,7 @@ describe('an error', () => {
     ],
     [
       'an error that this version doesn’t know',
-      /doesn’t answer/,
+      /No proxy answers/,
       {},
       {
         answer: async () =>
@@ -118,15 +118,21 @@ describe('an error', () => {
     ],
     [
       'no answer',
-      /doesn’t answer\. Try again in a minute/,
+      /No proxy answers\. Try again.*check proxyUrl/,
       {},
       {
         answer: noAnswer,
       },
     ],
     [
+      'another site, which refuses the header of the token',
+      /No proxy answers.*check proxyUrl/,
+      {},
+      { story: { options: { proxyUrl: 'https://www.example.com' } } },
+    ],
+    [
       'a server that failed before the proxy',
-      /doesn’t answer/,
+      /No proxy answers/,
       {},
       {
         answer: async () => new Response('Bad gateway', { status: 502 }),
@@ -150,7 +156,7 @@ describe('an error', () => {
     ],
     [
       'no preview token',
-      /no preview token.*admin can create one/,
+      /no preview token.*A space admin can create one/,
       {},
       {
         story: { token: null },
@@ -241,7 +247,9 @@ describe('an error', () => {
     await answers(network)
     expect(timeout).toHaveBeenCalledWith(30_000)
     wait.abort()
-    await waitFor(() => expect(field()).toHaveAccessibleName(/doesn’t answer/))
+    await waitFor(() =>
+      expect(field()).toHaveAccessibleName(/No proxy answers/),
+    )
   })
 
   it('offers nothing that can’t be done when there is no order', async () => {
@@ -249,7 +257,7 @@ describe('an error', () => {
     open()
     await waitFor(() =>
       expect(field()).toHaveAccessibleName(
-        /^No custom orders The proxy doesn’t answer/,
+        /^No custom orders No proxy answers/,
       ),
     )
   })
@@ -258,7 +266,9 @@ describe('an error', () => {
     const network = serve()
     network.answer = noAnswer
     const { change } = open({ content: SAVED })
-    await waitFor(() => expect(field()).toHaveAccessibleName(/doesn’t answer/))
+    await waitFor(() =>
+      expect(field()).toHaveAccessibleName(/No proxy answers/),
+    )
 
     network.answer = never
     act(() => change({ options: { proxyUrl, environment: 'qa' } }))
@@ -279,22 +289,22 @@ describe('an error', () => {
       const { user, change } = open({ content: SAVED })
       if (when === 'trying again') {
         await waitFor(() =>
-          expect(field()).toHaveAccessibleName(/doesn’t answer/),
+          expect(field()).toHaveAccessibleName(/No proxy answers/),
         )
         network.answer = late
         await user.click(field())
       }
       act(() => change({ options: { proxyUrl, environment: 'qa' } }))
       await waitFor(() =>
-        expect(field()).toHaveAccessibleName(/QA The proxy doesn’t answer/),
+        expect(field()).toHaveAccessibleName(/QA No proxy answers/),
       )
-      await heard(/doesn’t answer/)
+      await heard(/No proxy answers/)
 
       old.resolve()
       // Longer than the shortest try.
       await act(() => new Promise((resolve) => setTimeout(resolve, 450)))
-      expect(field()).toHaveAccessibleName(/doesn’t answer.*Try again$/)
-      expect(announced()).toMatch(/doesn’t answer/)
+      expect(field()).toHaveAccessibleName(/No proxy answers.*Try again$/)
+      expect(announced()).toMatch(/No proxy answers/)
     },
   )
 
@@ -302,7 +312,9 @@ describe('an error', () => {
     const network = serve()
     network.answer = noAnswer
     const { user } = open({ content: SAVED })
-    await waitFor(() => expect(field()).toHaveAccessibleName(/doesn’t answer/))
+    await waitFor(() =>
+      expect(field()).toHaveAccessibleName(/No proxy answers/),
+    )
     network.answer = never
     await user.dblClick(field())
     expect(network.asked).toHaveLength(4)
@@ -334,7 +346,7 @@ describe('a screen reader', () => {
     const works = network.answer
     network.answer = noAnswer
     const { user } = open({ content: SAVED })
-    await heard(/doesn’t answer/)
+    await heard(/No proxy answers/)
 
     network.answer = never
     await user.click(field())
@@ -343,7 +355,7 @@ describe('a screen reader', () => {
 
     network.answer = noAnswer
     open({ content: SAVED })
-    await heard(/doesn’t answer/)
+    await heard(/No proxy answers/)
     network.answer = works
     await user.click(field())
     await heard(/^It works again$/)
@@ -437,7 +449,9 @@ describe('QA', () => {
   it('is marked with an error too', async () => {
     serve().answer = noAnswer
     open({ options: { environment: 'qa' } })
-    await waitFor(() => expect(field()).toHaveAccessibleName(/doesn’t answer/))
+    await waitFor(() =>
+      expect(field()).toHaveAccessibleName(/No proxy answers/),
+    )
     expect(within(field()).getByText('QA')).toBeVisible()
   })
 

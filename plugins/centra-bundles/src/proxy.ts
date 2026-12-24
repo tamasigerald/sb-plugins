@@ -5,11 +5,10 @@ import { DEMO, type Options } from './options'
 /** What the field says. Each one takes two lines at most, so it moves nothing. */
 export const PROXY_PROBLEMS = {
   url: 'No proxy found. Ask your developer to check the option proxyUrl.',
-  down: 'The proxy doesn’t answer. Try again in a minute, or tell your developer.',
+  down: 'No proxy answers. Try again, or ask your developer to check proxyUrl.',
   denied:
     'The proxy refused access. Ask your developer to add this space to it.',
-  token:
-    'This space has no preview token. An admin can create one in Settings.',
+  token: 'There is no preview token. A space admin can create one in Settings.',
   qa: 'QA isn’t set up in the proxy. Ask your developer to add it.',
   unsupported:
     'This API has no bundles. Ask your developer to use the Storefront API.',
@@ -87,6 +86,8 @@ export const connect = (
       })
       text = await response.text()
     } catch {
+      // Also when the address is wrong: another site refuses the header of the
+      // token, and the browser only says that the request failed.
       throw new ProxyFailure('down')
     }
 
