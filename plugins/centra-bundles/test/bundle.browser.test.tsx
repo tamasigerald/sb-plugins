@@ -454,7 +454,7 @@ describe.each<[string, Size]>([
 })
 
 it.each(['Rows', 'Pictures'])(
-  'cuts long details at three lines, and never why a product is missing, as %s',
+  'cuts neither long details nor why a product is missing, as %s',
   async (view) => {
     // The narrowest pictures: two in each line.
     await openStory([view === 'Rows' ? 270 : 308, 612], {
@@ -478,10 +478,11 @@ it.each(['Rows', 'Pictures'])(
       [...product.querySelectorAll('.text-pretty')].at(0),
     ) as [Element, Element]
     expect(reason.textContent).toMatch(/^It may be/)
-    expect(boxOf(reason).height).toBeGreaterThan(48)
-    expect(reason.scrollHeight).toBe(reason.clientHeight)
     expect(details.textContent).toMatch(/^Oat and/)
-    expect(boxOf(details).height).toBe(48)
+    for (const text of [reason, details]) {
+      expect(boxOf(text).height).toBeGreaterThan(48)
+      expect(text.scrollHeight).toBe(text.clientHeight)
+    }
   },
 )
 

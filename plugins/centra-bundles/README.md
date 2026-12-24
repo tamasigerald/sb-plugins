@@ -36,11 +36,11 @@ Only Centra's IDs, with the products of each section in the editor's order. When
 
 ## The order of a bundle
 
-- **Each section is ordered on its own,** by dragging, with the keyboard or by writing the number of a product. Centra gives the sections no name, so the plugin numbers them, in Centra's order. The first change saves the order of every section of the bundle.
-- **A product that Centra adds** is at the end of its section, marked as new until an editor orders that section. In a section that Centra adds, every product is new.
+- **Each section is ordered on its own,** by dragging, with the keyboard or by writing the number of a product. Centra gives the sections no name, so the plugin numbers them, in Centra's order. Each change saves the order of every section of the bundle.
+- **A product that Centra adds** is at the end of its section, marked as new until an editor moves a product of that bundle, in any section. In a section that Centra adds, every product is new.
 - **A product that Centra doesn't return** keeps its place, marked as missing. Only an editor removes it. That can be undone for 6 seconds, and so can going back to Centra's order.
 - **The order of a section that Centra no longer has** isn't shown and stays in the story, so it is there if the section comes back. Going back to Centra's order removes it.
-- **What `show` adds** is after the product number. Of a custom attribute, the plugin shows its name and its texts, and not the address of an image or a file.
+- **What `show` adds** is after the product number. Of a custom attribute, the plugin shows its name and its texts, and not the address of an image or a file. Nothing is cut, so an attribute with a long text makes every product higher. The Checkout API has no custom attributes, and the plugin leaves them out there.
 - **A bundle is read when it is opened,** and again with the button for fresh data.
 
 ## Development

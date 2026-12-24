@@ -24,7 +24,7 @@ The list of bundles stays on the left and the open bundle is on the right, so an
 - **Section name:** Centra gives the sections no name, so they are "Section 1" and "Section 2", in Centra's order. The pictures are older and show invented names.
 - **Section header:** it stays on top while its products scroll, and counts the new and missing ones, because new products are at the end of a long section. Where they don't fit next to its name, they go under it, in the same height.
 - **Version:** the last line of the modal has the plugin's version, under both panes. The pictures are older and don't show it there. For a space admin the same line also says "New version: v0.2.0", with a link to its changes. A plugin without a modal has the line at the bottom of its field.
-- **Variant and product number:** under the name, so that products with the same name can be told apart. What the option `show` adds is in the same line, after a "·", so a row is as high with it where it fits.
+- **Variant and product number:** under the name, so that products with the same name can be told apart. What the option `show` adds is in the same line, after a "·", so a row is as high with it where it fits. Nothing of it is cut: where it doesn't fit, the product is higher.
 
 ### Rejected
 

@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import type { Bundle } from 'sb-centra-client'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { answerCheckout } from '../../../packages/sb-centra-client/test/checkout-server'
 import { PROXY_PROBLEMS } from '../src/proxy'
 import { type Answer, never, noAnswer, PROXY, serve } from './network'
 import { openModal } from './open-modal'
@@ -451,6 +452,35 @@ describe('each product', () => {
     })
   })
 
+  it('has the rest of show with the Checkout API, which has no attributes', async () => {
+    const network = serve({
+      env: {
+        CENTRA_API: 'checkout',
+        CENTRA_ENDPOINT: 'https://centra.example.com/api/checkout',
+      },
+      centra: answerCheckout,
+    })
+    const { user } = await openModal(
+      real({ show: 'swatch, brand', pricelist: '8' }),
+    )
+    const [, , shirt] = await items()
+    expect(shirt).toHaveTextContent('Blue, EX-101 · Brand 005')
+    expect(shirt).not.toHaveTextContent('swatch')
+    expect(shirt?.textContent).toMatch(/20\.00 EUR/)
+    // Fresh data too.
+    await user.click(button(/^Get fresh data from Centra$/))
+    await waitFor(() => expect(announced()).toBe('The list is up to date'))
+    expect(await items()).toHaveLength(3)
+    expect(askedBundles(network).map(({ url }) => new URL(url).search)).toEqual(
+      [
+        '?include=brand&attributes=swatch&priceList=8',
+        '?include=brand&priceList=8',
+        '?include=brand&attributes=swatch&priceList=8&fresh=true',
+        '?include=brand&priceList=8&fresh=true',
+      ],
+    )
+  })
+
   it('leaves out what a product doesn’t have, and what says nothing', async () => {
     const element = (value: string) => ({ key: 'text', value })
     changing(serve(), ({ sections: [first], ...bundle }) => ({
@@ -703,6 +733,26 @@ describe('a bundle that can’t be loaded', () => {
       expect(askedBundles(network).at(-1)?.url).not.toMatch(/fresh/)
     },
   )
+
+  it('asks once when what isn’t supported is the bundle, and says so', async () => {
+    const network = serve()
+    answerBundles(network, async () =>
+      Response.json({ error: { code: 'unsupported' } }, { status: 501 }),
+    )
+    await openModal(real({ show: 'brand' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      PROXY_PROBLEMS.unsupported,
+    )
+    expect(askedBundles(network)).toHaveLength(1)
+  })
+
+  it('asks for the attributes once when the error is another one', async () => {
+    const network = serve()
+    answerBundles(network, noAnswer)
+    await openModal(real({ show: 'care' }))
+    await screen.findByRole('alert')
+    expect(askedBundles(network)).toHaveLength(1)
+  })
 
   it('is loading again after "Try again", and the list isn’t', async () => {
     const network = serve()

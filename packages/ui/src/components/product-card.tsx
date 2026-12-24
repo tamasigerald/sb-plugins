@@ -56,12 +56,7 @@ function ProductCard({
         <span className="grid w-full gap-0.5 px-1.5 py-2 wrap-anywhere">
           {/* The spaces separate the texts in the name that a screen reader reads. */}
           <span className="line-clamp-2">{name}</span>{' '}
-          <span
-            className={cn(
-              'text-pretty text-muted-foreground text-xs tabular-nums',
-              !isMissing && 'line-clamp-3',
-            )}
-          >
+          <span className="text-pretty text-muted-foreground text-xs tabular-nums">
             {isMissing ? <MissingReason /> : detail}
           </span>{' '}
           {price && (

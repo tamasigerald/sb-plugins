@@ -1,6 +1,6 @@
 import type { Bundle, BundleType, Found, Page, Product } from 'sb-centra-client'
 import type { Options } from './options'
-import { type AskProxy, ProxyFailure } from './proxy'
+import { type AskProxy, ProxyFailure, problemOf } from './proxy'
 
 /** A bundle as the list has it. Only the bundle alone has its sections. */
 export type ListedBundle = Product & { bundleType: BundleType }
@@ -109,13 +109,32 @@ const isBundleOf = (value: Partial<Bundle>, path: string): value is Bundle =>
       section.products.every(hasId),
   )
 
+const withoutAttributes = (path: string) => {
+  const [start, search] = path.split('?')
+  const query = new URLSearchParams(search)
+  query.delete('attributes')
+  return `${start}?${query}`
+}
+
+/** The Checkout API has no custom attributes, and still has the rest. */
+const askBundle = async (ask: AskProxy, path: string, end: string) => {
+  try {
+    return await ask(path + end)
+  } catch (reason) {
+    const rest = withoutAttributes(path)
+    if (problemOf(reason) !== 'unsupported' || rest === path) throw reason
+    return ask(rest + end)
+  }
+}
+
 /** A bundle with its sections and their products. Its path is from `pathOf`. */
 export const readBundle = async (
   ask: AskProxy,
   path: string,
   isFresh: boolean,
 ): Promise<Bundle> => {
-  const answer = Object(await ask(`${path}${isFresh ? '&fresh=true' : ''}`))
+  const end = isFresh ? '&fresh=true' : ''
+  const answer = Object(await askBundle(ask, path, end))
   if (!isBundleOf(answer, path)) throw new ProxyFailure('url')
   return answer
 }

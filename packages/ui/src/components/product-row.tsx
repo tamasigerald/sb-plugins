@@ -55,12 +55,7 @@ function ProductRow({
             <MissingMark />
           </span>
         )}
-        <p
-          className={cn(
-            'text-pretty text-muted-foreground text-xs tabular-nums [overflow-wrap:anywhere]',
-            !isMissing && 'line-clamp-3',
-          )}
-        >
+        <p className="text-pretty text-muted-foreground text-xs tabular-nums [overflow-wrap:anywhere]">
           {isMissing ? <MissingReason /> : detail}
         </p>
         <NotSoldIn markets={notSoldIn} />
