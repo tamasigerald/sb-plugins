@@ -237,7 +237,7 @@ function BundleRow(props: RowProps) {
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 wrap-anywhere">{row.name}</span>{' '}
           {bundle.bundleType === 'fixed' && (
-            <span className="block text-muted-foreground text-xs">
+            <span className="block short:line-clamp-1 text-muted-foreground text-xs">
               Nothing to order: one product per section
             </span>
           )}{' '}
@@ -395,7 +395,7 @@ export function ListPane({
       data-slot="list-pane"
       className={cn('flex shrink-0 flex-col short:overflow-y-auto', className)}
     >
-      <search className="grid gap-2 px-3 pt-3 @xs:grid-cols-2">
+      <search className="grid grid-cols-1 gap-2 px-3 pt-3 @xs:grid-cols-2">
         <div className="flex gap-2 @xs:col-span-2">
           <Search
             ref={searchRef}

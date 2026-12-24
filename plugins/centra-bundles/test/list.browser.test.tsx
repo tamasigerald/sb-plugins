@@ -129,6 +129,17 @@ describe('a phone on its side', () => {
         })),
       }),
     ],
+    [
+      'fixed bundles with a long name and hidden markets',
+      each({
+        bundleType: 'fixed',
+        name: 'An invented bundle with a name that takes two lines of its row',
+        hiddenInMarkets: [
+          { id: 1, name: 'Invented market 1' },
+          { id: 2, name: 'Invented market 2' },
+        ],
+      }),
+    ],
   ])(
     'scrolls the search and the filters away, and then any two fit, with %s',
     async (_, ask) => {
@@ -321,6 +332,71 @@ describe('next to the list, with fresh data', () => {
   })
 })
 
+/** Nothing has the focus, as after a press on an empty place. */
+const blur = () => (document.activeElement as HTMLElement).blur()
+
+it('the default bundle doesn’t take the focus when the bundles arrive', async () => {
+  const answer = Promise.withResolvers<void>()
+  await open([1230, 700], async (path) => {
+    await answer.promise
+    return demoProxy(path)
+  })
+  await expect.element(page.getByText('Getting the bundles…')).toBeVisible()
+  blur()
+  answer.resolve()
+  await loaded()
+  expect(get('h2').checkVisibility()).toBe(true)
+  expect(document.activeElement).toBe(document.body)
+})
+
+describe('when fresh data no longer has the default bundle', () => {
+  const only612 = ORDERS.slice(0, 1)
+
+  it('the one that takes its place has the focus', async () => {
+    const store = changing()
+    await open([1230, 700], store.ask, only612)
+    await loaded()
+    const title = page.getByRole('heading', { level: 2 })
+    rowOf(612).click()
+    store.change = without(501)
+    await freshButton().click()
+    await page
+      .getByRole('button', { name: 'Remove order', exact: true })
+      .click()
+    await expect.element(title).toHaveTextContent('Dining room for six')
+    await expect.element(title).toHaveFocus()
+    await isRefreshed()
+    await expect.element(title).toHaveTextContent('Breakfast for two')
+    await expect.element(title).toHaveFocus()
+
+    // It is back, and nobody opened it.
+    store.change = (products) => products
+    await freshButton().click()
+    await expect
+      .poll(() => document.querySelector('[data-bundle="501"]'))
+      .not.toBeNull()
+    await expect.element(title).toHaveTextContent('Breakfast for two')
+  })
+
+  it.each<[string, Size, number | undefined]>([
+    ['where only the list is seen', [352, 612], undefined],
+    ['when another one is open', [1230, 700], 502],
+  ])('nothing takes the focus %s', async (_, size, id) => {
+    const store = changing()
+    await open(size, store.ask, [])
+    await loaded()
+    if (id) rowOf(id).click()
+    store.change = without(501)
+    await freshButton().click()
+    blur()
+    await expect
+      .poll(() => document.querySelector('[data-bundle="501"]'))
+      .toBeNull()
+    await isRefreshed()
+    expect(document.activeElement).toBe(document.body)
+  })
+})
+
 it('stays where it is when an order is removed next to it', async () => {
   await open([1230, 500])
   await loaded()
@@ -366,6 +442,25 @@ describe('on a phone of 320 px', () => {
     const menu = get('[data-slot=select-content]')
     expect(isInside(option.element(), menu)).toBe(true)
     expect(boxOf(menu).right).toBeLessThanOrEqual(270)
+  })
+
+  it('keeps everything inside when a long category is chosen', async () => {
+    const name = ['Living room', 'Sofas and armchairs', 'Corner sofas']
+    const category = { id: 1, name, uri: 'long' }
+    await open(PHONE, each({ category }))
+    await loaded()
+    await page.getByRole('searchbox').fill('o')
+    const { right } = boxOf(freshButton().element())
+    expect(right).toBe(258)
+    await page.getByRole('combobox', { name: 'Category' }).click()
+    await page.getByRole('option', { name: name.join(' / ') }).click()
+    const chosen = get('[aria-label=Category]')
+    await expect.poll(() => chosen.textContent).toContain('Corner sofas')
+    const parts = get('search').querySelectorAll('button, [type=search]')
+    expect(parts).toHaveLength(5)
+    for (const part of parts) {
+      expect(boxOf(part).right, part.ariaLabel ?? '').toBeLessThanOrEqual(right)
+    }
   })
 
   it('has the whole name of a bundle with a long word', async () => {

@@ -118,7 +118,7 @@ function Bundles({
     list.all.find(({ id }) => id === firstId) ??
     list.all.find(({ bundle }) => bundle?.bundleType === 'flexible') ??
     list.all[0]
-  if (first?.id !== firstId) setFirstId(first?.id)
+  if (firstId === undefined && first) setFirstId(first.id)
   const shown = opened ?? first
 
   const isNextToList = useSyncExternalStore(onWidth, hasBothPanes)
@@ -150,24 +150,32 @@ function Bundles({
 
   /** After the open bundle went away, and the focus with it. */
   const focusNext = (index: number) => {
-    // The next bundle is open now, or only the list is there.
+    // The default bundle is open now, or only the list is there.
     title.current?.focus()
     if (document.activeElement === title.current) return
     const rows = pane.current?.querySelectorAll<HTMLElement>('[data-bundle]')
     ;(rows?.item(index) ?? rows?.item(index - 1) ?? searchRef.current)?.focus()
   }
 
-  // Fresh data may not have it. It is forgotten, or it would open by itself when
-  // it comes back.
-  const isGone = opened?.id !== openedId
-  const forgetOpened = useEffectEvent(() => {
-    setOpenedId(undefined)
-    restoreScroll()
-    if (document.activeElement === document.body) focusNext(left.current.index)
+  // Fresh data may not have them. They are forgotten, or they would open by
+  // themselves when they come back.
+  const isOpenedGone = opened?.id !== openedId
+  const isFirstGone = first?.id !== firstId
+  const forgetGone = useEffectEvent(() => {
+    if (isFirstGone) setFirstId(first?.id)
+    if (isOpenedGone) {
+      setOpenedId(undefined)
+      restoreScroll()
+    }
+    // The default bundle is only seen next to the list, when no other is open.
+    const wasSeen = isOpenedGone || (isNextToList && !opened)
+    if (wasSeen && document.activeElement === document.body) {
+      focusNext(left.current.index)
+    }
   })
   useLayoutEffect(() => {
-    if (isGone) forgetOpened()
-  }, [isGone])
+    if (isOpenedGone || isFirstGone) forgetGone()
+  }, [isOpenedGone, isFirstGone])
 
   return (
     <div className="flex min-w-0 flex-1">
