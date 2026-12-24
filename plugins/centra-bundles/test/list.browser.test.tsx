@@ -1,21 +1,17 @@
 import axe from 'axe-core'
-import { useState } from 'react'
 import type { Page, Product } from 'sb-centra-client'
 import { showTheme } from 'ui/lib/theme'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cdp, page, userEvent } from 'vitest/browser'
-import { render } from 'vitest-browser-react'
+import { page, userEvent } from 'vitest/browser'
 import { demoProxy } from '../src/demo/proxy'
-import { Modal } from '../src/modal'
 import {
   type AskProxy,
   PROXY_PROBLEMS,
   ProxyFailure,
   type ProxyProblem,
 } from '../src/proxy'
-import '../src/style.css'
+import { isStill, openStory, type Size, setTouch } from './open-story'
 
-const NOTHING = () => {}
 /** Two that are missing, and the ones with most lines in their row. */
 const ORDERS = [612, 613, 501, 504, 507].map((id) => ({ id, sections: [] }))
 
@@ -35,43 +31,8 @@ const without = (id: number) => (products: Product[]) =>
 const each = (change: Partial<Product>) =>
   changing((products) => products.map((one) => ({ ...one, ...change }))).ask
 
-type StoryProps = { ask: AskProxy; saved: typeof ORDERS }
-
-function Story({ ask, saved }: StoryProps) {
-  const [orders, setOrders] = useState(saved)
-  return (
-    <Modal
-      ask={ask}
-      orders={orders}
-      onRemoveOrder={(id) =>
-        setOrders((now) => now.filter((order) => order.id !== id))
-      }
-      isQa
-      version="0.1.0"
-      onClose={NOTHING}
-    />
-  )
-}
-
-const setTouch = (enabled: boolean) =>
-  cdp().send('Emulation.setTouchEmulationEnabled', {
-    enabled,
-    maxTouchPoints: 1,
-  })
-type Size = [width: number, height: number]
-const open = async (
-  [width, height]: Size,
-  ask: AskProxy = demoProxy,
-  saved = ORDERS,
-) => {
-  await page.viewport(width, height)
-  await render(
-    <Story
-      ask={ask}
-      saved={saved}
-    />,
-  )
-}
+const open = (size: Size, ask?: AskProxy, saved = ORDERS) =>
+  openStory(size, { ask, saved })
 const loaded = () =>
   expect.element(page.getByRole('list', { name: 'Bundles' })).toBeVisible()
 
@@ -584,6 +545,8 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     await open([1230, 700], ask)
     await expect.element(page.getByText(text).first()).toBeVisible()
+    // The open bundle comes after the list, and its button then fades to its colours.
+    await expect.poll(isStill).toBe(true)
     const { violations } = await axe.run('main')
     expect(violations).toEqual([])
   })

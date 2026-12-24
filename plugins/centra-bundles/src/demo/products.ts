@@ -17,7 +17,7 @@ const toCategory = (name: string): Category => ({
 const toUri = (name: string, id: number) =>
   `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${id}`
 
-const toProduct = (product: invented.Product): Product => ({
+const toProduct = (product: invented.Product, category: Category): Product => ({
   id: product.id,
   name: product.name,
   variant: product.variant,
@@ -26,6 +26,9 @@ const toProduct = (product: invented.Product): Product => ({
   picture: product.picture ? { url: product.picture, alt: null } : null,
   hiddenInMarkets: (product.notIn ?? []).map(toMarket),
   bundleType: null,
+  brand: { id: 1, name: 'Example Home', uri: 'example-home' },
+  collection: { id: 1, name: 'All year', uri: 'all-year' },
+  category,
   price: {
     value: Number(product.price.replace('€', '')),
     currency: 'EUR',
@@ -51,6 +54,8 @@ export const demoBundles: Bundle[] = invented.bundles.map((bundle) => ({
   sections: bundle.sections.map(({ id, products }) => ({
     id,
     quantity: 1,
-    products: products.map(toProduct),
+    products: products.map((product) =>
+      toProduct(product, toCategory(bundle.category)),
+    ),
   })),
 }))

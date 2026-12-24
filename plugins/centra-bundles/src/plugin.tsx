@@ -44,7 +44,7 @@ export function Plugin({ data, actions }: Props) {
     setModalOpen: actions.setModalOpen,
   })
   const { options, problem } = readOptions(data.options)
-  const { saved, removeOrder } = useOrders(data.content, actions.setContent)
+  const { saved, changes } = useOrders(data.content, actions.setContent)
   const isReadable = typeof saved === 'object'
   const fieldProblem =
     problem ?? (isReadable ? undefined : SAVED_PROBLEMS[saved])
@@ -77,7 +77,9 @@ export function Plugin({ data, actions }: Props) {
           ask={proxy.ask}
           problem={fieldProblem}
           orders={isReadable ? saved.bundles : []}
-          onRemoveOrder={removeOrder}
+          changes={changes}
+          show={options.show}
+          priceList={options.priceList}
           onClose={closeModal}
         />
       ) : (

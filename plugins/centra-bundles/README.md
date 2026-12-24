@@ -2,7 +2,7 @@
 
 A Storyblok field plugin where editors order the products inside a [Centra](https://centra.com) bundle. The field says how many bundles have an order, and opens the modal where they are ordered.
 
-**In development.** The modal has the list of bundles, but their products can’t be ordered yet, and nothing can be installed.
+**In development.** Nothing can be installed yet.
 
 It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token.
 
@@ -34,6 +34,15 @@ Only Centra's IDs, with the products of each section in the editor's order. When
 - **A bundle with an order that Centra doesn't return is marked as missing.** It is asked for by its ID first. Its order stays until an editor removes it, and that can be undone for 6 seconds, also after the modal closes.
 - **The categories** are the ones that the bundles have in Centra.
 
+## The order of a bundle
+
+- **Each section is ordered on its own,** by dragging, with the keyboard or by writing the number of a product. Centra gives the sections no name, so the plugin numbers them, in Centra's order. The first change saves the order of every section of the bundle.
+- **A product that Centra adds** is at the end of its section, marked as new until an editor orders that section. In a section that Centra adds, every product is new.
+- **A product that Centra doesn't return** keeps its place, marked as missing. Only an editor removes it. That can be undone for 6 seconds, and so can going back to Centra's order.
+- **The order of a section that Centra no longer has** isn't shown and stays in the story, so it is there if the section comes back. Going back to Centra's order removes it.
+- **What `show` adds** is after the product number. Of a custom attribute, the plugin shows its name and its texts, and not the address of an image or a file.
+- **A bundle is read when it is opened,** and again with the button for fresh data.
+
 ## Development
 
 ```shell
@@ -48,8 +57,9 @@ Open the Sandbox URL that it prints. The options come from `field-plugin.config.
 | `src/proxy.ts` | The requests to the proxy, and what each error says |
 | `src/demo/` | The invented products, as the proxy would give them. They are the ones of the demo of `packages/ui` |
 | `src/bundles.ts`, `src/use-bundle-list.ts` | Reading the bundles, and the search and the filters |
+| `src/use-bundle.ts`, `src/bundle-items.ts` | Reading the open bundle, and its products in the editor's order |
 | `src/use-orders.ts` | Each change to what the story has, and its undo |
-| `src/list-pane.tsx`, `src/bundle-pane.tsx` | The two panes of the modal |
+| `src/list-pane.tsx`, `src/bundle-pane.tsx` | The two panes of the modal. `src/products.tsx` has a product as a row and as a picture |
 | `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
 
 The tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The ones that end in `.browser.test.tsx` need Google Chrome.

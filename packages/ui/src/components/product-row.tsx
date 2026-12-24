@@ -50,7 +50,12 @@ function ProductRow({
       />
       <div className="min-w-0">
         <p className="line-clamp-2 [overflow-wrap:anywhere]">{name}</p>
-        <p className="text-pretty text-muted-foreground text-xs tabular-nums [overflow-wrap:anywhere]">
+        <p
+          className={cn(
+            'text-pretty text-muted-foreground text-xs tabular-nums [overflow-wrap:anywhere]',
+            !isMissing && 'line-clamp-3',
+          )}
+        >
           {isMissing ? <MissingReason /> : detail}
         </p>
         <NotSoldIn markets={notSoldIn} />

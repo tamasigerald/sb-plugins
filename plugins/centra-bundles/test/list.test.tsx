@@ -1,41 +1,15 @@
 // The list of bundles, in the modal that the field opens.
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
-import userEvent, { type UserEvent } from '@testing-library/user-event'
-import { toast } from 'ui/lib/toast'
+import { screen, waitFor, within } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { answerCentra } from '../../../packages/sb-centra-proxy/test/world'
-import { App } from '../src/app'
 import { PROXY_PROBLEMS } from '../src/proxy'
 import { never, noAnswer, PROXY, serve } from './network'
-import { openStory, type Story } from './storyblok'
+import { openModal } from './open-modal'
 
 const order = (id: number) => ({ id, sections: [{ id: 12, products: [102] }] })
 const saved = (...ids: number[]) => ({ format: 1, bundles: ids.map(order) })
 
-const openModal = async ({ options, ...story }: Story = {}) => {
-  const load = () => {
-    cleanup()
-    // Notices are outside React, and a new page has none.
-    toast.dismiss()
-    render(<App />)
-  }
-  const storyblok = openStory({
-    options: { proxyUrl: 'demo', updates: 'off', ...options },
-    load,
-    ...story,
-  })
-  load()
-  const user = userEvent.setup()
-  await user.click(screen.getByRole('button'))
-  await screen.findByRole('main', { name: 'Bundle orders' })
-  return { ...storyblok, user }
-}
 const real = { options: { proxyUrl: PROXY } }
 
 const list = () => screen.findByRole('list', { name: 'Bundles' })
@@ -447,7 +421,9 @@ describe('fresh data', () => {
     await says('2 bundles')
     await waitFor(() => expect(announced()).toBe('The list is up to date'))
     const asked = network.asked.slice(before).map(({ url }) => url)
-    expect(asked).toHaveLength(3)
+    // The three pages, and the open bundle.
+    expect(asked).toHaveLength(4)
+    expect(asked.filter((url) => url.includes('/bundles/501'))).toHaveLength(1)
     expect(asked.every((url) => url.includes('fresh=true'))).toBe(true)
   })
 
@@ -459,6 +435,7 @@ describe('fresh data', () => {
     await says('1 bundle')
     const works = network.answer
     network.answer = async (request) => {
+      if (request.url.includes('/bundles/')) return works(request)
       const page = await (await works(request)).json()
       const items = page.items.map((item: object) => ({
         ...item,

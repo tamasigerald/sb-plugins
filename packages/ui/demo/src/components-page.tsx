@@ -288,7 +288,7 @@ export function ComponentsPage() {
             <SectionHeader />
             <Placeholder
               label="Getting the products…"
-              rows={4}
+              count={4}
               className="-mb-px"
             />
           </Box>

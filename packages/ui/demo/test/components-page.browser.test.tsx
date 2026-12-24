@@ -338,7 +338,7 @@ describe('what arrives later', () => {
         <div className="@container">
           <Placeholder
             label="Getting the products…"
-            rows={1}
+            count={1}
           />
         </div>,
       )

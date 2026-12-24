@@ -20,7 +20,7 @@ const open = (...ids: number[]) => {
   )
   return {
     now: () => result.current.saved,
-    remove: (id: number) => act(() => result.current.removeOrder(id)),
+    remove: (id: number) => act(() => result.current.changes.removeOrder(id)),
     answer: (index: number) => act(async () => answers[index]?.()),
     give: (...ids: number[]) => rerender({ content: saved(...ids) }),
   }

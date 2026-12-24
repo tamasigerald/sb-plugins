@@ -18,6 +18,7 @@ export const PROXY_PROBLEMS = {
     'Centra doesn’t answer. Try again in a minute, or tell your developer.',
   storyblok: 'Storyblok didn’t confirm your access. Try again in a minute.',
   failed: 'The proxy failed. Try again in a minute, or tell your developer.',
+  gone: 'Centra no longer returns it. It may be inactive, or in other markets.',
 } as const
 
 export type ProxyProblem = keyof typeof PROXY_PROBLEMS
@@ -37,7 +38,7 @@ const PROBLEM_OF: Record<ErrorCode, ProxyProblem> = {
   unknown_route: 'url',
   unknown_parameter: 'failed',
   invalid_parameter: 'failed',
-  bundle_not_found: 'failed',
+  bundle_not_found: 'gone',
   method_not_allowed: 'failed',
   unexpected: 'failed',
 }
