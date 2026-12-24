@@ -45,6 +45,7 @@ A plugin with a modal calls `useFieldPlugin({ enablePortalModal: true })`, so St
 
 - Call `useModal` once, at the root of the plugin. It gives `openModal`, `closeModal` and the `ref` of the field, and does the theme, the height and the focus.
 - What the next page needs goes through `lib/previous-page`: `leave(name, value)` each time it changes, and `leftByPrevious(name)` in the first render. Check what you read, because other plugins can write there, and never leave a secret.
+- What the story has, each change to it and the "Undo" of a removal go through `useSavedContent`, which leaves the undo to the next page. The plugin gives it how to read what is saved, how to put back what was removed, and the text of each notice. `beforeOf` and `withId`, in the same file, keep the place of an item in a list. A plugin that removes something in the modal also calls `leavePlace('modal')` then, because "×" closes it without telling the plugin.
 - While the SDK is loading, show nothing when `isModalExpected()`, and otherwise an empty field as high as `previousFieldHeight()`.
 
 ### Reading Centra
