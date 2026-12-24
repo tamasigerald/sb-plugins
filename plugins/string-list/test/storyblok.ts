@@ -69,6 +69,7 @@ export const openStory = ({ content, options = {} }: Story = {}) => {
       deliver({
         ...last,
         model,
+        schema: schemaOf(),
         language,
         action: 'state-changed',
         callbackId: undefined,

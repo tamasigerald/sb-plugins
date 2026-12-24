@@ -53,6 +53,8 @@ export type RowsProps = {
   limits: Limits
   /** Whether rows with errors are kept in the story, next to no texts. */
   blockSaving: boolean
+  /** Why an option is wrong, to be said together with what isn't saved. */
+  wrongOption?: string
   /** Its promise is Storyblok's answer to that save. */
   onSave: (list: SavedList) => Promise<unknown>
 }
@@ -63,7 +65,13 @@ export type RowsProps = {
  * kept here, and what Storyblok sends replaces them only when it isn't what it
  * already had.
  */
-export const useRows = ({ saved, limits, blockSaving, onSave }: RowsProps) => {
+export const useRows = ({
+  saved,
+  limits,
+  blockSaving,
+  wrongOption,
+  onSave,
+}: RowsProps) => {
   const [list, setList] = useState(() => ({
     rows: rowsOf(saved),
     /** What Storyblok has: the last that it sent, or that was saved. */
@@ -106,13 +114,23 @@ export const useRows = ({ saved, limits, blockSaving, onSave }: RowsProps) => {
     return problemsOf(current.rows, limits).size > 0 ? 'errors' : 'allowed'
   }
   const unsaved = unsavedOf(list)
-  const [isOpenedWithErrors] = useState(unsaved === 'errors')
+  /** What the effect below last saw. Nothing, when the field opens. */
+  const seen = useRef<Pick<RowsProps, 'wrongOption'> & { unsaved?: string }>(
+    undefined,
+  )
   useEffect(() => {
-    if (isOpenedWithErrors) announce(UNSAVED)
-  }, [isOpenedWithErrors])
-  useEffect(() => {
-    if (unsaved === 'allowed') announce('These texts aren’t saved')
-  }, [unsaved])
+    const before = seen.current
+    seen.current = { wrongOption, unsaved }
+    // In one text, because a second one would replace the first.
+    const news = [
+      wrongOption !== before?.wrongOption && wrongOption,
+      !before && unsaved === 'errors' && UNSAVED,
+      unsaved === 'allowed' &&
+        before?.unsaved !== 'allowed' &&
+        'These texts aren’t saved',
+    ].filter(Boolean)
+    if (news.length > 0) announce(news.join(' '))
+  }, [wrongOption, unsaved])
 
   const save = (next: SavedList) => {
     const answer = onSave(next)
@@ -156,6 +174,11 @@ export const useRows = ({ saved, limits, blockSaving, onSave }: RowsProps) => {
     ].filter(Boolean)
     if (news.length > 0) announce(news.join('. '))
   }
+  /** For an "Undo": the options may have changed since its notice was made. */
+  const latestChange = useRef(change)
+  useLayoutEffect(() => {
+    latestChange.current = change
+  })
 
   const focus = (row: Row | undefined, at = row?.text.length ?? 0) => {
     if (row) setCaret({ id: row.id, at })
@@ -270,7 +293,10 @@ export const useRows = ({ saved, limits, blockSaving, onSave }: RowsProps) => {
         // Next to the row that it was next to, which may have moved since then.
         const [under, over] = [indexOf(below), indexOf(above)]
         const at = under >= 0 ? under : over >= 0 ? over + 1 : index
-        change(isOnlyEmpty ? [row] : current.toSpliced(at, 0, row), said)
+        latestChange.current(
+          isOnlyEmpty ? [row] : current.toSpliced(at, 0, row),
+          said,
+        )
       }
     },
 

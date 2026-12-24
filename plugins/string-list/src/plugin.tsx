@@ -39,10 +39,12 @@ export function Plugin({ data, actions }: Props) {
   const { options, problem: wrongOption } = readOptions(data.options)
   const saved = useMemo(() => readSavedTexts(data.content), [data.content])
   const isReadable = typeof saved === 'object'
-  const problem = isReadable ? wrongOption : SAVED_PROBLEMS[saved]
+  const savedProblem = isReadable ? undefined : SAVED_PROBLEMS[saved]
+  const problem = savedProblem ?? wrongOption
+  // The field says a wrong option itself, with what isn't saved.
   useEffect(() => {
-    if (problem) announce(problem)
-  }, [problem])
+    if (savedProblem) announce(savedProblem)
+  }, [savedProblem])
   const newVersion = useNewVersion({
     plugin: 'string-list',
     version,
@@ -67,6 +69,7 @@ export function Plugin({ data, actions }: Props) {
             saved={saved}
             limits={options}
             blockSaving={options.blockSaving}
+            wrongOption={wrongOption}
             onSave={(list) => actions.setContent(toSave(list))}
           />
         )}

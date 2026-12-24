@@ -796,6 +796,22 @@ describe.each(['off', 'on'])(
       expect(isUnsaved()).not.toBeInTheDocument()
     })
 
+    it('undoes with the options of now, and not with those of the removal', async () => {
+      const { user, changeOptions, saved } = open({
+        texts: ['A', 'B', 'C'],
+        options: { blockSaving: isOn ? 'off' : 'on', maxRows: '3' },
+      })
+      await user.click(button('Remove B'))
+      expect(saved).toEqual([saveOf('A', 'C')])
+      act(() => changeOptions({ blockSaving, maxRows: '2' }))
+      await user.click(await screen.findByRole('button', { name: 'Undo' }))
+      expect(shown()).toEqual(['A', 'B', 'C'])
+      expect(row(3)).toBeInvalid()
+      expect(saved.slice(1)).toEqual(blocked('A', 'B', 'C'))
+      expect(isUnsaved()).toBeVisible()
+      await heard(`“B” is back. Only 2 texts are allowed. ${UNSAVED}`)
+    })
+
     it('shows an empty version that comes from outside', async () => {
       const { user, change } = open({ texts: ['Alder'], options: long })
       await user.type(row(1), 's')
@@ -848,6 +864,63 @@ describe('a wrong option', () => {
     )
     await user.type(row(1), 'A')
     expect(saved).toEqual([saveOf('A')])
+  })
+
+  const kept = { format: 1, texts: [], unsaved: ['Alders'] }
+  const wrongSaving =
+    'The option blockSaving is wrong, so it is off. Ask your developer to set it to on, or to leave it empty.'
+  const wrongLength =
+    'The option maxLength is wrong, so there is no limit. Ask your developer to set it to a whole number from 1 to 10000, or to leave it empty.'
+  const said = () => document.querySelector('#announcements')?.textContent
+
+  it.each([
+    [
+      'has errors',
+      { blockSaving: 'yes', maxLength: '5' },
+      `${wrongSaving} Not saved until you fix the errors`,
+    ],
+    [
+      'is allowed now',
+      { maxLength: 'x' },
+      `${wrongLength} These texts aren’t saved`,
+    ],
+  ])(
+    'is said to a screen reader together with a list that isn’t saved and %s',
+    async (_, options, text) => {
+      open({ content: kept, options })
+      await waitFor(() => expect(said()).toBe(text))
+    },
+  )
+
+  it('is said together with what it leaves unsaved when it comes later, and only once', async () => {
+    const { change, changeOptions } = open({
+      content: kept,
+      options: { maxLength: '5' },
+    })
+    await waitFor(() =>
+      expect(said()).toBe('Not saved until you fix the errors'),
+    )
+    act(() => changeOptions({ maxLength: 'x' }))
+    await waitFor(() =>
+      expect(said()).toBe(`${wrongLength} These texts aren’t saved`),
+    )
+    // Only what is new is said.
+    act(() => changeOptions({ maxLength: '5' }))
+    act(() => changeOptions({}))
+    await waitFor(() => expect(said()).toBe('These texts aren’t saved'))
+    act(() => changeOptions({ maxLength: 'x' }))
+    await waitFor(() => expect(said()).toBe(wrongLength))
+    act(() => change(saveOf('Elm')))
+    act(() => change(kept))
+    await waitFor(() => expect(said()).toBe('These texts aren’t saved'))
+  })
+
+  it('is not said before saved data that can’t be read', async () => {
+    open({ content: 'red', options: { maxLength: 'x' } })
+    expect(screen.getByText(/^What is saved here can’t be read/)).toBeVisible()
+    await waitFor(() =>
+      expect(said()).toMatch(/^What is saved here can’t be read/),
+    )
   })
 })
 
