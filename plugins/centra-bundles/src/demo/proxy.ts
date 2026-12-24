@@ -1,7 +1,7 @@
 import type { Attribute, Bundle, Found, Page, Product } from 'sb-centra-client'
 import type { Health } from 'sb-centra-proxy'
-import { type AskProxy, ProxyFailure } from '../proxy'
-import { demoBundles } from './products'
+import { demoBundles } from 'ui/demo/catalogue'
+import { type AskProxy, ProxyFailure } from 'ui/lib/proxy'
 
 const HEALTH: Health = {
   ok: true,

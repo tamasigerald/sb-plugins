@@ -5,8 +5,8 @@ import {
   useRef,
   useState,
 } from 'react'
+import { type AskProxy, type ProxyProblem, problemOf } from 'ui/lib/proxy'
 import { type ListedBundle, readBundles } from './bundles'
-import { type AskProxy, type ProxyProblem, problemOf } from './proxy'
 import type { BundleOrder } from './saved-orders'
 
 /** How many rows are shown at first, and how many more each time. */

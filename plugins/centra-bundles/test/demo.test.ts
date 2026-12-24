@@ -1,7 +1,7 @@
 import type { Bundle } from 'sb-centra-client'
+import { demoBundles } from 'ui/demo/catalogue'
 import * as invented from 'ui/demo/products'
 import { describe, expect, it } from 'vitest'
-import { demoBundles } from '../src/demo/products'
 import { demoProxy } from '../src/demo/proxy'
 
 const DETAILS = ['brand', 'collection', 'category', 'attributes', 'price']

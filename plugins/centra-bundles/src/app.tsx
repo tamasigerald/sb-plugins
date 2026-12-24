@@ -1,6 +1,6 @@
 import { useFieldPlugin } from '@storyblok/field-plugin/react'
+import { FieldFrame } from 'ui/components/field-button'
 import { isModalExpected, previousFieldHeight } from 'ui/lib/previous-page'
-import { FieldFrame } from './field'
 import { Plugin } from './plugin'
 
 /** Connects the plugin to Storyblok. */

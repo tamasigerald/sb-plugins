@@ -1,15 +1,11 @@
 import axe from 'axe-core'
 import type { Page, Product } from 'sb-centra-client'
+import { type AskProxy, ProxyFailure, type ProxyProblem } from 'ui/lib/proxy'
 import { showTheme } from 'ui/lib/theme'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { demoProxy } from '../src/demo/proxy'
-import {
-  type AskProxy,
-  PROXY_PROBLEMS,
-  ProxyFailure,
-  type ProxyProblem,
-} from '../src/proxy'
+import { PROXY_PROBLEMS } from '../src/proxy'
 import { isStill, openStory, type Size, setTouch } from './open-story'
 
 /** Two that are missing, and the ones with most lines in their row. */

@@ -54,8 +54,8 @@ Open the Sandbox URL that it prints. The options come from `field-plugin.config.
 | Where | What is there |
 |---|---|
 | `src/options.ts`, `src/saved-orders.ts` | What the installer writes and what the story has, both checked |
-| `src/proxy.ts` | The requests to the proxy, and what each error says |
-| `src/demo/` | The invented products, as the proxy would give them. They are the ones of the demo of `packages/ui` |
+| `src/proxy.ts`, `src/use-proxy-check.ts` | Whether the proxy can be used. The requests, the options and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra), for every plugin |
+| `src/demo/` | The invented proxy. Its products are the ones of the demo of `packages/ui` |
 | `src/bundles.ts`, `src/use-bundle-list.ts` | Reading the bundles, and the search and the filters |
 | `src/use-bundle.ts`, `src/bundle-items.ts` | Reading the open bundle, and its products in the editor's order |
 | `src/use-orders.ts` | Each change to what the story has, and its undo |

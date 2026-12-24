@@ -1,6 +1,6 @@
 // The invented products of the demo of packages/ui, as the proxy would give them.
 import type { Bundle, Category, Market, Product } from 'sb-centra-client'
-import * as invented from 'ui/demo/products'
+import * as invented from './data'
 
 const toId = (names: string[], name: string) => names.indexOf(name) + 1
 

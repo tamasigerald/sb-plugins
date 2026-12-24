@@ -3,7 +3,12 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["node", "vite/client", "@testing-library/jest-dom/vitest"]
+    "types": ["node", "vite/client", "@testing-library/jest-dom/vitest"],
+    // The source of the packages, so that the types don't need their build.
+    "paths": {
+      "sb-centra-client": ["../sb-centra-client/src/index.ts"],
+      "sb-centra-proxy": ["../sb-centra-proxy/src/index.ts"]
+    }
   },
   "include": ["src", "demo", "*.config.ts"]
 }

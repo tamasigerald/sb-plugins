@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Bundle } from 'sb-centra-client'
+import { type AskProxy, type ProxyProblem, problemOf } from 'ui/lib/proxy'
 import { readBundle } from './bundles'
-import { type AskProxy, type ProxyProblem, problemOf } from './proxy'
 
 /** Long enough to see that something was asked when the answer is immediate. */
 const SHORTEST_REFRESH = 400

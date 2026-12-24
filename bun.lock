@@ -75,6 +75,8 @@
         "axe-core": "catalog:",
         "jsdom": "catalog:",
         "playwright": "catalog:",
+        "sb-centra-client": "workspace:^",
+        "sb-centra-proxy": "workspace:^",
         "tailwindcss": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
