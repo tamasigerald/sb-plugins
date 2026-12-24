@@ -200,7 +200,7 @@ export function BundlePane({
   }
 
   return (
-    <div className="flex h-full flex-col short:overflow-y-auto short:scroll-pt-10">
+    <div className="flex h-full flex-col short:overflow-y-auto short:scroll-pt-12">
       <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2.5 @3xl:px-6">
         <Button
           size="icon"
@@ -258,7 +258,7 @@ export function BundlePane({
         aria-busy={isLoading}
         // What gets the focus isn't left under the name of its section.
         className={cn(
-          'min-h-0 flex-1 scroll-pt-10 short:flex-none',
+          'min-h-0 flex-1 scroll-pt-12 short:flex-none',
           isLoading
             ? 'overflow-hidden'
             : 'overflow-y-auto pb-6 short:overflow-visible',

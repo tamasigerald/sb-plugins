@@ -1,8 +1,11 @@
+import axe from 'axe-core'
+import type { Bundle } from 'sb-centra-client'
 import { showTheme } from 'ui/lib/theme'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { demoProxy } from '../src/demo/proxy'
-import { openStory, type Size, setTouch } from './open-story'
+import { type AskProxy, ProxyFailure } from '../src/proxy'
+import { isStill, openStory, type Size, setTouch } from './open-story'
 
 // The first bundle of the demo: 5 tables, 9 chairs and 4 lamps.
 const TABLES = [4200, 4201, 4202, 4203, 4204]
@@ -343,4 +346,117 @@ it('gives the focus to the product that takes the place of a removed one', async
   await userEvent.keyboard('{Enter}')
   await expect.element(next).toHaveFocus()
   expect(at(1, 0).contains(next)).toBe(true)
+})
+
+/** The proxy of the demo, with another answer for one bundle. */
+const withBundle =
+  (change: (bundle: Bundle) => unknown): AskProxy =>
+  async (path) => {
+    const answer = await demoProxy(path)
+    return path.startsWith('bundles/') ? change(answer as Bundle) : answer
+  }
+const MARKED = ordered([LOST, ...TABLES.slice(0, 3)])
+
+describe.each<[string, Size]>([
+  ['320 px', [270, 518]],
+  ['402 px', [352, 612]],
+])('on a phone of %s', (_, size) => {
+  beforeEach(() => setTouch(true))
+  afterEach(() => setTouch(false))
+
+  it.each(['Rows', 'Pictures'])(
+    'everything can be touched and nothing is cut, as %s',
+    async (view) => {
+      await openStory(size, {
+        priceList: 1,
+        saved: MARKED,
+        ask: withBundle((bundle) =>
+          JSON.parse(
+            JSON.stringify(bundle).replaceAll(
+              'Alder dining chair',
+              'Wohnzimmereinrichtungsgegenständeversicherung',
+            ),
+          ),
+        ),
+      })
+      await openBundle()
+      await press(view)
+      await expect.element(section(1)).toBeVisible()
+      const pane = section(1).element().parentElement?.parentElement
+      const parts = [...(pane?.querySelectorAll('button, input') ?? [])]
+      expect(parts.length).toBeGreaterThan(35)
+      for (const part of parts) {
+        const { width, height, right } = boxOf(part)
+        const name = part.ariaLabel ?? part.textContent ?? ''
+        expect(width, name).toBeGreaterThanOrEqual(44)
+        expect(height, name).toBeGreaterThanOrEqual(44)
+        expect(right, name).toBeLessThanOrEqual(size[0])
+      }
+      const list = section(1).element().parentElement as HTMLElement
+      expect(list.scrollWidth).toBe(list.clientWidth)
+      // Safari zooms into a field with a smaller text, and doesn't zoom out.
+      const field = getComputedStyle(at(1, 0).querySelector('input') as Element)
+      expect(field.fontSize).toBe('16px')
+    },
+  )
+})
+
+it.each(['Rows', 'Pictures'])(
+  'what gets the focus is never under the name of its section, as %s',
+  async (view) => {
+    await openStory([1230, 500], { saved: ordered() })
+    await expect.element(section(3)).toBeVisible()
+    await press(view)
+    at(3, 3).querySelector('button')?.focus()
+    for (let count = 0; count < 24; count++) {
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+      const focused = document.activeElement as Element
+      const header = focused
+        .closest('section')
+        ?.querySelector('[data-slot=section-header]')
+      if (!header) throw new Error('The focus is in no section')
+      // With the 4 px that its outline takes.
+      const room = boxOf(focused).top - boxOf(header).bottom
+      expect(room).toBeGreaterThanOrEqual(4)
+    }
+  },
+)
+
+describe.each(['light', 'dark'])('in the %s theme', (theme) => {
+  it.each<[string, string, AskProxy, string | RegExp]>([
+    ['rows', 'Rows', demoProxy, 'Missing in Centra'],
+    ['pictures', 'Pictures', demoProxy, 'Missing in Centra'],
+    [
+      'products that are loading',
+      'Rows',
+      (path) =>
+        path.startsWith('bundles/') ? new Promise(() => {}) : demoProxy(path),
+      'Dining room for six',
+    ],
+    [
+      'a bundle that can’t be loaded',
+      'Rows',
+      withBundle(() => {
+        throw new ProxyFailure('down')
+      }),
+      'The bundle can’t be loaded',
+    ],
+    [
+      'a bundle without products',
+      'Rows',
+      withBundle((bundle) => ({ ...bundle, sections: [] })),
+      'This bundle has no products yet',
+    ],
+  ])('has no problem that axe finds in %s', async (what, view, ask, text) => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    await openStory([1230, 700], { ask, saved: MARKED, priceList: 1 })
+    await expect.element(page.getByText(text).last()).toBeVisible()
+    await press(view)
+    if (what !== 'products that are loading') {
+      await expect.poll(isStill).toBe(true)
+    }
+    await wait(200)
+    const { violations } = await axe.run('main')
+    expect(violations).toEqual([])
+  })
 })
