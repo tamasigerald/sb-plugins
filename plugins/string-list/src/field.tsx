@@ -35,7 +35,8 @@ type Props = {
   /** What the story has. */
   texts: string[]
   limits: Limits
-  onSave: (texts: string[]) => void
+  /** Its promise is Storyblok's answer to that save. */
+  onSave: (texts: string[]) => Promise<unknown>
 }
 
 /** One row for each text, to write in, order and remove. */

@@ -78,10 +78,11 @@ export const openStory = ({ content, options = {} }: Story = {}) => {
     hold: () => {
       held = []
     },
-    release: () => {
-      const waiting = held ?? []
-      held = undefined
-      for (const message of waiting) deliver(message)
+    /** The first answers that wait, at once. Without a number, all of them. */
+    release: (count = Number.POSITIVE_INFINITY) => {
+      const answers = held?.splice(0, count) ?? []
+      if (count === Number.POSITIVE_INFINITY) held = undefined
+      for (const message of answers) deliver(message)
     },
   }
 }

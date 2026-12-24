@@ -34,12 +34,13 @@ const isSame = (some: string[], others: string[]) =>
 /**
  * The rows on the screen. They have more than what is saved: an empty row, or a
  * space that was just written at the end. So they are kept here, and what
- * Storyblok sends replaces them only when it didn't come from here.
+ * Storyblok sends replaces them only when its texts are others. `onSave` gives
+ * a promise of Storyblok's answer to that save.
  */
 export const useRows = (
   saved: string[],
   limits: Limits,
-  onSave: (texts: string[]) => void,
+  onSave: (texts: string[]) => Promise<unknown>,
 ) => {
   const [rows, setRows] = useState(() =>
     orEmpty(saved.map((text) => newRow(text))),
@@ -64,24 +65,13 @@ export const useRows = (
   // What the story has now may be something that this field can't show.
   useLayoutEffect(() => forgetUndos, [forgetUndos])
 
-  const lastSeen = useRef(saved)
-  /** What was sent to Storyblok, and it hasn't answered yet. */
-  const unanswered = useRef<string[][]>([])
+  /** The newest save, until Storyblok answers it. */
+  const unanswered = useRef<Promise<unknown>>(undefined)
   useLayoutEffect(() => {
-    if (isSame(saved, lastSeen.current)) {
-      // Several answers can come at once, and the last one can be the same as
-      // what was there before them.
-      const last = unanswered.current.at(-1)
-      if (last && isSame(last, saved)) unanswered.current = []
-      return
-    }
-    lastSeen.current = saved
-    const answered = unanswered.current.findIndex((one) => isSame(one, saved))
-    if (answered >= 0) {
-      unanswered.current.splice(0, answered + 1)
-      return
-    }
-    unanswered.current = []
+    // Until then, what comes is older than the rows, and that save replaces it.
+    if (unanswered.current) return
+    const shown = latest.current.map(({ text }) => text)
+    if (isSame(saved, shown)) return
     const next = orEmpty(saved.map((text) => newRow(text)))
     latest.current = next
     setRows(next)
@@ -107,8 +97,11 @@ export const useRows = (
       )
     )
       return
-    unanswered.current.push(texts)
-    onSave(texts)
+    const answer = onSave(texts)
+    unanswered.current = answer
+    answer.then(() => {
+      if (unanswered.current === answer) unanswered.current = undefined
+    })
   }
 
   const focus = (row: Row | undefined, at = row?.text.length ?? 0) => {

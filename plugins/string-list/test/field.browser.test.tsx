@@ -14,7 +14,9 @@ const TEXTS = [
   'Made in Porto, by hand, from wool that was a jumper once before',
   'Gift wrap',
 ]
-const save = vi.fn<(texts: string[]) => void>()
+/** Storyblok, before it answers. */
+const noAnswer = () => new Promise<never>(() => {})
+const save = vi.fn<(texts: string[]) => Promise<unknown>>(noAnswer)
 const show = (texts: string[], limits: Limits = {}, width = 300) =>
   render(
     <div style={{ width }}>
@@ -34,7 +36,7 @@ const showPlugin = (texts: string[]) =>
         storyId: 1,
       }}
       actions={{
-        setContent: vi.fn(),
+        setContent: noAnswer,
         requestUserContext: vi.fn(),
       }}
     />,

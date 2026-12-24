@@ -574,14 +574,27 @@ describe('what Storyblok sends', () => {
     expect(shown()).toEqual(['Ab'])
   })
 
-  it('shows what it saved when that comes back after another version', async () => {
-    const { change, hold, user } = open({ texts: ['A'] })
+  it('keeps what was just written when another version comes before the answer', async () => {
+    const { change, hold, release, user } = open({ texts: ['A'] })
     hold()
     await user.type(row(1), 'b')
     act(() => change(saveOf('Z')))
-    expect(shown()).toEqual(['Z'])
-    act(() => change(saveOf('Ab')))
     expect(shown()).toEqual(['Ab'])
+    await act(async () => release())
+    expect(shown()).toEqual(['Ab'])
+    act(() => change(saveOf('Z')))
+    expect(shown()).toEqual(['Z'])
+  })
+
+  it('shows another version that comes at once with the answer', async () => {
+    const { change, hold, release, user } = open({ texts: ['A'] })
+    hold()
+    await user.type(row(1), 'b')
+    await act(async () => {
+      release()
+      change(saveOf('Z'))
+    })
+    expect(shown()).toEqual(['Z'])
   })
 
   it('doesn’t bring back what was there before the last letters', async () => {
@@ -590,40 +603,50 @@ describe('what Storyblok sends', () => {
     await user.type(row(1), 'bc')
     await user.keyboard('{Enter}')
     expect(saved).toHaveLength(2)
-    act(release)
+    await act(async () => release())
     expect(shown()).toEqual(['Abc', ''])
     expect(row(2)).toHaveFocus()
   })
 
-  it('knows a later version from its own answers that came at once', async () => {
-    const { change, user, hold, release } = open({ texts: ['A'] })
-    hold()
-    await user.type(row(1), 'b{Backspace}')
-    act(release)
-    expect(shown()).toEqual(['A'])
-    act(() => change(saveOf('Ab')))
-    expect(shown()).toEqual(['Ab'])
-  })
+  it.each([
+    ['b{Backspace}', 'A', 'Ab'],
+    ['bc{Backspace}', 'Ab', 'Abc'],
+  ])(
+    'after its answers to "%s" came at once, shows an older version',
+    async (keys, written, older) => {
+      const { change, user, hold, release } = open({ texts: ['A'] })
+      hold()
+      await user.type(row(1), keys)
+      await act(async () => release())
+      expect(shown()).toEqual([written])
+      act(() => change(saveOf(older)))
+      expect(shown()).toEqual([older])
+    },
+  )
 
-  it('still waits for its answer when Storyblok repeats what was there', async () => {
-    const { change, user, hold } = open({ texts: ['A'] })
-    hold()
-    await user.type(row(1), 'b{Enter}')
-    for (const text of ['A', 'Ab']) {
-      act(() => change(saveOf(text)))
-      expect(shown()).toEqual(['Ab', ''])
-    }
-  })
-
-  it('waits for every answer when the last one is like the first', async () => {
-    const { change, user, hold } = open({ texts: ['A'] })
-    hold()
-    await user.type(row(1), 'bc{Backspace}{Enter}')
-    for (const text of ['Ab', 'Abc', 'Ab']) {
-      act(() => change(saveOf(text)))
-      expect(shown()).toEqual(['Ab', ''])
-    }
-  })
+  // How many answers come at once, each time. The empty row and the focus show
+  // that the rows were not replaced.
+  it.each([
+    ['b', [1]],
+    ['b{Backspace}', [1, 1]],
+    ['bc{Backspace}', [1, 1, 1]],
+    ['b{Backspace}b{Backspace}', [2, 1, 1]],
+  ])(
+    'keeps the rows while "%s" is answered, also when Storyblok first repeats what was there',
+    async (keys, answers) => {
+      const { change, user, hold, release } = open({ texts: ['A'] })
+      hold()
+      await user.type(row(1), `${keys}{Enter}`)
+      const before = shown()
+      act(() => change(saveOf('A')))
+      expect(shown()).toEqual(before)
+      for (const count of answers) {
+        await act(async () => release(count))
+        expect(shown()).toEqual(before)
+        expect(row(2)).toHaveFocus()
+      }
+    },
+  )
 
   it('keeps an empty row and a space at the end when it answers', async () => {
     const { user } = open({ texts: ['A'] })
