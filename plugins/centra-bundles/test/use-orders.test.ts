@@ -28,8 +28,8 @@ const openWith = (content: object) => {
   return {
     now: () => result.current.saved,
     remove: (id: number) => act(() => result.current.changes.removeOrder(id)),
-    removeProduct: (id: number, product: number) =>
-      act(() => result.current.changes.removeProduct(id, 12, product)),
+    removeProduct: (id: number, product: number, section = 12) =>
+      act(() => result.current.changes.removeProduct(id, section, product)),
     order: (id: number, products: number[]) =>
       act(() =>
         result.current.changes.orderSection(
@@ -89,7 +89,9 @@ describe('the orders of the story', () => {
     const story = open(501, 612)
     story.remove(612)
     await story.answer(0)
-    expect(leftByPrevious('undo')).toMatchObject({ removed: [{ index: 1 }] })
+    expect(leftByPrevious('undo')).toMatchObject({
+      removed: [{ before: [501] }],
+    })
     story.give(502)
     expect(leftByPrevious('undo')).toMatchObject({ removed: [] })
   })
@@ -113,6 +115,91 @@ describe('the undo', () => {
     story.remove(502)
     expect(story.now()).toEqual(before)
     expect(notices()).toEqual([])
+  })
+
+  // Each pair is removed and undone in every order.
+  it.each([
+    [
+      [998, 999],
+      [998, 999],
+    ],
+    [
+      [998, 999],
+      [999, 998],
+    ],
+    [
+      [999, 998],
+      [998, 999],
+    ],
+    [
+      [999, 998],
+      [999, 998],
+    ],
+  ] as const)(
+    'puts the products %j in their places, undone as %j',
+    (removed, undone) => {
+      const all = [101, 998, 999, 102]
+      const story = openWith({ format: 1, bundles: [order(501, all)] })
+      for (const id of removed) story.removeProduct(501, id)
+      undo(`501/12/${undone[0]}`)
+      expect(story.now()).toEqual({
+        format: 1,
+        bundles: [order(501, [101, undone[0], 102])],
+      })
+      undo(`501/12/${undone[1]}`)
+      expect(story.now()).toEqual({ format: 1, bundles: [order(501, all)] })
+    },
+  )
+
+  it.each([
+    [
+      [501, 612],
+      [501, 612],
+    ],
+    [
+      [501, 612],
+      [612, 501],
+    ],
+    [
+      [612, 501],
+      [501, 612],
+    ],
+    [
+      [612, 501],
+      [612, 501],
+    ],
+  ] as const)(
+    'puts the orders %j in their places, undone as %j',
+    (removed, undone) => {
+      const story = open(501, 612, 613)
+      for (const id of removed) story.remove(id)
+      undo(undone[0])
+      expect(story.now()).toEqual(saved(undone[0], 613))
+      undo(undone[1])
+      expect(story.now()).toEqual(saved(501, 612, 613))
+    },
+  )
+
+  it('knows the place of a product only from its own section', () => {
+    const story = openWith({
+      format: 1,
+      bundles: [
+        {
+          id: 501,
+          sections: [
+            { id: 12, products: [101, 998] },
+            { id: 13, products: [101, 999] },
+          ],
+        },
+        order(502, [101, 999]),
+      ],
+    })
+    story.removeProduct(501, 998)
+    story.removeProduct(501, 999, 13)
+    story.removeProduct(502, 999)
+    expect(leftByPrevious('undo')).toMatchObject({
+      removed: [{ before: [101] }, { before: [101] }, { before: [101] }],
+    })
   })
 
   it('leaves a product once, when it came back meanwhile', () => {

@@ -366,15 +366,15 @@ describe('the undo of a removed order', () => {
       },
     ],
     [
-      'its place is before the first',
-      (left: { removed: { index: number }[] }) => {
-        for (const one of left.removed) one.index = -1
+      'its place is no list',
+      (left: { removed: { before: unknown }[] }) => {
+        for (const one of left.removed) one.before = 501
       },
     ],
     [
-      'its place is between two',
-      (left: { removed: { index: number }[] }) => {
-        for (const one of left.removed) one.index = 0.5
+      'its place is after what is no ID',
+      (left: { removed: { before: unknown }[] }) => {
+        for (const one of left.removed) one.before = [501, 0.5]
       },
     ],
     [

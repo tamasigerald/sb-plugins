@@ -6,7 +6,7 @@ export type Item = {
   id: number
   /** Missing in Centra without it. */
   product?: Product
-  /** Centra added it after the editor ordered its section. */
+  /** Centra added it after the editor last ordered the bundle. */
   isNew: boolean
 }
 

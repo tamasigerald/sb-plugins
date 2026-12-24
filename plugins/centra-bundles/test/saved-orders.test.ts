@@ -11,6 +11,21 @@ describe('the saved orders', () => {
     expect(readSavedOrders(SAVED)).toEqual(SAVED)
   })
 
+  it('have the first one of a bundle or a section that is twice', () => {
+    const [bundle] = SAVED.bundles
+    const twice = {
+      ...bundle,
+      sections: [...(bundle?.sections ?? []), { id: 12, products: [103] }],
+    }
+    const other = { id: 502, sections: [{ id: 12, products: [103] }] }
+    expect(
+      readSavedOrders({
+        format: 1,
+        bundles: [twice, other, { id: 501, sections: [] }],
+      }),
+    ).toEqual({ format: 1, bundles: [bundle, other] })
+  })
+
   it.each([undefined, null, ''])(
     'are none in a new field, with %j',
     (content) => {

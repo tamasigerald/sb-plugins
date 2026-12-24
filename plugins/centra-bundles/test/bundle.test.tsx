@@ -153,7 +153,7 @@ describe('ordering the products', () => {
       format: 1,
       bundles: [
         others[0],
-        orderOf(501, [12, [TROUSERS, SHIRT, SCARF]]),
+        orderOf(501, [12, [TROUSERS, SHIRT, SCARF]], [11, []]),
         others[1],
       ],
     })
@@ -161,7 +161,7 @@ describe('ordering the products', () => {
 })
 
 describe('a bundle that changed in Centra after it was ordered', () => {
-  it('has a new product at the end of its section, marked until that is ordered', async () => {
+  it('has a new product at the end of its section, marked until one is moved', async () => {
     serve()
     const content = saved(orderOf(501, [12, [SHIRT, SCARF]], [11, []]))
     const { user, saved: stored } = await openModal({ ...real(), content })
@@ -193,7 +193,7 @@ describe('a bundle that changed in Centra after it was ordered', () => {
 
     await move(user, /^Position of Example trousers/, 1)
     expect(stored).toEqual([
-      saved(orderOf(501, [12, [TROUSERS, SHIRT, LOST, SCARF]])),
+      saved(orderOf(501, [12, [TROUSERS, SHIRT, LOST, SCARF]], [11, []])),
     ])
   })
 
@@ -225,12 +225,43 @@ describe('a bundle that changed in Centra after it was ordered', () => {
       saved(
         orderOf(
           501,
+          [20, [TROUSERS, SCARF]],
           [12, [SHIRT, SCARF, TROUSERS]],
           [9, [LOST]],
-          [20, [TROUSERS, SCARF]],
         ),
       ),
     ])
+  })
+
+  it('has nothing new after a move in any section, also where nothing can move', async () => {
+    changing(serve(), ({ sections: [first], ...bundle }) => ({
+      ...bundle,
+      sections: [
+        first,
+        { ...first, id: 20, products: first?.products.slice(0, 1) },
+        { ...first, id: 21 },
+      ],
+    }))
+    const content = saved(orderOf(501, [12, CENTRAS], [21, [LOST, SHIRT]]))
+    const { user, saved: stored } = await openModal({ ...real(), content })
+    expect(await summary(2)).toBe('1 product, 1 new')
+    expect(await summary(3)).toBe('4 products, 2 new, 1 missing')
+    const field = within(await section(1)).getByRole('textbox', {
+      name: /^Position of Example shirt/,
+    })
+    await user.clear(field)
+    await user.type(field, '1{Enter}')
+    expect(stored).toEqual([
+      saved(
+        orderOf(
+          501,
+          [12, [SHIRT, SCARF, TROUSERS]],
+          [20, [SCARF]],
+          [21, [LOST, SHIRT, SCARF, TROUSERS]],
+        ),
+      ),
+    ])
+    expect(screen.queryByText('New')).toBeNull()
   })
 })
 
@@ -261,12 +292,13 @@ describe('removing a missing product', () => {
     expect(
       await screen.findByText(`Product ${LOST} removed from the order`),
     ).toBeVisible()
-    // What moves meanwhile stays where the editor puts it.
+    // What moves meanwhile stays where the editor puts it, and the missing one
+    // is again after the shirt.
     await move(user, /^Position of Hidden scarf/, 1)
     await user.click(button(/^Undo$/))
     expect(stored.at(-1)).toEqual(
       saved(
-        orderOf(501, [12, [SCARF, LOST, SHIRT, TROUSERS]], [11, [LOST]]),
+        orderOf(501, [12, [SCARF, SHIRT, LOST, TROUSERS]], [11, [LOST]]),
         other,
       ),
     )
@@ -284,7 +316,8 @@ describe('removing a missing product', () => {
     ['product', { product: '999' }],
     ['section', { section: 0 }],
     ['bundle', { bundle: null }],
-    ['place', { index: -1 }],
+    ['place', { before: undefined }],
+    ['place among others', { before: [SHIRT, 0] }],
     ['time', { until: 9_999_999_999_999 }],
   ])('isn’t undone after that when its %s can’t be read', async (_, change) => {
     const { user } = await remove()
@@ -561,11 +594,11 @@ describe('the view', () => {
     expect(scarf?.textContent).toMatch(/New/)
     await move(user, /^Position of Example shirt/, 1)
     expect(stored.at(-1)).toEqual(
-      saved(orderOf(501, [12, [SHIRT, LOST, SCARF, TROUSERS]])),
+      saved(orderOf(501, [12, [SHIRT, LOST, SCARF, TROUSERS]], [11, []])),
     )
     await user.click(button(/^Remove Product 999$/))
     expect(stored.at(-1)).toEqual(
-      saved(orderOf(501, [12, [SHIRT, SCARF, TROUSERS]])),
+      saved(orderOf(501, [12, [SHIRT, SCARF, TROUSERS]], [11, []])),
     )
   })
 })

@@ -10,6 +10,7 @@ import type { Bundle } from 'sb-centra-client'
 import { announce } from 'ui/lib/announce'
 import { leave, leavePlace, leftByPrevious } from 'ui/lib/previous-page'
 import { toast } from 'ui/lib/toast'
+import { itemsOf } from './bundle-items'
 import {
   type BundleOrder,
   FORMAT,
@@ -23,21 +24,23 @@ const UNDO_TIME = 6000
 
 const PREVIOUS = 'undo'
 
-/** An order that was removed, and where it was. */
+/** An order that was removed. */
 type RemovedOrder = {
   order: BundleOrder
-  index: number
   /** The bundle is in Centra, and is now in Centra's order. */
   isReset: boolean
 }
-/** A missing product that was removed from a section, and where it was. */
+/** A missing product that was removed from a section. */
 type RemovedProduct = {
   bundle: number
   section: number
   product: number
-  index: number
 }
-type Removed = (RemovedOrder | RemovedProduct) & { until: number }
+type Removed = (RemovedOrder | RemovedProduct) & {
+  /** The IDs that were before it, which say its place when others move or go. */
+  before: number[]
+  until: number
+}
 
 /** Of its notice: the same thing is only offered once. */
 const idOf = (one: RemovedOrder | RemovedProduct) =>
@@ -55,23 +58,24 @@ const isSame = (
   others: SavedOrders | SavedProblem,
 ) => JSON.stringify(some) === JSON.stringify(others)
 
-const isAtLeast = (least: number, value: unknown) =>
-  Number.isSafeInteger(value) && Number(value) >= least
+const isId = (value: unknown) =>
+  Number.isSafeInteger(value) && Number(value) > 0
 
 const readRemoved = (value: unknown): Removed | undefined => {
-  const { order, isReset, bundle, section, product, index, until } =
+  const { order, isReset, bundle, section, product, before, until } =
     Object(value)
   const left = until - Date.now()
   const isInTime = left > 0 && left <= UNDO_TIME
-  if (!isInTime || !isAtLeast(0, index)) return undefined
+  const isPlace = Array.isArray(before) && before.every(isId)
+  if (!isInTime || !isPlace) return undefined
   if (order === undefined) {
-    return [bundle, section, product].every((id) => isAtLeast(1, id))
-      ? { bundle, section, product, index, until }
+    return [bundle, section, product].every(isId)
+      ? { bundle, section, product, before, until }
       : undefined
   }
   const read = readSavedOrders({ format: FORMAT, bundles: [order] })
   if (typeof read !== 'object' || !read.bundles[0]) return undefined
-  return { order: read.bundles[0], isReset: isReset === true, index, until }
+  return { order: read.bundles[0], isReset: isReset === true, before, until }
 }
 
 /** What the page before removed, while the story still has what that left. */
@@ -81,34 +85,32 @@ const removedByPrevious = (saved: SavedOrders | SavedProblem): Removed[] => {
   return removed.flatMap((one) => readRemoved(one) ?? [])
 }
 
-/** The orders with another one for a section, or with a new one for its bundle. */
+/**
+ * The orders with this one for a section, and with the other sections of its
+ * bundle as the editor sees them, so nothing in it is new any more. The sections
+ * are in Centra's order, and the ones that it no longer has are at the end.
+ */
 const withSection = (
   orders: BundleOrder[],
   { id, sections }: Bundle,
   sectionId: number,
   products: number[],
 ): BundleOrder[] => {
-  const section = { id: sectionId, products }
   const before = orders.find((order) => order.id === id)
-  if (!before) {
-    const centras = sections.map(({ id, products }) => ({
-      id,
-      products: products.map((product) => product.id),
-    }))
-    const order = {
-      id,
-      sections: centras.map((one) => (one.id === sectionId ? section : one)),
-    }
-    return [...orders, order]
-  }
-  const isThere = before.sections.some((one) => one.id === sectionId)
-  const order = {
-    id,
-    sections: isThere
-      ? before.sections.map((one) => (one.id === sectionId ? section : one))
-      : [...before.sections, section],
-  }
-  return orders.map((one) => (one === before ? order : one))
+  const seen = sections.map((section) => ({
+    id: section.id,
+    products:
+      section.id === sectionId
+        ? products
+        : itemsOf(section, before).map((item) => item.id),
+  }))
+  const gone = (before?.sections ?? []).filter(
+    (one) => !sections.some((section) => section.id === one.id),
+  )
+  const order = { id, sections: [...seen, ...gone] }
+  return before
+    ? orders.map((one) => (one === before ? order : one))
+    : [...orders, order]
 }
 
 /** The orders with other products in a section that has an order. */
@@ -131,18 +133,36 @@ const changeProducts = (
       : order,
   )
 
+type Place = { id: number; before: number[] }
+
+/** The IDs with one that was removed, after the nearest that was before it. */
+const withId = (ids: number[], { id, before }: Place) => {
+  if (ids.includes(id)) return ids
+  const nearest = before.findLast((one) => ids.includes(one))
+  const index = nearest === undefined ? 0 : ids.indexOf(nearest) + 1
+  return ids.toSpliced(index, 0, id)
+}
+
+/** What is before an ID, with what was removed earlier and can still come back. */
+const beforeOf = (id: number, ids: number[], removed: Place[]) => {
+  const all = removed.reduce(withId, ids)
+  return all.slice(0, all.indexOf(id))
+}
+
 /** The orders with what was removed, in its place. */
 const putBack = (orders: BundleOrder[], one: Removed): BundleOrder[] => {
   if ('order' in one) {
     // Instead of a new order that the bundle got meanwhile.
-    return orders
-      .filter(({ id }) => id !== one.order.id)
-      .toSpliced(one.index, 0, one.order)
+    const { id } = one.order
+    const others = orders.filter((order) => order.id !== id)
+    const ids = withId(
+      others.map((order) => order.id),
+      { id, before: one.before },
+    )
+    return others.toSpliced(ids.indexOf(id), 0, one.order)
   }
   return changeProducts(orders, one.bundle, one.section, (products) =>
-    products.includes(one.product)
-      ? products
-      : products.toSpliced(one.index, 0, one.product),
+    withId(products, { id: one.product, before: one.before }),
   )
 }
 
@@ -217,7 +237,7 @@ export const useOrders = (
 
   const remove = (
     bundles: BundleOrder[],
-    what: RemovedOrder | RemovedProduct,
+    what: (RemovedOrder | RemovedProduct) & Pick<Removed, 'before'>,
   ) => {
     const one = { ...what, until: Date.now() + UNDO_TIME }
     removed.current = [
@@ -234,14 +254,23 @@ export const useOrders = (
   const removeOrder = (id: number, isReset: boolean) => {
     if (typeof latest.current !== 'object') return
     const { bundles } = latest.current
-    const index = bundles.findIndex((bundle) => bundle.id === id)
-    const order = bundles[index]
+    const order = bundles.find((bundle) => bundle.id === id)
     if (!order) return
     // The products that were removed from it have no place to go back to.
     const isOfIt = (one: Removed) => 'product' in one && one.bundle === id
     for (const one of removed.current.filter(isOfIt)) toast.dismiss(idOf(one))
     removed.current = removed.current.filter((one) => !isOfIt(one))
-    remove(bundles.toSpliced(index, 1), { order, index, isReset })
+    const before = beforeOf(
+      id,
+      bundles.map((bundle) => bundle.id),
+      removed.current.flatMap((one) =>
+        'order' in one ? { id: one.order.id, before: one.before } : [],
+      ),
+    )
+    remove(
+      bundles.filter((bundle) => bundle !== order),
+      { order, isReset, before },
+    )
   }
 
   return {
@@ -260,16 +289,24 @@ export const useOrders = (
       removeProduct: (bundle: number, section: number, product: number) => {
         if (typeof latest.current !== 'object') return
         const { bundles } = latest.current
-        const index = bundles
+        const products = bundles
           .find(({ id }) => id === bundle)
-          ?.sections.find(({ id }) => id === section)
-          ?.products.indexOf(product)
-        if (index === undefined || index < 0) return
+          ?.sections.find(({ id }) => id === section)?.products
+        if (!products?.includes(product)) return
+        const before = beforeOf(
+          product,
+          products,
+          removed.current.flatMap((one) =>
+            'product' in one && one.bundle === bundle && one.section === section
+              ? { id: one.product, before: one.before }
+              : [],
+          ),
+        )
         remove(
           changeProducts(bundles, bundle, section, (products) =>
             products.filter((id) => id !== product),
           ),
-          { bundle, section, product, index },
+          { bundle, section, product, before },
         )
       },
     },
