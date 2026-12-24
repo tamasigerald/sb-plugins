@@ -25,6 +25,8 @@ Run them at the root. CI runs all of them on every pull request, and a pull requ
 | `bun run size` | After a build: each compiled plugin is one file, below the size limit in `scripts/plugin-size.ts` |
 | `bun run audit` | Known high or critical vulnerabilities in the dependencies that are shipped, not in the development ones |
 
+`bun run deploy <plugin>` isn't a check: it publishes a plugin to the maintainer's Storyblok account. See "Publishing a plugin to Storyblok" below.
+
 For one piece, run its own `typecheck`, `test` and `build` in its folder. A starter is outside the workspace: of these commands, only `bun run lint` covers it.
 
 ## Running a piece against Centra's QA
@@ -40,6 +42,12 @@ A script in a piece's `package.json` reads it with `node --env-file=../../.env <
 - Load the file, and never open, print or copy it.
 - Only read from QA, and never use production's values.
 - Nothing of the store enters the repository, its issues, commits or pull requests: no names, IDs, counts, addresses or custom filter keys.
+
+## Publishing a plugin to Storyblok
+
+`bun run deploy <plugin>` is the only way to publish a plugin of `plugins/` to the maintainer's account, and "Try a plugin in a space" in `README.md` has its options. Run it only when the user asks for it, because it changes a real Storyblok account.
+
+Its settings are in `.env.storyblok`, at the root of the main checkout, and `.env.storyblok.example` has their names. The command finds that file from every worktree, so don't link or copy it. Its token opens the whole Storyblok account: like `.env`, the file is loaded and never opened, printed or copied, and only this command loads it.
 
 ## Branches and commits
 
