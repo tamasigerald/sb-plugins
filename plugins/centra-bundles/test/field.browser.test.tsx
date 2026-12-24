@@ -42,9 +42,17 @@ describe.each([260, 289, 290, 304, 305, 335, 410])('in %i px', (width) => {
       const { container, unmount } = await show(width, { ...props, ...more })
       const title = container.querySelector('.font-medium')
       const box = container.getBoundingClientRect()
+      const topOf = (element?: Element | null) =>
+        element && element.getBoundingClientRect().top - box.top
       const at = {
         height: box.height,
-        title: title && title.getBoundingClientRect().top - box.top,
+        icon: topOf(container.querySelector('svg')),
+        title: topOf(title),
+        mark: topOf(
+          [...container.querySelectorAll('span')].find(
+            ({ textContent }) => textContent === 'QA',
+          ),
+        ),
       }
       await unmount()
       return at

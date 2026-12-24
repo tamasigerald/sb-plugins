@@ -6,7 +6,10 @@ import { cn } from 'ui/lib/utils'
 const BOX =
   'flex min-h-[86px] w-full items-center gap-2 rounded-lg border border-input bg-background pr-2 pl-3 text-left @min-[290px]:gap-3'
 
-/** In QA, "Try again" doesn't fit next to the mark, and goes under the error. */
+/**
+ * In a narrow column, the QA mark and "Try again" don't fit next to the count.
+ * They have a line of their own, which the mark also takes without an error.
+ */
 const HIGHER_IN_QA = 'min-h-[102px] @min-[305px]:min-h-[86px]'
 
 type Props = {
@@ -60,19 +63,34 @@ export function Field({
       {/* The spaces separate the texts in the name that a screen reader reads. */}
       <span
         className={cn(
-          'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-2',
+          'grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] gap-x-1 @min-[290px]:gap-x-2',
           // From the top, so that the count stays where it is when an error
           // arrives with more lines.
-          problem ? 'py-2' : 'self-start pt-4 pb-2 @min-[290px]:pt-5',
+          problem && 'py-2',
+          !problem &&
+            (isQa
+              ? 'self-start py-3 @min-[305px]:pt-5 @min-[305px]:pb-2'
+              : 'self-start pt-4 pb-2 @min-[290px]:pt-5'),
         )}
       >
-        <span className="flex items-center gap-2 whitespace-nowrap">
-          <span className="font-medium tabular-nums">{titleOf(count)}</span>{' '}
-          {isQa && <QaMark />}
-        </span>{' '}
         <span
           className={cn(
-            'col-span-2 text-pretty text-xs/4',
+            'whitespace-nowrap font-medium tabular-nums',
+            isQa ? 'col-span-3 @min-[305px]:col-span-1' : 'col-span-2',
+          )}
+        >
+          {titleOf(count)}
+        </span>{' '}
+        {isQa && (
+          <span className="col-start-1 row-start-3 mt-1 flex @min-[305px]:col-start-2 @min-[305px]:row-start-1 @min-[305px]:mt-0">
+            <QaMark />
+          </span>
+        )}{' '}
+        <span
+          className={cn(
+            'col-span-3 row-start-2 text-pretty text-xs/4',
+            // Two lines, so that the mark under it doesn't move either.
+            isQa && 'min-h-8 @min-[305px]:min-h-0',
             error ? 'text-destructive' : 'text-muted-foreground',
           )}
         >
@@ -82,14 +100,15 @@ export function Field({
               : 'Open to change them or add more')}
         </span>
         {proxyProblem && !problem && (
-          // Read after the error, and shown next to the count where it fits.
+          // Read after the error, and shown before it.
           <TryAgain
             isTrying={isTrying}
-            className={
+            className={cn(
+              'col-start-3 pr-1',
               isQa
-                ? 'row-start-3 @min-[305px]:col-start-2 @min-[305px]:row-start-1 @min-[305px]:pr-1'
-                : 'col-start-2 row-start-1 @min-[290px]:pr-1'
-            }
+                ? 'row-start-3 mt-1 @min-[305px]:row-start-1 @min-[305px]:mt-0'
+                : 'row-start-1',
+            )}
           />
         )}
       </span>
