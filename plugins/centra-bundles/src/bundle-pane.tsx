@@ -186,7 +186,8 @@ export function BundlePane({
           title="The bundle can’t be loaded"
           onRetry={andFocusTitle(open.startAgain)}
         >
-          {PROXY_PROBLEMS[problem]} {order && 'The order you saved is safe.'}
+          {PROXY_PROBLEMS[problem]} {problem === 'gone' && <MissingReason />}{' '}
+          {order && 'The order you saved is safe.'}
         </ErrorState>
       )
     }

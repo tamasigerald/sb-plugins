@@ -11,6 +11,7 @@ import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
 import { EmptyState } from 'ui/components/states'
 import { VersionLine } from 'ui/components/version-line'
+import { announce } from 'ui/lib/announce'
 import type { NewVersion } from 'ui/lib/new-version'
 import { cn } from 'ui/lib/utils'
 import { BundlePane, type View } from './bundle-pane'
@@ -145,10 +146,14 @@ function Bundles({
     problem: isRefreshing
       ? undefined
       : (list.problem ?? (products.bundle && products.problem)),
-    refresh: () => {
+    refresh: async () => {
       if (isRefreshing) return
-      if (list.state === 'ready') products.refresh()
-      list.refresh()
+      const answers = await Promise.all([
+        list.state !== 'ready' || products.refresh(),
+        list.refresh(),
+      ])
+      // What failed is said by its own line or alert.
+      if (answers.every(Boolean)) announce('The list is up to date')
     },
   }
 

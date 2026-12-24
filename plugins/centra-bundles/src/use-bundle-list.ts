@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import { announce } from 'ui/lib/announce'
 import { type ListedBundle, readBundles } from './bundles'
 import { type AskProxy, type ProxyProblem, problemOf } from './proxy'
 import type { BundleOrder } from './saved-orders'
@@ -48,25 +47,28 @@ const useBundles = (ask: AskProxy, savedIds: number[]) => {
 
   /** The number of the latest question, because an older answer isn't used. */
   const latest = useRef(0)
+  /** Whether it brought what Centra has now. */
   const read = useCallback(
     async (isFresh: boolean) => {
       latest.current += 1
       const mine = latest.current
+      let isUpToDate = false
       try {
         const [found] = await Promise.all([
           readBundles(ask, { savedIds: latestIds.current, isFresh }),
           isFresh &&
             new Promise((resolve) => setTimeout(resolve, SHORTEST_REFRESH)),
         ])
-        if (latest.current !== mine) return
+        if (latest.current !== mine) return false
         setBundles(found)
         setProblem(undefined)
-        if (isFresh) announce('The list is up to date')
+        isUpToDate = isFresh
       } catch (reason) {
-        if (latest.current !== mine) return
+        if (latest.current !== mine) return false
         setProblem(problemOf(reason))
       }
       setIsAsking(false)
+      return isUpToDate
     },
     [ask],
   )
@@ -82,10 +84,10 @@ const useBundles = (ask: AskProxy, savedIds: number[]) => {
     problem,
     isAsking,
     /** What is on the screen stays there meanwhile. */
-    refresh: () => {
-      if (isAsking) return
+    refresh: async () => {
+      if (isAsking) return false
       setIsAsking(true)
-      read(bundles !== undefined)
+      return read(bundles !== undefined)
     },
   }
 }
@@ -164,4 +166,7 @@ export function useBundleList(ask: AskProxy, orders: BundleOrder[]) {
   } as const
 }
 
-export type BundleList = ReturnType<typeof useBundleList>
+/** As the pane has it, where nobody waits for the answer. */
+export type BundleList = Omit<ReturnType<typeof useBundleList>, 'refresh'> & {
+  refresh: () => void
+}

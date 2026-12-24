@@ -504,6 +504,9 @@ describe('an error', () => {
     expect(freshButton()).toHaveFocus()
     expect(await list()).toBeVisible()
     expect(network.asked.some(({ url }) => url.includes('fresh'))).toBe(false)
+    // It isn't fresh, so it isn't said to be.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(announced()).not.toBe('The list is up to date')
   })
 
   it('of an address that isn’t a proxy says so', async () => {

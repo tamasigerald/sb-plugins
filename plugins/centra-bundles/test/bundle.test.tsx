@@ -76,6 +76,8 @@ const title = (name = 'Example outfit') =>
   screen.getByRole('heading', { level: 2, name })
 const status = () => document.querySelector('[data-slot=status]')?.textContent
 const announced = () => document.querySelector('#announcements')?.textContent
+/** An announcement takes one. */
+const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 50))
 
 beforeEach(() => {
   Element.prototype.checkVisibility = () => true
@@ -708,7 +710,7 @@ describe('a bundle that can’t be loaded', () => {
       'a bundle that was removed meanwhile',
       async () =>
         Response.json({ error: { code: 'bundle_not_found' } }, { status: 404 }),
-      PROXY_PROBLEMS.gone,
+      'Centra no longer returns it. It may be inactive, or outside the markets that the proxy allows.',
     ],
     ['no sections', async () => Response.json({ id: 501 }), PROXY_PROBLEMS.url],
     [
@@ -751,8 +753,7 @@ describe('a bundle that can’t be loaded', () => {
       const { user, events } = await openModal({ ...real(), content })
       const alert = await screen.findByRole('alert')
       expect(alert).toHaveTextContent('The bundle can’t be loaded')
-      expect(alert).toHaveTextContent(says)
-      expect(alert).toHaveTextContent('The order you saved is safe.')
+      expect(alert).toHaveTextContent(`${says} The order you saved is safe.`)
       expect(button(/^Reset to Centra’s order$/)).toBeDisabled()
       // It is said once, and not over the list too.
       expect(status()).toBe('2 bundles')
@@ -886,9 +887,35 @@ describe('fresh data', () => {
       expect(status()).toBe('The proxy stopped answering.Try again'),
     )
     expect(await items()).toHaveLength(3)
+    await nextFrame()
+    expect(announced()).toBeFalsy()
     works()
     await user.click(button(/^Try again$/))
     await waitFor(() => expect(status()).toBe('2 bundles'))
+    await waitFor(() => expect(announced()).toBe('The list is up to date'))
+  })
+
+  it('that fails for the list isn’t said to be up to date', async () => {
+    const network = serve()
+    const { user } = await openModal(real())
+    await section(1)
+    const works = network.answer
+    network.answer = (request) =>
+      (request.url.includes('/bundles/') ? works : noAnswer)(request)
+    await user.click(button(/^Get fresh data from Centra$/))
+    await waitFor(() => expect(status()).toMatch(/stopped answering/))
+    await nextFrame()
+    expect(announced()).toBeFalsy()
+  })
+
+  it('is said to be there also when no bundle is open that is read', async () => {
+    serve()
+    const { user } = await openModal(real())
+    await user.click(
+      await screen.findByRole('button', { name: /^Example gift/ }),
+    )
+    await user.click(button(/^Get fresh data from Centra$/))
+    await waitFor(() => expect(announced()).toBe('The list is up to date'))
   })
 
   it('isn’t replaced by an older answer that comes late', async () => {
