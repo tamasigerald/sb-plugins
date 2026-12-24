@@ -20,7 +20,6 @@ export const itemsOf = (
   order: BundleOrder | undefined,
 ): Item[] => {
   const byId = new Map(products.map((product) => [product.id, product]))
-  // Each one once, whatever another program wrote in the story.
   const saved = new Set(order?.sections.find((one) => one.id === id)?.products)
   const added = [...byId.values()].filter((product) => !saved.has(product.id))
   return [

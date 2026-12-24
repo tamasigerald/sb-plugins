@@ -202,6 +202,19 @@ describe('the undo', () => {
     })
   })
 
+  it('puts a product after the others also when the story repeats one', () => {
+    const story = openWith({
+      format: 1,
+      bundles: [order(501, [101, 102, 101, 999, 103])],
+    })
+    story.removeProduct(501, 999)
+    undo('501/12/999')
+    expect(story.now()).toEqual({
+      format: 1,
+      bundles: [order(501, [101, 102, 999, 103])],
+    })
+  })
+
   it('leaves a product once, when it came back meanwhile', () => {
     const story = openWith({ format: 1, bundles: [order(501, [102, 101])] })
     story.removeProduct(501, 102)

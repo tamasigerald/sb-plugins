@@ -26,6 +26,19 @@ describe('the saved orders', () => {
     ).toEqual({ format: 1, bundles: [bundle, other] })
   })
 
+  it('have a product of a section once, where it is first', () => {
+    const products = [102, 101, 102, 103, 101]
+    expect(
+      readSavedOrders({
+        format: 1,
+        bundles: [{ id: 501, sections: [{ id: 12, products }] }],
+      }),
+    ).toEqual({
+      format: 1,
+      bundles: [{ id: 501, sections: [{ id: 12, products: [102, 101, 103] }] }],
+    })
+  })
+
   it.each([undefined, null, ''])(
     'are none in a new field, with %j',
     (content) => {

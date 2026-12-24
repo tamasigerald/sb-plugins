@@ -41,7 +41,7 @@ const once = <Item extends { id: number }>(items: Item[]) =>
 const readSection = (value: unknown): SectionOrder | undefined => {
   if (!isObject(value) || !isId(value.id)) return undefined
   const products = readAll(value.products, (id) => (isId(id) ? id : undefined))
-  return products && { id: value.id, products }
+  return products && { id: value.id, products: [...new Set(products)] }
 }
 
 const readBundle = (value: unknown): BundleOrder | undefined => {
