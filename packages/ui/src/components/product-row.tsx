@@ -75,7 +75,8 @@ function ProductRow({
       </div>
       <div
         className={cn(
-          'flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden @sm:flex-nowrap @max-sm:col-start-2 @max-sm:mt-1',
+          'flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden @sm:flex-nowrap @max-sm:mt-1',
+          hasPicture && '@max-sm:col-start-2',
           // The mark of a missing one is under the name there.
           !hasEnd && '@max-3xl:hidden',
         )}
