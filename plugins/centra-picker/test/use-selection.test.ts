@@ -74,6 +74,14 @@ describe('undoing', () => {
     expect(ids()).toEqual([1, 2, 3, 4])
   })
 
+  it('puts one after what was before it, also in another order', () => {
+    const { remove, page, ids } = openPage(brands(1, 2, 3, 4))
+    remove(3)
+    act(() => page.current.reorder([4, 2, 1]))
+    undo(0)
+    expect(ids()).toEqual([4, 2, 3, 1])
+  })
+
   it('happens once', () => {
     const { remove, saved } = openPage(brands(1, 2))
     remove(2)
