@@ -12,7 +12,7 @@ They are written in the field's settings, in the block's schema. The field says 
 
 | Option | Value | Without it |
 |---|---|---|
-| `proxyUrl` | URL of the proxy, with `https://` and without `/v1` or `/qa` at the end. `http://localhost` works too. `demo` shows invented products, and needs no proxy | The field explains how to set it |
+| `proxyUrl` | URL of the proxy, with `https://` and without `/v1` or `/qa` at the end. `http://localhost` is accepted too, but [Chrome blocks it inside Storyblok](../../packages/sb-centra-proxy/README.md#development). `demo` shows invented products, and needs no proxy | The field explains how to set it |
 | `environment` | `production` or `qa` | `production` |
 | `show` | Data to add to each product: `brand`, `collection`, `category` or up to 20 names of custom attributes, separated by commas | Picture, name, variant and product number |
 | `pricelist` | ID of the price list whose prices are shown | No prices |
@@ -34,7 +34,7 @@ Only Centra's IDs, with the products of each section in the editor's order. When
 bun run dev
 ```
 
-Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. To read a real store, use the plugin in a space: `bun run deploy`, and then write the proxy's URL in the option of the field.
+Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. To read a real store, use the plugin in a space: `bun run deploy`, and then write the URL of a proxy with `https://` in the option of the field.
 
 | Where | What is there |
 |---|---|

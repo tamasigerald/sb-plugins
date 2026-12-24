@@ -115,6 +115,6 @@ Put a QA store's settings in the root `.env`, as `AGENTS.md` says, with the ID o
 bun run dev
 ```
 
-Its `/v1` and its `/qa/v1` both read that QA store. When a plugin inside Storyblok asks a local proxy, Chrome [asks for permission](https://developer.chrome.com/blog/local-network-access) first.
+Its `/v1` and its `/qa/v1` both read that QA store. A plugin inside Storyblok can't ask a local proxy: Chrome [blocks the request without asking](https://wicg.github.io/local-network-access/), because Storyblok doesn't pass the permission for the local network on to the plugin's frame. There the proxy needs an address with `https://`.
 
 The tests ask the function as a plugin does, with an invented Storyblok and the invented store of `sb-centra-client`. They and the types use the client's source, so only `build` needs it built.
