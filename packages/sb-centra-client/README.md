@@ -33,7 +33,7 @@ A store that is still on the Checkout API uses `createCheckoutCatalogue`, which 
 The types in [`src/catalogue.ts`](src/catalogue.ts) describe every method and field. Good to know:
 
 - **Lists come in pages** of 20 items, or of up to 100 with `limit`. Products are the newest first, and the rest are by name. A page after the last one is empty, with the right `lastPage` and `total`.
-- **By ID, items come in the order you asked for**, and `missing` has the IDs that Centra didn't return. An item can be missing because it is inactive or outside `markets`, and it may come back.
+- **By ID, items come in the order you asked for**, and `missing` has the IDs that Centra didn't return. An item can be missing because it is inactive or outside `markets`, and it may come back. With `markets`, a brand is missing when none of its products can be read.
 - **A product has more data only if you ask for it:** `brand`, `collection`, `category`, `attributes` with their names, and `priceList` with an ID.
 - **The price is the one of the price list, before any campaign,** because each market can have its own campaigns.
 - **The products of a bundle come from the bundle.** One in Preview is there, but not in the list of products.

@@ -264,7 +264,17 @@ const root = (store: Store, offered: string[]) => ({
   brands: ({ sort, ...list }: ListArguments & { sort: string[] }) =>
     page(
       sortItems(
-        store.brands.filter((item) => isSoldIn(item, list.market)),
+        // Issue #35 found that a real store gives those with a product in its lists.
+        store.brands.filter(
+          ({ id }) =>
+            !list.market ||
+            store.products.some(
+              (product) =>
+                product.brand === id &&
+                product.state === 'active' &&
+                isSoldIn(product, list.market),
+            ),
+        ),
         sort,
       ),
       list,

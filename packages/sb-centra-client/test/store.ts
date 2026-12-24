@@ -43,7 +43,8 @@ export type Store = {
   markets: { id: number; name: string }[]
   products: StoreProduct[]
   categories: (Omit<StoreItem, 'name'> & { name: string[] })[]
-  brands: StoreItem[]
+  /** Centra chooses the ones of a market by their products. */
+  brands: Omit<StoreItem, 'markets'>[]
   collections: StoreItem[]
 }
 
@@ -127,8 +128,8 @@ export const store: Store = {
       brand: 6,
       category: 3,
     }),
-    product(103, 'Hidden scarf', { state: 'preview', markets: [1] }),
-    product(104, 'Retired hat', { state: 'inactive' }),
+    product(103, 'Hidden scarf', { state: 'preview', markets: [1], brand: 8 }),
+    product(104, 'Retired hat', { state: 'inactive', brand: 9 }),
     product(501, 'Example outfit', {
       createdAt: '2026-03-03 09:00:00',
       markets: [1, 2],
@@ -157,8 +158,6 @@ export const store: Store = {
       ? { ...item, name: ['Women', 'Shirts'], uri: 'women/shirts' }
       : { ...item, name: [item.name] },
   ),
-  brands: items(230, 'Brand').map((item) =>
-    item.id === 5 ? { ...item, markets: [1] } : item,
-  ),
+  brands: items(230, 'Brand').map(({ markets, ...brand }) => brand),
   collections: items(110, 'Collection'),
 }
