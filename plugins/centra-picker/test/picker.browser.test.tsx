@@ -303,6 +303,15 @@ describe('with a finger', () => {
   })
 })
 
+it('selects no text when a result is pressed twice', async () => {
+  await open(WIDE)
+  await loaded()
+  await userEvent.dblClick(page.getByText('Breakfast for two'))
+  expect(getSelection()?.toString().trim()).toBe('')
+  expect(getComputedStyle(get('label')).userSelect).toBe('none')
+  expect(boxes()[1]?.checked).toBe(false)
+})
+
 describe('the pointer', () => {
   const cursor = (element: Element) => getComputedStyle(element).cursor
 
