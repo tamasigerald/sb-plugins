@@ -13,7 +13,7 @@ export default defineConfig({
   build: {
     // Storyblok takes one file, so the font is inside it.
     assetsInlineLimit: () => true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         format: 'commonjs',
         entryFileNames: '[name].js',
@@ -27,7 +27,6 @@ export default defineConfig({
     globals: true,
     projects: [
       {
-        extends: true,
         test: {
           name: 'jsdom',
           environment: 'jsdom',
@@ -37,7 +36,6 @@ export default defineConfig({
         },
       },
       {
-        extends: true,
         // Found before the tests start, because finding one later restarts them.
         optimizeDeps: {
           entries: ['src/main.tsx', 'test/*.browser.test.tsx'],
