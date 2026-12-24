@@ -5,7 +5,7 @@ import { start } from '../../../packages/sb-centra-proxy/test/world'
 
 export const PROXY = 'https://proxy.example.com/centra'
 
-type Answer = (request: Request) => Promise<Response>
+export type Answer = (request: Request) => Promise<Response>
 
 export const serve = (settings: Parameters<typeof start>[0] = {}) => {
   const { proxy } = start({ basePath: '/centra', ...settings })
@@ -32,7 +32,11 @@ export const serve = (settings: Parameters<typeof start>[0] = {}) => {
   return network
 }
 
-export const never: Answer = () => new Promise(() => {})
+/** Until the plugin stops waiting. */
+export const never: Answer = ({ signal }) =>
+  new Promise((_, reject) =>
+    signal.addEventListener('abort', () => reject(signal.reason)),
+  )
 export const noAnswer: Answer = async () => {
   throw new TypeError('Failed to fetch')
 }

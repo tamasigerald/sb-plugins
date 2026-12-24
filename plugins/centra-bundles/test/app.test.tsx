@@ -11,7 +11,7 @@ import { toast } from 'ui/lib/toast'
 import { describe, expect, it, vi } from 'vitest'
 import { version } from '../package.json'
 import { App } from '../src/app'
-import { never, noAnswer, PROXY, serve } from './network'
+import { type Answer, never, noAnswer, PROXY, serve } from './network'
 import { openStory, type Story } from './storyblok'
 
 const SAVED = {
@@ -32,6 +32,8 @@ const field = () => screen.getByRole('button')
 /** Until the plugin has asked, and has shown what it was told. */
 const answers = (network: ReturnType<typeof serve>) =>
   waitFor(() => expect(network.asked).toHaveLength(2))
+const announced = () => document.querySelector('#announcements')?.textContent
+const heard = (says: RegExp) => waitFor(() => expect(announced()).toMatch(says))
 
 describe('the count', () => {
   it('is there before the proxy answers', () => {
@@ -61,12 +63,11 @@ it('says what the plugin does when there is no order, and offers the first', asy
 })
 
 describe('an error', () => {
-  const withoutBundles = async (request: Request) => {
-    const { pathname } = new URL(request.url)
-    return pathname.endsWith('/health')
-      ? Response.json({ ok: true, problems: [], supports: { bundles: false } })
+  const withHealth = (health: () => Response) => async (request: Request) =>
+    new URL(request.url).pathname.endsWith('/health')
+      ? health()
       : Response.json({ items: [], page: 1, lastPage: 0, total: 0 })
-  }
+  const supports = { bundles: false }
 
   type Case = [
     name: string,
@@ -89,6 +90,23 @@ describe('an error', () => {
       {},
       {
         answer: async () => Response.json({ hello: 'world' }),
+      },
+    ],
+    [
+      'a text in JSON that isn’t the proxy’s',
+      /No proxy found/,
+      {},
+      {
+        answer: async () => Response.json('Not found', { status: 404 }),
+      },
+    ],
+    [
+      'an error that this version doesn’t know',
+      /doesn’t answer/,
+      {},
+      {
+        answer: async () =>
+          Response.json({ error: { code: 'new_one' } }, { status: 500 }),
       },
     ],
     [
@@ -151,7 +169,17 @@ describe('an error', () => {
       /has no bundles.*Storefront API/,
       {},
       {
-        answer: withoutBundles,
+        answer: withHealth(() => Response.json({ ok: true, supports })),
+      },
+    ],
+    [
+      'a connection without bundles and with a wrong setting',
+      /has no bundles/,
+      {},
+      {
+        answer: withHealth(() =>
+          Response.json({ ok: false, supports }, { status: 503 }),
+        ),
       },
     ],
     [
@@ -185,14 +213,36 @@ describe('an error', () => {
       await waitFor(() => expect(field()).toHaveAccessibleName(says))
       expect(field()).toHaveAccessibleName(/^2 custom orders.*Try again$/)
       expect(events).not.toContain('update')
+      // The arrow says that the modal opens, and now it doesn't.
+      expect(field().querySelectorAll('svg')).toHaveLength(1)
       // What a screen reader hears, because it doesn't follow a button's text.
-      await waitFor(() =>
-        expect(document.querySelector('#announcements')?.textContent).toMatch(
-          says,
-        ),
-      )
+      await heard(says)
     },
   )
+
+  it('isn’t one when only the health fails', async () => {
+    const network = serve()
+    network.answer = withHealth(() => new Response('', { status: 500 }))
+    open({ content: SAVED })
+    await answers(network)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(field()).toHaveAccessibleName(/^2 custom orders Open to change/)
+    expect(announced()).toBeFalsy()
+  })
+
+  it('comes when the proxy takes too long', async () => {
+    const wait = new AbortController()
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockReturnValue(wait.signal)
+    const network = serve()
+    network.answer = never
+    open({ content: SAVED })
+    await answers(network)
+    expect(timeout).toHaveBeenCalledWith(30_000)
+    wait.abort()
+    await waitFor(() => expect(field()).toHaveAccessibleName(/doesn’t answer/))
+  })
 
   it('offers nothing that can’t be done when there is no order', async () => {
     serve().answer = noAnswer
@@ -202,6 +252,60 @@ describe('an error', () => {
         /^No custom orders The proxy doesn’t answer/,
       ),
     )
+  })
+
+  it('is only of the options of now', async () => {
+    const network = serve()
+    network.answer = noAnswer
+    const { change } = open({ content: SAVED })
+    await waitFor(() => expect(field()).toHaveAccessibleName(/doesn’t answer/))
+
+    network.answer = never
+    act(() => change({ options: { proxyUrl, environment: 'qa' } }))
+    expect(field()).toHaveAccessibleName(/^2 custom orders QA Open to change/)
+  })
+
+  it.each(['the first time', 'trying again'])(
+    'isn’t replaced by an old answer that comes late, %s',
+    async (when) => {
+      const network = serve()
+      const old = Promise.withResolvers<void>()
+      const late: Answer = async (request) => {
+        if (request.url.includes('/qa/')) return noAnswer(request)
+        await old.promise
+        return new Response('<!doctype html>')
+      }
+      network.answer = when === 'trying again' ? noAnswer : late
+      const { user, change } = open({ content: SAVED })
+      if (when === 'trying again') {
+        await waitFor(() =>
+          expect(field()).toHaveAccessibleName(/doesn’t answer/),
+        )
+        network.answer = late
+        await user.click(field())
+      }
+      act(() => change({ options: { proxyUrl, environment: 'qa' } }))
+      await waitFor(() =>
+        expect(field()).toHaveAccessibleName(/QA The proxy doesn’t answer/),
+      )
+      await heard(/doesn’t answer/)
+
+      old.resolve()
+      // Longer than the shortest try.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 450)))
+      expect(field()).toHaveAccessibleName(/doesn’t answer.*Try again$/)
+      expect(announced()).toMatch(/doesn’t answer/)
+    },
+  )
+
+  it('is tried again once at a time', async () => {
+    const network = serve()
+    network.answer = noAnswer
+    const { user } = open({ content: SAVED })
+    await waitFor(() => expect(field()).toHaveAccessibleName(/doesn’t answer/))
+    network.answer = never
+    await user.dblClick(field())
+    expect(network.asked).toHaveLength(4)
   })
 
   it('goes away when trying again works, with the token of now', async () => {
@@ -223,11 +327,6 @@ describe('an error', () => {
     )
   })
 })
-
-const heard = (says: RegExp) =>
-  waitFor(() =>
-    expect(document.querySelector('#announcements')?.textContent).toMatch(says),
-  )
 
 describe('a screen reader', () => {
   it('hears what trying again does', async () => {
@@ -262,12 +361,15 @@ describe('the editor’s token', () => {
     const network = serve()
     open()
     await answers(network)
-    for (const { url, headers, redirect, credentials } of network.asked) {
+    for (const request of network.asked) {
+      const { url, headers, redirect, credentials, referrerPolicy } = request
       expect(url).not.toContain('preview-token')
       expect(headers.get('Authorization')).toBe('Bearer preview-token')
       // A redirect could take it somewhere else.
       expect(redirect).toBe('error')
       expect(credentials).toBe('omit')
+      expect(referrerPolicy).toBe('no-referrer')
+      expect(request.cache).toBe('no-store')
     }
   })
 
@@ -312,6 +414,7 @@ describe('saved data that can’t be used', () => {
     const network = serve()
     const { events } = open({ content })
     expect(screen.getByText(says)).toBeVisible()
+    expect(screen.getByText('Bundle orders')).toBeVisible()
     expect(screen.queryByRole('button')).toBeNull()
     expect(network.asked).toEqual([])
     expect(events).not.toContain('update')
@@ -344,9 +447,11 @@ describe('QA', () => {
     expect(screen.getByText('QA')).toBeVisible()
   })
 
-  it('isn’t marked in production', () => {
+  it('isn’t marked in production', async () => {
     serve()
-    open({ options: { environment: 'production' } })
+    const { user } = open({ options: { environment: 'production' } })
+    expect(screen.queryByText('QA')).toBeNull()
+    await user.click(field())
     expect(screen.queryByText('QA')).toBeNull()
   })
 })
@@ -366,6 +471,14 @@ describe('the modal', () => {
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(field()).toHaveFocus()
     expect(events).not.toContain('update')
+  })
+
+  it('leaves the background of the editor', async () => {
+    serve()
+    const { user } = open()
+    expect(document.documentElement).toHaveClass('in-field')
+    await user.click(field())
+    expect(document.documentElement).not.toHaveClass('in-field')
   })
 
   it('doesn’t ask Storyblok for the kind that loads the plugin again', () => {
@@ -406,7 +519,7 @@ describe('looking for a new version', () => {
     expect(network.others).toEqual([])
   })
 
-  it('is done for an admin', async () => {
+  it('is done for a space admin', async () => {
     const network = serve()
     open()
     await waitFor(() =>
@@ -427,6 +540,14 @@ it('needs no token and no network in the demo', async () => {
   await user.click(field())
   expect(screen.getByRole('main', { name: 'Bundle orders' })).toBeVisible()
   expect([...network.asked, ...network.others]).toEqual([])
+})
+
+it('has the place of the field before Storyblok answers', () => {
+  openStory()
+  vi.stubGlobal('parent', { postMessage() {} })
+  const { container } = render(<App />)
+  expect(container.querySelector('[data-slot=field]')).toBeInTheDocument()
+  expect(screen.queryByRole('button')).toBeNull()
 })
 
 it('says where to open it when it isn’t inside Storyblok', () => {

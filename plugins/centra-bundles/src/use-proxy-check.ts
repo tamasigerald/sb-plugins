@@ -42,8 +42,10 @@ export const useProxyCheck = (
   const [tried, setTried] = useState<AskProxy>()
   const problem = checked?.proxy === proxy ? checked?.problem : undefined
   const isTrying = proxy !== undefined && tried === proxy
+  const latestProxy = useRef(proxy)
 
   useEffect(() => {
+    latestProxy.current = proxy
     if (!proxy) return
     let isCurrent = true
     const check = async () => {
@@ -66,6 +68,7 @@ export const useProxyCheck = (
       checkProxy(proxy),
       new Promise((resolve) => setTimeout(resolve, SHORTEST_TRY)),
     ])
+    if (latestProxy.current !== proxy) return
     setTried(undefined)
     setChecked({ proxy, problem })
     announce(problem ? PROXY_PROBLEMS[problem] : 'It works again')
