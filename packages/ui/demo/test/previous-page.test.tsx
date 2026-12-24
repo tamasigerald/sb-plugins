@@ -163,6 +163,12 @@ describe('a plugin with a modal', () => {
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus()
   })
 
+  it('knows that the modal is opening before the page of the field goes', async () => {
+    load(false)
+    await press()
+    expect(isModalExpected()).toBe(true)
+  })
+
   it('leaves the focus alone when the field comes back too late', async () => {
     await open()
     window.dispatchEvent(new Event('pagehide'))
