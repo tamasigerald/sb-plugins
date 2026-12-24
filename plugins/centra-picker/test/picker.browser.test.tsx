@@ -286,6 +286,31 @@ describe.each([270, 352, 780])('in %i px', (width) => {
     expect(isWhole()).toBe(true)
   })
 
+  it.each([612, 400])(
+    'moves nothing when an error comes at the most, and says both, %i px high',
+    async (height) => {
+      const proxy = serve()
+      await open([width, height], {
+        content: PICKED,
+        options: { ...PROXY, types: TYPES, max: '6' },
+      })
+      await loaded()
+      const top = () => boxOf(boxes()[0] as Element).top
+      const before = top()
+      const why = get(`[id="${boxes()[0]?.getAttribute('aria-describedby')}"]`)
+      expect(why.checkVisibility()).toBe(false)
+      proxy.code = 'centra_busy'
+      await freshButton().click()
+      await expect.poll(() => status().textContent).toContain(STOPPED.centra)
+      expect(top()).toBe(before)
+      expect(why.textContent).toMatch(/^6 of 6 picked/)
+      expect(boxOf(why).height).toBeGreaterThan(0)
+      expect(boxOf(why).bottom).toBeLessThanOrEqual(boxOf(get('footer')).top)
+      expect(why.scrollWidth).toBeLessThanOrEqual(why.clientWidth)
+      expect(document.documentElement.scrollWidth).toBe(width)
+    },
+  )
+
   it('has rows that are loading as high as the ones that arrive', async () => {
     const proxy = serve()
     const answer = Promise.withResolvers<void>()

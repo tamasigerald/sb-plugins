@@ -56,7 +56,7 @@ A plugin with a modal calls `useFieldPlugin({ enablePortalModal: true })`, so St
 
 - `kind` has the words of what is listed, and whether it has a picture and a price.
 - `list` is what can be picked: its state, its search, its filters and its pages. Give it the results of the search before with `isSearching` until the new ones arrive, and never an answer to an old search.
-- `picked` is the selection in its order, with `onPick`, `onRemove` and `onReorder`. `max` stops the picking and says why.
+- `picked` is the selection in its order, with `onPick`, `onRemove` and `onReorder`. `max` stops the picking and says why, unless what is picked is of another kind: then picking replaces it.
 - `types` adds a tab for each type. Without it there is no choice, as in a plugin that only has products. `pickedKind` is for a selection whose type isn't the one that is listed.
 
 `plugins/centra-picker/src/use-results.ts` is how a plugin fills `list` from the proxy, and `demo/src/picking.tsx` the smallest use of the component.

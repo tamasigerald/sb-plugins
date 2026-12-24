@@ -207,8 +207,12 @@ describe('the picker without a choice of type', () => {
     const click = (index: number) => (boxes()[index] as HTMLElement).click()
     for (const index of [0, 1, 2]) click(index)
     await expect
-      .element(picker().getByText('5 of 5 picked. Remove one to pick another.'))
-      .toBeVisible()
+      .element(
+        picker()
+          .getByText(/^5 of 5 picked/)
+          .first(),
+      )
+      .toHaveTextContent('5 of 5 picked. Remove one to pick another.')
     click(3)
     expect(boxes().filter((one) => one.matches(':checked'))).toHaveLength(3)
     expect(boxes()[3]).toHaveAttribute('aria-disabled', 'true')

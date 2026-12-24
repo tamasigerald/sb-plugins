@@ -102,7 +102,10 @@ export type PickerProps<Item extends PickerItem = PickerItem> = {
   picked: PickedItem[]
   /** What the picked ones are, when it isn't what the results are. */
   pickedKind?: PickerKind
-  /** The most that can be picked. */
+  /**
+   * The most that can be picked. What is of another kind doesn't count, because
+   * picking a result replaces it.
+   */
   max?: number
   /** What is wrong with how many are picked: "Pick 1 more." */
   pickedProblem?: string
@@ -177,7 +180,7 @@ export function Picker<Item extends PickerItem>({
           new Set(pickedKind === kind ? picked.map(({ id }) => id) : undefined)
         }
         count={picked.length}
-        max={max}
+        max={pickedKind === kind ? max : undefined}
         // The results are the items of the same list.
         onPick={(item) => pick(item as Item)}
         onRemove={onRemove}

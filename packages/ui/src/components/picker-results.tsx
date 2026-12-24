@@ -34,7 +34,7 @@ const ROW = 'flex min-h-14 items-center gap-3 py-1.5'
 /** There is room for it: a result has nothing at its other end. */
 const GAP = '@max-xs:gap-x-2.5'
 
-/** Why nothing more can be picked, in the one line that is over the results. */
+/** Why nothing more can be picked. */
 const fullText = (count: number, max: number) =>
   count === max
     ? `${count} of ${max} picked. Remove one to pick another.`
@@ -139,6 +139,7 @@ type Props = {
   picked: ReadonlySet<number>
   /** All that is picked. */
   count: number
+  /** Not when what is picked is of another kind. */
   max?: number
   onPick: (item: PickerItem) => void
   onRemove: (item: PickerItem) => void
@@ -165,7 +166,7 @@ export function PickerResults({
   const scroller = useRef<HTMLDivElement>(null)
   const fresh = useRef<HTMLButtonElement>(null)
   const search = useRef<HTMLInputElement>(null)
-  const statusId = useId()
+  const whyFullId = useId()
   const { one, many } = kind
 
   const isFull = max !== undefined && count >= max
@@ -315,7 +316,7 @@ export function PickerResults({
                 item={item}
                 kind={kind}
                 isPicked={isPicked}
-                blockedBy={isFull && !isPicked ? statusId : undefined}
+                blockedBy={isFull && !isPicked ? whyFullId : undefined}
                 onChange={(isNow) => {
                   if (!isNow) onRemove(item)
                   else if (whyFull) announce(whyFull)
@@ -368,7 +369,6 @@ export function PickerResults({
       </ListSearch>
       <div className="flex shrink-0 items-center @max-3xl:mt-3 @max-3xl:mb-2 @max-3xl:gap-2 @max-3xl:pr-3">
         <ListStatus
-          id={statusId}
           problem={problem && STOPPED[problem]}
           onRetry={
             problem && canTryAgain(problem)
@@ -393,6 +393,17 @@ export function PickerResults({
         </Button>
       </div>
       <ListScroller ref={scroller}>{results()}</ListScroller>
+      {whyFull && (
+        // The rows are always described by it. It is only seen while an error has
+        // its place over them, and there it moves nothing.
+        <p
+          id={whyFullId}
+          hidden={!problem}
+          className="shrink-0 border-t bg-background px-4 py-2 text-muted-foreground text-xs tabular-nums short:sticky short:bottom-0"
+        >
+          {whyFull}
+        </p>
+      )}
     </>
   )
 

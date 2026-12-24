@@ -434,6 +434,44 @@ describe('the most that is allowed', () => {
     await result(/^Example shirt/)
     await says('Only 2 allowed. Remove 2 to pick another.')
   })
+
+  it('is still explained when an error takes its place', async () => {
+    const network = serve()
+    const { user } = await openPicker({
+      ...MAX,
+      content: saveOf('product', SHIRT, TROUSERS),
+    })
+    const outfit = await result(/^Example outfit/)
+    await says(FULL)
+    const why = document.getElementById(
+      outfit.getAttribute('aria-describedby') ?? '',
+    )
+    // The line over the results says it.
+    expect(why).not.toBeVisible()
+    change(network, isSearch, noAnswer)
+    await user.click(button(/^Get fresh data from Centra/))
+    expect(statusLine()).toBe('Getting fresh data…')
+    expect(outfit).toHaveAccessibleDescription(FULL)
+    await says(STOPPED.down)
+    expect(outfit).toHaveAccessibleDescription(FULL)
+    expect(why).toBeVisible()
+  })
+
+  it('doesn’t count what picking a result replaces', async () => {
+    serve()
+    const content = saveOf('brand', 5, 6)
+    const { user, saved } = await openPicker({
+      content,
+      options: { types: 'product,category', max: '2' },
+    })
+    const shirt = await result(/^Example shirt/)
+    await says(/^254 products$/)
+    expect(shirt).not.toHaveAttribute('aria-disabled')
+    await user.click(shirt)
+    expect(saved.at(-1)).toEqual(saveOf('product', SHIRT))
+    await user.click(button('Undo'))
+    expect(saved.at(-1)).toEqual(content)
+  })
 })
 
 describe('another type', () => {
