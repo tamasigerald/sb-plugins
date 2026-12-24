@@ -117,7 +117,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 
 ## States
 
-- **Nothing jumps.** What arrives by itself takes the place of something with the same height. The field has the same height with and without an error, and the list has one line for its count, its progress and its error.
+- **Nothing jumps.** What arrives by itself takes the place of something with the same height. The field has the same height with and without an error, and its count stays in the same place: "Try again" is next to it, and not in the middle as in the picture, so that the error fits in two lines. Where the column is narrow, the QA mark goes under the text. The list has one line for its count, its progress and its error.
 - **Loading** has the shape of what is coming: rows or cards, in their sections. A loading row is as high as a product with a name of one line.
 - **The version line** has room for the notice of a new version before it arrives: two lines where it is narrow.
 - **Empty** says what belongs there and has a button for the next step.

@@ -34,7 +34,7 @@ Only Centra's IDs, with the products of each section in the editor's order. When
 bun run dev
 ```
 
-Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. To read a real store, [run the proxy](../../packages/sb-centra-proxy/README.md#development) and write `http://localhost:3010` there, without committing it.
+Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. To read a real store, use the plugin in a space: `bun run deploy`, and then write the proxy's URL in the option of the field.
 
 | Where | What is there |
 |---|---|
