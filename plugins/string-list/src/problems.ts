@@ -1,0 +1,56 @@
+import type { Options } from './options'
+import type { Row } from './use-rows'
+
+export type Limits = Pick<Options, 'maxRows' | 'maxLength'>
+export type Problem = {
+  kind: 'too-many' | 'too-long' | 'full'
+  text: string
+}
+
+const segmenter = new Intl.Segmenter()
+
+/** As a person counts them: an emoji is one, whatever it is made of. */
+const lengthOf = (text: string) => [...segmenter.segment(text.trim())].length
+
+const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? '' : 's'}`
+
+export const isEmpty = ({ text }: Row) => text.trim() === ''
+
+export const countOf = (rows: Row[]) =>
+  rows.filter((row) => !isEmpty(row)).length
+
+/** "2 of 5 texts" */
+export const countText = (rows: Row[], maxRows: number) =>
+  `${countOf(rows)} of ${plural(maxRows, 'text')}`
+
+const onlySome = (maxRows: number) =>
+  `Only ${plural(maxRows, 'text')} ${maxRows === 1 ? 'is' : 'are'} allowed`
+
+/** Why Enter added nothing. The text of that row has nothing wrong. */
+export const isFull = (maxRows: number): Problem => ({
+  kind: 'full',
+  text: onlySome(maxRows),
+})
+
+/** What is wrong with each row, by its ID. An empty row is never one too many. */
+export const problemsOf = (rows: Row[], { maxRows, maxLength }: Limits) => {
+  const problems = new Map<number, Problem>()
+  let count = 0
+  for (const row of rows) {
+    if (isEmpty(row)) continue
+    count += 1
+    if (maxRows !== undefined && count > maxRows) {
+      problems.set(row.id, { kind: 'too-many', text: onlySome(maxRows) })
+      continue
+    }
+    const over = maxLength === undefined ? 0 : lengthOf(row.text) - maxLength
+    if (over > 0) {
+      problems.set(row.id, {
+        kind: 'too-long',
+        text: `Too long by ${plural(over, 'character')}`,
+      })
+    }
+  }
+  return problems
+}

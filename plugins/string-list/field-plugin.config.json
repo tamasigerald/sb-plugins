@@ -1,3 +1,7 @@
 {
-  "options": []
+  "options": [
+    { "name": "maxRows", "value": "" },
+    { "name": "maxLength", "value": "" },
+    { "name": "updates", "value": "" }
+  ]
 }

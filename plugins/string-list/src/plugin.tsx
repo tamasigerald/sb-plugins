@@ -1,0 +1,77 @@
+import type {
+  FieldPluginActions,
+  FieldPluginData,
+} from '@storyblok/field-plugin'
+import { useEffect, useMemo } from 'react'
+import { Alert, AlertDescription } from 'ui/components/alert'
+import { Toaster } from 'ui/components/sonner'
+import { VersionLine } from 'ui/components/version-line'
+import { useNewVersion } from 'ui/hooks/use-new-version'
+import { announce } from 'ui/lib/announce'
+import { TriangleAlertIcon } from 'ui/lib/icons'
+import { version } from '../package.json'
+import { Field } from './field'
+import { readOptions } from './options'
+import { readSavedTexts, type SavedProblem, toSave } from './saved-texts'
+
+const SAVED_PROBLEMS: Record<SavedProblem, string> = {
+  unreadable:
+    'What is saved here can’t be read, and stays as it is. Ask your developer to check it.',
+  newer:
+    'A newer version of this plugin saved these texts. Ask your developer to update it.',
+}
+
+type Props = {
+  data: Pick<FieldPluginData<unknown>, 'content' | 'options' | 'storyId'>
+  actions: Pick<
+    FieldPluginActions<unknown>,
+    'requestUserContext' | 'setContent'
+  >
+}
+
+export function Plugin({ data, actions }: Props) {
+  const { options, problem: wrongOption } = readOptions(data.options)
+  const saved = useMemo(() => readSavedTexts(data.content), [data.content])
+  const isReadable = typeof saved === 'object'
+  const problem = isReadable ? wrongOption : SAVED_PROBLEMS[saved]
+  useEffect(() => {
+    if (problem) announce(problem)
+  }, [problem])
+  const newVersion = useNewVersion({
+    plugin: 'string-list',
+    version,
+    updates: options.updates ? undefined : 'off',
+    storyId: data.storyId,
+    requestUserContext: actions.requestUserContext,
+  })
+
+  return (
+    <>
+      <div className="grid gap-2">
+        {problem && (
+          <Alert variant="error">
+            <TriangleAlertIcon aria-hidden />
+            <AlertDescription>{problem}</AlertDescription>
+          </Alert>
+        )}
+        {isReadable && (
+          <Field
+            texts={saved}
+            limits={options}
+            onSave={(texts) => actions.setContent(toSave(texts))}
+          />
+        )}
+      </div>
+      <VersionLine
+        version={version}
+        newVersion={newVersion}
+      />
+      {/* Over the version line, so that it covers the least of the list. */}
+      <Toaster
+        position="bottom-right"
+        offset={0}
+        mobileOffset={0}
+      />
+    </>
+  )
+}

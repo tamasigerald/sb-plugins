@@ -1,0 +1,485 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { version } from '../package.json'
+import { App } from '../src/app'
+import { openStory, type Story } from './storyblok'
+
+const TEXTS = ['Free returns', 'Made in Porto', 'Two-year warranty']
+const saveOf = (...texts: string[]) => ({ format: 1, texts })
+
+const open = ({ texts, ...story }: Story & { texts?: string[] } = {}) => {
+  const storyblok = openStory({
+    content: texts && saveOf(...texts),
+    ...story,
+  })
+  render(<App />)
+  return { ...storyblok, user: userEvent.setup() }
+}
+const rows = () => screen.getAllByRole<HTMLTextAreaElement>('textbox')
+const shown = () => rows().map(({ value }) => value)
+const row = (position: number) => {
+  const found = rows()[position - 1]
+  if (!found) throw new Error(`There is no row ${position}`)
+  return found
+}
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const heard = (text: string) =>
+  waitFor(() =>
+    expect(document.querySelector('#announcements')).toHaveTextContent(text),
+  )
+
+describe('when the field opens', () => {
+  it('has one empty row, ready to write in', async () => {
+    const { user, saved } = open()
+    expect(shown()).toEqual([''])
+    expect(row(1)).toHaveAttribute('placeholder', 'Write a text')
+    expect(row(1)).toHaveAccessibleName('Text 1 of 1')
+    expect(button('Remove empty text')).toBeDisabled()
+    expect(saved).toEqual([])
+
+    await user.type(row(1), 'Hi')
+    expect(saved).toEqual([saveOf('H'), saveOf('Hi')])
+  })
+
+  it('has the saved texts in their order, and saves nothing', () => {
+    const { saved } = open({ texts: TEXTS })
+    expect(shown()).toEqual(TEXTS)
+    expect(saved).toEqual([])
+  })
+
+  it.each([
+    [
+      'can’t be read',
+      { value: 'red' },
+      'What is saved here can’t be read, and stays as it is. Ask your developer to check it.',
+    ],
+    [
+      'is of a newer version',
+      { format: 2, texts: TEXTS },
+      'A newer version of this plugin saved these texts. Ask your developer to update it.',
+    ],
+  ])('never touches what %s, and explains it', async (_, content, text) => {
+    const { saved } = open({ content })
+    expect(screen.getByText(text)).toBeVisible()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    await heard(text)
+    expect(saved).toEqual([])
+  })
+})
+
+describe('editing', () => {
+  it('saves what is written, without the spaces around', async () => {
+    const { user, saved } = open({ texts: TEXTS })
+    await user.type(row(2), ', by hand ')
+    expect(row(2)).toHaveValue('Made in Porto, by hand ')
+    expect(saved.at(-1)).toEqual(
+      saveOf('Free returns', 'Made in Porto, by hand', 'Two-year warranty'),
+    )
+  })
+
+  it('doesn’t save an empty text', async () => {
+    const { user, saved } = open({ texts: TEXTS })
+    await user.clear(row(2))
+    expect(shown()).toEqual(['Free returns', '', 'Two-year warranty'])
+    expect(saved.at(-1)).toEqual(saveOf('Free returns', 'Two-year warranty'))
+  })
+})
+
+describe('adding', () => {
+  it('adds a row below with Enter, and takes the focus there', async () => {
+    const { user, saved } = open({ texts: TEXTS })
+    await user.click(row(1))
+    await user.keyboard('{Enter}')
+    expect(shown()).toEqual(['Free returns', '', ...TEXTS.slice(1)])
+    expect(row(2)).toHaveFocus()
+    // Nothing that a store reads has changed.
+    expect(saved).toEqual([])
+
+    await user.keyboard('Gift wrap')
+    expect(saved.at(-1)).toEqual(
+      saveOf('Free returns', 'Gift wrap', ...TEXTS.slice(1)),
+    )
+  })
+
+  it('adds one row while Enter is held', () => {
+    open({ texts: ['A'] })
+    fireEvent.keyDown(row(1), { key: 'Enter' })
+    fireEvent.keyDown(row(2), { key: 'Enter', repeat: true })
+    expect(shown()).toEqual(['A', ''])
+  })
+
+  it('leaves Enter to the keyboard that is still composing a letter', () => {
+    open({ texts: ['A'] })
+    fireEvent.keyDown(row(1), { key: 'Enter', isComposing: true })
+    fireEvent.keyDown(row(1), { key: 'Enter', keyCode: 229 })
+    expect(shown()).toEqual(['A'])
+  })
+
+  it('adds a row with a phone’s keyboard that sends no Enter key', () => {
+    open({ texts: ['Free returns'] })
+    fireEvent.input(row(1), {
+      target: { value: 'Free\n returns' },
+      inputType: 'insertLineBreak',
+    })
+    expect(shown()).toEqual(['Free returns', ''])
+    expect(row(2)).toHaveFocus()
+  })
+
+  it('adds one at the end with the button', async () => {
+    const { user } = open({ texts: TEXTS })
+    await user.click(button('Add a text'))
+    expect(shown()).toEqual([...TEXTS, ''])
+    expect(row(4)).toHaveFocus()
+
+    // The empty one at the end is the one to write in.
+    await user.click(button('Add a text'))
+    expect(shown()).toEqual([...TEXTS, ''])
+    expect(row(4)).toHaveFocus()
+  })
+})
+
+describe('removing', () => {
+  it('removes an empty row with Backspace, and goes to the end of the one above', async () => {
+    const { user, saved } = open({ texts: TEXTS })
+    await user.clear(row(2))
+    await user.keyboard('{Backspace}')
+    expect(shown()).toEqual(['Free returns', 'Two-year warranty'])
+    expect(row(1)).toHaveFocus()
+    expect(saved.at(-1)).toEqual(saveOf('Free returns', 'Two-year warranty'))
+
+    await user.keyboard('!')
+    expect(row(1)).toHaveValue('Free returns!')
+  })
+
+  it('goes to the one below when the empty row was the first', async () => {
+    const { user } = open({ texts: TEXTS })
+    await user.clear(row(1))
+    await user.keyboard('{Backspace}')
+    expect(shown()).toEqual(TEXTS.slice(1))
+    expect(row(1)).toHaveFocus()
+  })
+
+  it('keeps the last row, and the row of a text that Backspace has just emptied', () => {
+    open({ texts: ['A'] })
+    fireEvent.keyDown(row(1), { key: 'Backspace' })
+    expect(shown()).toEqual(['A'])
+    fireEvent.change(row(1), { target: { value: '' } })
+    fireEvent.keyDown(row(1), { key: 'Backspace' })
+    expect(shown()).toEqual([''])
+  })
+
+  it('doesn’t go on to other rows while Backspace is held', () => {
+    open({ texts: ['A', 'B'] })
+    fireEvent.change(row(2), { target: { value: '' } })
+    fireEvent.keyDown(row(2), { key: 'Backspace', repeat: true })
+    expect(shown()).toEqual(['A', ''])
+  })
+
+  it('removes a text at once with its button, and can undo it', async () => {
+    const { user, saved } = open({ texts: TEXTS })
+    await user.click(button('Remove Made in Porto'))
+    expect(shown()).toEqual(['Free returns', 'Two-year warranty'])
+    expect(saved.at(-1)).toEqual(saveOf('Free returns', 'Two-year warranty'))
+    expect(await screen.findByText('“Made in Porto” removed')).toBeVisible()
+
+    await user.type(row(1), '!')
+    await user.click(button('Undo'))
+    expect(shown()).toEqual([
+      'Free returns!',
+      'Made in Porto',
+      'Two-year warranty',
+    ])
+    expect(saved.at(-1)).toEqual(
+      saveOf('Free returns!', 'Made in Porto', 'Two-year warranty'),
+    )
+    await heard('“Made in Porto” is back')
+  })
+
+  it('leaves an empty row, with the focus, when the only text is removed', async () => {
+    const { user, saved } = open({ texts: ['A'] })
+    await user.click(button('Remove A'))
+    expect(shown()).toEqual([''])
+    expect(row(1)).toHaveFocus()
+    expect(saved.at(-1)).toEqual(saveOf())
+
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(shown()).toEqual(['A'])
+  })
+
+  it('has nothing to undo when the row was empty', async () => {
+    const { user } = open({ texts: ['A'] })
+    await user.click(button('Add a text'))
+    await user.click(button('Remove empty text'))
+    expect(shown()).toEqual(['A'])
+    expect(screen.queryByText('Undo')).not.toBeInTheDocument()
+  })
+})
+
+describe('pasting', () => {
+  const paste = async (
+    into: number,
+    text: string,
+    caret?: number,
+    story: Parameters<typeof open>[0] = { texts: TEXTS },
+  ) => {
+    const opened = open(story)
+    await opened.user.click(row(into))
+    if (caret !== undefined) row(into).setSelectionRange(caret, caret)
+    await opened.user.paste(text)
+    return opened
+  }
+
+  it('makes one row for each line, without the empty ones', async () => {
+    const { saved, user } = await paste(
+      1,
+      'Free returns\r\n\n  Made in Porto  \nGift wrap\n',
+      undefined,
+      {},
+    )
+    expect(shown()).toEqual(['Free returns', 'Made in Porto', 'Gift wrap'])
+    expect(saved).toEqual([
+      saveOf('Free returns', 'Made in Porto', 'Gift wrap'),
+    ])
+    expect(row(3)).toHaveFocus()
+    await user.keyboard('!')
+    expect(row(3)).toHaveValue('Gift wrap!')
+  })
+
+  it('splits the text around the caret, which stays after what was pasted', async () => {
+    const { user } = await paste(1, 'shipping\nEasy', 5)
+    expect(shown()).toEqual(['Free shipping', 'Easyreturns', ...TEXTS.slice(1)])
+    expect(row(2)).toHaveFocus()
+    await user.keyboard(' ')
+    expect(row(2)).toHaveValue('Easy returns')
+  })
+
+  it('keeps one line in its row', async () => {
+    const { user } = await paste(2, ', Portugal')
+    expect(shown()).toEqual([
+      'Free returns',
+      'Made in Porto, Portugal',
+      'Two-year warranty',
+    ])
+    await user.clear(row(2))
+    await user.paste('\nBy hand\n')
+    expect(shown()).toEqual(['Free returns', 'By hand', 'Two-year warranty'])
+  })
+})
+
+describe('the most rows', () => {
+  const options = { maxRows: '3' }
+
+  it('counts the texts', async () => {
+    const { user } = open({ texts: TEXTS.slice(0, 1), options })
+    expect(screen.getByText('1 of 3 texts')).toBeVisible()
+    await user.click(row(1))
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('1 of 3 texts')).toBeVisible()
+    await user.keyboard('B')
+    expect(screen.getByText('2 of 3 texts')).toBeVisible()
+  })
+
+  it('shows no count without a limit', () => {
+    open({ texts: TEXTS })
+    expect(screen.queryByText(/ of \d+ texts/)).not.toBeInTheDocument()
+  })
+
+  it('refuses another row, and says so next to the one with the focus', async () => {
+    const { user } = open({ texts: TEXTS, options })
+    expect(button('Add a text')).toBeDisabled()
+    await user.click(row(2))
+    await user.keyboard('{Enter}')
+    expect(shown()).toEqual(TEXTS)
+    expect(row(2)).toHaveFocus()
+    expect(row(2)).toHaveAccessibleDescription('Only 3 texts are allowed')
+    expect(row(2)).toBeValid()
+    await heard('Only 3 texts are allowed')
+
+    await user.keyboard('!')
+    expect(row(2)).not.toHaveAccessibleDescription()
+  })
+
+  it('goes to the empty row there is, when there is no room for another', async () => {
+    const { user } = open({ texts: TEXTS.slice(0, 2), options })
+    await user.click(row(1))
+    await user.keyboard('{Enter}')
+    expect(shown()).toEqual(['Free returns', '', 'Made in Porto'])
+    await user.click(row(3))
+    await user.keyboard('{Enter}')
+    expect(shown()).toEqual(['Free returns', '', 'Made in Porto'])
+    expect(row(2)).toHaveFocus()
+    await user.click(button('Add a text'))
+    expect(row(2)).toHaveFocus()
+  })
+
+  it('keeps every line that was pasted, and marks the ones that are too many', async () => {
+    const { user, saved } = open({ options: { maxRows: '1' } })
+    await user.click(row(1))
+    await user.paste('A\nB\nC')
+    expect(shown()).toEqual(['A', 'B', 'C'])
+    expect(row(1)).toBeValid()
+    for (const position of [2, 3]) {
+      expect(row(position)).toBeInvalid()
+      expect(row(position)).toHaveAccessibleDescription(
+        'Only 1 text is allowed',
+      )
+    }
+    expect(screen.getByText('3 of 1 text')).toBeVisible()
+    await heard('Only 1 text is allowed')
+    // Nothing that was written is lost.
+    expect(saved.at(-1)).toEqual(saveOf('A', 'B', 'C'))
+
+    await user.click(button('Remove A'))
+    expect(row(1)).toBeValid()
+    expect(row(2)).toBeInvalid()
+  })
+
+  it('counts no empty row as one too many', async () => {
+    const { user } = open({ texts: TEXTS, options })
+    await user.clear(row(1))
+    await user.click(row(3))
+    await user.paste('\nGift wrap')
+    expect(shown()).toEqual(['', ...TEXTS.slice(1), 'Gift wrap'])
+    expect(row(4)).toBeValid()
+  })
+})
+
+describe('the longest text', () => {
+  const options = { maxLength: '5' }
+
+  it('says next to the row how much is too long, and keeps what is written', async () => {
+    const { user, saved } = open({ texts: ['Alder', 'Birch'], options })
+    expect(row(1)).toBeValid()
+    await user.type(row(1), 's')
+    expect(row(1)).toBeInvalid()
+    expect(row(1)).toHaveAccessibleDescription('Too long by 1 character')
+    expect(row(2)).toBeValid()
+    await heard('Too long by 1 character')
+    await user.type(row(1), ' x')
+    expect(row(1)).toHaveAccessibleDescription('Too long by 3 characters')
+    expect(saved.at(-1)).toEqual(saveOf('Alders x', 'Birch'))
+
+    await user.keyboard('{Backspace>3/}')
+    expect(row(1)).toBeValid()
+    expect(row(1)).not.toHaveAccessibleDescription()
+  })
+
+  it('counts characters as a person does, without the spaces around', () => {
+    open({ texts: ['👩‍👩‍👧ñ🇪🇸ab', ' Alder '], options })
+    expect(row(1)).toBeValid()
+    expect(row(2)).toBeValid()
+  })
+
+  it('marks a text that was saved before the limit', () => {
+    open({ texts: ['Alder', 'Daphne'], options })
+    expect(row(2)).toBeInvalid()
+  })
+})
+
+describe('a wrong option', () => {
+  const problem = /^The option maxRows is wrong, so there is no limit\./
+
+  it('is explained, and the editor can go on writing', async () => {
+    const { user, saved } = open({ options: { maxRows: 'five' } })
+    expect(screen.getByText(problem)).toBeVisible()
+    await waitFor(() =>
+      expect(document.querySelector('#announcements')?.textContent).toMatch(
+        problem,
+      ),
+    )
+    await user.type(row(1), 'A')
+    expect(saved).toEqual([saveOf('A')])
+  })
+})
+
+describe('what Storyblok sends', () => {
+  it('shows another version of the story', () => {
+    const { change, saved } = open({ texts: TEXTS })
+    act(() => change(saveOf('Livraison gratuite')))
+    expect(shown()).toEqual(['Livraison gratuite'])
+    act(() => change(undefined))
+    expect(shown()).toEqual([''])
+    act(() => change('something else'))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    act(() => change(saveOf('A')))
+    expect(shown()).toEqual(['A'])
+    expect(saved).toEqual([])
+  })
+
+  it('doesn’t bring back what was there before the last letters', async () => {
+    const { user, hold, release, saved } = open({ texts: ['A'] })
+    hold()
+    await user.type(row(1), 'bc')
+    await user.keyboard('{Enter}')
+    expect(saved).toHaveLength(2)
+    act(release)
+    expect(shown()).toEqual(['Abc', ''])
+    expect(row(2)).toHaveFocus()
+  })
+
+  it('keeps an empty row and a space at the end when it answers', async () => {
+    const { user } = open({ texts: ['A'] })
+    await user.click(row(1))
+    await user.keyboard(' {Enter}')
+    await user.type(row(1), ' ')
+    expect(shown()).toEqual(['A  ', ''])
+  })
+})
+
+describe('the version line', () => {
+  const answer = vi.fn<typeof fetch>()
+  const release = () => {
+    vi.stubGlobal('fetch', answer)
+    answer.mockReset()
+    answer.mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ 'plugins/string-list': '9.0.0' })),
+    )
+  }
+
+  it('has the version, and tells a space admin about a new one', async () => {
+    open()
+    release()
+    expect(screen.getByText(`v${version}`)).toBeVisible()
+    expect(
+      await screen.findByRole('link', { name: 'New version: v9.0.0' }),
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/tamasigerald/sb-plugins/releases/tag/string-list-v9.0.0',
+    )
+  })
+
+  it.each(['off', 'no'])('asks nobody with updates "%s"', async (updates) => {
+    open({ options: { updates } })
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(answer).not.toHaveBeenCalled()
+  })
+})
+
+it('names each part for a screen reader', () => {
+  open({ texts: TEXTS })
+  const list = within(screen.getByRole('list', { name: 'Texts' }))
+  expect(list.getAllByRole('listitem')).toHaveLength(3)
+  expect(button('Move Made in Porto, position 2 of 3')).toBeEnabled()
+  expect(row(2)).toHaveAccessibleName('Text 2 of 3')
+})
+
+it('shortens a long text in the names and in the notice', async () => {
+  const { user } = open({
+    texts: ['A', 'Free returns within 30 days, also in the shops of Porto'],
+  })
+  await user.click(button('Remove Free returns within 30 days, also in th…'))
+  expect(
+    await screen.findByText('“Free returns within…” removed'),
+  ).toBeVisible()
+})
