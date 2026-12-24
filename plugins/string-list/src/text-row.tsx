@@ -16,7 +16,7 @@ type Props = {
   position: number
   total: number
   problem?: Problem
-  onWrite: (value: string, after: number) => void
+  onWrite: (value: string, after: number, inputType?: string) => void
   onEnter: () => void
   onRemoveEmpty: () => void
   onRemove: (isKeyboard: boolean) => void
@@ -68,7 +68,7 @@ export function TextRow({
             // The keyboard of some phones sends this and no Enter key.
             const { inputType } = nativeEvent as InputEvent
             if (inputType === 'insertLineBreak') onEnter()
-            else onWrite(value, value.length - selectionEnd)
+            else onWrite(value, value.length - selectionEnd, inputType)
           }}
           onKeyDown={(event) => {
             // A keyboard that is composing a letter uses these keys too.

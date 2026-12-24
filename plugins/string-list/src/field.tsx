@@ -72,11 +72,11 @@ export function Field(props: RowsProps) {
             position={rows.indexOf(row) + 1}
             total={rows.length}
             problem={problems.get(row.id)}
-            onWrite={(value, after) => list.write(row.id, value, after)}
+            onWrite={(...written) => list.write(row.id, ...written)}
             onEnter={() => list.addBelow(row.id)}
             onRemoveEmpty={() => list.removeEmpty(row.id)}
             onRemove={(isKeyboard) => remove(row, isKeyboard)}
-            onLeave={list.leave}
+            onLeave={() => list.leave(row.id)}
           />
         )}
       </SortableList>

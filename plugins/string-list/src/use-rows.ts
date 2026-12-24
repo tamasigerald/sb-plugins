@@ -146,21 +146,33 @@ export const useRows = ({
    * `start` is what the story had before.
    */
   const edit = useRef<{ id: number; start: SavedList }>(undefined)
+  /** The same, for the drop of a text that was just dragged out of its row. */
+  const dragged = useRef<SavedList>(undefined)
 
   /**
    * `said` goes before what else a screen reader hears about the change, and
-   * `typedIn` is the row that was written in.
+   * `typedIn` is the row that was written in, and `inputType` is the browser's
+   * name for how.
    */
   const change = (
     next: Row[],
-    { said, typedIn }: { said?: string; typedIn?: number } = {},
+    {
+      said,
+      typedIn,
+      inputType,
+    }: { said?: string; typedIn?: number; inputType?: string } = {},
   ) => {
     const before = latest.current
     setFullAt(undefined)
+    const isDrop = inputType === 'insertFromDrop'
     if (typedIn === undefined) edit.current = undefined
-    else if (edit.current?.id !== typedIn) {
+    else if (isDrop && dragged.current) {
+      edit.current = { id: typedIn, start: dragged.current }
+    } else if (edit.current?.id !== typedIn) {
       edit.current = { id: typedIn, start: before.stored }
     }
+    dragged.current =
+      inputType === 'deleteByDrag' ? edit.current?.start : undefined
 
     const old = problemsOf(before.rows, limits)
     const now = problemsOf(next, limits)
@@ -244,6 +256,7 @@ export const useRows = ({
       const { rows } = latest.current
       const stored = save({ texts: textsOf(rows), unsaved: [] })
       show({ rows, stored })
+      edit.current = undefined
       if (isKeyboard) focus(rows.at(-1))
       announce('The list is saved')
     },
@@ -252,14 +265,14 @@ export const useRows = ({
      * What is in the row now. Each line that was pasted into it becomes a row.
      * `after` is how much text there is after the caret.
      */
-    write: (id: number, value: string, after: number) => {
+    write: (id: number, value: string, after: number, inputType?: string) => {
       const lines = value.split(LINE_BREAK)
       if (lines.length === 1) {
         change(
           latest.current.rows.map((row) =>
             row.id === id ? { id, text: value } : row,
           ),
-          { typedIn: id },
+          { typedIn: id, inputType },
         )
         return
       }
@@ -267,7 +280,9 @@ export const useRows = ({
         .map((line) => line.trim())
         .filter((line) => line !== '')
       const written = [{ id, text: first }, ...others.map(newRow)]
-      change(latest.current.rows.toSpliced(indexOf(id), 1, ...written))
+      change(latest.current.rows.toSpliced(indexOf(id), 1, ...written), {
+        typedIn: id,
+      })
       const last = written.at(-1)
       focus(last, Math.max(0, (last?.text.length ?? 0) - after))
     },
@@ -333,9 +348,10 @@ export const useRows = ({
         ),
       ),
 
-    leave: () => {
+    /** The browser's own undo writes in another row before it leaves this one. */
+    leave: (id: number) => {
       setFullAt(undefined)
-      edit.current = undefined
+      if (edit.current?.id === id) edit.current = undefined
     },
   }
 }

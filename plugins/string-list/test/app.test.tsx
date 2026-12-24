@@ -879,6 +879,102 @@ describe('typing past a limit, with blockSaving "off"', () => {
     expect(saved.at(-1)).toEqual(saveOf('Warranty'))
   })
 
+  it.each([
+    ['a line break at its end', { maxLength: '20' }, ' every order\n', 1],
+    ['a line that is too long', { maxLength: '20' }, `\n${LONG}\nC`, 3],
+    ['too many lines', { maxRows: '3' }, ' every order\nC\nD', 3],
+  ])(
+    'goes back after a paste with %s, too',
+    async (_, limits, pasted, count) => {
+      const { user, saved } = open({
+        texts: ['Gift wrap', 'B'],
+        options: limits,
+      })
+      await user.type(row(1), ' for')
+      expect(saved.at(-1)).toEqual(saveOf('Gift wrap for', 'B'))
+      await user.paste(pasted)
+      expect(shown()).toHaveLength(count + 1)
+      expect(screen.getByText(UNSAVED, { selector: 'div p' })).toBeVisible()
+      expect(saved.at(-1)).toEqual(saveOf('Gift wrap', 'B'))
+    },
+  )
+
+  it('goes back no further than the lines that were pasted without an error', async () => {
+    const { user, saved } = open({ texts: ['Gift wrap'], options })
+    await user.type(row(1), ' for')
+    await user.paste(' all\nWarranty')
+    await user.keyboard(' for two years')
+    expect(saved.at(-1)).toEqual(saveOf('Gift wrap for all', 'Warranty'))
+  })
+
+  it('goes back when a text that is dragged to another row gets too long there', async () => {
+    const { saved } = open({ texts: ['every order', 'Gift wrap for'], options })
+    // What Chrome does: both rows change, and the focus moves in between.
+    act(() => row(1).focus())
+    fireEvent.input(row(1), {
+      target: { value: '' },
+      inputType: 'deleteByDrag',
+    })
+    expect(saved).toEqual([saveOf('Gift wrap for')])
+    act(() => row(2).focus())
+    fireEvent.input(row(2), {
+      target: { value: 'Gift wrap for every order' },
+      inputType: 'insertFromDrop',
+    })
+    expect(shown()).toEqual(['', 'Gift wrap for every order'])
+    expect(saved.at(-1)).toEqual(saveOf('every order', 'Gift wrap for'))
+  })
+
+  it('keeps what was written in another row when a text from outside gets too long', async () => {
+    const { user, saved } = open({ texts: ['Gift wrap', 'B'], options })
+    await user.type(row(1), ' for')
+    fireEvent.input(row(2), {
+      target: { value: LONG },
+      inputType: 'insertFromDrop',
+    })
+    expect(saved.at(-1)).toEqual(saveOf('Gift wrap for', 'B'))
+  })
+
+  it('goes back no further than a text that was dragged out of the list', async () => {
+    const { user, saved } = open({
+      texts: ['every order', 'Gift wrap'],
+      options,
+    })
+    act(() => row(1).focus())
+    fireEvent.input(row(1), {
+      target: { value: '' },
+      inputType: 'deleteByDrag',
+    })
+    await user.type(row(2), ' for')
+    fireEvent.input(row(2), {
+      target: { value: 'Gift wrap for something else' },
+      inputType: 'insertFromDrop',
+    })
+    expect(saved.at(-1)).toEqual(saveOf('Gift wrap'))
+  })
+
+  it('goes back when the browser’s own undo began the edit from another row', async () => {
+    const { user, saved } = open({ texts: ['Gift wrap for', 'B'], options })
+    act(() => row(2).focus())
+    // What Chrome does: the text changes first, and then the focus goes there.
+    fireEvent.input(row(1), {
+      target: { value: 'Gift wrap fo' },
+      inputType: 'historyUndo',
+    })
+    await user.type(row(1), 'r every order')
+    expect(saved.at(-1)).toEqual(saveOf('Gift wrap for', 'B'))
+  })
+
+  it('goes back no further than "Save the list"', async () => {
+    const { user, saved } = open({ content: keptOf('Warranty'), options })
+    await user.type(row(1), ' ')
+    // Without leaving the row, as a finger does in some browsers.
+    fireEvent.click(button('Save the list'))
+    expect(saved).toEqual([saveOf('Warranty')])
+    await user.keyboard('for two years')
+    expect(saved.at(-1)).toEqual(saveOf('Warranty'))
+  })
+
   it('sends nothing when nothing of the edit was saved', async () => {
     const { user, saved } = open({ texts: ['Warranty'], options })
     await user.click(row(1))
