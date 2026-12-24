@@ -26,9 +26,11 @@ type Props = {
   onOpen: () => void
 }
 
-const titleOf = (count: Props['count']) => {
+const titleOf = (count: Props['count'], hasError: boolean) => {
   if (count === 'unknown') return 'Bundle orders'
-  if (count === 0) return 'Order the first bundle'
+  // With an error, pressing the field doesn't open the modal.
+  if (count === 0)
+    return hasError ? 'No custom orders' : 'Order the first bundle'
   return `${count} custom order${count === 1 ? '' : 's'}`
 }
 
@@ -79,7 +81,7 @@ export function Field({
             isQa ? 'col-span-3 @min-[305px]:col-span-1' : 'col-span-2',
           )}
         >
-          {titleOf(count)}
+          {titleOf(count, error !== undefined)}
         </span>{' '}
         {isQa && (
           <span className="col-start-1 row-start-3 mt-1 flex @min-[305px]:col-start-2 @min-[305px]:row-start-1 @min-[305px]:mt-0">

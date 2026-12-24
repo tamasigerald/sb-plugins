@@ -194,6 +194,16 @@ describe('an error', () => {
     },
   )
 
+  it('offers nothing that can’t be done when there is no order', async () => {
+    serve().answer = noAnswer
+    open()
+    await waitFor(() =>
+      expect(field()).toHaveAccessibleName(
+        /^No custom orders The proxy doesn’t answer/,
+      ),
+    )
+  })
+
   it('goes away when trying again works, with the token of now', async () => {
     const network = serve()
     const { user, change } = open({ content: SAVED, token: 'expired' })
