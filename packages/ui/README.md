@@ -69,7 +69,7 @@ Four files are for the plugins that read a store through [`sb-centra-proxy`](../
 |---|---|
 | `lib/centra-options` | The options that all of them have, checked, and `createReader` for the ones of a plugin |
 | `lib/proxy` | `connect`, which asks the proxy with the editor's token and gives it to no other address, and what to say of each error |
-| `lib/pages` | `readPages` and `readEveryPage`, which read a list that has several pages, again when it changes meanwhile |
+| `lib/pages` | `readPages`, which reads some pages of a list, and `readEveryPage`, which reads all of them, again when the list changes meanwhile |
 | `lib/product-details` | What the options `show` and `pricelist` ask of each product, and its line of details |
 
 ### The version line
