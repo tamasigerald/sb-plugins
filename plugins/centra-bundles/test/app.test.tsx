@@ -102,11 +102,20 @@ describe('an error', () => {
     ],
     [
       'an error that this version doesn’t know',
-      /No proxy answers/,
+      /The proxy failed/,
       {},
       {
         answer: async () =>
           Response.json({ error: { code: 'new_one' } }, { status: 500 }),
+      },
+    ],
+    [
+      'a refusal that this version doesn’t know',
+      /The proxy failed/,
+      {},
+      {
+        answer: async () =>
+          Response.json({ error: { code: 'new_one' } }, { status: 400 }),
       },
     ],
     [

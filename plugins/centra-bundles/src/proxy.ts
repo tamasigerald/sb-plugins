@@ -95,8 +95,10 @@ export const connect = (
     // The health answers with 503 when a setting is wrong, and still says the rest.
     if (body && (response.ok || 'supports' in body)) return body
     const { code } = (body as Partial<ErrorBody> | undefined)?.error ?? {}
-    if (code && Object.hasOwn(PROBLEM_OF, code)) {
-      throw new ProxyFailure(PROBLEM_OF[code])
+    if (code) {
+      // A proxy newer than the plugin can have other codes.
+      const known = Object.hasOwn(PROBLEM_OF, code)
+      throw new ProxyFailure(known ? PROBLEM_OF[code] : 'failed')
     }
     throw new ProxyFailure(response.status >= 500 ? 'down' : 'url')
   }
