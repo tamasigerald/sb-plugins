@@ -794,9 +794,55 @@ describe('an error', () => {
     await wait()
     expect(header()).toHaveAccessibleName(/Open to change/)
     expect(shown()).toEqual(['Brand 002'])
+    expect(document.querySelector('#announcements')?.textContent ?? '').toBe('')
     change({ content: saveOf('brand', 1) })
     await problem(/No proxy answers/)
   })
+
+  it('of an item that is gone isn’t said while the next one loads', async () => {
+    const network = serve()
+    const old = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      if (request.url.includes('ids=2')) return never(request)
+      await old.promise
+      return noAnswer(request)
+    }
+    const { change } = open({ content: saveOf('brand', 1) })
+    await wait()
+    change({ content: saveOf('brand', 2) })
+    await wait()
+    old.resolve()
+    await wait()
+    expect(document.querySelector('#announcements')?.textContent ?? '').toBe('')
+  })
+
+  it.each<[string, Answer]>([
+    ['fails', noAnswer],
+    ['misses an item', async () => Response.json({ items: [] })],
+  ])(
+    'is over when what was read during the try works, and the try %s',
+    async (_, late) => {
+      const network = serve()
+      const { answer } = network
+      network.answer = noAnswer
+      const { user } = open({ content: saveOf('brand', 5, 6) })
+      await problem(/No proxy answers/)
+      await user.click(button('Remove Brand 5'))
+      const old = Promise.withResolvers<void>()
+      network.answer = async (request) => {
+        if (!request.url.endsWith('ids=6')) return answer(request)
+        await old.promise
+        return late(request)
+      }
+      await user.click(header())
+      await user.click(button('Undo'))
+      await waitFor(() => expect(shown()).toEqual(['Brand 005', 'Brand 006']))
+      old.resolve()
+      await heard('It works again')
+      expect(shown()).toEqual(['Brand 005', 'Brand 006'])
+      expect(header()).toHaveAccessibleName(/Open to change/)
+    },
+  )
 
   it('is tried again once at a time, and not by removing an item', async () => {
     const network = serve()
@@ -1047,11 +1093,48 @@ describe('what the connection doesn’t support', () => {
 
     it('comes after an error that keeps the picker closed', async () => {
       const network = without({ brands: false })
-      const { change } = open(story)
+      const { change } = open({
+        ...story,
+        options: { ...story.options, min: '2' },
+      })
       await problem(hasNoBrands)
       network.answer = noAnswer
       change({ content: saveOf('brand', 6) })
       await problem(/^1 brand No proxy answers.*Try again$/)
+      await wait()
+      // And not the limit, which nobody could follow.
+      await heard(/No proxy answers/)
+    })
+
+    it('stays when an older answer comes later and says something else', async () => {
+      const network = without()
+      const { answer } = network
+      const old = Promise.withResolvers<void>()
+      let isFirst = true
+      network.answer = async (request) => {
+        if (!request.url.endsWith('/health') || !isFirst) return answer(request)
+        isFirst = false
+        await old.promise
+        const supports = { brands: true, collections: false }
+        return Response.json({ ok: true, supports })
+      }
+      const { change } = open({
+        content: saveOf('category', 3),
+        options: { types: 'category,brand,collection' },
+      })
+      await wait()
+      change({ content: story.content })
+      await problem(hasNoBrands)
+      old.resolve()
+      await wait()
+      expect(header()).toHaveAccessibleName(hasNoBrands)
+      expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false')
+      // What only the older one knows is still taken.
+      network.answer = never
+      change({ content: saveOf('category', 3) })
+      await waitFor(() => expect(shown()).toEqual(['Women / Shirts']))
+      change({ content: saveOf('category') })
+      await problem(/Choose what shoppers see/)
     })
   })
 
@@ -1110,6 +1193,52 @@ describe('what the connection doesn’t support', () => {
     await heard('It works again')
     expect(shown()).toEqual(['Brand 005'])
     expect(header()).toHaveAccessibleName(/Open to change/)
+  })
+
+  it('is said without the limit when there is no other type', async () => {
+    const { answer } = serve()
+    const network = without({ brands: false })
+    const { user } = open({
+      content: saveOf('brand', 5, 6),
+      options: { types: 'brand', min: '2' },
+    })
+    await heard(/^No brands without/)
+    await user.click(button('Remove Brand 5'))
+    await wait()
+    await heard(/^No brands without/)
+    await user.click(button('Remove Brand 6'))
+    await wait()
+    await heard(/^No brands without/)
+    // The button already has it when it is read again.
+    network.answer = answer
+    await user.click(header())
+    await problem(/^Pick the first brand Pick at least 2 brands/)
+    await wait()
+    await heard('It works again')
+  })
+
+  it('works again when more is asked for during the try', async () => {
+    const { answer } = serve()
+    const network = without({ brands: false })
+    const { user } = open({
+      content: saveOf('brand', 5, 6),
+      options: { types: 'brand' },
+    })
+    await problem(/^2 brands No brands without/)
+    await user.click(button('Remove Brand 5'))
+    const more = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      if (request.url.includes('ids=5')) await more.promise
+      return answer(request)
+    }
+    await user.click(header())
+    await user.click(button('Undo'))
+    await wait(500)
+    await heard('It works again')
+    more.resolve()
+    await waitFor(() => expect(shown()).toEqual(['Brand 005', 'Brand 006']))
+    await wait()
+    await heard('It works again')
   })
 
   it('is explained when there is no other type', async () => {

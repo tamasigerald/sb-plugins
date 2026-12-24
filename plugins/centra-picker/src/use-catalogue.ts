@@ -70,22 +70,22 @@ const explain = (
   { type, items }: Required<Selection>,
 ) => {
   const offered = offeredOf(types, supports)
-  const canBeRead = offeredOf([type], supports).length > 0
+  const hasItems = items.length > 0
+  const canBeRead = offeredOf(hasItems ? [type] : types, supports).length > 0
   if (offered.length === 0)
     return { offered: types, canBeRead, problem: nothingText(types) }
   if (problem) return { offered, canBeRead, problem: PROXY_PROBLEMS[problem] }
-  const hasOther = items.length > 0 && !canBeRead
   return {
     offered,
     canBeRead,
-    typeProblem: hasOther ? otherTypeText(type) : undefined,
+    typeProblem: canBeRead ? undefined : otherTypeText(type),
   }
 }
 
 /**
  * What the connection knows of the selection. It is asked when the field opens,
- * and when the story has an item that nobody has asked for. Without an address
- * nothing is asked: the options say why.
+ * and when the story has an unknown item that the latest question didn't ask for.
+ * Without an address nothing is asked: the options say why.
  */
 export const useCatalogue = (
   { proxyUrl, environment, types, show, priceList }: Options,
@@ -135,10 +135,12 @@ export const useCatalogue = (
   const latest = useRef({
     source: known.isAnswered ? source : undefined,
     keys: new Set<string>(),
+    isAnswered: false,
   })
   /** Gives what it says of a problem, unless the answer is of an old address. */
   const ask = async (proxy: AskProxy, shortest = 0) => {
-    const mine = { source, keys: new Set(unknown.map((id) => keyOf(type, id))) }
+    const keys = new Set(unknown.map((id) => keyOf(type, id)))
+    const mine = { source, keys, isAnswered: false }
     latest.current = mine
     const [answer] = await Promise.all([
       readCatalogue(proxy, { type, ids: unknown, show, priceList }),
@@ -147,18 +149,23 @@ export const useCatalogue = (
     if (latestSource.current !== source) return undefined
     const before = latestStored.current
     const base = before.source === source ? before : nothingOf(source)
-    const supports = { ...base.supports, ...answer.supports }
+    mine.isAnswered = true
+    const isLatest = mine === latest.current
+    // After the answer of the latest question, an older one only adds to it.
+    const isLate = !isLatest && latest.current.isAnswered
+    const [older, newer] = isLate ? [answer, base] : [base, answer]
+    const supports = { ...older.supports, ...newer.supports }
     latestStored.current = {
       source,
-      items: { ...base.items, ...answer.items },
+      items: { ...older.items, ...newer.items },
       supports,
-      problem: (mine === latest.current ? answer : base).problem,
+      problem: (isLatest ? answer : base).problem,
       isAnswered: true,
     }
     setStored(latestStored.current)
-    const { problem } = answer
+    const { problem } = newer
     const said = explain({ problem, supports }, types, { type, items })
-    return { text: said.problem ?? said.typeProblem }
+    return { text: said.problem ?? said.typeProblem, isLatest }
   }
 
   const askNew = useEffectEvent(async () => {
@@ -167,7 +174,8 @@ export const useCatalogue = (
     const isAsked = unknown.every((id) => keys.has(keyOf(type, id)))
     if (asked.source === source && isAsked) return
     const told = await ask(proxy)
-    if (told?.text) announce(told.text)
+    // A later question says its own.
+    if (told?.isLatest && told.text) announce(told.text)
   })
   const question = `${source} ${type} ${unknown}`
   // biome-ignore lint/correctness/useExhaustiveDependencies: it is asked when the question changes
@@ -197,6 +205,11 @@ export const useCatalogue = (
     find: (id: number) => known.items[keyOf(type, id)],
     /** Whether what isn't known yet is on its way. */
     isLoading: proxy !== undefined && known.problem === undefined && canBeRead,
+    /**
+     * Whether the connection has the type of the selection or, when nothing is
+     * picked, any type that can be.
+     */
+    canBeRead,
     /** What can be picked. When the connection has none of it, `problem` says so. */
     offered,
     /** What keeps the editor from picking. */
