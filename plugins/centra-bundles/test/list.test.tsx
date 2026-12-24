@@ -11,6 +11,7 @@ import { toast } from 'ui/lib/toast'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { answerCentra } from '../../../packages/sb-centra-proxy/test/world'
 import { App } from '../src/app'
+import { PROXY_PROBLEMS } from '../src/proxy'
 import { never, noAnswer, PROXY, serve } from './network'
 import { openStory, type Story } from './storyblok'
 
@@ -43,6 +44,7 @@ const rows = () =>
     .getAllByRole('listitem')
     .map((row) => within(row).getAllByRole('button')[0] as HTMLElement)
 const row = (name: RegExp) => screen.getByRole('button', { name })
+const announced = () => document.querySelector('#announcements')?.textContent
 const status = () => document.querySelector('[data-slot=status]')?.textContent
 const says = (text: string) => waitFor(() => expect(status()).toBe(text))
 const search = () => screen.getByRole('searchbox', { name: 'Search bundles' })
@@ -85,7 +87,7 @@ describe('the list', () => {
     expect(row(/^Weekend outfit/)).toHaveAccessibleName(
       /Not sold in Norway and Switzerland/,
     )
-    expect(row(/^Sofa refresh/)).not.toHaveAccessibleName(/Not sold/)
+    expect(row(/^Sofa refresh/)).not.toHaveAccessibleName(/Not sold|Nothing to/)
   })
 
   it('shows 25 bundles, and more of them with the focus on the first new one', async () => {
@@ -104,7 +106,7 @@ describe('the list', () => {
     await openModal(real)
     expect(status()).toBe('Getting the bundles…')
     expect(document.querySelectorAll('[data-slot=skeleton]').length).toBe(24)
-    expect(screen.queryByText(/no bundles/i)).toBeNull()
+    expect(screen.queryByText(/no bundles|you choose/i)).toBeNull()
   })
 
   it('reads the store again when it changes between two pages', async () => {
@@ -128,7 +130,7 @@ describe('the search and the filters', () => {
   it('search by name, whatever the capital letters', async () => {
     const { user } = await openModal()
     await list()
-    await user.type(search(), 'dining ROOM')
+    await user.type(search(), ' dining ROOM ')
     await says('3 bundles')
     expect(rows().map((one) => one.textContent)).toEqual([
       expect.stringMatching(/^Dining room for six/),
@@ -173,6 +175,7 @@ describe('the search and the filters', () => {
     const { user } = await openModal()
     await list()
     await choose(user, 'Category', 'Kitchen')
+    await choose(user, 'Order', 'Centra’s order')
     await user.type(search(), 'curtains')
     expect(await screen.findByText('No bundle matches')).toBeVisible()
     expect(status()).toBe('0 bundles')
@@ -183,6 +186,9 @@ describe('the search and the filters', () => {
     expect(
       screen.getByRole('combobox', { name: 'Category' }),
     ).toHaveTextContent('All categories')
+    expect(screen.getByRole('combobox', { name: 'Order' })).toHaveTextContent(
+      'All bundles',
+    )
   })
 })
 
@@ -202,6 +208,18 @@ describe('an open bundle', () => {
     expect(title('Breakfast for two')).toHaveFocus()
     await user.tab({ shift: true })
     expect(row(/^Breakfast for two/)).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await user.tab()
+    expect(row(/^Breakfast for two/)).not.toHaveFocus()
+  })
+
+  it('says where it isn’t sold, and only a fixed one has nothing to order', async () => {
+    const { user } = await openModal()
+    await list()
+    await user.click(row(/^Weekend outfit/))
+    // In its row, and where it is open.
+    expect(screen.getAllByText(/Not sold in Norway/)).toHaveLength(2)
+    expect(screen.queryByText('Nothing to order')).toBeNull()
   })
 
   it('goes back to the same search, filter and page', async () => {
@@ -283,6 +301,7 @@ describe('a bundle that is missing in Centra', () => {
         expect(row(/^Dining room for six/)).toHaveFocus()
       } else {
         await user.click(row(/^Bundle 612/))
+        expect(screen.getAllByText('Missing in Centra')).toHaveLength(2)
         await user.click(row(/^Remove order$/))
         expect(title('Dining room for six')).toHaveFocus()
       }
@@ -292,6 +311,7 @@ describe('a bundle that is missing in Centra', () => {
       await user.click(await screen.findByRole('button', { name: 'Undo' }))
       expect(stored.at(-1)).toEqual(saved(501, 612, 502))
       expect(row(/^Bundle 612/)).toBeVisible()
+      await waitFor(() => expect(announced()).toBe('Undone'))
     },
   )
 
@@ -300,6 +320,17 @@ describe('a bundle that is missing in Centra', () => {
     await list()
     await user.click(row(/^Remove order of bundle 612$/))
     expect(stored).toEqual([saved()])
+  })
+
+  it('gives the focus to the one before, or to the fresh data', async () => {
+    const { user } = await openModal({ content: saved(612, 613) })
+    await list()
+    await user.type(search(), 'bundle 61')
+    await says('2 bundles')
+    await user.click(row(/^Remove order of bundle 613$/))
+    expect(row(/^Bundle 612/)).toHaveFocus()
+    await user.click(row(/^Remove order of bundle 612$/))
+    expect(freshButton()).toHaveFocus()
   })
 
   it('can be removed right after another one', async () => {
@@ -351,7 +382,25 @@ describe('the undo of a removed order', () => {
     [
       'what is stored can’t be read',
       (left: { removed: unknown }) => {
-        left.removed = [{ order: { id: '612' }, index: 1, until: Date.now() }]
+        left.removed = {}
+      },
+    ],
+    [
+      'its order can’t be read',
+      (left: { removed: { order: unknown }[] }) => {
+        for (const one of left.removed) one.order = { id: '612' }
+      },
+    ],
+    [
+      'its place is before the first',
+      (left: { removed: { index: number }[] }) => {
+        for (const one of left.removed) one.index = -1
+      },
+    ],
+    [
+      'its place is between two',
+      (left: { removed: { index: number }[] }) => {
+        for (const one of left.removed) one.index = 0.5
       },
     ],
     [
@@ -396,6 +445,7 @@ describe('fresh data', () => {
     // One question at a time.
     await user.click(freshButton())
     await says('2 bundles')
+    await waitFor(() => expect(announced()).toBe('The list is up to date'))
     const asked = network.asked.slice(before).map(({ url }) => url)
     expect(asked).toHaveLength(3)
     expect(asked.every((url) => url.includes('fresh=true'))).toBe(true)
@@ -453,6 +503,7 @@ describe('a store without bundles', () => {
     await openModal({ ...real, content: saved(501) })
     await list()
     expect(row(/^Bundle 501 Missing in Centra/)).toBeVisible()
+    expect(title('Bundle 501')).toBeVisible()
   })
 })
 
@@ -467,6 +518,7 @@ describe('an error', () => {
     expect(alert.textContent).toMatch(
       /can’t be loaded.*No proxy answers.*developer/,
     )
+    expect(status()).toBe('')
     // Nobody knows whether it is missing.
     expect(screen.queryByText('Bundle 501')).toBeNull()
 
@@ -474,6 +526,18 @@ describe('an error', () => {
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
     expect(freshButton()).toHaveFocus()
     expect(await list()).toBeVisible()
+    expect(network.asked.some(({ url }) => url.includes('fresh'))).toBe(false)
+  })
+
+  it('of an address that isn’t a proxy says so', async () => {
+    const network = serve()
+    const works = network.answer
+    network.answer = async (request) =>
+      request.url.includes('limit=100') ? Response.json({}) : works(request)
+    await openModal(real)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      PROXY_PROBLEMS.url,
+    )
   })
 
   it.each([
@@ -506,6 +570,7 @@ describe('an error', () => {
       network.answer = works
       await user.click(row(/^Try again$/))
       expect(freshButton()).toHaveFocus()
+      expect(status()).toBe('Getting fresh data…')
       await says('1 bundle')
       expect(events).not.toContain('update')
     },
@@ -518,4 +583,23 @@ describe('an error', () => {
     expect(await screen.findByText('The bundles can’t be shown')).toBeVisible()
     expect(screen.getByText(/environment is wrong/)).toBeVisible()
   })
+
+  it('of the saved data takes the place of the list too', async () => {
+    const { change } = await openModal()
+    await list()
+    change({ content: { format: 99 } })
+    expect(await screen.findByText('The bundles can’t be shown')).toBeVisible()
+  })
+})
+
+it.each([
+  ['environment', { proxyUrl: PROXY, environment: 'qa' }],
+  ['proxy', { proxyUrl: 'demo' }],
+])('starts again with another %s', async (_, options) => {
+  serve()
+  const { user, change } = await openModal(real)
+  await list()
+  await user.type(search(), 'outfit')
+  change({ options: { updates: 'off', ...options } })
+  await waitFor(() => expect(search()).toHaveValue(''))
 })

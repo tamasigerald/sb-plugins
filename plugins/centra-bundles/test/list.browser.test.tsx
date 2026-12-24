@@ -2,7 +2,7 @@ import axe from 'axe-core'
 import { useState } from 'react'
 import { showTheme } from 'ui/lib/theme'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cdp, page } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { demoProxy } from '../src/demo/proxy'
 import { Modal } from '../src/modal'
@@ -138,6 +138,29 @@ describe.each<[string, Size]>([
     expect(rowOf(613).checkVisibility()).toBe(true)
   })
 
+  it('gives the focus to the bundle before when the last one is removed', async () => {
+    await open(size)
+    await loaded()
+    await page.getByRole('searchbox').fill('bundle 61')
+    await expect.element(page.getByText('2 bundles')).toBeVisible()
+    rowOf(613).click()
+    await page
+      .getByRole('button', { name: 'Remove order', exact: true })
+      .click()
+    expect(rowOf(612)).toHaveFocus()
+  })
+
+  it('goes from the title to the way back with Shift and Tab', async () => {
+    await open(size)
+    await loaded()
+    rowOf(501).click()
+    await expect.element(page.getByRole('heading', { level: 2 })).toHaveFocus()
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}')
+    await expect
+      .element(page.getByRole('button', { name: 'All bundles' }))
+      .toHaveFocus()
+  })
+
   it('gives the focus to the search when no other bundle matches', async () => {
     await open(size)
     await loaded()
@@ -177,6 +200,28 @@ it('is at the top of the list after a search', async () => {
   scroller().scrollTop = 500
   await page.getByRole('searchbox').fill('o')
   await expect.poll(() => scroller().scrollTop).toBe(0)
+})
+
+it.each([
+  ['Category', 'Living'],
+  ['Order', 'Centra’s order'],
+])('is at the top of the list after the filter %s', async (label, option) => {
+  await open([1230, 500])
+  await loaded()
+  scroller().scrollTop = 500
+  await page.getByRole('combobox', { name: label }).click()
+  await page.getByRole('option', { name: option }).click()
+  await expect.poll(() => scroller().scrollTop).toBe(0)
+})
+
+it('keeps room in the search for its button only while there is text', async () => {
+  await open([352, 612])
+  await loaded()
+  const room = () =>
+    Number.parseFloat(getComputedStyle(get('input[type=search]')).paddingRight)
+  expect(room()).toBe(12)
+  await page.getByRole('searchbox').fill('o')
+  await expect.poll(room).toBe(44)
 })
 
 describe.each([270, 352, 780])('in %i px', (width) => {

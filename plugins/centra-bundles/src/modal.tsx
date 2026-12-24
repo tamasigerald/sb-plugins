@@ -19,7 +19,7 @@ type BundlesProps = {
 }
 
 type Props = Omit<BundlesProps, 'ask'> & {
-  /** None when an option is wrong. */
+  /** None when there is a problem. */
   ask?: AskProxy
   /** What only an option or the saved data can correct. */
   problem?: string
@@ -52,7 +52,7 @@ export function Modal({
         />
       }
     >
-      {ask && !problem ? (
+      {ask ? (
         <Bundles
           ask={ask}
           searchRef={search}

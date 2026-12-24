@@ -153,7 +153,6 @@ export function useBundleList(ask: AskProxy, orders: BundleOrder[]) {
       setQuery('')
       setCategory(ALL_CATEGORIES)
       setOrder('all')
-      setShown(PAGE)
     },
 
     /** Every one, whatever is searched. */

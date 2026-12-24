@@ -125,10 +125,7 @@ export const useOrders = (
       const order = bundles[index]
       if (!order) return
       const one = { order, index, until: Date.now() + UNDO_TIME }
-      removed.current = [
-        ...removed.current.filter(({ until }) => until > Date.now()),
-        one,
-      ]
+      removed.current = [...removed.current, one]
       save(bundles.toSpliced(index, 1))
       offerUndo(one)
     },
