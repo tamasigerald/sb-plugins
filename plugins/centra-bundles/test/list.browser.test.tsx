@@ -13,9 +13,20 @@ const ORDERS = [612, 613, 501, 504, 507].map((id) => ({ id, sections: [] }))
 
 /** The demo's proxy, with other products from the moment that a test says. */
 const changing = (change = (products: Product[]) => products) => {
+  let held = Promise.resolve()
   const store = {
     change,
+    /**
+     * Keeps the answers back until the test calls what this gives. Without it,
+     * a slow computer never shows what is there before the fresh data.
+     */
+    hold: () => {
+      const { promise, resolve } = Promise.withResolvers<void>()
+      held = promise
+      return resolve
+    },
     ask: async (path: string) => {
+      await held
       const answer = (await demoProxy(path)) as Page<Product>
       return { ...answer, items: store.change(answer.items) }
     },
@@ -187,6 +198,7 @@ describe.each<[string, Size]>([
     const next = rowOf(516).closest('li')?.nextElementSibling
     const nextId = next?.querySelector<HTMLElement>('button')?.dataset.bundle
     store.change = without(516)
+    const answer = store.hold()
     // The button scrolls away where it is low, so the page doesn't press it.
     get('[aria-label^="Get fresh data"]').click()
     rowOf(516).click()
@@ -194,6 +206,7 @@ describe.each<[string, Size]>([
       .element(page.getByRole('heading', { name: 'Window sill' }))
       .toHaveFocus()
     forgetScroll(list)
+    answer()
     await expect.poll(() => list.checkVisibility()).toBe(true)
     expect(list.scrollTop).toBe(scrollTop)
     expect(document.activeElement).toBe(rowOf(Number(nextId)))
@@ -274,9 +287,11 @@ describe('next to the list, with fresh data', () => {
     await open([1230, 700], store.ask)
     await loaded()
     store.change = without(502)
+    const answer = store.hold()
     await freshButton().click()
     rowOf(502).click()
     await expect.element(heading()).toHaveTextContent('Breakfast for two')
+    answer()
     await expect.element(heading()).toHaveTextContent('Dining room for six')
     await expect.element(heading()).toHaveFocus()
 
@@ -316,12 +331,14 @@ describe('when fresh data no longer has the default bundle', () => {
     const title = page.getByRole('heading', { level: 2 })
     rowOf(612).click()
     store.change = without(501)
+    const answer = store.hold()
     await freshButton().click()
     await page
       .getByRole('button', { name: 'Remove order', exact: true })
       .click()
     await expect.element(title).toHaveTextContent('Dining room for six')
     await expect.element(title).toHaveFocus()
+    answer()
     await isRefreshed()
     await expect.element(title).toHaveTextContent('Breakfast for two')
     await expect.element(title).toHaveFocus()
@@ -344,8 +361,10 @@ describe('when fresh data no longer has the default bundle', () => {
     await loaded()
     if (id) rowOf(id).click()
     store.change = without(501)
+    const answer = store.hold()
     await freshButton().click()
     blur()
+    answer()
     await expect
       .poll(() => document.querySelector('[data-bundle="501"]'))
       .toBeNull()
