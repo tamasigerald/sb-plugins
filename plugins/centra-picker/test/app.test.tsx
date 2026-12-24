@@ -1,10 +1,12 @@
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react'
+import { leave, leavePlace } from 'ui/lib/previous-page'
 import { describe, expect, it, vi } from 'vitest'
 import { version } from '../package.json'
 import { App } from '../src/app'
@@ -73,6 +75,9 @@ describe('each type', () => {
     await arrived()
     for (const [index, name] of one.names.entries())
       expect(shown()[index]).toMatch(name)
+    // Only a product has one, or an icon in its place.
+    const hasPicture = row(1).querySelector('[data-slot=picture]') !== null
+    expect(hasPicture).toBe(one.type === 'product')
     expect(saved).toEqual([])
   })
 
@@ -111,6 +116,18 @@ describe('until the data arrives', () => {
 })
 
 describe('when nothing is picked', () => {
+  it('says how many items of several types are missing', () => {
+    serve()
+    open({ options: { types: TYPES, min: '2' } })
+    expect(header()).toHaveAccessibleName(/Pick at least 2 items\.$/)
+  })
+
+  it('doesn’t ask for the first one when an option is wrong', () => {
+    serve()
+    open({ options: { min: 'two' } })
+    expect(screen.getByText('No products')).toBeVisible()
+  })
+
   it.each([
     ['', /^Pick the first product Choose what shoppers see/],
     ['brand', /^Pick the first brand /],
@@ -161,6 +178,25 @@ describe('removing', () => {
     expect(rows()).toHaveLength(1)
   })
 
+  it('leaves the focus where it is when the list didn’t have it', async () => {
+    serve()
+    open({ content: saveOf('category', 1) })
+    await arrived()
+    // As Safari does, a press gives no focus.
+    fireEvent.click(button('Remove Category 001'))
+    expect(rows()).toHaveLength(0)
+    expect(document.body).toHaveFocus()
+  })
+
+  it('leaves nothing to order when one is left', async () => {
+    serve()
+    const { user } = open({ content: saveOf('category', 1, 2) })
+    await arrived()
+    expect(button(/^Move Category 001/)).toBeEnabled()
+    await user.click(button('Remove Category 002'))
+    expect(button(/^Move Category 001/)).toBeDisabled()
+  })
+
   it('gives the focus to the item that takes its place', async () => {
     serve()
     const { user } = open({ content: saveOf('category', 1, 2, 3) })
@@ -177,6 +213,7 @@ describe('removing', () => {
     await user.click(button('Remove Category 002'))
     await user.click(header())
     await modal()
+    expect(await screen.findByText('Category 002 removed')).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await waitFor(() => expect(rows()).toHaveLength(2))
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
@@ -226,6 +263,13 @@ describe('a missing item', () => {
     expect(shown()[1]).toBe('Old hatMissing in CentraH1')
     await user.click(button(/^Remove Example shirt/))
     expect(saved).toEqual([saveOf('product', old)])
+  })
+
+  it('has its ID next to a name without a product number', async () => {
+    serve()
+    open({ content: saveOf('product', { id: 104, name: 'Old hat' }) })
+    await arrived()
+    expect(shown()).toEqual(['Old hatMissing in CentraProduct 104'])
   })
 
   it('is one with an ID that Centra can’t have, and the others are read', async () => {
@@ -280,6 +324,32 @@ describe('the limits', () => {
     await user.click(button('Remove Category 001'))
     await heard('Pick at least 2 categories.')
     expect(saved).toEqual([saveOf('category', 2)])
+  })
+
+  it('aren’t said when the field opens, and are when they break again', async () => {
+    serve()
+    const { user, change } = open({
+      content: saveOf('category', 1),
+      options: LIMITS,
+    })
+    await arrived()
+    await wait()
+    const said = () => document.querySelector('#announcements')?.textContent
+    expect(said() ?? '').toBe('')
+    change({ content: saveOf('category', 1, 2) })
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    await arrived()
+    await user.click(button('Remove Category 002'))
+    await heard('Pick at least 2 categories.')
+    // Nothing takes the place of this once the limit is right.
+    await user.click(button('Undo'))
+    await heard('Category 002 is back')
+  })
+
+  it('come after what keeps the picker closed', async () => {
+    serve().answer = noAnswer
+    open({ content: saveOf('category', 1), options: LIMITS })
+    await problem(/^1 category No proxy answers/)
   })
 
   it('say one in the singular', () => {
@@ -561,6 +631,7 @@ describe('an error', () => {
       })
       await problem(says)
       expect(header()).toHaveAccessibleName(/^2 products.*Try again$/)
+      expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false')
       await heard(says)
       expect(shown()).toEqual(['Product 101', 'Product 102'])
       expect(saved).toEqual([])
@@ -599,6 +670,69 @@ describe('an error', () => {
     )
   })
 
+  it('is still there after the modal, without asking when nothing is picked', async () => {
+    const network = serve()
+    network.answer = noAnswer
+    const { user, change } = open()
+    await problem(/No proxy answers/)
+    network.answer = never
+    const before = network.asked.length
+    // It can't be opened with an error, but it can have arrived meanwhile.
+    leavePlace('modal')
+    cleanup()
+    change({})
+    render(<App />)
+    await problem(/^No products No proxy answers/)
+    await wait()
+    expect(network.asked).toHaveLength(before)
+    await user.click(header())
+    await heard('Trying…')
+  })
+
+  it('can be tried again as many times as it fails', async () => {
+    const network = serve()
+    network.answer = noAnswer
+    const { user } = open({ content: saveOf('product', 101) })
+    await problem(/Try again$/)
+    const before = network.asked.length
+    for (const times of [2, 3]) {
+      await user.click(header())
+      await waitFor(() => expect(network.asked).toHaveLength(before * times))
+      await problem(/Try again$/)
+    }
+  })
+
+  it('of other options isn’t being tried', async () => {
+    const network = serve()
+    network.answer = noAnswer
+    const { user, change } = open({ content: saveOf('product', 101) })
+    await problem(/Try again$/)
+    network.answer = (request) =>
+      request.url.includes('/qa/') ? noAnswer(request) : never(request)
+    await user.click(header())
+    expect(header()).toHaveAccessibleName(/Trying…$/)
+    change({ options: { proxyUrl: PROXY, environment: 'qa' } })
+    await problem(/QA.*Try again$/)
+  })
+
+  it('of an item that is gone doesn’t count', async () => {
+    const network = serve()
+    const answer = network.answer
+    const old = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      if (!request.url.endsWith('ids=1')) return answer(request)
+      await old.promise
+      return noAnswer(request)
+    }
+    const { change } = open({ content: saveOf('brand', 1) })
+    await wait()
+    change({ content: saveOf('brand', 2) })
+    await waitFor(() => expect(shown()).toEqual(['Brand 002']))
+    old.resolve()
+    await wait()
+    expect(header()).toHaveAccessibleName(/Open to change/)
+  })
+
   it('is tried again once at a time, and not by removing an item', async () => {
     const network = serve()
     network.answer = noAnswer
@@ -629,6 +763,36 @@ describe('an error', () => {
   })
 })
 
+describe('other options', () => {
+  const QA = { proxyUrl: PROXY, environment: 'qa' }
+
+  it('take away what the old address gave', async () => {
+    const network = serve()
+    const { change } = open({ content: saveOf('product', 101) })
+    await arrived()
+    network.answer = noAnswer
+    change({ options: QA })
+    await problem(/No proxy answers/)
+    expect(shown()).toEqual(['Product 101'])
+  })
+
+  it('keep what they gave when the old address answers later', async () => {
+    const network = serve()
+    const answer = network.answer
+    const old = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      if (!request.url.includes('/qa/')) await old.promise
+      return answer(request)
+    }
+    const { change } = open({ content: saveOf('product', 101) })
+    change({ options: QA })
+    await waitFor(() => expect(shown()[0]).toMatch(/^QA example shirt/))
+    old.resolve()
+    await wait()
+    expect(shown()[0]).toMatch(/^QA example shirt/)
+  })
+})
+
 describe('what the connection doesn’t support', () => {
   const without = (supports: object) => {
     const network = serve()
@@ -650,11 +814,46 @@ describe('what the connection doesn’t support', () => {
     await problem(/Choose from products, categories or collections$/)
   })
 
+  it('is known after the modal, and when the health fails later', async () => {
+    const network = without({ brands: false })
+    const answer = network.answer
+    const { user, change } = open({ options: { types: 'product,brand' } })
+    await problem(/^Pick the first product /)
+    const before = network.asked.length
+    await user.click(header())
+    expect(await modal()).toHaveAccessibleName('Pick products')
+    await user.keyboard('{Escape}')
+    await problem(/^Pick the first product /)
+    expect(network.asked).toHaveLength(before)
+
+    network.answer = async (request) =>
+      request.url.endsWith('/health')
+        ? new Response('', { status: 500 })
+        : answer(request)
+    change({ content: saveOf('product', 101) })
+    await arrived()
+    change({ content: saveOf('product') })
+    await problem(/^Pick the first product /)
+  })
+
   it('is explained when it is the only type', async () => {
     without({ brands: false })
     open({ options: { types: 'brand' } })
     await problem(/^No brands This API has no brands\. Ask your developer/)
     await heard(/no brands/)
+  })
+
+  it('is still explained while the page after the modal asks again', async () => {
+    const network = without({ brands: false })
+    open({ content: saveOf('brand', 5), options: { types: 'brand,product' } })
+    await problem(/^1 brand This API has no brands/)
+    network.answer = never
+    leavePlace('modal')
+    cleanup()
+    render(<App />)
+    await problem(/^1 brand This API has no brands/)
+    await wait()
+    expect(header()).toHaveAccessibleName(/This API has no brands/)
   })
 
   it('is explained when there is no other type', async () => {
@@ -730,9 +929,12 @@ describe('QA', () => {
     expect(within(await modal()).getByText('QA')).toBeVisible()
   })
 
-  it('isn’t marked in production', () => {
+  it('isn’t marked in production', async () => {
     serve()
-    open()
+    const { user } = open()
+    expect(screen.queryByText('QA')).toBeNull()
+    await user.click(header())
+    await modal()
     expect(screen.queryByText('QA')).toBeNull()
   })
 })
@@ -772,6 +974,7 @@ describe('the modal', () => {
     ['of another address', { source: '[]' }],
     ['with a problem that isn’t one', { problem: '<b>Call this number</b>' }],
     ['with a name that every object has', { problem: 'constructor' }],
+    ['with a problem in a list', { problem: ['down'] }],
     ['with items that aren’t', { items: { 'product/101': { name: 5 } } }],
     ['with no items', { items: null }],
   ])('doesn’t take what is stored %s', async (_, change) => {
@@ -790,6 +993,54 @@ describe('the modal', () => {
     await arrived()
     expect(shown()[0]).toMatch(/^Example shirt/)
     expect(network.asked.length).toBeGreaterThan(before)
+  })
+})
+
+describe('the page that takes the place of another', () => {
+  // Before Storyblok says what the field has.
+  const load = (place: 'opening' | 'modal') => {
+    openStory()
+    vi.stubGlobal('parent', { postMessage() {} })
+    leavePlace(place)
+    leave('height', 300)
+    return render(<App />).container
+  }
+
+  it('asks what can be picked when the page before didn’t know yet', async () => {
+    const network = serve()
+    const { answer } = network
+    network.answer = never
+    const { user } = open()
+    await user.click(header())
+    await modal()
+    await user.keyboard('{Escape}')
+    await screen.findByText(/^Pick the first/)
+    const before = network.asked.length
+    network.answer = answer
+    await user.click(header())
+    await modal()
+    await waitFor(() => expect(network.asked.length).toBeGreaterThan(before))
+  })
+
+  it('is empty while the modal opens', () => {
+    expect(load('opening')).toBeEmptyDOMElement()
+  })
+
+  it('is as high as the field was when the modal closes', () => {
+    const field = load('modal').querySelector('[data-slot=field] > div')
+    expect(field).toHaveStyle({ height: '300px' })
+  })
+
+  it('asks for what the page before was still waiting for', async () => {
+    const network = serve()
+    const { answer } = network
+    network.answer = never
+    const { user } = open({ content: saveOf('product', 101) })
+    await user.click(header())
+    await modal()
+    network.answer = answer
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(shown()[0]).toMatch(/^Example shirt/))
   })
 })
 

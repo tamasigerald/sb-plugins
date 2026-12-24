@@ -3,11 +3,10 @@ import { cleanup } from '@testing-library/react'
 import { toast } from 'ui/lib/toast'
 import { afterEach, vi } from 'vitest'
 
-// jsdom has none, and the notices and the modal ask for it. Its window is 1024 px
-// wide, which has room for both panes.
+// jsdom has none, and the notices and the modal ask for it.
 window.matchMedia ??= (query) =>
   ({
-    matches: query === '(min-width: 48rem)',
+    matches: false,
     media: query,
     addEventListener() {},
     removeEventListener() {},

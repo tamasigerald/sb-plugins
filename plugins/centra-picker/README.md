@@ -80,4 +80,4 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 
 The requests to the proxy, the options that every plugin has and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra).
 
-The tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The ones that end in `.browser.test.tsx` need Google Chrome.
+Most tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The ones that end in `.browser.test.tsx` need Google Chrome.

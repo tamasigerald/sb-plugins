@@ -54,6 +54,16 @@ describe('the invented proxy', () => {
     expect(await detailsOf('priceList=1')).toEqual(['price'])
   })
 
+  it('gives a page of a list, and the brand of a product', async () => {
+    expect(await demoProxy('categories?limit=1')).toMatchObject({
+      items: [demoCategories[0]],
+      total: demoCategories.length,
+    })
+    expect(await demoProxy('products?ids=4107&include=brand')).toMatchObject({
+      items: [{ brand: demoBrands[0] }],
+    })
+  })
+
   it('refuses what it doesn’t have', async () => {
     await expect(demoProxy('campaigns')).rejects.toThrow('/campaigns')
   })

@@ -43,6 +43,8 @@ describe('what a story saves', () => {
       'an ID that can’t exist',
       { format: 1, type: 'brand', items: [{ id: 0 }] },
     ],
+    ['an ID with decimals', { format: 1, type: 'brand', items: [{ id: 1.5 }] }],
+    ['a newer format in text', { format: '2', type: 'brand', items: [] }],
     ['a plain ID', { format: 1, type: 'brand', items: [7] }],
     [
       'a copy that isn’t a text',

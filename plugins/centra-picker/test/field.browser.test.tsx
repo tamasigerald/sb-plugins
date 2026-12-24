@@ -298,6 +298,62 @@ describe.each([260, 289, 305, 335, 410])('in %i px', (width) => {
   })
 })
 
+describe('the box', () => {
+  const heights = () =>
+    rows().map((row) => Math.round(row.getBoundingClientRect().height))
+  const cornerOf = (element?: Element | null) =>
+    element && getComputedStyle(element).borderBottomLeftRadius
+
+  // The numbers are the ones of DESIGN.md.
+  it.each<[string, ItemType, number, Record<string, string>, number]>([
+    ['a product', 'product', CHAIR, {}, 69],
+    ['a product with its price', 'product', CHAIR, { pricelist: '1' }, 93],
+    ['a category', 'category', 11, { types: 'product,category' }, 61],
+    [
+      'a category of a field with prices',
+      'category',
+      11,
+      { types: 'product,category', pricelist: '1' },
+      61,
+    ],
+  ])('has rows as high as %s needs', async (_, type, id, options, height) => {
+    await showPlugin(type, [id, 999], options)
+    expect(heights()).toEqual([height, height])
+  })
+
+  it('is round at its end, and only there', async () => {
+    const { container } = await showPlugin('product', [CHAIR])
+    const button = () => container.querySelector('[data-slot=field] > button')
+    expect(cornerOf(button())).toBe('0px')
+    expect(cornerOf(rows()[0]?.parentElement)).toBe('8px')
+    await page.getByRole('button', { name: /^Remove/ }).click()
+    expect(cornerOf(button())).toBe('8px')
+  })
+
+  it('has an arrow over the handle of the only item', async () => {
+    await showPlugin('product', [CHAIR, TABLE])
+    const cursor = (name: string) =>
+      getComputedStyle(handle(name).element()).cursor
+    expect(cursor('Alder dining')).toBe('grab')
+    await page.getByRole('button', { name: /^Remove Alder ext/ }).click()
+    expect(cursor('Alder dining')).toBe('default')
+  })
+
+  it('has an arrow that says it opens, unless it only tries again', async () => {
+    const chevron = () =>
+      document.querySelector('[data-slot=field] > button > svg')
+    const one = { type: 'product', rows: withData(shownItem('Chair')) } as const
+    const { unmount } = await showField(335, {
+      ...one,
+      limit: LIST_PROBLEMS[0],
+    })
+    expect(chevron()).not.toBeNull()
+    await unmount()
+    await showField(335, { ...one, proxyProblem: PROXY_PROBLEMS.down })
+    expect(chevron()).toBeNull()
+  })
+})
+
 describe('with a finger', () => {
   beforeEach(() => touchScreen(true))
   afterEach(() => touchScreen(false))
@@ -350,6 +406,7 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
   it.each<[string, ItemType, number[], Record<string, string>]>([
     ['with products', 'product', [CHAIR, TABLE, 504, 999], { pricelist: '1' }],
     ['with categories', 'category', [11, 15, 999], { types: 'category' }],
+    ['with collections', 'collection', [2, 4], { types: 'collection' }],
     ['empty', 'product', [], { min: '2' }],
     ['with too many', 'brand', [1, 2, 3], { types: 'brand', max: '2' }],
     ['with a wrong option', 'product', [CHAIR], { types: 'shoes' }],

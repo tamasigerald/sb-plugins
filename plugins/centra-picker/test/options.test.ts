@@ -104,6 +104,26 @@ describe('the options', () => {
     })
   })
 
+  it('takes the same number as both limits', () => {
+    const { options, problem } = read({ min: '3', max: '3' })
+    expect(problem).toBeUndefined()
+    expect(options).toMatchObject({ min: 3, max: 3 })
+  })
+
+  it('has nothing to show of what isn’t a product', () => {
+    expect(read({ types: 'brand', show: 'category' }).options.show).toEqual([])
+  })
+
+  it('has no address only when nobody knows which one it is', () => {
+    expect(read({ pricelist: 'EUR' }).options.proxyUrl).toBe(PROXY)
+    expect(read({ environment: 'staging' }).options.proxyUrl).toBeUndefined()
+  })
+
+  it('says first what every plugin needs', () => {
+    const { problem } = read({ environment: 'staging', types: 'campaign' })
+    expect(problem).toMatch(/environment is wrong/)
+  })
+
   it('doesn’t take a wrong save as one that saves only IDs', () => {
     expect(read({ save: 'price' }).options.save).toBeUndefined()
   })
