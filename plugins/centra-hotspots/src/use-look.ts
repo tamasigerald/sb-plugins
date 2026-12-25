@@ -14,6 +14,7 @@ import {
   type View,
   withImage,
 } from './look'
+import { pointsText } from './summary'
 
 type RemovedPoints = { points: Point[] }
 
@@ -21,10 +22,6 @@ const readRemoved = (value: unknown): RemovedPoints | undefined => {
   const points = readPoints(Object(value).points)
   return points && { points }
 }
-
-/** "2 points" */
-export const pointsText = (count: number) =>
-  `${count} ${count === 1 ? 'point' : 'points'}`
 
 const readDemo = (content: unknown) => readLook(content) ?? DEMO_LOOK
 

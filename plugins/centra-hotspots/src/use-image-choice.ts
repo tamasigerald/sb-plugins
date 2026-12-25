@@ -14,7 +14,7 @@ type Props = {
 }
 
 /** What a choice did, once the page shows it. */
-export type Outcome = 'added' | 'changed' | 'asked' | 'refused' | 'nothing'
+type Outcome = 'added' | 'changed' | 'asked' | 'refused' | 'nothing'
 
 /**
  * Choosing an image in Storyblok's asset selector. When the look has points,

@@ -20,7 +20,6 @@ export const useImageFile = (filename: string, onBroken: () => void) => {
   const sources = sourcesOf(filename)
   const src = sources[state.attempt]
   return {
-    filename,
     src,
     isLoaded: state.isLoaded,
     isBroken: src === undefined,

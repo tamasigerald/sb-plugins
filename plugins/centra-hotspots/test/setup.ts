@@ -12,11 +12,6 @@ window.matchMedia ??= (query) =>
     removeEventListener() {},
   }) as unknown as MediaQueryList
 
-// Nothing moves there either, and the drag library asks what does.
-document.getAnimations ??= () => []
-Element.prototype.getAnimations ??= () => []
-Element.prototype.scrollIntoView ??= () => {}
-
 afterEach(() => {
   cleanup()
   toast.dismiss()
