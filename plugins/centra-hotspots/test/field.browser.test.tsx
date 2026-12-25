@@ -127,11 +127,18 @@ describe.each([260, 289, 335, 410])('in %i px', (width) => {
         ...DEMO_LOOK,
         products: Array.from({ length: 120 }, (_, id) => ({ id: id + 1 })),
       }
+      const manyPoints: Look = {
+        ...many,
+        points: many.products
+          .slice(1)
+          .map(({ id }) => ({ x: 50, y: 50, products: [id] })),
+      }
       const usual = await heightOf({})
       const states: Partial<FieldProps>[] = [
         { look: { ...DEMO_LOOK, view: 'list' } },
         { look: { ...DEMO_LOOK, products: [], points: [] } },
         { look: many },
+        { look: manyPoints },
         { missing: 1 },
         { missing: 120, look: many },
         { max: 1 },

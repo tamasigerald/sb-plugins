@@ -35,7 +35,7 @@ describe('the first render', () => {
     ])
     expect(screen.getByText('3 products, 1 unplaced')).toBeVisible()
     expect(button('Edit look')).toHaveAccessibleDescription(
-      '3 products, 1 unplaced Unplaced ones are only shown in the list',
+      '3 products, 1 unplaced 2 placed on 2 points. The store shows unplaced ones only in its list.',
     )
     expect(button('Change image')).toBeEnabled()
     expect(saved).toEqual([])
@@ -317,12 +317,23 @@ describe('a file that can’t be the image', () => {
 
 describe('the view', () => {
   it.each([
-    ['points', LOOK, '3 products, 1 unplaced', /only shown in the list/],
+    [
+      'points',
+      LOOK,
+      '3 products, 1 unplaced',
+      /^2 placed on 2 points\. The store shows unplaced ones only in its list\.$/,
+    ],
+    [
+      'a point that two products share',
+      { ...LOOK, points: LOOK.points.slice(0, 1) },
+      '3 products, 1 unplaced',
+      /^2 placed on 1 point\. The store/,
+    ],
     [
       'points without any',
       UNPLACED,
       '3 products, 3 unplaced',
-      /only shown in the list/,
+      /^The store shows unplaced ones only in its list\.$/,
     ],
     [
       'points that have every product',

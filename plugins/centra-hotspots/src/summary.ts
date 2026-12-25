@@ -8,14 +8,20 @@ export const BROKEN_IMAGE =
   'The image can’t be loaded. It may be deleted, so choose another one.'
 
 /** What the store does with the products, when nothing is wrong with them. */
-const viewText = ({ view, points }: Look, unplaced: number) => {
+const viewText = ({ view, products, points }: Look, unplaced: number) => {
   if (view === 'list') {
     return points.length > 0
       ? 'Shown as a list, without its points'
       : 'Shoppers see them as a list'
   }
+  // Two products can share a point, so the points alone don't explain the count.
+  const placed = products.length - unplaced
+  const places =
+    placed > 0
+      ? `${placed} placed on ${points.length} ${points.length === 1 ? 'point' : 'points'}. `
+      : ''
   return unplaced > 0
-    ? 'Unplaced ones are only shown in the list'
+    ? `${places}The store shows unplaced ones only in its list.`
     : 'Each point opens its own products'
 }
 
