@@ -125,7 +125,7 @@ describe('without an image', () => {
 })
 
 describe('without products', () => {
-  it('says what to do next, which opens the editor of the look', async () => {
+  it('says what to do next, which opens the modal', async () => {
     serve()
     const { user, saved } = open({ content: EMPTY_LOOK })
     expect(screen.getByText('No products yet')).toBeVisible()

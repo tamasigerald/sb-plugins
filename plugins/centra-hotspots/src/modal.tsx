@@ -10,7 +10,7 @@ type Props = {
   onClose: () => void
 }
 
-/** The place of the editor of the look, which is #15. */
+/** The frame of the modal. What goes in it is #15. */
 export function Modal({ isQa, version, newVersion, onClose }: Props) {
   return (
     <ModalFrame
@@ -25,7 +25,7 @@ export function Modal({ isQa, version, newVersion, onClose }: Props) {
       }
     >
       <p className="grid flex-1 place-items-center p-6 text-center text-muted-foreground">
-        The editor of the look will be here.
+        The products and the points will be here.
       </p>
     </ModalFrame>
   )
