@@ -1,22 +1,68 @@
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
+import { EmptyState } from 'ui/components/states'
 import { VersionLine } from 'ui/components/version-line'
+import type { useCatalogue } from 'ui/hooks/use-catalogue'
 import type { NewVersion } from 'ui/lib/new-version'
+import type { AskProxy } from 'ui/lib/proxy'
+import { canTryAgain, STOPPED } from 'ui/lib/proxy'
+import { Editor, type EditorHandle, type LookChanges } from './editor'
+import type { Look } from './look'
+import { LookPicker, type Catalogue as Read } from './look-picker'
+import { numbersOf } from './look-rows'
+import type { Options } from './options'
+import { type OpenPoint, useOpenPoint } from './use-open-point'
+import { usePointKeys } from './use-point-keys'
 
-type Props = {
+type Catalogue = Read &
+  Pick<
+    ReturnType<typeof useCatalogue>,
+    'failure' | 'find' | 'problem' | 'retry'
+  >
+
+type LookProps = {
+  ask: AskProxy
+  catalogue: Catalogue
+  options: Pick<Options, 'show' | 'priceList' | 'max' | 'view'>
+  look: Look
+  changes: LookChanges
+}
+
+type Props = Omit<LookProps, 'ask' | 'look'> & {
+  /** None when there is a problem. */
+  ask?: AskProxy
+  /** Nothing, before an image is chosen. */
+  look: Look | null
+  /** What only an option or the saved data can correct. */
+  problem?: string
   isQa: boolean
   version: string
   newVersion?: NewVersion
   onClose: () => void
 }
 
-/** The frame of the modal. What goes in it is #15. */
-export function Modal({ isQa, version, newVersion, onClose }: Props) {
+/** What the picker is open for. */
+type Target = 'look' | 'point'
+
+export function Modal({
+  ask,
+  look,
+  problem,
+  isQa,
+  version,
+  newVersion,
+  onClose,
+  ...props
+}: Props) {
+  /** Without it, the editor is shown. */
+  const [picking, setPicking] = useState<{ title: string; close: () => void }>()
   return (
     <ModalFrame
-      title="Edit look"
+      title={picking?.title ?? 'Edit look'}
       mark={isQa && <QaMark />}
-      onClose={onClose}
+      onClose={picking?.close ?? onClose}
       footer={
         <VersionLine
           version={version}
@@ -24,9 +70,101 @@ export function Modal({ isQa, version, newVersion, onClose }: Props) {
         />
       }
     >
-      <p className="grid flex-1 place-items-center p-6 text-center text-muted-foreground">
-        The products and the points will be here.
-      </p>
+      {ask && look && !problem ? (
+        <LookEditor
+          ask={ask}
+          look={look}
+          onPicking={setPicking}
+          {...props}
+        />
+      ) : (
+        <EmptyState
+          title={problem ? 'The look can’t be shown' : 'There is no image yet'}
+          className="flex-1"
+        >
+          {problem ??
+            'Close this, and choose an image in the field. Then link it to its products here.'}
+        </EmptyState>
+      )}
     </ModalFrame>
+  )
+}
+
+const titleOf = (target: Target, { points }: Look, { index }: OpenPoint) =>
+  target === 'look'
+    ? 'Add products'
+    : `Add to point ${(index ?? points.length) + 1}`
+
+function LookEditor({
+  ask,
+  look,
+  catalogue,
+  options,
+  changes,
+  onPicking,
+}: LookProps & {
+  onPicking: (now?: { title: string; close: () => void }) => void
+}) {
+  const [target, setTarget] = useState<Target>()
+  const editor = useRef<EditorHandle>(null)
+  const opener = useRef<Element>(null)
+  const keys = usePointKeys(look.points)
+  const opened = useOpenPoint(look.points, keys)
+  const { failure } = catalogue
+
+  const rows = look.products.map((saved) => ({
+    id: saved.id,
+    saved,
+    item: catalogue.find(saved.id),
+    in: numbersOf(saved.id, look.points),
+  }))
+
+  const close = () => {
+    flushSync(() => {
+      setTarget(undefined)
+      onPicking()
+    })
+    // The empty state's button goes away with the first product.
+    if (opener.current instanceof HTMLElement && opener.current.isConnected)
+      opener.current.focus()
+    else editor.current?.focus()
+  }
+  const pick = (target: Target) => {
+    opener.current = document.activeElement
+    setTarget(target)
+    onPicking({ title: titleOf(target, look, opened), close })
+  }
+
+  return (
+    <div className="relative flex min-w-0 flex-1">
+      <Editor
+        ref={editor}
+        look={look}
+        keys={keys}
+        opened={opened}
+        rows={rows}
+        changes={changes}
+        isViewFixed={options.view !== undefined}
+        max={options.max}
+        hasPrice={options.priceList !== undefined}
+        isLoading={catalogue.isLoading}
+        problem={failure ? STOPPED[failure] : catalogue.problem}
+        onRetry={failure && canTryAgain(failure) ? catalogue.retry : undefined}
+        isCovered={target !== undefined}
+        onPick={pick}
+      />
+      {target && (
+        <LookPicker
+          ask={ask}
+          catalogue={catalogue}
+          options={options}
+          look={look}
+          rows={rows}
+          opened={target === 'point' ? opened : undefined}
+          changes={changes}
+          onClose={close}
+        />
+      )}
+    </div>
   )
 }

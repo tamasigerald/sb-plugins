@@ -27,6 +27,77 @@ const viewText = ({ view, products, points }: Look, unplaced: number) => {
     : 'Each point opens its own products'
 }
 
+/** How many products there are, or why the look is wrong. */
+export type CountText = { text: string; isWrong: boolean }
+
+/** Whether no other product can be added. */
+export const isFull = (count: number, max?: number) =>
+  max !== undefined && count >= max
+
+/** "12 of 12 products. Remove one to add another." */
+export const fullText = (count: number, max: number) =>
+  count > max
+    ? (limitOf(count, 'product', { max })?.text ?? '')
+    : `${count} of ${countText(max, 'product')}. Remove one to add another.`
+
+/** The line over the list of the editor. */
+export const countOf = (
+  look: Look,
+  { missing, max }: { missing: number; max?: number },
+): CountText => {
+  const count = look.products.length
+  if (max !== undefined && count >= max)
+    return { text: fullText(count, max), isWrong: count > max }
+  const unplaced = look.view === 'points' ? unplacedOf(look).length : 0
+  const counts = [
+    max === undefined
+      ? countText(count, 'product')
+      : `${count} of ${countText(max, 'product')}`,
+    unplaced > 0 && `${unplaced} unplaced`,
+    missing > 0 && `${missing} missing`,
+  ]
+  return { text: counts.filter(Boolean).join(', '), isWrong: false }
+}
+
+/** What is over the image of the editor. */
+export const imageTextOf = (
+  look: Look,
+  {
+    points,
+    isBroken,
+    canDrag,
+  }: {
+    /** With the one that is being made. */
+    points: number
+    isBroken: boolean
+    /** Whether the list is next to the image. */
+    canDrag: boolean
+  },
+): { title: string; text: string; isWrong?: boolean } => {
+  const isList = look.view === 'list'
+  const titleOfPoints = points > 0 ? pointsText(points) : 'No points yet'
+  const title = isList ? 'Shown as a list' : titleOfPoints
+  if (isBroken) return { title, text: BROKEN_IMAGE, isWrong: true }
+  if (isList) {
+    const kept =
+      points === 1
+        ? 'The point is kept, and shoppers don’t see it.'
+        : `The ${pointsText(points)} are kept, and shoppers don’t see them.`
+    return {
+      title,
+      text: points > 0 ? kept : 'Shoppers see the products in this order.',
+    }
+  }
+  if (canDrag)
+    return {
+      title,
+      text: 'Press the image where a product is, or drag one there.',
+    }
+  const unplaced = unplacedOf(look).length
+  const left = unplaced > 0 ? `${unplaced} unplaced. ` : ''
+  return { title, text: `${left}Press the image to add a point.` }
+}
+
 /** How complete a look is, what is wrong with it, and the next step. */
 export const summaryOf = (
   look: Look,
