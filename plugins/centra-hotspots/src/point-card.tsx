@@ -67,11 +67,12 @@ export function PointCard({
   const add = (id: number) => {
     const index = choices.findIndex((row) => row.id === id)
     flushSync(() => onAdd(id))
-    // Its row goes away, and the focus would go with it.
-    const boxes = others.current?.querySelectorAll<HTMLElement>(
-      '[data-choice], button',
-    )
-    boxes?.item(Math.min(index, boxes.length - 1))?.focus()
+    // Its row goes away, and the focus would go with it. At the limit there is
+    // no button after the last one.
+    const next = others.current
+      ?.querySelectorAll<HTMLElement>('[data-choice], button:enabled')
+      .item(index)
+    ;(next ?? document.getElementById(titleId))?.focus()
   }
 
   return (

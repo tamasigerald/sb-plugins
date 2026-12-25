@@ -91,10 +91,14 @@ export function Editor({
   const [tab, setTab] = useState<Tab>('products')
   const [pointedAt, setPointedAt] = useState<number>()
 
-  /** "Try again" goes away with the error, and the focus would go with it. */
+  /**
+   * "Try again" goes away with the error, or with another one that it can't
+   * correct, and the focus would go with it.
+   */
   const hasRetried = useRef(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it goes away when the problem changes
   useLayoutEffect(() => {
-    if (problem || !hasRetried.current) return
+    if (!hasRetried.current) return
     hasRetried.current = false
     if (document.activeElement === document.body) listTitle.current?.focus()
   }, [problem])

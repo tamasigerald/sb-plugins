@@ -5,7 +5,7 @@ import { leavePlace } from 'ui/lib/previous-page'
 import { STOPPED } from 'ui/lib/proxy'
 import { describe, expect, it, vi } from 'vitest'
 import type { Look } from '../src/look'
-import { never, noAnswer, serve } from './network'
+import { never, noAnswer, PROXY, serve } from './network'
 import { button, heard, LOOK, noButton, open, wait } from './open'
 import type { Story } from './storyblok'
 
@@ -20,6 +20,10 @@ const measureImage = (width = 1000, height = 500) =>
   vi
     .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
     .mockReturnValue(new DOMRect(0, 0, width, height))
+
+/** Where only one pane fits. Nothing has a size here, which is a wide modal. */
+const onPhone = () =>
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(352)
 
 /** As when the editor pressed "Edit look" in the field. */
 const openModal = async (story: Story = {}) => {
@@ -47,6 +51,22 @@ const press = (x: number, y: number) => {
   fireEvent.pointerDown(stage(), at)
   fireEvent.pointerUp(stage(), at)
 }
+/** One step of a pointer, with what a test changes of it. */
+const point1 = { x: 245, y: 305 }
+const pointer = (
+  type: 'pointerDown' | 'pointerMove' | 'pointerUp',
+  x: number,
+  y: number,
+  changes: object = {},
+) =>
+  fireEvent[type](stage(), {
+    clientX: x,
+    clientY: y,
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+    ...changes,
+  })
 const card = () => document.querySelector('[data-slot=point-card]')
 const inCard = () => within(card() as HTMLElement)
 const list = () => screen.getByRole('list', { name: 'Products' })
@@ -138,6 +158,45 @@ describe('making a point', () => {
     expect(
       within(row(0)).getAllByRole('button', { name: /^Point/ }),
     ).toHaveLength(3)
+  })
+
+  it('is another point, also with the same products as one that is there', async () => {
+    serve()
+    await openModal()
+    await isLoaded()
+    press(500, 100)
+    tick(SHIRT)
+    expect(point(3)).toHaveAttribute('aria-expanded', 'true')
+    expect(point(2)).toHaveAttribute('aria-expanded', 'false')
+    expect(inCard().getByRole('heading', { name: 'Point 3' })).toBeVisible()
+  })
+
+  it.each([
+    ['another button of the mouse', { button: 2 }],
+    ['a second finger', { isPrimary: false }],
+  ])('is not made by %s', async (_, changes) => {
+    serve()
+    await openModal()
+    pointer('pointerDown', 500, 100, changes)
+    pointer('pointerUp', 500, 100, changes)
+    expect(card()).toBeNull()
+  })
+
+  it('is not made by what ends far away, or by another finger', async () => {
+    serve()
+    await openModal()
+    pointer('pointerDown', 500, 100)
+    pointer('pointerUp', 500, 100, { pointerId: 2 })
+    expect(card()).toBeNull()
+    pointer('pointerUp', 540, 100)
+    expect(card()).toBeNull()
+  })
+
+  it('can be made by a screen reader, which clicks without a press', async () => {
+    serve()
+    await openModal()
+    fireEvent.click(screen.getByRole('application'), { detail: 1 })
+    expect(inCard().getByRole('heading')).toHaveTextContent('What is here?')
   })
 
   it.each([
@@ -299,6 +358,132 @@ describe('a point', () => {
   })
 })
 
+describe('a point that is pressed or dragged', () => {
+  it('opens after a move that is too short for a drag', async () => {
+    serve()
+    const { saved } = await openModal()
+    const { x, y } = point1
+    pointer('pointerDown', x, y)
+    pointer('pointerMove', x + 2, y)
+    pointer('pointerUp', x + 2, y)
+    expect(inCard().getByRole('heading', { name: 'Point 1' })).toBeVisible()
+    expect(saved).toEqual([])
+  })
+
+  it('needs a longer move with a finger, and hears a press from farther', async () => {
+    serve()
+    const { saved } = await openModal()
+    const [x, y] = [point1.x + 24, point1.y]
+    const finger = { pointerType: 'touch' }
+    pointer('pointerDown', x, y, finger)
+    pointer('pointerMove', x + 5, y, finger)
+    pointer('pointerUp', x + 5, y, finger)
+    expect(inCard().getByRole('heading', { name: 'Point 1' })).toBeVisible()
+    expect(saved).toEqual([])
+  })
+
+  it('is not under a press of the mouse 24 px away', async () => {
+    serve()
+    await openModal()
+    press(point1.x + 24, point1.y)
+    expect(inCard().getByRole('heading')).toHaveTextContent('What is here?')
+  })
+
+  it('is the nearest one, and not the first', async () => {
+    serve()
+    await openModal({
+      content: {
+        ...LOOK,
+        points: [
+          { x: 50, y: 50, products: [SHIRT] },
+          { x: 51.5, y: 50, products: [TROUSERS] },
+        ],
+      },
+    })
+    press(513, 250)
+    expect(inCard().getByRole('heading', { name: 'Point 2' })).toBeVisible()
+  })
+
+  it('only follows its own pointer', async () => {
+    serve()
+    const { saved } = await openModal()
+    const { x, y } = point1
+    pointer('pointerDown', x, y)
+    pointer('pointerMove', x + 200, y, { pointerId: 2 })
+    pointer('pointerUp', x, y)
+    expect(inCard().getByRole('heading', { name: 'Point 1' })).toBeVisible()
+    expect(saved).toEqual([])
+  })
+
+  it('saves nothing when it is left where it was', async () => {
+    serve()
+    const { saved } = await openModal()
+    const { x, y } = point1
+    pointer('pointerDown', x, y)
+    pointer('pointerMove', x + 100, y)
+    pointer('pointerMove', x, y)
+    pointer('pointerUp', x, y)
+    expect(card()).toBeNull()
+    expect(saved).toEqual([])
+  })
+
+  it('goes on being dragged when a key other than Escape is pressed', async () => {
+    serve()
+    const { pointsNow } = await openModal()
+    const { x, y } = point1
+    pointer('pointerDown', x, y)
+    pointer('pointerMove', x + 100, y)
+    fireEvent.keyDown(document.body, { key: 'Shift' })
+    pointer('pointerUp', x + 100, y)
+    expect(pointsNow()[0]).toMatchObject({ x: 34.5, y: 61 })
+  })
+
+  it('closes its card with a press on the image, and makes no other', async () => {
+    serve()
+    const { saved } = await openModal()
+    press(point1.x, point1.y)
+    press(900, 450)
+    expect(card()).toBeNull()
+    expect(screen.getByRole('heading', { name: '2 points' })).toBeVisible()
+    expect(saved).toEqual([])
+  })
+
+  it('opens with the click of a screen reader', async () => {
+    serve()
+    await openModal()
+    fireEvent.click(point(2), { detail: 1 })
+    expect(inCard().getByRole('heading', { name: 'Point 2' })).toBeVisible()
+  })
+
+  it('opens with the keyboard right after a press', async () => {
+    serve()
+    const { user } = await openModal()
+    press(point1.x, point1.y)
+    await user.keyboard('{Escape}{Enter}')
+    expect(inCard().getByRole('heading', { name: 'Point 1' })).toBeVisible()
+  })
+
+  it('stays open when the other one in its place goes away', async () => {
+    serve()
+    const { user, last } = await openModal({
+      content: {
+        ...LOOK,
+        points: [
+          { x: 50, y: 50, products: [SHIRT] },
+          { x: 50, y: 50, products: [TROUSERS] },
+        ],
+      },
+    })
+    await isLoaded()
+    press(500, 250)
+    press(500, 250)
+    expect(inCard().getByRole('heading', { name: 'Point 2' })).toBeVisible()
+    await user.click(button(`Remove ${NAMES.shirt}`))
+    expect(last().points).toEqual([{ x: 50, y: 50, products: [TROUSERS] }])
+    expect(inCard().getByRole('heading', { name: 'Point 1' })).toBeVisible()
+  })
+})
+
 describe('the products of a point', () => {
   it('can be taken out, stay in the look and come back in their order', async () => {
     serve()
@@ -397,6 +582,10 @@ describe('the view', () => {
     expect(card()).toBeNull()
 
     await user.click(button('Points'))
+    // Neither the card that was open nor what was pressed meanwhile.
+    expect(card()).toBeNull()
+    // The image has its name once, and its pictures none.
+    expect(within(stage() as HTMLElement).queryByRole('img')).toBeNull()
     expect(saved.at(-1)).toEqual(LOOK)
     expect(point(2)).toBeVisible()
     expect(screen.getByText('3 products, 1 unplaced')).toBeVisible()
@@ -416,6 +605,99 @@ describe('the view', () => {
       ).toBeVisible()
     },
   )
+})
+
+it('the view that an installer fixes meanwhile closes the card', async () => {
+  serve()
+  const { change } = await openModal()
+  press(point1.x, point1.y)
+  act(() => change({ options: { proxyUrl: PROXY, view: 'list' } }))
+  expect(card()).toBeNull()
+})
+
+it('a point that is alone is kept in the list view too', async () => {
+  serve()
+  await openModal({
+    content: { ...LOOK, view: 'list', points: LOOK.points.slice(0, 1) },
+  })
+  expect(
+    screen.getByText('The point is kept, and shoppers don’t see it.'),
+  ).toBeVisible()
+})
+
+it('the place of the image has its shape before the file is there', async () => {
+  serve()
+  await openModal()
+  expect(stage()).toHaveStyle({ aspectRatio: '1.5' })
+})
+
+it('the points can’t be moved in the list view, where nobody sees them', async () => {
+  serve()
+  const { saved } = await openModal({ content: { ...LOOK, view: 'list' } })
+  const { x, y } = point1
+  pointer('pointerDown', x, y)
+  pointer('pointerMove', x + 100, y)
+  pointer('pointerUp', x + 100, y)
+  expect(saved).toEqual([])
+})
+
+describe('the handle of the only product', () => {
+  const content = { ...LOOK, products: [{ id: SHIRT }], points: [] }
+  const handle = () => button(/^Move Example shirt/)
+
+  it('drags it to the image, when the image is next to it', async () => {
+    serve()
+    await openModal({ content })
+    await isLoaded()
+    expect(handle()).toBeEnabled()
+  })
+
+  it('does nothing in the list view', async () => {
+    serve()
+    await openModal({ content: { ...content, view: 'list' } })
+    await isLoaded()
+    expect(handle()).toBeDisabled()
+  })
+
+  it('does nothing where only one pane fits', async () => {
+    serve()
+    onPhone()
+    await openModal({ content })
+    await isLoaded()
+    expect(handle()).toBeDisabled()
+  })
+})
+
+describe('on a phone', () => {
+  const tab = (name: string) => screen.getByRole('tab', { name })
+
+  it('has the products and the image in tabs, and a number opens its point', async () => {
+    serve()
+    onPhone()
+    const { user } = await openModal()
+    await isLoaded()
+    expect(tab('Products')).toHaveAttribute('aria-selected', 'true')
+    await user.click(within(row(0)).getByRole('button', { name: 'Point 2' }))
+    expect(tab('Image')).toHaveAttribute('aria-selected', 'true')
+    expect(inCard().getByRole('heading', { name: 'Point 2' })).toHaveFocus()
+    expect(
+      screen.getByText('1 unplaced. Press the image to add a point.'),
+    ).toBeVisible()
+
+    await user.click(tab('Products'))
+    await user.click(tab('Image'))
+    expect(card()).toBeNull()
+  })
+
+  it('says only how to add a point when every product has one', async () => {
+    serve()
+    onPhone()
+    const { user } = await openModal({
+      content: { ...LOOK, products: LOOK.products.slice(0, 2) },
+    })
+    await user.click(tab('Image'))
+    expect(screen.getByText('Press the image to add a point.')).toBeVisible()
+  })
 })
 
 /** The editor stays under the picker, where nothing can reach it. */
@@ -489,7 +771,139 @@ describe('the picker', () => {
   })
 })
 
+describe('the picker of a point', () => {
+  const pick = async (user: User, name: RegExp) =>
+    user.click(within(await results()).getByRole('checkbox', { name }))
+
+  it('says the number that a new point will have, and its new one', async () => {
+    serve()
+    const { user, last } = await openModal()
+    await isLoaded()
+    press(500, 100)
+    await user.click(inCard().getByRole('button', { name: 'Add from Centra' }))
+    expect(screen.getByRole('main')).toHaveAccessibleName('Add to point 3')
+    await user.click(button('Done'))
+    await user.keyboard('{Escape}')
+
+    // The first point goes away with its products, and is then made as the last.
+    press(point1.x, point1.y)
+    await user.click(inCard().getByRole('button', { name: 'Add from Centra' }))
+    expect(screen.getByRole('main')).toHaveAccessibleName('Add to point 1')
+    await pick(user, /^Example shirt/)
+    await pick(user, /^Example trousers/)
+    expect(last().points).toEqual([PLACED[1]])
+    expect(screen.getByRole('main')).toHaveAccessibleName('Add to point 2')
+    await pick(user, /^Example gift box/)
+    expect(last().points[1]).toEqual({ x: 24.5, y: 61, products: [GIFT] })
+    expect(screen.getByRole('main')).toHaveAccessibleName('Add to point 2')
+    await user.click(button('Done'))
+    expect(inCard().getByRole('heading', { name: 'Point 2' })).toBeVisible()
+  })
+
+  it.each([
+    ['the look', () => button('Add products')],
+    [
+      'a point',
+      () => {
+        press(point1.x, point1.y)
+        return inCard().getByRole('button', { name: 'Add from Centra' })
+      },
+    ],
+  ])(
+    'or of the look orders and removes what is picked: %s',
+    async (what, opener) => {
+      serve()
+      const { user, last } = await openModal()
+      await isLoaded()
+      await user.click(opener())
+      await results()
+      const ofPoint = what === 'a point'
+      const now = () =>
+        ofPoint
+          ? last().points[0]?.products
+          : last().products.map(({ id }) => id)
+      const picked = within(screen.getByRole('region', { name: 'Selection' }))
+      await user.type(
+        picked.getByRole('textbox', { name: `Position of ${NAMES.shirt}` }),
+        '{Control>}a{/Control}1{Enter}',
+      )
+      if (ofPoint) expect(now()).toEqual([SHIRT, TROUSERS])
+      const trousers = picked.getByRole('textbox', {
+        name: /^Position of Example trousers/,
+      })
+      await user.type(trousers, '{Control>}a{/Control}1{Enter}')
+      expect(now()?.[0]).toBe(TROUSERS)
+      await user.click(
+        picked.getByRole('button', { name: `Remove ${NAMES.shirt}` }),
+      )
+      expect(now()).not.toContain(SHIRT)
+      expect(last().products.some(({ id }) => id === SHIRT)).toBe(ofPoint)
+    },
+  )
+
+  it('gives the names of what is picked, without asking for them again', async () => {
+    const network = serve()
+    const { user } = await openModal()
+    await isLoaded()
+    await user.click(button('Add products'))
+    await results()
+    network.answer = never
+    await pick(user, /^Example gift box/)
+    await user.click(button('Done'))
+    expect(within(row(3)).getByText('Example gift box')).toBeVisible()
+  })
+
+  it('doesn’t open the keyboard of a touch screen', async () => {
+    serve()
+    const { user } = await openModal()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('coarse'),
+      addEventListener() {},
+      removeEventListener() {},
+    }))
+    await user.click(button('Add products'))
+    expect(screen.getByRole('searchbox')).not.toHaveFocus()
+    expect(screen.getByRole('main')).toContainElement(
+      document.activeElement as HTMLElement,
+    )
+  })
+})
+
 describe('the most products', () => {
+  it('stop the picker of the look too', async () => {
+    serve()
+    const { user, last } = await openModal({
+      content: { ...LOOK, products: LOOK.products.slice(0, 2) },
+      options: { max: '3' },
+    })
+    await isLoaded()
+    await user.click(button('Add products'))
+    const found = await results()
+    const box = (name: RegExp) => within(found).getByRole('checkbox', { name })
+    await user.click(box(/^Example gift box/))
+    expect(box(/^Example outfit/)).toHaveAttribute('aria-disabled', 'true')
+    await user.click(box(/^Example outfit/))
+    expect(last().products).toHaveLength(3)
+
+    // An undo can bring back one too many.
+    await user.click(box(/^Example gift box/))
+    await user.click(box(/^Example outfit/))
+    await undo(user)
+    expect(last().products).toHaveLength(4)
+    expect(screen.getByText('. Remove 1.')).toBeVisible()
+  })
+
+  it('leave the focus in the card after the last product is ticked', async () => {
+    serve()
+    await openModal({ options: { max: '3' } })
+    await isLoaded()
+    press(point1.x, point1.y)
+    inCard().getByRole('checkbox').focus()
+    tick(OUTFIT)
+    expect(inCard().queryAllByRole('checkbox')).toEqual([])
+    expect(inCard().getByRole('heading', { name: 'Point 1' })).toHaveFocus()
+  })
+
   it('are explained in place, and the ones of the look can still be placed', async () => {
     serve()
     const { last } = await openModal({ options: { max: '3' } })
@@ -517,27 +931,32 @@ describe('the most products', () => {
 
   it('stop the picker of a point, but not for the ones of the look', async () => {
     serve()
-    const { user, last } = await openModal({ options: { max: '4' } })
+    const { user, last } = await openModal({
+      content: { ...LOOK, products: LOOK.products.slice(0, 2) },
+      options: { max: '3' },
+    })
     await isLoaded()
-    expect(screen.getByText('3 of 4 products, 1 unplaced')).toBeVisible()
+    expect(screen.getByText('2 of 3 products')).toBeVisible()
     press(700, 200)
     await user.click(inCard().getByRole('button', { name: 'Add from Centra' }))
+    // The limit is of the look, and not of the point.
+    expect(
+      within(screen.getByRole('region', { name: 'Selection' })).getByText(
+        '1 product',
+      ),
+    ).toBeVisible()
     const found = await results()
     const box = (name: RegExp) => within(found).getByRole('checkbox', { name })
     await user.click(box(/^Example gift box/))
-    expect(last().products).toHaveLength(4)
+    expect(last().products).toHaveLength(3)
     expect(
-      screen.getAllByText('4 of 4 products. Remove one to add another.')[0],
+      screen.getAllByText('3 of 3 products. Remove one to add another.')[0],
     ).toBeVisible()
-    const other = within(found)
-      .getAllByRole('checkbox')
-      .find((one) => one.ariaDisabled === 'true')
-    if (other) {
-      await user.click(other)
-      expect(last().products).toHaveLength(4)
-    }
+    expect(box(/^Example outfit/)).toHaveAttribute('aria-disabled', 'true')
     await user.click(box(/^Example outfit/))
-    expect(last().points[1]?.products).toEqual([SHIRT, GIFT, OUTFIT])
+    expect(last().products).toHaveLength(3)
+    await user.click(box(/^Example trousers/))
+    expect(last().points[1]?.products).toEqual([SHIRT, GIFT, TROUSERS])
   })
 })
 
@@ -614,7 +1033,8 @@ describe('nothing yet', () => {
 })
 
 describe('an error', () => {
-  it('leaves the rows and the points, which still change, and tries again', async () => {
+  /** The proxy stops after the modal opened, which an error in the field prevents. */
+  const openAndStop = async () => {
     const network = serve()
     const { answer } = network
     const waiting: (() => void)[] = []
@@ -622,11 +1042,16 @@ describe('an error', () => {
       new Promise((_, reject) => {
         waiting.push(() => reject(new TypeError('Failed to fetch')))
       })
-    const { user, last } = await openModal()
+    const page = await openModal()
     act(() => {
       for (const stop of waiting) stop()
     })
     await says(STOPPED.down)
+    return { ...page, network, answer }
+  }
+
+  it('leaves the rows and the points, which still change, and tries again', async () => {
+    const { user, last, network, answer } = await openAndStop()
     expect(point(2)).toBeVisible()
     expect(within(row(0)).getByText('Product 101')).toBeVisible()
     press(500, 100)
@@ -644,6 +1069,42 @@ describe('an error', () => {
     await isLoaded()
     await says('3 products')
     expect(screen.getByRole('heading', { name: 'Products' })).toHaveFocus()
+  })
+
+  it('that trying again can’t correct has no "Try again"', async () => {
+    const { user, network } = await openAndStop()
+    network.answer = async () =>
+      Response.json({ error: { code: 'misconfigured' } }, { status: 500 })
+    await user.click(button('Try again'))
+    await says(STOPPED.settings)
+    noButton('Try again')
+    // The button is gone, and the focus isn't lost with it.
+    expect(screen.getByRole('heading', { name: 'Products' })).toHaveFocus()
+  })
+
+  it('that goes away leaves the focus where the editor took it', async () => {
+    const { user, network, answer } = await openAndStop()
+    let go = () => {}
+    const waiting = new Promise<void>((resolve) => {
+      go = resolve
+    })
+    network.answer = async (request) => {
+      await waiting
+      return answer(request)
+    }
+    await user.click(button('Try again'))
+    act(() => point(2).focus())
+    act(go)
+    await isLoaded()
+    expect(point(2)).toHaveFocus()
+  })
+
+  it('of an option takes the place of the editor', async () => {
+    serve()
+    const { change } = await openModal()
+    act(() => change({ options: { proxyUrl: PROXY, view: 'grid' } }))
+    expect(await screen.findByText('The look can’t be shown')).toBeVisible()
+    expect(document.querySelector('[data-slot=image-stage]')).toBeNull()
   })
 
   it('of the image leaves its points, which can still be moved', async () => {
@@ -713,6 +1174,28 @@ describe('with the keyboard', () => {
     await user.keyboard('{Shift>}{ArrowDown}{/Shift}')
     expect(last().points[1]).toMatchObject({ x: 73, y: 45 })
     expect(point(2)).toHaveFocus()
+  })
+
+  it('saves a point that the arrows moved when the focus leaves it', async () => {
+    serve()
+    const { last, saved } = await openModal()
+    fireEvent.keyDown(point(1), { key: 'ArrowRight' })
+    fireEvent.keyUp(point(2), { key: 'ArrowRight' })
+    expect(saved).toEqual([])
+    fireEvent.blur(point(1))
+    expect(last().points[0]).toMatchObject({ x: 25.5, y: 61 })
+  })
+
+  it('makes a point with the space bar, and removes one with Backspace', async () => {
+    serve()
+    const { user, last } = await openModal()
+    screen.getByRole('application').focus()
+    await user.keyboard(' ')
+    expect(inCard().getByRole('heading')).toHaveTextContent('What is here?')
+    await user.keyboard('{Escape}')
+    point(1).focus()
+    await user.keyboard('{Backspace}')
+    expect(last().points).toEqual([PLACED[1]])
   })
 
   it('opens a point with Enter, and removes it with Delete', async () => {

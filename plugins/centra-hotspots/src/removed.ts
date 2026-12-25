@@ -51,9 +51,7 @@ const withPoint = (look: Look, point: Point, after: Place[]): Look => {
 }
 
 const hasSame = (some: number[], others: number[]) =>
-  some.length > 0 &&
-  some.length === others.length &&
-  some.every((id) => others.includes(id))
+  some.length === others.length && some.every((id) => others.includes(id))
 
 /** Makes the point again when it isn't there, as when nothing else was in it. */
 const withProductIn = (
@@ -61,11 +59,13 @@ const withProductIn = (
   id: number,
   { others, before, after, ...place }: LeftPoint,
 ): Look => {
-  const inPlace = look.points.findIndex((point) => isSamePlace(point, place))
+  const isThere = (point: Point) => isSamePlace(point, place)
+  const isSame = ({ products }: Point) => hasSame(products, others)
+  // Two points can be in the same place. The first of these that finds one says it.
   const index =
-    inPlace < 0
-      ? look.points.findIndex(({ products }) => hasSame(products, others))
-      : inPlace
+    [(point: Point) => isThere(point) && isSame(point), isThere, isSame]
+      .map((isIt) => look.points.findIndex(isIt))
+      .find((at) => at >= 0) ?? -1
   if (index < 0) return withPoint(look, { ...place, products: [id] }, after)
   const lost: PlaceInList = { id, before }
   return {
@@ -101,7 +101,9 @@ export const putBack = (look: Look, removed: Removed): Look | undefined => {
   const known = item ? [...look.products, item] : look.products
   const products = ids.flatMap((id) => known.find((one) => one.id === id) ?? [])
   const target = to
-    ? look.points.findIndex((point) => isSamePlace(point, to))
+    ? look.points.findIndex(
+        (point) => isSamePlace(point, to) && point.products.includes(id),
+      )
     : -1
   const next = from.reduce((now, point) => withProductIn(now, id, point), {
     ...removeFromPoint(look, target, id),
@@ -114,9 +116,21 @@ export const putBack = (look: Look, removed: Removed): Look | undefined => {
 export const wholeOf = (look: Look, removed: readonly Removed[]) =>
   removed.reduceRight<Look>((now, one) => putBack(now, one) ?? now, look)
 
-const pointsBefore = (point: Point, whole: Look) => {
-  const { points } = whole
-  return points.slice(0, Math.max(0, points.indexOf(point))).map(placeOf)
+/**
+ * The same point with what was removed from it earlier, from `wholeOf`. It has
+ * fewer products, or isn't there, when one was dragged to it and can go back.
+ */
+const wholePoint = (point: Point, whole: Look) => {
+  const inPlace = whole.points.filter((one) => isSamePlace(one, point))
+  const hasAll = ({ products }: Point) =>
+    point.products.every((id) => products.includes(id))
+  return inPlace.find(hasAll) ?? inPlace[0]
+}
+
+const pointsBefore = (look: Look, whole: Look, point: Point) => {
+  const known = wholePoint(point, whole)
+  const { points } = known ? whole : look
+  return points.slice(0, points.indexOf(known ?? point)).map(placeOf)
 }
 
 type Taken = {
@@ -139,16 +153,14 @@ export const productToRemove = (
   const from = look.points.flatMap((point, index): LeftPoint[] => {
     if (!point.products.includes(id)) return []
     if (taken && taken.point !== index) return []
-    const before =
-      whole.points.find(
-        (one) => isSamePlace(one, point) && one.products.includes(id),
-      ) ?? point
+    const known = wholePoint(point, whole)?.products ?? []
+    const products = known.includes(id) ? known : point.products
     return [
       {
         ...placeOf(point),
         others: point.products.filter((one) => one !== id),
-        before: before.products.slice(0, before.products.indexOf(id)),
-        after: pointsBefore(before, whole),
+        before: products.slice(0, products.indexOf(id)),
+        after: pointsBefore(look, whole, point),
       },
     ]
   })
@@ -169,11 +181,10 @@ export const pointToRemove = (
   index: number,
 ): RemovedPoint => {
   const point = look.points[index] as Point
-  const before = whole.points.find((one) => isSamePlace(one, point)) ?? point
   return {
     point,
     number: index + 1,
-    after: pointsBefore(before, whole),
+    after: pointsBefore(look, whole, point),
   }
 }
 

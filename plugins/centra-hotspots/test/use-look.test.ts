@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { leave, leavePlace } from 'ui/lib/previous-page'
+import { leave, leavePlace, previousPage } from 'ui/lib/previous-page'
 import { toast } from 'ui/lib/toast'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLook } from '../src/use-look'
@@ -30,6 +30,21 @@ const openAfter = (removed: unknown) => {
       language: 'default',
       isDemo: false,
       isInModal: false,
+      setContent: async (next) => saved.push(next),
+      withCopies: (products) => products,
+    }),
+  )
+  return { page: result, saved }
+}
+/** The modal with a look, and its changes. */
+const openWithLook = (content: unknown) => {
+  const saved: unknown[] = []
+  const { result } = renderHook(() =>
+    useLook({
+      content,
+      language: 'default',
+      isDemo: false,
+      isInModal: true,
       setContent: async (next) => saved.push(next),
       withCopies: (products) => products,
     }),
@@ -126,7 +141,21 @@ describe('a product or a point that the page before removed', () => {
       'places that aren’t one',
       { ...PRODUCT, from: [{ ...FROM, after: [{}] }] },
     ],
+    [
+      'IDs before it in a point that can’t exist',
+      { ...PRODUCT, from: [{ ...FROM, before: ['1'] }] },
+    ],
     ['a number that isn’t one', { ...PRODUCT, number: '<b>1</b>' }],
+    ['a number before the first', { ...PRODUCT, number: -1 }],
+    ['half a number', { ...PRODUCT, number: 1.5 }],
+    [
+      'a point to go back from outside the image',
+      { ...PRODUCT, to: { x: 1, y: 101, number: 2 } },
+    ],
+    [
+      'one whose number isn’t one',
+      { ...PRODUCT, to: { x: 1, y: 1, number: '<b>2</b>' } },
+    ],
     [
       'neither a number nor what the story had',
       { ...PRODUCT, number: undefined },
@@ -143,4 +172,41 @@ describe('a product or a point that the page before removed', () => {
     expect(page.current.hasNotices).toBe(false)
     expect(notices()).toEqual([])
   })
+})
+
+describe('what is removed in the modal', () => {
+  it('can come back in the field, however long ago the modal opened', () => {
+    leavePlace('opening')
+    const { page } = openWithLook(LOOK)
+    act(() => page.current.removePoint(0))
+    expect(previousPage()?.place).toBe('modal')
+  })
+
+  it('has a notice for each point that a product or the bin left', () => {
+    const { page } = openWithLook(LOOK)
+    act(() => page.current.removeFromPoint(0, 101, 'Chair'))
+    act(() => page.current.removeFromPoint(1, 101, 'Chair'))
+    act(() => page.current.removePoint(0))
+    const ids = notices().map(([, options]) => options?.id)
+    expect(new Set(ids).size).toBe(3)
+    vi.mocked(toast).mockClear()
+    const other = openWithLook(LOOK)
+    act(() => other.page.current.removePoint(1))
+    act(() => other.page.current.removePoint(0))
+    const [one, two] = notices().map(([, options]) => options?.id)
+    expect(one).not.toBe(two)
+  })
+})
+
+it.each([
+  ['before the first image', null],
+  ['that can’t be read', { format: 1 }],
+])('nothing of a look %s can be changed', (_, content) => {
+  const { page, saved } = openWithLook(content)
+  act(() => {
+    page.current.add(101)
+    page.current.remove(101, 'Chair')
+  })
+  expect(saved).toEqual([])
+  expect(notices()).toEqual([])
 })

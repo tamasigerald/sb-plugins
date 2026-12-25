@@ -3,6 +3,10 @@ import {
   addToLook,
   addToPoint,
   type Look,
+  makePoint,
+  moveToPoint,
+  orderLook,
+  orderPoint,
   putPointsBack,
   readLook,
   removeFromLook,
@@ -80,6 +84,21 @@ describe('the products and the points', () => {
       { x: 70, y: 40, products: [101] },
     ])
     expect(removeFromPoint(look, 1, 101).points).toHaveLength(1)
+  })
+
+  it('a new point is inside the image, with one decimal', () => {
+    const { points } = makePoint(LOOK, { x: 33.333, y: -4 }, 103)
+    expect(points[2]).toEqual({ x: 33.3, y: 0, products: [103] })
+  })
+
+  it('a product that goes to the point where it is stays there', () => {
+    expect(moveToPoint(LOOK, 0, 101, 0)).toEqual(LOOK)
+  })
+
+  it('a new order never loses a product that it doesn’t have', () => {
+    const { products } = orderLook(LOOK, [103, 104, 101])
+    expect(products.map(({ id }) => id)).toEqual([103, 101, 102])
+    expect(orderPoint(LOOK, 0, [101]).points[0]?.products).toEqual([101, 102])
   })
 })
 

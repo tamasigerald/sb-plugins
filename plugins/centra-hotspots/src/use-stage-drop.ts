@@ -42,7 +42,6 @@ type Props = {
   scroller: RefObject<HTMLElement | null>
   /** It covers a part of the image. */
   card: RefObject<HTMLElement | null>
-  isEnabled: boolean
   points: Point[]
 }
 
@@ -52,7 +51,6 @@ export const useStageDrop = ({
   pane,
   scroller,
   card,
-  isEnabled,
   points,
 }: Props) => {
   const [drop, setDrop] = useState<Drop>()
@@ -64,7 +62,6 @@ export const useStageDrop = ({
     const at = { x: pointer.x, y: pointer.y - (pointer.isTouch ? LIFT : 0) }
     const image = stage.current
     if (
-      !isEnabled ||
       !image ||
       !isInside(at, image) ||
       !isInside(at, pane.current) ||

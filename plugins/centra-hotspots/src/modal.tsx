@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
@@ -120,10 +120,7 @@ function LookEditor({
   }))
 
   const close = () => {
-    flushSync(() => {
-      setTarget(undefined)
-      onPicking()
-    })
+    flushSync(() => setTarget(undefined))
     // The empty state's button goes away with the first product.
     if (opener.current instanceof HTMLElement && opener.current.isConnected)
       opener.current.focus()
@@ -132,8 +129,14 @@ function LookEditor({
   const pick = (target: Target) => {
     opener.current = document.activeElement
     setTarget(target)
-    onPicking({ title: titleOf(target, look, opened), close })
   }
+  // A point that is made again while the picker is open can have another number.
+  const title = target && titleOf(target, look, opened)
+  const tellPicking = useEffectEvent(() =>
+    onPicking(title === undefined ? undefined : { title, close }),
+  )
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it is told when the title changes
+  useLayoutEffect(() => tellPicking(), [title])
 
   return (
     <div className="relative flex min-w-0 flex-1">

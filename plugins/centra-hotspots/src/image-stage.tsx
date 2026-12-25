@@ -113,7 +113,6 @@ export function ImageStage({
     pane,
     scroller,
     card: cardRef,
-    isEnabled: hasPoints,
     points,
   })
   useImperativeHandle(dropRef, () => handle)

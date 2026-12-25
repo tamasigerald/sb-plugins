@@ -140,6 +140,13 @@ const isAtItsEnd = (scroller: HTMLElement) =>
       ),
     { timeout: 5000 },
   )
+/** The width of an image that has to scroll. */
+const VERY_WIDE: Size = [4000, 500]
+const scrollerNow = () => stage().closest('.overflow-auto') as HTMLElement
+const mark = (number: number) => point(number).firstElementChild as Element
+/** What is on top there. */
+const pointAt = ({ x, y }: Pixels) =>
+  document.elementFromPoint(x, y)?.closest('[data-slot=point]')
 const press = async (place: Pixels) => {
   await mouse.down(place)
   await mouse.up(place)
@@ -258,15 +265,70 @@ describe('a point that is dragged', () => {
       ]),
     )
     // The selected one is on top, and is the one that moves.
+    for (const [open, other] of [
+      [1, 2],
+      [2, 1],
+    ] as const) {
+      await press(at(75, 50))
+      await vi.waitFor(() =>
+        expect(point(open).getAttribute('aria-expanded')).toBe('true'),
+      )
+      expect(point(other).getAttribute('aria-expanded')).toBe('false')
+      expect(pointAt(at(75, 50))).toBe(point(open))
+    }
+    await dragAndDrop(mouse, at(75, 50), at(60, 20))
+    await vi.waitFor(() =>
+      expect(Math.round(lastPoints()?.[1]?.x ?? 0)).toBe(60),
+    )
+    expect(Math.round(lastPoints()?.[0]?.x ?? 0)).toBe(75)
+  })
+
+  it('shows no lines with the mouse, and leaves the card of another', async () => {
+    await openReady(WIDE, LOOK)
     await press(at(75, 50))
     await vi.waitFor(() => expect(card()).toBeVisible())
-    const isFirst = point(1).getAttribute('aria-expanded') === 'true'
-    await dragAndDrop(mouse, at(75, 50), at(60, 20))
-    const moved = isFirst ? 0 : 1
-    await vi.waitFor(() =>
-      expect(Math.round(lastPoints()?.[moved]?.x ?? 0)).toBe(60),
+    await drag(mouse, at(25, 50), at(35, 40))
+    expect(
+      document.querySelector('[data-slot=cross]:not([class*=hidden])'),
+    ).toBeNull()
+    const box = card().parentElement?.parentElement as Element
+    expect(getComputedStyle(box).opacity).toBe('1')
+    await mouse.up(at(35, 40))
+  })
+
+  it('is never left where nobody sees it', async () => {
+    await openReady(
+      WIDE,
+      lookOf([{ x: 50, y: 50, products: [LAMP] }], VERY_WIDE),
     )
-    expect(Math.round(lastPoints()?.[1 - moved]?.x ?? 0)).toBe(75)
+    const scroller = scrollerNow()
+    scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2
+    const from = middleOf(point(1))
+    // Over the list, and before the image could scroll that far.
+    await dragAndDrop(mouse, from, { x: 60, y: from.y })
+    await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    expect(scroller.scrollLeft).toBeGreaterThan(100)
+    expect(middleOf(point(1)).x).toBeGreaterThanOrEqual(
+      boxOf(scroller).left - 1,
+    )
+  })
+
+  it('scrolls nothing when it goes away from an edge', async () => {
+    await openReady(
+      WIDE,
+      lookOf([{ x: 50, y: 50, products: [LAMP] }], VERY_WIDE),
+    )
+    const scroller = scrollerNow()
+    const { left } = boxOf(scroller)
+    scroller.scrollLeft += middleOf(point(1)).x - left - 20
+    const before = scroller.scrollLeft
+    expect(before).toBeGreaterThan(100)
+    const from = middleOf(point(1))
+    const to = { x: from.x + 10, y: from.y }
+    await drag(mouse, from, to)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(scroller.scrollLeft).toBe(before)
+    await mouse.up(to)
   })
 
   it('hides its card meanwhile, which is then next to its new place', async () => {
@@ -323,6 +385,10 @@ describe('a point that is dragged', () => {
     const to = { x: right - 4, y: from.y }
     await drag(mouse, from, to)
     await isAtItsEnd(scroller)
+    // It stays under the pointer while the image goes.
+    await vi.waitFor(() =>
+      expect(middleOf(point(1)).x).toBeGreaterThan(to.x - 60),
+    )
     await mouse.up(to)
     // The edge is over the grey around the image, so it is the very end of it.
     await vi.waitFor(() => expect(lastPoints()?.[0]?.x).toBe(100))
@@ -347,6 +413,11 @@ describe('a product that is dragged from the list', () => {
       { x: expect.closeTo(50, 0), y: expect.closeTo(80, 0), products: [CHAIR] },
     ])
     expect(lastOrder()).toEqual([CHAIR, TABLE, LAMP, VASE])
+    await vi.waitFor(() =>
+      expect(get('#announcements').textContent).toMatch(
+        /^Alder dining.* added to point 3$/,
+      ),
+    )
     await vi.waitFor(() => expect(label()).toBeNull())
     expect(getComputedStyle(stage()).outlineStyle).toBe('none')
   })
@@ -354,7 +425,12 @@ describe('a product that is dragged from the list', () => {
   it('is added to the point where it is left', async () => {
     await openReady(WIDE, LOOK)
     const { x, y } = at(25, 50)
-    await dragAndDrop(mouse, middleOf(handle('Alder dining')), { x: x + 24, y })
+    const to = { x: x + 24, y }
+    await drag(mouse, middleOf(handle('Alder dining')), to)
+    // The point that takes it is bigger.
+    await vi.waitFor(() => expect(getComputedStyle(mark(1)).scale).toBe('1.25'))
+    expect(getComputedStyle(mark(2)).scale).toBe('none')
+    await mouse.up(to)
     await vi.waitFor(() =>
       expect(lastPoints()?.[0]).toEqual({
         x: 25,
@@ -414,10 +490,41 @@ describe('a product that is dragged from the list', () => {
     const to = { x: box.right - 30, y: middleOf(stage()).y }
     await drag(mouse, middleOf(handle('Alder dining')), to)
     await isAtItsEnd(scroller)
+    await vi.waitFor(() =>
+      expect(
+        Math.abs(middleOf(get('[data-slot=dropped-point] > span')).x - to.x),
+        // It is drawn whole, and the pointer is almost at the end of the image.
+      ).toBeLessThan(16),
+    )
     await mouse.up(to)
     await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce())
     const { x = 0, y = 0 } = lastPoints()?.[2] ?? {}
     expect(Math.abs(at(x, y).x - to.x)).toBeLessThan(3)
+  })
+
+  it('makes no point next to the image, nor where the list covers it', async () => {
+    await openReady(WIDE, LOOK)
+    const box = boxOf(stage())
+    const from = middleOf(handle('Alder dining'))
+    await drag(mouse, from, { x: box.left - 8, y: box.top + 100 })
+    expect(label()).toBeNull()
+    await slide(mouse, { x: box.left - 8, y: box.top + 100 }, middleOf(stage()))
+    expect(label()?.textContent).toBe('New point')
+    await userEvent.keyboard('{Escape}')
+    await mouse.up(middleOf(stage()))
+  })
+
+  it('is ordered over the list, also when the image goes on under it', async () => {
+    await openReady(WIDE, lookOf([], VERY_WIDE))
+    scrollerNow().scrollLeft = 500
+    expect(boxOf(stage()).left).toBeLessThan(0)
+    const y = middleOf(stage()).y
+    const from = middleOf(handle('Alder dining'))
+    await drag(mouse, from, { x: from.x + 10, y })
+    expect(label()).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await mouse.up({ x: from.x + 10, y })
+    expect(saved).not.toHaveBeenCalled()
   })
 
   it('can only be ordered in the list view', async () => {
@@ -429,7 +536,97 @@ describe('a product that is dragged from the list', () => {
   })
 })
 
+describe('a row that the pointer is over', () => {
+  const over = (name: string, pointerType: string) =>
+    handle(name)
+      .closest('[data-slot=sortable-item]')
+      ?.dispatchEvent(
+        new PointerEvent('pointerover', { bubbles: true, pointerType }),
+      )
+  const scales = () => [1, 2].map((one) => getComputedStyle(mark(one)).scale)
+
+  it('lights its points, until the pointer leaves the list', async () => {
+    await openReady(WIDE, LOOK)
+    await mouse.up(at(50, 5))
+    await userEvent.hover(handle('Alder extendable'))
+    await expect.poll(scales).toEqual(['none', '1.25'])
+    await userEvent.hover(get('main h1'))
+    await expect.poll(scales).toEqual(['none', 'none'])
+  })
+
+  it('lights nothing with a finger, which would leave it on', async () => {
+    await openReady(WIDE, LOOK)
+    over('Alder extendable', 'touch')
+    await frame()
+    await expect.poll(isStill).toBe(true)
+    expect(scales()).toEqual(['none', 'none'])
+  })
+})
+
 describe('a product that is dragged out of a card', () => {
+  it('that is moved with the keyboard goes back with Escape, and the card stays', async () => {
+    await openReady(WIDE, LOOK)
+    await press(at(75, 50))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await vi.waitFor(() =>
+      expect(
+        inCard('Alder extendable').getAttribute('aria-describedby'),
+      ).toBeTruthy(),
+    )
+    inCard('Alder extendable').focus()
+    await userEvent.keyboard(' ')
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain('picked up, position 1 of 2'),
+    )
+    await userEvent.keyboard('{Escape}')
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-dnd-dragging]')).toBeNull(),
+    )
+    expect(card()).toBeVisible()
+    expect(saved).not.toHaveBeenCalled()
+  })
+
+  it('has its label inside the window at any edge', async () => {
+    const tall = lookOf([{ x: 50, y: 98, products: [LAMP] }], [400, 800])
+    await openReady(TABLET, tall)
+    await press(at(50, 98))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+    // The image moved up above the sheet, so it is at the top of the window.
+    const to = {
+      x: boxOf(stage()).right - 6,
+      y: boxOf(get('main > header')).bottom + 4,
+    }
+    await drag(mouse, middleOf(inCard('Kupol')), to)
+    await vi.waitFor(() => expect(label()?.textContent).toBe('New point'))
+    const { left, right, top } = boxOf(label() as Element)
+    expect(top).toBeGreaterThan(to.y)
+    expect(right).toBeLessThan(to.x)
+    expect(left).toBeGreaterThanOrEqual(0)
+    await userEvent.keyboard('{Escape}')
+    await mouse.up(to)
+  })
+
+  it('makes no point over the bar, where the image goes under it', async () => {
+    await openReady(
+      PHONE,
+      lookOf([{ x: 50, y: 95, products: [LAMP] }], [500, 700]),
+    )
+    await showImage()
+    point(1).click()
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+    const { x } = middleOf(stage())
+    const bar = boxOf(get('[role=tablist]'))
+    const to = { x, y: bar.top + bar.height / 2 }
+    // The image is there, and nobody sees it.
+    expect(boxOf(stage()).top).toBeLessThan(to.y)
+    await drag(mouse, middleOf(inCard('Kupol')), to)
+    expect(label()).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    await mouse.up(to)
+  })
+
   it('goes to another point, which can be undone', async () => {
     await openReady(WIDE, LOOK)
     await press(at(75, 50))
@@ -604,6 +801,55 @@ describe('the sizes', () => {
     expect(box.right).toBeLessThanOrEqual(1230)
     expect(box.bottom).toBeLessThanOrEqual(700)
     expect(box.left).toBeGreaterThanOrEqual(400)
+  })
+
+  it.each([
+    ['over it', 85],
+    ['under it', 15],
+  ])('has the card %s where neither side has room', async (_, y) => {
+    await openReady([1000, 700], lookOf([{ x: 50, y, products: [LAMP] }]))
+    await press(at(50, y))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    const [box, drawn] = [boxOf(card()), boxOf(point(1))]
+    if (y > 50) expect(box.bottom).toBeLessThanOrEqual(drawn.top)
+    else expect(box.top).toBeGreaterThanOrEqual(drawn.bottom)
+    expect(box.left).toBeGreaterThanOrEqual(400)
+    expect(box.right).toBeLessThanOrEqual(1000)
+  })
+
+  it('has the card of a new point next to it, and it follows a scroll', async () => {
+    await openReady(WIDE, lookOf([], VERY_WIDE))
+    await press({ ...middleOf(stage()), x: 700 })
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    const box = card().parentElement?.parentElement as Element
+    expect(getComputedStyle(box).opacity).toBe('1')
+    const { left } = boxOf(card())
+    scrollerNow().scrollLeft += 100
+    await vi.waitFor(() =>
+      expect(boxOf(card()).left).toBeCloseTo(left - 100, 0),
+    )
+  })
+
+  it('moves the image nowhere for a point that is seen over the sheet', async () => {
+    await openReady(
+      TABLET,
+      lookOf([{ x: 50, y: 2, products: [LAMP] }], [400, 800]),
+    )
+    const before = boxOf(stage())
+    await press(at(50, 4))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+    expect(boxOf(stage()).top).toBe(before.top)
+  })
+
+  it('keeps its sizes under the picker, where nobody sees or reaches it', async () => {
+    await openReady(WIDE, LOOK)
+    const before = boxOf(stage())
+    await page.getByRole('button', { name: 'Add products' }).click()
+    await expect.element(page.getByRole('searchbox')).toBeVisible()
+    expect(stage().checkVisibility({ visibilityProperty: true })).toBe(false)
+    expect(stage().closest('[inert]')).not.toBeNull()
+    expect(boxOf(stage()).toJSON()).toEqual(before.toJSON())
   })
 
   it('opens a sheet in 850 px, and the image keeps its size with the point over it', async () => {
