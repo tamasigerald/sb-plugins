@@ -239,6 +239,14 @@ describe('changing the image with points', () => {
     expect(saved).toEqual([])
   })
 
+  it('asks when it is another file with the same ID, as in the Sandbox', async () => {
+    serve()
+    const { user, choose } = open({ content: LOOK })
+    await user.click(button('Change image'))
+    await choose(assetOf({ ...CHAIR, id: TABLE.id }))
+    expect(image()).toHaveAccessibleName('New image, chair.png')
+  })
+
   it('can still be undone in the page of the modal, and after it', async () => {
     const { user, saved } = await change()
     await user.click(button('Remove points'))
@@ -451,6 +459,8 @@ describe('an image that can’t be loaded', () => {
     )
     fireEvent.error(image())
     expect(image()).toHaveAttribute('src', TABLE.filename)
+    // Not said to a screen reader either, which hears it a moment later.
+    await wait()
     expect(screen.queryByText(/can’t be loaded/)).toBeNull()
     fireEvent.error(image())
     expect(screen.getByText(/image can’t be loaded.*another/)).toBeVisible()
@@ -485,6 +495,16 @@ describe('a wrong option', () => {
     await user.click(button('Change image'))
     await choose(assetOf(CHAIR))
     expect(saved).toEqual([{ ...UNPLACED, image: CHAIR }])
+  })
+
+  it('is what the field says when the proxy is down too', async () => {
+    const network = serve()
+    network.answer = noAnswer
+    open({ content: LOOK, options: { view: 'grid' } })
+    await wait()
+    expect(network.asked).not.toEqual([])
+    expect(button('Edit look')).toBeDisabled()
+    expect(button('Edit look')).toHaveAccessibleDescription(/option view/)
   })
 
   it('doesn’t ask for an image when there is none', () => {

@@ -90,7 +90,7 @@ export const useLook = ({
       const now = story.latest()
       if (typeof now === 'string') return
       if (!now) {
-        story.save({ view: view ?? 'list', image, products: [], points: [] })
+        story.save({ view: 'list', image, products: [], points: [] })
         return
       }
       const next = withImage(now, image, points)
