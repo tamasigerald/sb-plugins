@@ -320,7 +320,11 @@ describe('dragged out of the list', () => {
     await slide(mouse, from, out)
     await mouse.up(out)
     await vi.waitFor(() => expect(told).toHaveBeenLastCalledWith('leave'))
-    expect(document.querySelector('[data-dnd-placeholder]')).toBeNull()
+    // The list is drawn again a moment later, and nothing goes back to it until then.
+    while (document.querySelector('[data-dnd-placeholder]')) {
+      expect(document.querySelector('[data-dnd-dropping]')).toBeNull()
+      await frame()
+    }
   })
 
   it('keeps the order when it leaves so fast that the rows are still moved', async () => {
@@ -348,7 +352,7 @@ describe('dragged out of the list', () => {
     await willLand('Alder', 1)
     await mouse.up(lower)
     await vi.waitFor(() => expect(told).toHaveBeenLastCalledWith('leave'))
-    expect(order()).toEqual(NAMES)
+    await vi.waitFor(() => expect(order()).toEqual(NAMES))
     expect(reordered).not.toHaveBeenCalled()
   })
 

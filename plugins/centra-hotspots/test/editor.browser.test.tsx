@@ -76,6 +76,10 @@ const stage = () => get('[data-slot=image-stage]')
 const card = () => get('[data-slot=point-card]')
 const point = (number: number) => get('[data-slot=point]', number - 1)
 const label = () => document.querySelector('[data-slot=drop-label]')
+/** React draws what a drag changes a moment after the pointer moves. */
+const labelSays = (text: string) =>
+  vi.waitFor(() => expect(label()?.textContent).toBe(text))
+const labelIsGone = () => vi.waitFor(() => expect(label()).toBeNull())
 const middleOf = (element: Element): Pixels => {
   const { x, y, width, height } = boxOf(element)
   return { x: x + width / 2, y: y + height / 2 }
@@ -197,6 +201,9 @@ beforeEach(async () => {
   await document.fonts.load('14px "Roboto Variable"')
 })
 afterEach(async () => {
+  // What a failed test still drags would make the next ones fail too.
+  await userEvent.keyboard('{Escape}')
+  await mouse.up({ x: 0, y: 0 })
   document.documentElement.classList.remove('dark')
   vi.unstubAllGlobals()
   await setTouch(false)
@@ -414,10 +421,12 @@ describe('a product that is dragged from the list', () => {
     await openReady(WIDE, LOOK)
     const to = at(50, 80)
     await drag(mouse, middleOf(handle('Alder dining')), to)
-    expect(label()?.textContent).toBe('New point')
-    expect(middleOf(get('[data-slot=dropped-point] > span')).x).toBeCloseTo(
-      to.x,
-      0,
+    await labelSays('New point')
+    await vi.waitFor(() =>
+      expect(middleOf(get('[data-slot=dropped-point] > span')).x).toBeCloseTo(
+        to.x,
+        0,
+      ),
     )
     expect(getComputedStyle(stage()).outlineStyle).toBe('solid')
     await mouse.up(to)
@@ -432,7 +441,7 @@ describe('a product that is dragged from the list', () => {
         /^Alder dining.* added to point 3$/,
       ),
     )
-    await vi.waitFor(() => expect(label()).toBeNull())
+    await labelIsGone()
     expect(getComputedStyle(stage()).outlineStyle).toBe('none')
   })
 
@@ -458,12 +467,12 @@ describe('a product that is dragged from the list', () => {
     await openReady(WIDE, LOOK)
     const { x, y } = at(25, 50)
     await drag(mouse, middleOf(handle('Alder dining')), { x: x + 27, y })
-    expect(label()?.textContent).toBe('Add to point 1')
+    await labelSays('Add to point 1')
     await slide(mouse, { x: x + 27, y }, { x: x + 30, y })
-    expect(label()?.textContent).toBe('New point')
+    await labelSays('New point')
     await userEvent.keyboard('{Escape}')
     await mouse.up({ x: x + 30, y })
-    await vi.waitFor(() => expect(label()).toBeNull())
+    await labelIsGone()
     expect(saved).not.toHaveBeenCalled()
   })
 
@@ -474,8 +483,10 @@ describe('a product that is dragged from the list', () => {
     const circle = middleOf(get('[data-slot=new-point] > span'))
     const to = { x: circle.x - 20, y: circle.y + 15 }
     await drag(mouse, middleOf(handle('Alder dining')), to)
-    expect(label()?.textContent).toBe('New point')
-    expect(middleOf(get('[data-slot=dropped-point] > span'))).toEqual(circle)
+    await labelSays('New point')
+    await vi.waitFor(() =>
+      expect(middleOf(get('[data-slot=dropped-point] > span'))).toEqual(circle),
+    )
     await mouse.up(to)
     await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce())
     expect(lastPoints()).toEqual([
@@ -503,9 +514,9 @@ describe('a product that is dragged from the list', () => {
     await openReady(WIDE, LOOK)
     const from = middleOf(handle('Alder extendable'))
     await drag(mouse, from, at(75, 50))
-    expect(label()?.textContent).toBe('Already in point 2')
+    await labelSays('Already in point 2')
     await mouse.up(at(75, 50))
-    await vi.waitFor(() => expect(label()).toBeNull())
+    await labelIsGone()
     expect(saved).not.toHaveBeenCalled()
   })
 
@@ -555,7 +566,7 @@ describe('a product that is dragged from the list', () => {
     await drag(mouse, from, { x: box.left - 8, y: box.top + 100 })
     expect(label()).toBeNull()
     await slide(mouse, { x: box.left - 8, y: box.top + 100 }, middleOf(stage()))
-    expect(label()?.textContent).toBe('New point')
+    await labelSays('New point')
     await userEvent.keyboard('{Escape}')
     await mouse.up(middleOf(stage()))
   })
@@ -644,11 +655,13 @@ describe('a product that is dragged out of a card', () => {
       y: boxOf(get('main > header')).bottom + 4,
     }
     await drag(mouse, middleOf(inCard('Kupol')), to)
-    await vi.waitFor(() => expect(label()?.textContent).toBe('New point'))
-    const { left, right, top } = boxOf(label() as Element)
-    expect(top).toBeGreaterThan(to.y)
-    expect(right).toBeLessThan(to.x)
-    expect(left).toBeGreaterThanOrEqual(0)
+    await labelSays('New point')
+    await vi.waitFor(() => {
+      const { left, right, top } = boxOf(label() as Element)
+      expect(top).toBeGreaterThan(to.y)
+      expect(right).toBeLessThan(to.x)
+      expect(left).toBeGreaterThanOrEqual(0)
+    })
     await userEvent.keyboard('{Escape}')
     await mouse.up(to)
   })
@@ -668,7 +681,7 @@ describe('a product that is dragged out of a card', () => {
     // The image is there, and nobody sees it.
     expect(boxOf(stage()).top).toBeLessThan(to.y)
     await drag(mouse, middleOf(inCard('Kupol')), to)
-    expect(label()).toBeNull()
+    await labelIsGone()
     await userEvent.keyboard('{Escape}')
     await mouse.up(to)
   })
@@ -678,7 +691,7 @@ describe('a product that is dragged out of a card', () => {
     await press(at(75, 50))
     await vi.waitFor(() => expect(card()).toBeVisible())
     await drag(mouse, middleOf(inCard('Alder extendable')), at(25, 50))
-    expect(label()?.textContent).toBe('Move to point 1')
+    await labelSays('Move to point 1')
     await mouse.up(at(25, 50))
     await vi.waitFor(() =>
       expect(lastPoints()?.map(({ products }) => products)).toEqual([
