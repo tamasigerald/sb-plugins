@@ -90,6 +90,14 @@ export type PickerList = {
   showMore: () => void
 }
 
+/** Nothing more can be picked, for a reason that isn't how many are. */
+export type PickerFull = {
+  /** What to do about it. It takes the place of the count of the results. */
+  text: string
+  /** The IDs that still can be, such as the ones that are elsewhere already. */
+  except: ReadonlySet<number>
+}
+
 export type PickerProps<Item extends PickerItem = PickerItem> = {
   /** The search, to give it the focus when the modal opens. */
   searchRef?: Ref<HTMLInputElement>
@@ -107,6 +115,7 @@ export type PickerProps<Item extends PickerItem = PickerItem> = {
    * picking a result replaces it.
    */
   max?: number
+  full?: PickerFull
   /** What is wrong with how many are picked: "Pick 1 more." */
   pickedProblem?: string
   onPick: (item: Item) => void
@@ -128,6 +137,7 @@ export function Picker<Item extends PickerItem>({
   picked,
   pickedKind = kind,
   max,
+  full,
   pickedProblem,
   onPick,
   onRemove,
@@ -183,6 +193,7 @@ export function Picker<Item extends PickerItem>({
         }
         count={picked.length}
         max={pickedKind === kind ? max : undefined}
+        full={full}
         // The results are the items of the same list.
         onPick={(item) => pick(item as Item)}
         onRemove={onRemove}

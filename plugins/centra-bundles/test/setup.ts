@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { toast } from 'ui/lib/toast'
 import { afterEach, vi } from 'vitest'
 
@@ -17,6 +17,9 @@ window.matchMedia ??= (query) =>
 document.getAnimations ??= () => []
 Element.prototype.getAnimations ??= () => []
 Element.prototype.scrollIntoView ??= () => {}
+
+// What the tests wait for can take over a second in CI. It ends as soon as it comes.
+configure({ asyncUtilTimeout: 5000 })
 
 afterEach(() => {
   cleanup()

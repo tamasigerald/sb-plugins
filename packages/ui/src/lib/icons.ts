@@ -8,10 +8,12 @@ export {
   InfoIcon,
   LayersIcon,
   LayoutGridIcon,
+  MapPinIcon,
   PackageIcon,
   PlusIcon,
   RefreshCwIcon,
   Rows3Icon,
   Trash2Icon,
   TriangleAlertIcon,
+  XIcon,
 } from 'lucide-react'

@@ -19,16 +19,18 @@ const ASSETS = /^a2?(-[a-z]+)?\.storyblok\.com$|^a2?\.storyblokchina\.cn$/
 const CAN_SHRINK = /\.(avif|jpe?g|png|webp)$/i
 /** The widest field, on a screen with two pixels for each one. */
 const WIDEST = 900
+/** The widest modal, on the same screen. */
+export const WIDEST_EDITOR = 2400
 
 /** What to load, in this order: the next one is for when one can't be loaded. */
-export const sourcesOf = (filename: string) => {
+export const sourcesOf = (filename: string, widest = WIDEST) => {
   const url = urlOf(filename)
   const canShrink =
     url && ASSETS.test(url.hostname) && !url.search && !url.hash
       ? CAN_SHRINK.test(url.pathname)
       : false
   return canShrink
-    ? [`${filename}/m/${WIDEST}x0/filters:no_upscale()`, filename]
+    ? [`${filename}/m/${widest}x0/filters:no_upscale()`, filename]
     : [filename]
 }
 

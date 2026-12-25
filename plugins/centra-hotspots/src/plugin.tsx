@@ -46,7 +46,7 @@ export function Plugin({ data, actions }: Props) {
     setModalOpen: actions.setModalOpen,
   })
   const { options, problem: wrongOption } = readOptions(data.options)
-  const { saved, hasNotices, setImage } = useLook({
+  const { saved, hasNotices, setImage, ...changes } = useLook({
     content: data.content,
     language,
     view: options.view,
@@ -98,6 +98,12 @@ export function Plugin({ data, actions }: Props) {
     return (
       <>
         <Modal
+          ask={catalogue.ask}
+          catalogue={catalogue}
+          options={options}
+          look={look && { ...look, view: options.view ?? look.view }}
+          changes={changes}
+          problem={problem}
           isQa={isQa}
           version={version}
           newVersion={newVersion}

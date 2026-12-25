@@ -11,13 +11,17 @@ type State = {
 }
 
 /** Loading an image, with what its place needs to know before it is there. */
-export const useImageFile = (filename: string, onBroken: () => void) => {
+export const useImageFile = (
+  filename: string,
+  onBroken: () => void,
+  widest?: number,
+) => {
   const [stored, setStored] = useState<State>()
   const state =
     stored?.filename === filename
       ? stored
       : { filename, attempt: 0, isLoaded: false }
-  const sources = sourcesOf(filename)
+  const sources = sourcesOf(filename, widest)
   const src = sources[state.attempt]
   return {
     src,

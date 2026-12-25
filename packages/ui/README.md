@@ -28,10 +28,11 @@ To add a control, run `bunx shadcn@latest add <name>` in this folder, and then g
 | Component | What it does |
 |---|---|
 | `modal-frame` | The bar with the title and "Done", Escape, and the last line. Everything inside measures itself with container queries, so a component used outside it needs a parent with `@container` |
-| `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row. A plugin can make its own handle with `useSortableItem`. After a number is typed with Enter, the list scrolls to the item |
+| `sortable-list` | Orders with the pointer, a finger, the keyboard or a number. Its children are a function that puts a `SortableHandle`, a `SortablePosition` and the item in each row. A plugin can make its own handle with `useSortableItem`. After a number is typed with Enter, the list scrolls to the item. With `outside`, an item can also be dropped in a place that isn't the list, such as an image: that place says at each move whether it takes the item, and shows it meanwhile |
 | `section-header` | The line above a list. Without a title, it is loading. Where it is sticky, what scrolls needs `scroll-pt-12`, so that no item stops under it, nor its outline |
 | `field-button` | What opens the modal: what the field has, the QA mark, and an error in the place of the text under it, with "Try again" when that can help |
-| `product-row`, `product-card` | A product, in a list or alone, and a product that is dragged as a whole in a `sortable-list` with the layout `grid`. That list takes its class from `GRID` in `lib/sortable`. A row is also for what has no picture, with `hasPicture={false}`, and where the list says once why its items are missing, with `hasReason={false}`. `LoadingProduct` has its shape until the data arrives |
+| `product-row`, `product-card` | A product, in a list or alone, and a product that is dragged as a whole in a `sortable-list` with the layout `grid`. That list takes its class from `GRID` in `lib/sortable`. A row is also for what has no picture, with `hasPicture={false}`, and where the list says once why its items are missing, with `hasReason={false}`. What else a plugin says of a product goes under its texts, with `under`. `LoadingProduct` has its shape until the data arrives |
+| `check-row` | A row with a box, which all of the row ticks. When it can't be ticked, it keeps the focus and says why |
 | `marks` | New, missing with its reason, QA, and the markets that don't sell an item |
 | `picture` | The picture of a product, or an icon when there is none or it can't be loaded |
 | `search` | Escape clears it first, and then closes the modal |
@@ -56,10 +57,10 @@ A plugin with a modal calls `useFieldPlugin({ enablePortalModal: true })`, so St
 
 - `kind` has the words of what is listed, and whether it has a picture and a price.
 - `list` is what can be picked: its state, its search, its filters and its pages. Give it the results of the search before with `isSearching` until the new ones arrive, and never an answer to an old search.
-- `picked` is the selection in its order, with `onPick`, `onRemove` and `onReorder`. `max` stops the picking and says why, unless what is picked is of another kind: then picking replaces it.
+- `picked` is the selection in its order, with `onPick`, `onRemove` and `onReorder`. `max` stops the picking and says why, unless what is picked is of another kind: then picking replaces it. `full` stops it for another reason, such as a limit of something bigger than the selection, and says which items can still be picked.
 - `types` adds a tab for each type. Without it there is no choice, as in a plugin that only has products. `pickedKind` is for a selection whose type isn't the one that is listed.
 
-`plugins/centra-picker/src/use-results.ts` is how a plugin fills `list` from the proxy, and `demo/src/picking.tsx` the smallest use of the component.
+`hooks/use-results` fills `list` from the proxy, and `demo/src/picking.tsx` is the smallest use of the component.
 
 ### Reading Centra
 
@@ -75,6 +76,7 @@ These files are for the plugins that read a store through [`sb-centra-proxy`](..
 | `lib/item-options`, `lib/limits` | The options `save`, `min` and `max`: how each one is read, and what to say of a limit that is broken and of the missing items |
 | `lib/saved-items` | The items that a story has, checked, and what to say when they can’t be read |
 | `lib/catalogue`, `hooks/use-catalogue` | Reading the items of a selection, what the connection supports, and the copies of `save` |
+| `hooks/use-results`, `lib/results` | What can be picked of a type, with its search, its filters and its pages. `hooks/use-products` asks Centra for the products of a search, and `hooks/use-names` reads every name of the other types. Both only use the latest answer |
 | `lib/item-rows` | The name of an item, and how it is shown in a row, also when it is missing |
 
 ### The version line

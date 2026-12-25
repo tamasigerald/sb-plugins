@@ -76,6 +76,9 @@
   --shadow-lift:
     0 0 0 1px var(--sb-edge), 0 2px 6px rgb(var(--sb-shade) / 0.08),
     0 12px 24px -6px rgb(var(--sb-shade) / 0.18);
+
+  /* The one of `MOTION` in lib/sortable.ts. */
+  --ease-settle: cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* Sonner reads this one by its name. */

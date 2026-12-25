@@ -3,13 +3,19 @@ import {
   addToLook,
   addToPoint,
   type Look,
-  putPointsBack,
+  makePoint,
+  moveToPoint,
+  orderLook,
+  orderPoint,
   readLook,
   removeFromLook,
   removeFromPoint,
   toImage,
   unplacedOf,
   withImage,
+  withKeys,
+  withKeysOf,
+  withoutKeys,
 } from '../src/look'
 
 const IMAGE = {
@@ -81,6 +87,21 @@ describe('the products and the points', () => {
     ])
     expect(removeFromPoint(look, 1, 101).points).toHaveLength(1)
   })
+
+  it('a new point is inside the image, with one decimal', () => {
+    const { points } = makePoint(LOOK, { x: 33.333, y: -4 }, 103)
+    expect(points[2]).toEqual({ x: 33.3, y: 0, products: [103] })
+  })
+
+  it('a product that goes to the point where it is stays there', () => {
+    expect(moveToPoint(LOOK, 0, 101, 0)).toEqual(LOOK)
+  })
+
+  it('a new order never loses a product that it doesn’t have', () => {
+    const { products } = orderLook(LOOK, [103, 104, 101])
+    expect(products.map(({ id }) => id)).toEqual([103, 101, 102])
+    expect(orderPoint(LOOK, 0, [101]).points[0]?.products).toEqual([101, 102])
+  })
 })
 
 describe('another image', () => {
@@ -90,20 +111,31 @@ describe('another image', () => {
     expect(look).toEqual({ ...LOOK, image: OTHER, points: [] })
     expect(unplacedOf(look)).toEqual([101, 102, 103])
   })
+})
 
-  it('gets the removed points back, with the products that are still there', () => {
-    const look = {
-      ...withImage(LOOK, OTHER, 'remove'),
-      products: [{ id: 102 }],
-      points: [{ x: 1, y: 2, products: [102] }],
-    }
-    expect(putPointsBack(look, LOOK.points)?.points).toEqual([
-      { x: 24.5, y: 61, products: [102] },
-      { x: 1, y: 2, products: [102] },
-    ])
-    expect(
-      putPointsBack({ ...look, products: [] }, LOOK.points),
-    ).toBeUndefined()
+describe('the key of a point', () => {
+  const keysOf = ({ points }: Look) => points.map(({ key }) => key)
+
+  it('is its own, stays with it, and never reaches the story', () => {
+    const look = withKeys(LOOK)
+    const [one, two] = keysOf(look)
+    expect(one).not.toBe(two)
+    expect(keysOf(withKeys(look))).toEqual([one, two])
+    expect(withoutKeys(look)).toEqual(LOOK)
+    for (const point of withoutKeys(look).points)
+      expect(point).not.toHaveProperty('key')
+  })
+
+  it('is another one when two points have the same', () => {
+    const points = LOOK.points.map((point) => ({ ...point, key: 5 }))
+    const [one, two] = keysOf(withKeys({ ...LOOK, points }))
+    expect(one).toBe(5)
+    expect(two).not.toBe(5)
+  })
+
+  it('can be known before the point is saved', () => {
+    const look = makePoint(withKeys(LOOK), { x: 1, y: 2, key: 7 }, 103)
+    expect(keysOf(withKeys(look)).at(-1)).toBe(7)
   })
 })
 
@@ -222,5 +254,41 @@ describe('an asset of Storyblok', () => {
     ['one without an ID', asset({ id: null })],
   ])('is refused when it is %s', (_, value) => {
     expect(toImage(value)).toBeUndefined()
+  })
+})
+
+describe('the points of a look that comes from outside', () => {
+  const [ONE, TWO] = [
+    { x: 10, y: 10, products: [101], key: 1 },
+    { x: 10, y: 10, products: [102], key: 2 },
+  ]
+  const keysOf = (points: Look['points']) =>
+    withKeysOf({ ...LOOK, points }, [ONE, TWO]).points.map(({ key }) => key)
+
+  it.each([
+    ['their place and their products', [{ ...TWO }, { ...ONE }], [2, 1]],
+    [
+      'their place, when their products changed',
+      [
+        { ...ONE, products: [103] },
+        { ...ONE, products: [101] },
+      ],
+      [2, 1],
+    ],
+    ['their products, when they moved', [{ ...TWO, x: 90 }], [2]],
+  ])('are known by %s', (_, points, keys) => {
+    const read = points.map(({ key: _, ...point }) => point)
+    expect(keysOf(read)).toEqual(keys)
+  })
+
+  it('are known by their place before their products', () => {
+    const points = [{ x: 10, y: 10, products: [102] }]
+    const known = [ONE, { ...TWO, x: 90 }]
+    const { points: read } = withKeysOf({ ...LOOK, points }, known)
+    expect(read[0]?.key).toBe(1)
+  })
+
+  it('are new when nothing is the same', () => {
+    expect(keysOf([{ x: 1, y: 1, products: [103] }])).toEqual([undefined])
   })
 })

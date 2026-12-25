@@ -455,10 +455,11 @@ describe('the most that is allowed', () => {
     )
     // The line over the results says it.
     expect(why).not.toBeVisible()
-    change(network, isSearch, noAnswer)
+    const release = hold(network, isSearch, noAnswer)
     await user.click(button(/^Get fresh data from Centra/))
     expect(statusLine()).toBe('Getting fresh data…')
     expect(outfit).toHaveAccessibleDescription(FULL)
+    release()
     await says(STOPPED.down)
     expect(outfit).toHaveAccessibleDescription(FULL)
     expect(why).toBeVisible()
@@ -1079,9 +1080,11 @@ describe('fresh data', () => {
     await user.click(button('Show 25 more'))
     await waitFor(() => expect(results()).toHaveLength(50))
     network.asked.length = 0
+    const release = hold(network, isSearch)
     await user.click(fresh())
     await says('Getting fresh data…')
     expect(results()).toHaveLength(50)
+    release()
     await heard('The list is up to date')
     expect(results()).toHaveLength(50)
     // The health is never remembered.
@@ -1253,8 +1256,10 @@ describe('fresh data', () => {
     await user.click(tab('Categories'))
     expect(statusLine()).toBe('120 categories')
     works()
+    const release = hold(network, isOf('categories'))
     await user.click(fresh())
     expect(statusLine()).toBe('Getting fresh data…')
+    release()
     await heard('The list is up to date')
     expect(statusLine()).toBe('120 categories')
 
@@ -1382,9 +1387,11 @@ describe('fresh data', () => {
 
     await user.click(tab('Brands'))
     await says(/^\d\d+ brands$/)
-    change(network, isOf('brands'), one({ id: 7, name: 'New', uri: 'new' }))
+    const brand = one({ id: 7, name: 'New', uri: 'new' })
+    const release = hold(network, isOf('brands'), brand)
     await user.click(fresh())
     expect(statusLine()).toBe('Getting fresh data…')
+    release()
     await says(/^1 brand$/)
   })
 

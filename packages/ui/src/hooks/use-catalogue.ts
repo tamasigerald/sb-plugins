@@ -269,6 +269,8 @@ export const useCatalogue = (
     offered,
     /** What keeps the editor from picking. */
     problem,
+    /** Why the last question failed, for the short texts of `STOPPED`. */
+    failure: known.problem,
     /** What picking something of another type corrects. */
     typeProblem,
     isTrying,

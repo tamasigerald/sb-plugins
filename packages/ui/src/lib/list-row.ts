@@ -1,5 +1,8 @@
 import { cn } from 'cn'
 
+/** A `CheckRow`, also while it loads. */
+export const CHECK_ROW = 'flex min-h-14 items-center gap-3 py-1.5'
+
 /** What is pressed in a list of a `ListPane`. Its focus line is inside. */
 export const listRow = (isOn = false, className?: string) =>
   cn(

@@ -1,8 +1,9 @@
 import { cn } from 'cn'
-import { CheckIcon, ChevronRightIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import { type Ref, useId, useLayoutEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '#components/button'
+import { CheckRow } from '#components/check-row'
 import {
   ListFilter,
   ListPane,
@@ -12,6 +13,7 @@ import {
   ShowMore,
 } from '#components/list-pane'
 import type {
+  PickerFull,
   PickerItem,
   PickerKind,
   PickerList,
@@ -21,7 +23,7 @@ import { LoadingProduct, ProductRow } from '#components/product-row'
 import { EmptyState, ErrorState } from '#components/states'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#components/tabs'
 import { announce } from '#lib/announce'
-import { listRow } from '#lib/list-row'
+import { CHECK_ROW } from '#lib/list-row'
 import { canTryAgain, PROXY_PROBLEMS, STOPPED } from '#lib/proxy'
 
 /** What the proxy accepts. */
@@ -30,7 +32,6 @@ const LONGEST_SEARCH = 200
 /** The width of each name that is loading, so they don't look like a table. */
 const NAMES = [120, 167, 104, 151, 138, 175, 112, 159, 96, 143, 130, 170]
 
-const ROW = 'flex min-h-14 items-center gap-3 py-1.5'
 /** There is room for it: a result has nothing at its other end. */
 const GAP = '@max-xs:gap-x-2.5'
 
@@ -53,51 +54,22 @@ function ResultRow({ item, kind, isPicked, blockedBy, onChange }: RowProps) {
   const { name, detail, picture, price, notSoldIn } = item
   return (
     <li className="px-1">
-      <label
-        className={listRow(
-          false,
-          cn(
-            ROW,
-            // Two quick presses would select its text.
-            'select-none has-focus-visible:outline-2 has-focus-visible:outline-ring has-focus-visible:-outline-offset-2',
-            blockedBy &&
-              'cursor-default! text-muted-foreground hover:bg-transparent active:bg-transparent [&_[data-slot=not-sold-in]]:text-muted-foreground [&_[data-slot=picture]]:opacity-50',
-          ),
-        )}
+      <CheckRow
+        data-result={item.id}
+        checked={isPicked}
+        blockedBy={blockedBy}
+        onCheckedChange={onChange}
       >
-        <span className="relative size-4.5 shrink-0">
-          <input
-            type="checkbox"
-            data-result={item.id}
-            checked={isPicked}
-            // It keeps the focus, and says why.
-            aria-disabled={blockedBy ? true : undefined}
-            aria-describedby={blockedBy}
-            onChange={(event) => onChange(event.target.checked)}
-            className={cn(
-              'peer block size-full cursor-[inherit] appearance-none rounded-sm border border-faint bg-background outline-none transition-[background-color,border-color] duration-150 ease-out checked:border-primary checked:bg-primary forced-colors:appearance-auto',
-              blockedBy && 'border-border bg-muted',
-            )}
-          />
-          <CheckIcon
-            aria-hidden
-            strokeWidth={3}
-            className="pointer-events-none absolute inset-0 m-auto size-3.5 text-primary-foreground opacity-0 peer-checked:opacity-100 forced-colors:hidden"
-          />
-        </span>
-        {/* The row measures itself with this, and not with the whole modal. */}
-        <span className="@container min-w-0 flex-1">
-          <ProductRow
-            name={name}
-            detail={detail}
-            picture={picture}
-            price={price}
-            notSoldIn={notSoldIn}
-            hasPicture={kind.hasPicture}
-            className={GAP}
-          />
-        </span>
-      </label>
+        <ProductRow
+          name={name}
+          detail={detail}
+          picture={picture}
+          price={price}
+          notSoldIn={notSoldIn}
+          hasPicture={kind.hasPicture}
+          className={GAP}
+        />
+      </CheckRow>
     </li>
   )
 }
@@ -110,7 +82,7 @@ function LoadingResults({ kind }: { kind: PickerKind }) {
           key={width}
           className="px-1"
         >
-          <div className={cn(ROW, 'px-3')}>
+          <div className={cn(CHECK_ROW, 'px-3')}>
             <span className="size-4.5 shrink-0 rounded-sm border" />
             <span className="@container min-w-0 flex-1">
               <LoadingProduct
@@ -141,6 +113,7 @@ type Props = {
   count: number
   /** Not when what is picked is of another kind. */
   max?: number
+  full?: PickerFull
   onPick: (item: PickerItem) => void
   onRemove: (item: PickerItem) => void
   onShowSelection: () => void
@@ -158,6 +131,7 @@ export function PickerResults({
   picked,
   count,
   max,
+  full,
   onPick,
   onRemove,
   onShowSelection,
@@ -169,8 +143,9 @@ export function PickerResults({
   const whyFullId = useId()
   const { one, many } = kind
 
-  const isFull = max !== undefined && count >= max
-  const whyFull = isFull ? fullText(count, max) : undefined
+  const whyFull =
+    full?.text ??
+    (max !== undefined && count >= max ? fullText(count, max) : undefined)
 
   /** The other buttons for it go away, and the focus would go with them. */
   const andFocusFresh = (change: () => void) => () => {
@@ -310,16 +285,18 @@ export function PickerResults({
         >
           {list.items.map((item) => {
             const isPicked = picked.has(item.id)
+            const isBlocked =
+              whyFull !== undefined && !isPicked && !full?.except.has(item.id)
             return (
               <ResultRow
                 key={item.id}
                 item={item}
                 kind={kind}
                 isPicked={isPicked}
-                blockedBy={isFull && !isPicked ? whyFullId : undefined}
+                blockedBy={isBlocked ? whyFullId : undefined}
                 onChange={(isNow) => {
                   if (!isNow) onRemove(item)
-                  else if (whyFull) announce(whyFull)
+                  else if (isBlocked) announce(whyFull)
                   else onPick(item)
                 }}
               />

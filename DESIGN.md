@@ -68,21 +68,22 @@ The modal of `centra-hotspots` has the list of products on the left and the imag
 
 - **The list** has the order of the list view. A row has its handle, its position, the product and the button that removes it from the look. Under the product are the numbers of its points, or the mark "Unplaced". A number opens its point, and pointing at a row lights its points on the image.
 - **A press on the image** makes a point there, a dashed circle with a plus, and opens its card. The card asks "What is here?" and has the products of the look to tick. The unplaced ones are first, with their mark, because they are what is usually looked for. The others follow in the order of the look, and say where they already are: "In points 1 and 3". Under them, "Add from Centra" opens the picker for that point. A point isn't saved until it has a product, and goes away if its card is closed without one.
-- **The card of a point** is next to it, on the side that has room, and covers a part of the image. The products of the point are on top, in its own order, with a handle and a "×" that takes them out of the point and not out of the look. The others are under "Add to this point". While a card is open, a press on the image only closes it.
-- **Dragging a product** from the list to the image makes a point, and to a point adds it there. The image then has an outline in the primary colour, and a label next to the pointer says what a drop does: "New point", "Add to point 4" or "Already in point 4". A product that is dragged out of a card leaves that point: "Move to point 4". It stays in the other ones.
+- **The card of a point** is next to it, on the side that has room, and covers a part of the image. The products of the point are on top, in its own order, with a handle and a "×" that takes them out of the point and not out of the look. The others are under "Add to this point", a line that stays at the bottom of the card until they are seen. While a card is open, a press on the image only closes it.
+- **Dragging a product** from the list to the image makes a point, and to a point adds it there. The image then has an outline in the colour of the focus, which is also seen in the dark theme, and a label next to the pointer says what a drop does: "New point", "Add to point 4" or "Already in point 4". A product that is dragged out of a card leaves that point: "Move to point 4". It stays in the other ones. On the dashed circle of a new point, it is its first product.
 - **Dragging a point** moves it. Two points never become one.
 - **Points that are close:** the nearest to the pointer is selected, and pressing again selects the next one. The selected one is on top and keeps the pointer, so it can be dragged away from the others.
 - **A point at an edge** is drawn whole, and is saved at the exact place.
 - **A missing product** has its usual mark in the list and in the card, and its points have a warning mark.
-- **The switch** between "List" and "Points" is over the image. In the list view the image has no points, and says so: "Shown as a list" and "The 5 points are kept, and shoppers don’t see them." When the installer has fixed the view, the switch isn't there.
+- **The switch** between "List" and "Points" is over the image. In the list view the image has no points, and says so: "Shown as a list" and "The 5 points are kept, but not shown." The picture is older, and has a longer text that moves the switch on a phone of 375 px. When the installer has fixed the view, the switch isn't there.
 - **A very wide image** keeps a height where a point can be pressed, and scrolls sideways, also when a drag reaches its edge.
 - **Where the modal is narrower than 960 px,** the card is a sheet over the lower part of the image. The image moves up until the point is seen over the sheet, and nothing changes its size.
+- **Little height:** what is over the list and over the image scrolls with them, and the sheet of a point covers all of the image.
 - **Where one pane fits,** below 768 px, "Products" and "Image" are tabs. A product can't be dragged from one to the other, so it is placed with a press on the image. The line over the image says how many are left: "3 unplaced. Press the image to add a point."
 - **With a finger,** two lines cross at a point while it moves, and what is dragged from a list has its point over the finger, because the finger hides what is under it.
-- **With the keyboard,** the image takes the focus and shows a cross. The arrows move the cross, and Enter makes a point there, with the focus on the title of its card. Enter ticks a product, and the focus goes to the one that takes its place. Escape closes the card before the modal, and the focus goes back to the point. On a point, the arrows move it, Enter opens it and Delete removes it. A screen reader hears the place, "49% across, 40% down", and the names of the products. There is no search in this modal, so when it opens the focus is on the modal itself.
-- **Undo** is there for a product removed from the look, a product taken out of a point and a point removed. It gives back the order and the points too.
+- **With the keyboard,** the image takes the focus and shows a cross. The arrows move the cross, and Enter makes a point there, with the focus on the title of its card. Enter ticks a product, and the focus goes to the one that takes its place, which scrolls into view. After a press, the first product of a new point is what stays in view. Escape closes the card before the modal, and the focus goes back to the point. On a point, the arrows move it, Enter opens it and Delete removes it. A screen reader hears the place, "49% across, 40% down", and the names of the products. There is no search in this modal, so when it opens the focus is on the modal itself.
+- **Undo** is there for a product removed from the look, a product taken out of a point or dragged to another one, and a point removed. It gives back the order and the points too, whichever is undone first. The undo of a drag puts the product back only in the point where it was, also when it was dragged on since. A point whose only products left the look after it brings them back with it. An "Undo" goes away when what it gives back is there again.
 - **No products** is "No products yet" in the list, with "Pick the ones that appear in the image. Then press the image where each one is." and the button "Pick products". The image can also be pressed first. With nothing placed, the title over the image is "No points yet".
-- **The limit** takes the place of the count, "12 of 12 products. Remove one to add another.", and "Add products" is disabled. The products of the look can still be placed.
+- **The limit** takes the place of the count, "12 of 12 products. Remove 1 to add more.", and "Add products" is disabled. When an error takes that line, the same text is under the list, where it moves nothing. The picture is older, and has a text that a phone of 320 px cuts. The products of the look can still be placed.
 - **Loading and errors:** the image, the points and the numbers in the rows are there at once, because the story has them. With an error, the line of the count says it and has "Try again".
 
 | What | Value |
@@ -91,7 +92,7 @@ The modal of `centra-hotspots` has the list of products on the left and the imag
 | Point | 28 px, white border of 2 px, thin dark line around it. The selected one is white, with the border in the primary colour |
 | What selects a point | a press at most 18 px from its centre, or 26 px with a finger |
 | What adds to a point | a drop at most 28 px from its centre |
-| A drag starts | after 3 px on a point and 4 px on a handle, or 6 px with a finger |
+| A drag starts | after 3 px on a point, or 6 px with a finger. On a handle, as in every list |
 | Dragged with a finger | its point is 44 px over the finger |
 | An arrow key | 1% of the image, or 5% with Shift |
 | Saved place | percentages with one decimal |
@@ -193,7 +194,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 |---|---|---|
 | A dropped item settles | 220 ms | `cubic-bezier(0.25, 1, 0.5, 1)` |
 | The others make room | 260 ms | the same |
-| The image moves up above the sheet of a point | 220 ms | the same |
+| The sheet of a point comes from below, and the image moves up above it | 220 ms | the same |
 | Hover and press | 150 ms | `ease-out` |
 
 - A dragged item follows the pointer without delay. With a finger, a handle drags as soon as it moves. A card has to be held first, because moving over it scrolls. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.

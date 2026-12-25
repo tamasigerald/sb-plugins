@@ -22,6 +22,8 @@ type Props = React.ComponentProps<'div'> & {
   /** Of a missing one. Without it, say it once for the whole list. */
   hasReason?: boolean
   notSoldIn?: string[]
+  /** What else there is to say of it here, under its texts. */
+  under?: React.ReactNode
   /** What can be done with it, at the end: such as a button that removes it. */
   children?: React.ReactNode
 }
@@ -36,6 +38,7 @@ function ProductRow({
   notSoldIn = [],
   hasPicture = true,
   hasReason = true,
+  under,
   className,
   children,
   ...props
@@ -73,6 +76,7 @@ function ProductRow({
           {isMissing && hasReason ? <MissingReason /> : detail}
         </p>
         <NotSoldIn markets={notSoldIn} />
+        {under}
       </div>
       <div
         className={cn(
@@ -107,6 +111,7 @@ type LoadingProps = {
   hasPicture?: boolean
   /** Whether its price will have a line of its own, where it is narrow. */
   hasPrice?: boolean
+  under?: React.ReactNode
   className?: string
 }
 
@@ -116,6 +121,7 @@ function LoadingProduct({
   width = 160,
   hasPicture = true,
   hasPrice = false,
+  under,
   className,
 }: LoadingProps) {
   return (
@@ -147,6 +153,7 @@ function LoadingProduct({
             <Skeleton className="h-3.5 w-16" />
           </div>
         )}
+        {under}
       </div>
     </div>
   )

@@ -27,6 +27,15 @@ const choose = async (user: UserEvent, label: string, option: string) => {
   await user.click(screen.getByRole('combobox', { name: label }))
   await user.click(await screen.findByRole('option', { name: option }))
 }
+/** Keeps back every answer, until they are let go. */
+const hold = (network: ReturnType<typeof serve>, answer = network.answer) => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  network.answer = async (request) => {
+    await promise
+    return answer(request)
+  }
+  return resolve
+}
 const title = (name: string) => screen.getByRole('heading', { level: 2, name })
 
 // jsdom has no layout to tell what is visible, and never scrolls.
@@ -413,11 +422,13 @@ describe('fresh data', () => {
     const { user } = await openModal(real)
     await list()
     const before = network.asked.length
+    const release = hold(network)
     await user.click(freshButton())
     expect(status()).toBe('Getting fresh data…')
     expect(rows()).toHaveLength(2)
     // One question at a time.
     await user.click(freshButton())
+    release()
     await says('2 bundles')
     await waitFor(() => expect(announced()).toBe('The list is up to date'))
     const asked = network.asked.slice(before).map(({ url }) => url)
@@ -548,10 +559,11 @@ describe('an error', () => {
       expect(rows()).toHaveLength(1)
       expect(row(/^Example outfit.*Custom order$/)).toBeVisible()
 
-      network.answer = works
+      const release = hold(network, works)
       await user.click(row(/^Try again$/))
       expect(freshButton()).toHaveFocus()
       expect(status()).toBe('Getting fresh data…')
+      release()
       await says('1 bundle')
       expect(events).not.toContain('update')
     },

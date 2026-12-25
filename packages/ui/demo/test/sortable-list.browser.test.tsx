@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, type Locator, page, userEvent } from 'vitest/browser'
 import { cleanup, render } from 'vitest-browser-react'
 import {
+  type Outside,
   SortableHandle,
   SortableList,
   SortablePosition,
@@ -33,6 +34,7 @@ type ListProps = {
   hasNotice?: boolean
   layout?: 'rows' | 'grid'
   names?: string[]
+  outside?: Outside
 }
 
 function List({
@@ -41,11 +43,13 @@ function List({
   hasNotice,
   layout,
   names = NAMES,
+  outside,
 }: ListProps) {
   const [items, setItems] = useState(names.map((name, id) => ({ id, name })))
   const list = (
     <SortableList
       layout={layout}
+      outside={outside}
       items={items}
       labelOf={({ name }) => name}
       onReorder={(ids) => {
@@ -231,6 +235,199 @@ describe('with the pointer', () => {
 
     expect(order()).toEqual(NAMES)
     expect(reordered).not.toHaveBeenCalled()
+  })
+})
+
+describe('dragged out of the list', () => {
+  /** What the place on the right of the list was told. */
+  const told = vi.fn<(...what: unknown[]) => void>()
+  const EDGE = 400
+  beforeEach(async () => {
+    told.mockClear()
+    await cleanup()
+    await render(
+      <div style={{ width: EDGE }}>
+        <List
+          canRemove
+          outside={{
+            onMove: (id, { x, isTouch }) => {
+              told('move', id, isTouch)
+              return x > EDGE
+            },
+            onDrop: (id, { x, y }) => told('drop', id, x, y),
+            onLeave: () => told('leave'),
+          }}
+        />
+      </div>,
+    )
+    await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
+  })
+  const rowOf = (name: string) =>
+    [...document.querySelectorAll('li:not([data-dnd-placeholder])')].find(
+      ({ textContent }) => textContent.startsWith(name),
+    ) as HTMLElement
+  const out = { x: EDGE + 100, y: 120 }
+
+  it('is dropped there, and the list keeps its order', async () => {
+    const [from, over] = [middleOf('Alder'), middleOf('Cedar')]
+    await mouse.down(from)
+    await slide(mouse, from, over)
+    await willLand('Alder', 3)
+    expect(told).toHaveBeenLastCalledWith('move', 0, false)
+    await slide(mouse, over, out)
+    // The others go back to their places, and the row isn't over what is there.
+    await willLand('Alder', 1)
+    await vi.waitFor(() =>
+      expect(getComputedStyle(rowOf('Alder')).opacity).toBe('0'),
+    )
+    // It is still seen in the list, as the row that it was.
+    const left = document.querySelector('[data-dnd-placeholder]') as HTMLElement
+    const [style, usual] = [left, rowOf('Birch')].map((row) =>
+      getComputedStyle(row),
+    )
+    expect(style?.visibility).toBe('visible')
+    expect(style?.opacity).toBe('1')
+    expect(style?.boxShadow).toBe(usual?.boxShadow)
+    expect(style?.borderBottomColor).toBe(usual?.borderBottomColor)
+    expect(told).not.toHaveBeenCalledWith('leave')
+    await mouse.up(out)
+
+    expect(told.mock.calls.slice(-2)).toEqual([
+      ['drop', 0, out.x, out.y],
+      ['leave'],
+    ])
+    await vi.waitFor(() => {
+      expect(order()).toEqual(NAMES)
+      expect(getComputedStyle(rowOf('Alder')).opacity).toBe('1')
+    })
+    expect(reordered).not.toHaveBeenCalled()
+  })
+
+  it('says nothing of the list when it is dropped there', async () => {
+    const from = middleOf('Alder')
+    await mouse.down(from)
+    await slide(mouse, from, out)
+    await mouse.up(out)
+    await vi.waitFor(() => expect(told).toHaveBeenLastCalledWith('leave'))
+    // Long enough for what the drag library says after a drop.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(document.body.textContent).not.toContain('Dropped at')
+  })
+
+  it('doesn’t fly back to the list, as if it was refused', async () => {
+    const from = middleOf('Alder')
+    await mouse.down(from)
+    await slide(mouse, from, out)
+    await mouse.up(out)
+    await vi.waitFor(() => expect(told).toHaveBeenLastCalledWith('leave'))
+    // The list is drawn again a moment later, and nothing goes back to it until then.
+    while (document.querySelector('[data-dnd-placeholder]')) {
+      expect(document.querySelector('[data-dnd-dropping]')).toBeNull()
+      await frame()
+    }
+  })
+
+  it('keeps the order when it leaves so fast that the rows are still moved', async () => {
+    const [from, over] = [middleOf('Alder'), middleOf('Cedar')]
+    await mouse.down(from)
+    await slide(mouse, from, over)
+    await willLand('Alder', 3)
+    await mouse.move(out)
+    await mouse.up(out)
+    await vi.waitFor(() => expect(told).toHaveBeenLastCalledWith('leave'))
+    await vi.waitFor(() => expect(order()).toEqual(NAMES))
+    expect(reordered).not.toHaveBeenCalled()
+  })
+
+  it('moves no row while it is just outside, over the list still', async () => {
+    const from = middleOf('Alder')
+    await mouse.down(from)
+    const [near, lower] = [
+      { x: EDGE + 5, y: from.y },
+      { x: EDGE + 5, y: middleOf('Daphne').y },
+    ]
+    await slide(mouse, from, near)
+    await slide(mouse, near, lower)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await willLand('Alder', 1)
+    await mouse.up(lower)
+    await vi.waitFor(() => expect(told).toHaveBeenLastCalledWith('leave'))
+    await vi.waitFor(() => expect(order()).toEqual(NAMES))
+    expect(reordered).not.toHaveBeenCalled()
+  })
+
+  it('follows the pointer to the side before it is out', async () => {
+    const from = middleOf('Alder')
+    const to = { x: from.x + 120, y: from.y + 10 }
+    const { left } = rowOf('Alder').getBoundingClientRect()
+    await mouse.down(from)
+    await slide(mouse, from, to)
+    await vi.waitFor(() =>
+      expect(rowOf('Alder').getBoundingClientRect().left).toBeCloseTo(
+        left + 120,
+        0,
+      ),
+    )
+    await mouse.up(to)
+  })
+
+  it('goes on in the list when it comes back', async () => {
+    const [from, over] = [middleOf('Alder'), middleOf('Birch')]
+    await mouse.down(from)
+    await slide(mouse, from, out)
+    await slide(mouse, out, over)
+    await willLand('Alder', 2)
+    await mouse.up(over)
+
+    expect(told).toHaveBeenCalledWith('leave')
+    expect(told).not.toHaveBeenCalledWith('drop', 0, over.x, over.y)
+    await vi.waitFor(() =>
+      expect(order()).toEqual(['Birch', 'Alder', 'Cedar', 'Daphne']),
+    )
+    expect(reordered).toHaveBeenCalledExactlyOnceWith([1, 0, 2, 3])
+  })
+
+  it('changes nothing when Escape cancels the drag', async () => {
+    const from = middleOf('Cedar')
+    await mouse.down(from)
+    await slide(mouse, from, out)
+    await userEvent.keyboard('{Escape}')
+    await mouse.up(out)
+
+    await vi.waitFor(() => expect(order()).toEqual(NAMES))
+    await announcement(
+      'Cancelled. It is back in its place.',
+    ).toBeInTheDocument()
+    expect(told).toHaveBeenLastCalledWith('leave')
+    expect(told.mock.calls.flat()).not.toContain('drop')
+    expect(reordered).not.toHaveBeenCalled()
+  })
+
+  it('can be with a finger', async () => {
+    const from = middleOf('Daphne')
+    await finger.down(from)
+    await slide(finger, from, out)
+    await vi.waitFor(() =>
+      expect(getComputedStyle(rowOf('Daphne')).opacity).toBe('0'),
+    )
+    await finger.up()
+
+    expect(told).toHaveBeenCalledWith('move', 3, true)
+    expect(told).toHaveBeenCalledWith('drop', 3, out.x, out.y)
+    await vi.waitFor(() => expect(order()).toEqual(NAMES))
+  })
+
+  it('still orders the list with the keyboard', async () => {
+    ;(handle('Alder').element() as HTMLElement).focus()
+    await userEvent.keyboard(' ')
+    await announcement('Alder picked up, position 1 of 4.').toBeInTheDocument()
+    await userEvent.keyboard('{ArrowDown}')
+    await announcement('Now position 2 of 4.').toBeInTheDocument()
+    await userEvent.keyboard(' ')
+    await vi.waitFor(() =>
+      expect(order()).toEqual(['Birch', 'Alder', 'Cedar', 'Daphne']),
+    )
+    expect(told).not.toHaveBeenCalled()
   })
 })
 
