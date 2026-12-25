@@ -2,7 +2,7 @@
 
 A Storyblok field plugin where editors link an image to the products of a [Centra](https://centra.com) store that appear in it: "shop the look". A store can show the products as a list, or as points on the image.
 
-**In development.** Nothing can be installed yet. An editor can choose the image. The modal "Edit look", for the products and the points, is [#15](https://github.com/tamasigerald/sb-plugins/issues/15).
+**In development.** Nothing can be installed yet.
 
 It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token.
 
@@ -52,6 +52,20 @@ Options are part of the block's schema, and everyone who can read the schema can
 - **An image that can't be loaded** leaves its place, its points and the counts as they are.
 - **An error of the proxy or a wrong option** keeps the modal from opening, and the image can still be changed.
 
+## The editor
+
+The modal "Edit look" has the products on the left and the image on the right. On a phone they are two tabs.
+
+- **A press on the image** makes a point there and asks what it shows. The point is saved with its first product. Products are added from the look, or from Centra with the same picker as `centra-picker`, which puts them in the look too.
+- **A product can be dragged** from the list to the image or to a point, and from the card of a point to another place. A point is dragged to move it.
+- **The keyboard does all of it.** On the image, the arrows move a cross and Enter makes a point. On a point, the arrows move it by 1%, or by 5% with Shift, Enter opens it and Delete removes it.
+- **Two orders:** the list has the order of the list view, and each point has its own.
+- **Taking a product out of a point** leaves it in the look. Removing it from the look also takes it out of its points. A point without products goes away. Each of these can be undone for 6 seconds, and the order comes back too.
+- **Changing the view** changes nothing else: the points stay saved while the store shows a list. With the option `view`, there is no switch.
+- **With `max`,** the list says when it is reached and what to do. The products of the look can still go on points.
+
+[`DESIGN.md`](../../DESIGN.md#the-editor-of-a-look) has how it looks and behaves.
+
 ## Development
 
 ```shell
@@ -59,6 +73,8 @@ bun run dev
 ```
 
 Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`: a field with nothing saved shows an invented look, and saves it when something changes. The Sandbox has no assets, so its selector always gives the same icon.
+
+`http://localhost:8080/demo.html` has the modal in a dialog like Storyblok's, with invented products, and a link for each of its states. A phone in the same network opens it with the address of the computer. It is only for development: a build doesn't have it.
 
 To read a real store, use the plugin in a space: [publish it](../../README.md#try-a-plugin-in-a-space) with `bun run deploy centra-hotspots` at the root, and then write the URL of a proxy with `https://` in the option of the field.
 
@@ -71,7 +87,15 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 | `src/image-file.ts`, `src/use-image-file.ts` | The size that an address says, what is loaded, and what happens when it can't be |
 | `src/look-image.tsx` | The image with its points |
 | `src/field.tsx`, `src/summary.ts` | The box under the image, and what it says |
-| `src/modal.tsx` | The modal "Edit look", which is a frame until #15 |
+| `src/modal.tsx` | The modal "Edit look": the editor, with the picker over it |
+| `src/editor.tsx` | The list and the image, next to each other or as tabs, and what a change does with the focus |
+| `src/look-list.tsx`, `src/point-card.tsx` | The products of the look, and the ones of the open point |
+| `src/image-pane.tsx`, `src/use-card-place.ts` | The image with its switch, and where the card of a point goes |
+| `src/image-stage.tsx`, `src/geometry.ts` | The points on the image, and from pixels to percentages and back |
+| `src/use-stage-press.ts`, `src/use-stage-drop.ts` | A press on the image and a point that is dragged, and a product that is dragged over it |
+| `src/use-point-keys.ts` | Which point is which after a change, since the story doesn't say it |
+| `src/removed.ts` | What an undo puts back |
+| `demo/` | The page `demo.html`, with its states |
 | `src/demo/look.ts` | The invented look. Its products are the ones of `packages/ui/demo/src/catalogue.ts` |
 | `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
 
