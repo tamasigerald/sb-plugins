@@ -1,17 +1,15 @@
 import { beforeOf, useSavedContent, withId } from 'ui/hooks/use-saved-content'
+import { countText, type ItemType, isType } from 'ui/lib/item-types'
 import { leavePlace } from 'ui/lib/previous-page'
-import { FIELD_NOTICE } from 'ui/lib/toast'
 import {
-  FORMAT,
   isId,
   readItem,
-  readSelection,
   type SavedItem,
   type SavedProblem,
-  type SavedSelection,
   type Selection,
-} from './saved-selection'
-import { countText, type ItemType, isType } from './types'
+} from 'ui/lib/saved-items'
+import { FIELD_NOTICE } from 'ui/lib/toast'
+import { FORMAT, readSelection, type SavedSelection } from './saved-selection'
 
 /** An item that was removed. */
 type RemovedItem = {

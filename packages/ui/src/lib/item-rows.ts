@@ -1,6 +1,6 @@
 import type { Shown } from './catalogue'
-import type { SavedItem } from './saved-selection'
-import { FACTS, type ItemType } from './types'
+import { FACTS, type ItemType } from './item-types'
+import type { SavedItem } from './saved-items'
 
 /** An item where the editor sees it. */
 export type Row = {

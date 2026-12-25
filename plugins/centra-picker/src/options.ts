@@ -1,10 +1,16 @@
 import {
   type CentraOptions,
   createReader,
-  FIX,
   readCentraOptions,
 } from 'ui/lib/centra-options'
-import { COPIES, type CopyName, FACTS, type ItemType, TYPES } from './types'
+import { listFix, listOf, toLimit, WRONG_ITEMS } from 'ui/lib/item-options'
+import {
+  COPIES,
+  type CopyName,
+  FACTS,
+  type ItemType,
+  TYPES,
+} from 'ui/lib/item-types'
 
 /** The options of the plugin, as #4 and the README describe them. */
 export type Options = CentraOptions & {
@@ -16,37 +22,12 @@ export type Options = CentraOptions & {
   max?: number
 }
 
-const MOST = 10_000
-
-const inWords = new Intl.ListFormat('en-GB')
-const listFix = (values: readonly string[]) =>
-  `${FIX} one or more of ${inWords.format(values)}, separated by commas.`
-
 const WRONG = {
   types: `The option types is wrong. ${listFix(TYPES)}`,
   show: 'The option show is wrong. Only products have more to show. Ask your developer to leave it empty.',
-  save: (accepted: readonly CopyName[]) =>
-    `The option save is wrong. ${listFix(accepted)}`,
-  limit: (name: string) =>
-    `The option ${name} is wrong. ${FIX} a whole number from 1 to ${MOST}, or to leave it empty.`,
+  ...WRONG_ITEMS,
   limits: 'The option min is higher than max. Ask your developer to fix them.',
 }
-
-/** Each of the values once, or nothing when one of them isn't accepted. */
-const listOf =
-  <Value extends string>(accepted: readonly Value[]) =>
-  (text: string) => {
-    const values = text.split(',').map((one) => {
-      const name = one.trim().toLowerCase()
-      return accepted.find((value) => value.toLowerCase() === name)
-    })
-    return values.every((value) => value !== undefined)
-      ? [...new Set(values)]
-      : undefined
-  }
-
-const toLimit = (text: string) =>
-  /^[1-9]\d{0,4}$/.test(text) && Number(text) <= MOST ? Number(text) : undefined
 
 /** Only the first problem is said, because the field has room for one. */
 export const readOptions = (

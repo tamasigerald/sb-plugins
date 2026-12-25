@@ -2,9 +2,9 @@ import { Button } from 'ui/components/button'
 import { LoadingProduct, ProductRow } from 'ui/components/product-row'
 import { SortableHandle } from 'ui/components/sortable-list'
 import { Trash2Icon } from 'ui/lib/icons'
+import { labelOf, productOf, type Row } from 'ui/lib/item-rows'
+import type { ItemType } from 'ui/lib/item-types'
 import { cn } from 'ui/lib/utils'
-import { labelOf, productOf, type Row } from './rows'
-import type { ItemType } from './types'
 
 type Props = {
   type: ItemType

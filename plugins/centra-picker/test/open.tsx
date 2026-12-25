@@ -1,10 +1,10 @@
 // The plugin in a story, in a new page each time that Storyblok loads it.
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ItemType } from 'ui/lib/item-types'
 import { toast } from 'ui/lib/toast'
 import { expect } from 'vitest'
 import { App } from '../src/app'
-import type { ItemType } from '../src/types'
 import { PROXY } from './network'
 import { openStory, type Story } from './storyblok'
 

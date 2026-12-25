@@ -1,13 +1,13 @@
-import { type AskProxy, ProxyFailure } from 'ui/lib/proxy'
-import { describe, expect, it } from 'vitest'
 import {
   type Question,
   readCatalogue,
   readLeftItems,
   type Supports,
   withCopies,
-} from '../src/catalogue'
-import type { ItemType } from '../src/types'
+} from 'ui/lib/catalogue'
+import type { ItemType } from 'ui/lib/item-types'
+import { type AskProxy, ProxyFailure } from 'ui/lib/proxy'
+import { describe, expect, it } from 'vitest'
 
 const CHAIR = {
   id: 101,

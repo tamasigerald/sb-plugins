@@ -1,5 +1,4 @@
-import type { Options } from './options'
-import { countText, type ItemType } from './types'
+import { countText, type ItemType } from './item-types'
 
 export type Limit = {
   text: string
@@ -14,7 +13,7 @@ export type Limit = {
 export const limitOf = (
   count: number,
   type: ItemType | undefined,
-  { min = 0, max = Number.POSITIVE_INFINITY }: Pick<Options, 'min' | 'max'>,
+  { min = 0, max = Number.POSITIVE_INFINITY }: { min?: number; max?: number },
 ): Limit | undefined => {
   if (count < min) {
     return {
@@ -30,3 +29,12 @@ export const limitOf = (
     short,
   }
 }
+
+/**
+ * What the mark of the missing ones means, once for all of them. With a limit
+ * it is shorter, because both have to fit in two lines.
+ */
+export const missingText = (count: number, limit?: Limit) =>
+  limit
+    ? `${limit.short} ${count} missing, maybe inactive or not sold here.`
+    : `${count} missing, maybe inactive or outside the proxy’s markets.`

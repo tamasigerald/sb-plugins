@@ -1,6 +1,3 @@
-import { readEveryPage, readPage, readPages } from 'ui/lib/pages'
-import { detailsQuery } from 'ui/lib/product-details'
-import { type AskProxy, problemOf } from 'ui/lib/proxy'
 import {
   type Details,
   readItemsOf,
@@ -8,8 +5,11 @@ import {
   type Supports,
   supportedOf,
   toShown,
-} from './catalogue'
-import { FACTS, type ItemType } from './types'
+} from 'ui/lib/catalogue'
+import { FACTS, type ItemType } from 'ui/lib/item-types'
+import { readEveryPage, readPage, readPages } from 'ui/lib/pages'
+import { detailsQuery } from 'ui/lib/product-details'
+import { type AskProxy, problemOf } from 'ui/lib/proxy'
 
 /** An item that can be picked. */
 export type Result = { id: number } & Shown
