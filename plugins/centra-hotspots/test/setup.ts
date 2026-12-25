@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { toast } from 'ui/lib/toast'
 import { afterEach, vi } from 'vitest'
 
@@ -11,6 +11,10 @@ window.matchMedia ??= (query) =>
     addEventListener() {},
     removeEventListener() {},
   }) as unknown as MediaQueryList
+
+// What a screen reader hears comes a moment later with the same text as the page,
+// and `heard` looks for it. Without this, `getByText` can find both.
+configure({ defaultIgnore: 'script, style, #announcements' })
 
 afterEach(() => {
   cleanup()
