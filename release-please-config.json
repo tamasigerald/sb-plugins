@@ -9,6 +9,7 @@
     "packages/sb-centra-client": {},
     "packages/sb-centra-proxy": {},
     "plugins/centra-bundles": {},
+    "plugins/centra-hotspots": {},
     "plugins/centra-picker": {},
     "plugins/string-list": {}
   }
