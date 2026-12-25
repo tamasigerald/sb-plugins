@@ -264,6 +264,11 @@ describe('changing the image with points', () => {
     const { change: write } = await change()
     write({ content: UNPLACED })
     await waitFor(() => expect(screen.queryByRole('group')).toBeNull())
+    // Nor when they are back, over an image that was chosen for others.
+    write({ content: LOOK })
+    await waitFor(() => expect(points()).toHaveLength(2))
+    expect(screen.queryByRole('group')).toBeNull()
+    expect(image()).toHaveAccessibleName('Image of the look, table.jpg')
   })
 
   it('is answered with the keyboard only', async () => {
@@ -354,7 +359,25 @@ describe('the languages of a story', () => {
     change({ language: 'es' })
     await waitFor(() => expect(screen.queryByRole('group')).toBeNull())
     expect(image()).toHaveAccessibleName('Image of the look, table.jpg')
+    // Nor does it wait in the first one.
+    change({ language: 'default' })
+    await wait()
+    expect(screen.queryByRole('group')).toBeNull()
+    expect(image()).toHaveAccessibleName('Image of the look, table.jpg')
     expect(saved).toEqual([])
+  })
+
+  it('don’t get the error of a file that was chosen for another one', async () => {
+    serve()
+    const { user, choose, change } = open({ content: LOOK })
+    await user.click(button('Change image'))
+    await choose(null)
+    await says(/isn’t an image/)
+    change({ language: 'es' })
+    await waitFor(() => expect(screen.queryByText(/isn’t an image/)).toBeNull())
+    change({ language: 'default' })
+    await wait()
+    expect(screen.queryByText(/isn’t an image/)).toBeNull()
   })
 })
 

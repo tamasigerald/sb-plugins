@@ -26,8 +26,19 @@ export const useImageChoice = ({
   language,
   setImage,
 }: Props) => {
-  const [asked, setAsked] = useState<{ image: LookImage; language: string }>()
+  const [asked, setAsked] = useState<LookImage>()
   const [isRefused, setIsRefused] = useState(false)
+  const hasPoints =
+    typeof look === 'object' && look !== null && look.points.length > 0
+  const [shownLanguage, setShownLanguage] = useState(language)
+  const isOtherLanguage = shownLanguage !== language
+  if (isOtherLanguage) {
+    setShownLanguage(language)
+    setIsRefused(false)
+  }
+  // Forgotten and not only hidden, or it would come back with an old image.
+  if (asked && (isOtherLanguage || !hasPoints)) setAsked(undefined)
+
   /** What the field has by the time that the editor has chosen. */
   const now = useRef({ look, language })
   useLayoutEffect(() => {
@@ -45,19 +56,16 @@ export const useImageChoice = ({
     const { id, filename } = look?.image ?? {}
     if (id === image.id && filename === image.filename) return 'nothing'
     if (look && look.points.length > 0) {
-      setAsked({ image, language })
+      setAsked(image)
       return 'asked'
     }
     setImage(image, 'keep')
     return look ? 'changed' : 'added'
   }
 
-  const hasPoints =
-    typeof look === 'object' && look !== null && look.points.length > 0
-  const isAsking = asked?.language === language && hasPoints
   return {
     /** The new image, while the editor is asked about the points. */
-    asked: isAsking ? asked.image : undefined,
+    asked,
     /** What was chosen last isn't an image. */
     isRefused,
     /**
@@ -72,7 +80,7 @@ export const useImageChoice = ({
     /** Nothing takes the place of the points when the editor cancels. */
     answer: (points: 'keep' | 'remove' | 'cancel') =>
       flushSync(() => {
-        if (asked && points !== 'cancel') setImage(asked.image, points)
+        if (asked && points !== 'cancel') setImage(asked, points)
         setAsked(undefined)
       }),
   }
