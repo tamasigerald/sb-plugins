@@ -83,7 +83,7 @@ The modal of `centra-hotspots` has the list of products on the left and the imag
 - **With the keyboard,** the image takes the focus and shows a cross. The arrows move the cross, and Enter makes a point there, with the focus on the title of its card. Enter ticks a product, and the focus goes to the one that takes its place. Escape closes the card before the modal, and the focus goes back to the point. On a point, the arrows move it, Enter opens it and Delete removes it. A screen reader hears the place, "49% across, 40% down", and the names of the products. There is no search in this modal, so when it opens the focus is on the modal itself.
 - **Undo** is there for a product removed from the look, a product taken out of a point or dragged to another one, and a point removed. It gives back the order and the points too.
 - **No products** is "No products yet" in the list, with "Pick the ones that appear in the image. Then press the image where each one is." and the button "Pick products". The image can also be pressed first. With nothing placed, the title over the image is "No points yet".
-- **The limit** takes the place of the count, "12 of 12 products. Remove one to add another.", and "Add products" is disabled. The products of the look can still be placed.
+- **The limit** takes the place of the count, "12 of 12 products. Remove 1 to add more.", and "Add products" is disabled. When an error takes that line, the same text is under the list, where it moves nothing. The products of the look can still be placed.
 - **Loading and errors:** the image, the points and the numbers in the rows are there at once, because the story has them. With an error, the line of the count says it and has "Try again".
 
 | What | Value |

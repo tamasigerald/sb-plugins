@@ -4,6 +4,7 @@ import { type Place, toPlace } from './look'
 export type Pixels = { x: number; y: number }
 /** The image, where it is in the window. */
 export type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>
+type Size = Pick<Box, 'width' | 'height'>
 
 /** Half of a point with its border and its line, so that it is drawn whole. */
 export const EDGE = 16
@@ -19,12 +20,18 @@ const drawn = (percentage: number, length: number) =>
   Math.max(EDGE, Math.min(length - EDGE, (length * percentage) / 100))
 
 /** Where the centre of a point is seen, from the corner of the image. */
-export const drawnAt = (
-  { x, y }: Place,
-  { width, height }: Pick<Box, 'width' | 'height'>,
-): Pixels => ({ x: drawn(x, width), y: drawn(y, height) })
+export const drawnAt = ({ x, y }: Place, { width, height }: Size): Pixels => ({
+  x: drawn(x, width),
+  y: drawn(y, height),
+})
 
-/** The same, for a style. */
+/** Where a point is exactly, also when it isn't drawn whole there. */
+export const pixelsAt = ({ x, y }: Place, { width, height }: Size): Pixels => ({
+  x: (width * x) / 100,
+  y: (height * y) / 100,
+})
+
+/** The same as `drawnAt`, for a style. */
 export const styleAt = ({ x, y }: Place) => ({
   left: `clamp(${EDGE}px, ${x}%, 100% - ${EDGE}px)`,
   top: `clamp(${EDGE}px, ${y}%, 100% - ${EDGE}px)`,

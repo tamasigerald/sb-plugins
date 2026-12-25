@@ -34,11 +34,11 @@ export type CountText = { text: string; isWrong: boolean }
 export const isFull = (count: number, max?: number) =>
   max !== undefined && count >= max
 
-/** "12 of 12 products. Remove one to add another." */
+/** "12 of 12 products. Remove 1 to add more." Longer, a phone of 320 px cuts it. */
 export const fullText = (count: number, max: number) =>
   count > max
     ? (limitOf(count, 'product', { max })?.text ?? '')
-    : `${count} of ${countText(max, 'product')}. Remove one to add another.`
+    : `${count} of ${countText(max, 'product')}. Remove 1 to add more.`
 
 /** The line over the list of the editor. */
 export const countOf = (

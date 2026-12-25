@@ -276,6 +276,8 @@ export function Editor({
           className={cn(
             '@container flex min-w-0 flex-col short:overflow-y-auto',
             isNarrow ? 'flex-1' : 'w-100 shrink-0 border-r',
+            // No row stops under the limit, which sticks to the bottom.
+            isAtLimit && problem && 'short:scroll-pb-16',
           )}
         >
           <LookList

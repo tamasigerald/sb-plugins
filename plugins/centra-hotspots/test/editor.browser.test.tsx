@@ -237,6 +237,20 @@ describe('a point that is dragged', () => {
     expect(drawn.top).toBeGreaterThanOrEqual(box.top)
   })
 
+  it('stays at the edge where it is while it goes along it', async () => {
+    await openReady(WIDE, lookOf([{ x: 100, y: 50, products: [LAMP] }]))
+    const from = middleOf(point(1))
+    // It is drawn whole, and not where it is saved.
+    expect(from.x).toBeLessThan(at(100, 50).x - 10)
+    await dragAndDrop(mouse, from, { x: from.x, y: at(100, 20).y })
+    await vi.waitFor(() =>
+      expect(lastPoints()?.[0]).toMatchObject({
+        x: 100,
+        y: expect.closeTo(20, 0),
+      }),
+    )
+  })
+
   it('goes back with Escape, and the modal stays open', async () => {
     await openReady(WIDE, LOOK)
     const closed = vi.fn()
@@ -1008,6 +1022,92 @@ describe('with a finger', () => {
   })
 })
 
+describe('Enter on a product of the card', () => {
+  const enter = (type: 'keyDown' | 'keyUp', autoRepeat = false) =>
+    send('Input.dispatchKeyEvent', {
+      type,
+      key: 'Enter',
+      code: 'Enter',
+      windowsVirtualKeyCode: 13,
+      autoRepeat,
+      ...(type === 'keyDown' && { text: '\r' }),
+    })
+  const choices = () => all('[data-choice]').length
+  const isEditor = () => expect(get('main h1').textContent).toBe('Edit look')
+
+  it('adds one, and not another while it is held', async () => {
+    await openReady(WIDE, LOOK)
+    await press(at(25, 50))
+    await vi.waitFor(() => expect(choices()).toBe(3))
+    get('[data-choice]').focus()
+    await enter('keyDown')
+    await enter('keyDown', true)
+    await enter('keyDown', true)
+    await enter('keyUp')
+    expect(choices()).toBe(2)
+    expect(lastPoints()?.[0]?.products).toEqual([LAMP, CHAIR])
+  })
+
+  it('doesn’t open the picker after the last one, also while it is held', async () => {
+    const points = [{ x: 25, y: 50, products: [LAMP, TABLE, VASE] }]
+    await openReady(WIDE, lookOf(points))
+    await press(at(25, 50))
+    await vi.waitFor(() => expect(choices()).toBe(1))
+    get('[data-choice]').focus()
+    await enter('keyDown')
+    expect(lastPoints()?.[0]?.products).toHaveLength(4)
+    expect(document.activeElement?.textContent).toBe('Add from Centra')
+    isEditor()
+    await enter('keyDown', true)
+    await enter('keyUp')
+    isEditor()
+    // Another key that is held does what it does.
+    await send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key: 'Tab',
+      code: 'Tab',
+      windowsVirtualKeyCode: 9,
+      modifiers: 8,
+      autoRepeat: true,
+    })
+    expect(document.activeElement?.textContent).not.toBe('Add from Centra')
+    await page
+      .getByRole('button', { name: 'Add from Centra' })
+      .element()
+      .focus()
+    // Its own press does open it.
+    await enter('keyDown')
+    await enter('keyUp')
+    await vi.waitFor(() =>
+      expect(get('main h1').textContent).toBe('Add to point 1'),
+    )
+  })
+})
+
+it('the limit is seen whole on the smallest phone', async () => {
+  await openReady(SMALL, LOOK, { options: { max: '4' } })
+  const text = get('[data-slot=status] > span')
+  expect(text.textContent).toBe('4 of 4 products. Remove 1 to add more.')
+  // As wide as it can be with three figures.
+  text.textContent = '100 of 100 products. Remove 1 to add more.'
+  expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth)
+})
+
+it('no row stops under the limit where there is little height', async () => {
+  serve().code = 'centra_unreachable'
+  await open(FLAT, LOOK, { options: { ...PROXY, max: '4' } })
+  await vi.waitFor(() =>
+    expect(get('main').textContent).toContain(STOPPED.centra),
+  )
+  const line = get('[id].short\\:sticky')
+  expect(line.textContent).toBe('4 of 4 products. Remove 1 to add more.')
+  // The third one is the first that needs a scroll.
+  for (const remove of all('main [aria-label^="Remove Product"]')) {
+    remove.focus()
+    expect(boxOf(remove).bottom).toBeLessThanOrEqual(boxOf(line).top)
+  }
+})
+
 const EMPTY: Look = { ...lookOf([]), products: [] }
 const MISSING: Look = {
   ...LOOK,
@@ -1043,7 +1143,14 @@ const SCREENS: Record<string, Screen> = {
     size: WIDE,
     look: LOOK,
     options: { max: '4' },
-    text: '4 of 4 products. Remove one to add another.',
+    text: '4 of 4 products. Remove 1 to add more.',
+  },
+  'the limit with an error': {
+    size: WIDE,
+    look: LOOK,
+    options: { max: '4' },
+    code: 'centra_unreachable',
+    text: '4 of 4 products. Remove 1 to add more.',
   },
   'the list of a phone': { size: PHONE, look: MISSING, text: '1 missing' },
   'the image of a phone': {

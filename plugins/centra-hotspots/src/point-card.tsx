@@ -178,7 +178,13 @@ export function PointCard({
                     data-choice={row.id}
                     checked={false}
                     onCheckedChange={() => add(row.id)}
-                    onKeyDown={({ key }) => key === 'Enter' && add(row.id)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter') return
+                      // The focus goes to a button after the last one, which
+                      // the same key would press.
+                      event.preventDefault()
+                      if (!event.repeat) add(row.id)
+                    }}
                   >
                     <ProductLine
                       row={row}
@@ -213,6 +219,11 @@ export function PointCard({
               disabled={fullText !== undefined}
               aria-describedby={fullText ? fullId : undefined}
               onClick={onAddFromCentra}
+              onKeyDown={(event) => {
+                // Still held since the last product was ticked.
+                if (event.key === 'Enter' && event.repeat)
+                  event.preventDefault()
+              }}
             >
               <PlusIcon aria-hidden />
               Add from Centra

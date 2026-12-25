@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { drawnAt, type Pixels, PRESS, placeAt, pointsNear } from './geometry'
+import { type Pixels, PRESS, pixelsAt, placeAt, pointsNear } from './geometry'
 import { isSamePlace, type KeyedPoint, type Place } from './look'
 import { useEdgeScroll } from './use-edge-scroll'
 import type { OpenPoint } from './use-open-point'
@@ -25,7 +25,10 @@ type Press = {
   at: Pixels
   /** The indexes of the points that are there, the nearest one first. */
   near: number[]
-  /** What moves with the pointer, and from where on it. */
+  /**
+   * What moves with the pointer, and how far from its saved place it was taken.
+   * At an edge it is drawn somewhere else, and would leave the edge.
+   */
   held?: { key: number; offset: Pixels }
   isDrag: boolean
   /** Safari scrolls the image without `pointercancel`, also there and back. */
@@ -114,7 +117,7 @@ export const useStagePress = ({
         // The open one keeps the pointer, so it can be taken away from others.
         const index = near.find((one) => one === opened.index) ?? near[0]
         const point = index === undefined ? undefined : points[index]
-        const centre = point && drawnAt(point, box)
+        const centre = point && pixelsAt(point, box)
         press.current = {
           pointer: event.pointerId,
           isTouch,

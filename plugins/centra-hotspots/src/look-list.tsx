@@ -59,6 +59,9 @@ export function LookList({
   onPointAt,
 }: Props) {
   const countId = useId()
+  const fullId = useId()
+  /** The error takes the place of the count, which says why nothing is added. */
+  const whyId = problem ? fullId : countId
   const isEmpty = rows.length === 0
   const canDrag = rows.length > 1 || outside !== undefined
   return (
@@ -78,7 +81,7 @@ export function LookList({
               // Over the part of "Try again" that a finger can also press.
               className="relative z-1 ml-auto"
               disabled={isFull}
-              aria-describedby={isFull ? countId : undefined}
+              aria-describedby={isFull ? whyId : undefined}
               onClick={onAdd}
             >
               <PlusIcon aria-hidden />
@@ -176,6 +179,18 @@ export function LookList({
           </SortableList>
         )}
       </div>
+      {isFull && problem && (
+        // Under the list it moves nothing.
+        <p
+          id={fullId}
+          className={cn(
+            'shrink-0 border-t bg-background px-4 py-2 text-muted-foreground text-xs tabular-nums short:sticky short:bottom-0',
+            count.isWrong && 'text-destructive',
+          )}
+        >
+          {count.text}
+        </p>
+      )}
     </>
   )
 }
@@ -203,7 +218,7 @@ function Places({ numbers, open, onOpen }: PlacesProps) {
             aria-expanded={isOpen}
             onClick={() => onOpen(number - 1)}
             className={cn(
-              'relative grid size-6 place-items-center rounded-full font-medium text-xs tabular-nums transition-[background-color] duration-150 before:absolute before:-inset-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 pointer-coarse:before:-inset-2.5',
+              'relative grid size-6 place-items-center rounded-full font-medium text-xs tabular-nums transition-[background-color] duration-150 ease-out before:absolute before:-inset-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 pointer-coarse:before:-inset-2.5',
               isOpen
                 ? 'border-2 border-primary bg-background text-primary-ink'
                 : 'bg-primary text-primary-foreground hover:bg-primary-dark',

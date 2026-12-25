@@ -893,6 +893,31 @@ describe('the most products', () => {
     expect(screen.getByText('. Remove 1.')).toBeVisible()
   })
 
+  it('leave the focus in the list or the card, whose buttons are disabled', async () => {
+    serve()
+    const { user } = await openModal({
+      content: { ...LOOK, products: LOOK.products.slice(0, 2) },
+      options: { max: '3' },
+    })
+    await isLoaded()
+    const pickLast = async (opener: HTMLElement) => {
+      await user.click(opener)
+      const found = await results()
+      await user.click(
+        within(found).getByRole('checkbox', { name: /^Example gift box/ }),
+      )
+      await user.keyboard('{Escape}')
+      expect(opener).toBeDisabled()
+    }
+    await pickLast(button('Add products'))
+    expect(screen.getByRole('heading', { name: 'Products' })).toHaveFocus()
+
+    await user.click(button(/^Remove Example gift box/))
+    press(point1.x, point1.y)
+    await pickLast(inCard().getByRole('button', { name: 'Add from Centra' }))
+    expect(inCard().getByRole('heading', { name: 'Point 1' })).toHaveFocus()
+  })
+
   it('leave the focus in the card after the last product is ticked', async () => {
     serve()
     await openModal({ options: { max: '3' } })
@@ -908,7 +933,7 @@ describe('the most products', () => {
     serve()
     const { last } = await openModal({ options: { max: '3' } })
     await isLoaded()
-    const why = '3 of 3 products. Remove one to add another.'
+    const why = '3 of 3 products. Remove 1 to add more.'
     expect(screen.getByText(why)).toBeVisible()
     expect(button('Add products')).toBeDisabled()
     expect(button('Add products')).toHaveAccessibleDescription(why)
@@ -950,7 +975,7 @@ describe('the most products', () => {
     await user.click(box(/^Example gift box/))
     expect(last().products).toHaveLength(3)
     expect(
-      screen.getAllByText('3 of 3 products. Remove one to add another.')[0],
+      screen.getAllByText('3 of 3 products. Remove 1 to add more.')[0],
     ).toBeVisible()
     expect(box(/^Example outfit/)).toHaveAttribute('aria-disabled', 'true')
     await user.click(box(/^Example outfit/))
@@ -1034,7 +1059,7 @@ describe('nothing yet', () => {
 
 describe('an error', () => {
   /** The proxy stops after the modal opened, which an error in the field prevents. */
-  const openAndStop = async () => {
+  const openAndStop = async (story: Story = {}) => {
     const network = serve()
     const { answer } = network
     const waiting: (() => void)[] = []
@@ -1042,7 +1067,7 @@ describe('an error', () => {
       new Promise((_, reject) => {
         waiting.push(() => reject(new TypeError('Failed to fetch')))
       })
-    const page = await openModal()
+    const page = await openModal(story)
     act(() => {
       for (const stop of waiting) stop()
     })
@@ -1069,6 +1094,27 @@ describe('an error', () => {
     await isLoaded()
     await says('3 products')
     expect(screen.getByRole('heading', { name: 'Products' })).toHaveFocus()
+  })
+
+  it('has the limit under the list, which it takes the place of', async () => {
+    const why = '3 of 3 products. Remove 1 to add more.'
+    await openAndStop({ options: { max: '3' } })
+    expect(screen.getByText(why)).toBeVisible()
+    expect(button('Add products')).toBeDisabled()
+    expect(button('Add products')).toHaveAccessibleDescription(why)
+  })
+
+  it('says in red under the list how many to remove', async () => {
+    await openAndStop({ options: { max: '2' } })
+    expect(
+      screen.getByText('Only 2 products are allowed. Remove 1.'),
+    ).toHaveClass('text-destructive')
+  })
+
+  it('has no limit under the list before it is reached', async () => {
+    await openAndStop({ options: { max: '4' } })
+    expect(screen.queryByText(/of 4 products/)).toBeNull()
+    expect(button('Add products')).toBeEnabled()
   })
 
   it('that trying again can’t correct has no "Try again"', async () => {

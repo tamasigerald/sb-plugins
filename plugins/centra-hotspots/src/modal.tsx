@@ -110,7 +110,7 @@ function LookEditor({
 }) {
   const [target, setTarget] = useState<Target>()
   const editor = useRef<EditorHandle>(null)
-  const opener = useRef<Element>(null)
+  const opener = useRef<HTMLElement>(null)
   const opened = useOpenPoint(look.points)
   const { failure } = catalogue
 
@@ -123,13 +123,14 @@ function LookEditor({
 
   const close = () => {
     flushSync(() => setTarget(undefined))
-    // The empty state's button goes away with the first product.
-    if (opener.current instanceof HTMLElement && opener.current.isConnected)
-      opener.current.focus()
-    else editor.current?.focus()
+    // The empty state's button goes away with the first product, and the others
+    // are disabled at the limit.
+    opener.current?.focus()
+    if (document.activeElement !== opener.current) editor.current?.focus()
   }
   const pick = (target: Target) => {
-    opener.current = document.activeElement
+    const { activeElement } = document
+    opener.current = activeElement instanceof HTMLElement ? activeElement : null
     setTarget(target)
   }
   // A point that is made again while the picker is open can have another number.
