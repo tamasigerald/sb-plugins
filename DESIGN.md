@@ -91,7 +91,7 @@ The modal of `centra-hotspots` has the list of products on the left and the imag
 | Point | 28 px, white border of 2 px, thin dark line around it. The selected one is white, with the border in the primary colour |
 | What selects a point | a press at most 18 px from its centre, or 26 px with a finger |
 | What adds to a point | a drop at most 28 px from its centre |
-| A drag starts | after 3 px on a point and 4 px on a handle, or 6 px with a finger |
+| A drag starts | after 3 px on a point, or 6 px with a finger. On a handle, as in every list |
 | Dragged with a finger | its point is 44 px over the finger |
 | An arrow key | 1% of the image, or 5% with Shift |
 | Saved place | percentages with one decimal |
@@ -193,7 +193,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 |---|---|---|
 | A dropped item settles | 220 ms | `cubic-bezier(0.25, 1, 0.5, 1)` |
 | The others make room | 260 ms | the same |
-| The image moves up above the sheet of a point | 220 ms | the same |
+| The sheet of a point comes from below, and the image moves up above it | 220 ms | the same |
 | Hover and press | 150 ms | `ease-out` |
 
 - A dragged item follows the pointer without delay. With a finger, a handle drags as soon as it moves. A card has to be held first, because moving over it scrolls. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.

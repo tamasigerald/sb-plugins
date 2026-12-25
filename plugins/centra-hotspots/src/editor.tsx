@@ -7,8 +7,10 @@ import {
   useState,
 } from 'react'
 import { flushSync } from 'react-dom'
+import type { Outside } from 'ui/components/sortable-list'
 import { Tabs, TabsList, TabsTrigger } from 'ui/components/tabs'
 import { announce } from 'ui/lib/announce'
+import { productOf } from 'ui/lib/item-rows'
 import { cn } from 'ui/lib/utils'
 import { nameOf as fileNameOf, WIDEST_EDITOR } from './image-file'
 import { ImagePane } from './image-pane'
@@ -21,6 +23,7 @@ import { useEscape } from './use-escape'
 import { useImageFile } from './use-image-file'
 import type { useLook } from './use-look'
 import type { OpenPoint } from './use-open-point'
+import type { StageHandle } from './use-stage-drop'
 import { useWidth } from './use-width'
 
 /** Narrower, the list and the image are shown one at a time. */
@@ -81,6 +84,7 @@ export function Editor({
   const listTitle = useRef<HTMLHeadingElement>(null)
   const cardTitle = useRef<HTMLHeadingElement>(null)
   const image = useRef<HTMLDivElement>(null)
+  const stage = useRef<StageHandle>(null)
   const ids = useId()
   const width = useWidth(root) ?? Number.POSITIVE_INFINITY
   const isNarrow = width < TWO_PANES
@@ -104,6 +108,10 @@ export function Editor({
   const nameOf = (id: number) => {
     const row = rows.find((one) => one.id === id)
     return row ? nameOfRow(row) : ''
+  }
+  const pictureOf = (id: number) => {
+    const row = rows.find((one) => one.id === id)
+    return row && productOf('product', row).picture
   }
   const isMissing = (id: number) =>
     rows.find((one) => one.id === id)?.item === null
@@ -156,6 +164,29 @@ export function Editor({
   const missing = rows.filter(({ item }) => item === null).length
   const isAtLimit = isFull(count, max)
 
+  /** The image, for the list or for the products of a point. */
+  const outsideOf = (from?: number): Outside => ({
+    onMove: (id, pointer) =>
+      stage.current?.over(Number(id), pointer, from) !== undefined,
+    onLeave: () => stage.current?.leave(),
+    onDrop: (dropped, pointer) => {
+      const id = Number(dropped)
+      const target = stage.current?.over(id, pointer, from)
+      if (!target || ('index' in target && target.isIn)) return
+      const to = 'index' in target ? target.index : target.place
+      if (from !== undefined) {
+        // Its notice says it.
+        flushSync(() => changes.moveToPoint(from, id, nameOf(id), to))
+        focusLost()
+        return
+      }
+      if (typeof to === 'number') changes.addToPoint(to, id)
+      else changes.makePoint(to, id)
+      const number = (typeof to === 'number' ? to : points.length) + 1
+      announce(`${nameOf(id)} added to point ${number}`)
+    },
+  })
+
   const card = hasCard && (
     <PointCard
       titleRef={cardTitle}
@@ -165,6 +196,7 @@ export function Editor({
       isLoading={isLoading}
       hasPrice={hasPrice}
       fullText={isAtLimit ? fullText(count, max ?? 0) : undefined}
+      outside={index === undefined ? undefined : outsideOf(index)}
       onAdd={(id) => {
         if (index !== undefined) changes.addToPoint(index, id)
         else if (draft) changes.makePoint(draft, id)
@@ -252,6 +284,7 @@ export function Editor({
             hasPrice={hasPrice}
             isFull={isAtLimit}
             open={hasCard ? index : undefined}
+            outside={isNarrow || view === 'list' ? undefined : outsideOf()}
             onAdd={() => onPick('look')}
             onRemove={(id, name) => {
               flushSync(() => changes.remove(id, name))
@@ -281,11 +314,13 @@ export function Editor({
             canDrag={!isNarrow}
             isSheet={width < CARD_BESIDE}
             imageRef={image}
+            dropRef={stage}
             label={`Image of the look, ${fileNameOf(look.image.filename) ?? 'without a name'}`}
             keys={keys}
             opened={open}
             pointedAt={pointedAt}
             nameOf={nameOf}
+            pictureOf={pictureOf}
             isMissing={isMissing}
             onMove={changes.movePoint}
             onRemove={removePoint}

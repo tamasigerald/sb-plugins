@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useRef } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { ToggleGroup, ToggleGroupItem } from 'ui/components/toggle-group'
 import { MapPinIcon, Rows3Icon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
@@ -16,7 +16,7 @@ const LOWEST = { usual: 140, wide: 200 }
 
 type Props = Omit<
   React.ComponentProps<typeof ImageStage>,
-  'ratio' | 'hasPoints' | 'points' | 'ref'
+  'ratio' | 'hasPoints' | 'points' | 'ref' | 'scroller' | 'cardRef' | 'onDrag'
 > & {
   look: Look
   file: ImageFile
@@ -26,7 +26,6 @@ type Props = Omit<
   canDrag: boolean
   /** Whether the card is a sheet over the lower part of the image. */
   isSheet: boolean
-  cardRef?: Ref<HTMLDivElement>
   /** Of the open point. */
   card?: ReactNode
 }
@@ -38,7 +37,6 @@ export function ImagePane({
   onView,
   canDrag,
   isSheet,
-  cardRef,
   card,
   opened,
   ...props
@@ -47,6 +45,9 @@ export function ImagePane({
   const header = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  /** The key of the point that the pointer is moving. */
+  const [dragged, setDragged] = useState<number>()
   const { view, points } = look
   const ratio = file.ratio ?? file.expectedRatio ?? USUAL_RATIO
   const lowest = ratio > WIDE_RATIO ? LOWEST.wide : LOWEST.usual
@@ -68,7 +69,7 @@ export function ImagePane({
       className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-accent"
     >
       <div
-        className="flex min-h-0 flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col transition-transform duration-220 ease-settle motion-reduce:transition-none"
         style={
           card && isSheet ? { transform: `translateY(${shift}px)` } : undefined
         }
@@ -126,6 +127,9 @@ export function ImagePane({
                   hasPoints={view === 'points'}
                   points={points}
                   opened={opened}
+                  scroller={scroller}
+                  cardRef={cardRef}
+                  onDrag={setDragged}
                   {...props}
                 />
               </div>
@@ -137,13 +141,17 @@ export function ImagePane({
         (isSheet ? (
           <div
             ref={cardRef}
-            className="absolute inset-x-0 bottom-0 flex h-[62%] flex-col overflow-clip rounded-t-lg bg-background shadow-menu"
+            className="absolute inset-x-0 bottom-0 flex h-[62%] flex-col overflow-clip rounded-t-lg bg-background shadow-menu transition-transform duration-220 ease-settle motion-reduce:transition-none starting:translate-y-full"
           >
             {card}
           </div>
         ) : (
           <div
-            className="pointer-events-none absolute flex w-80 flex-col"
+            className={cn(
+              'pointer-events-none absolute flex w-80 flex-col',
+              // It is next to its point, and doesn't cover where that goes.
+              dragged !== undefined && dragged === opened.key && 'opacity-0',
+            )}
             style={{
               left: beside?.left,
               top: beside?.top,

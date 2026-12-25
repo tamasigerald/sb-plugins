@@ -10,6 +10,10 @@ export const EDGE = 16
 
 /** How far from the centre of a point a press is still on it. */
 export const PRESS = { mouse: 18, touch: 26 }
+/** How far from it a dropped product is still added to it. */
+export const DROP = 28
+/** What is dragged from a list with a finger is left so much over it. */
+export const LIFT = 44
 
 const drawn = (percentage: number, length: number) =>
   Math.max(EDGE, Math.min(length - EDGE, (length * percentage) / 100))

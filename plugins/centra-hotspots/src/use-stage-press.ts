@@ -1,0 +1,172 @@
+import {
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react'
+import { drawnAt, type Pixels, PRESS, placeAt, pointsNear } from './geometry'
+import { isSamePlace, type Place, type Point } from './look'
+import { useEdgeScroll } from './use-edge-scroll'
+import type { OpenPoint } from './use-open-point'
+
+/** A point is dragged after so many pixels. */
+const DRAG = { mouse: 3, touch: 6 }
+/** Farther than this, what started as a press is something else. */
+const LONGEST_PRESS = 10
+/** After this, a click isn't the end of a press that was already heard. */
+const LATEST_CLICK = 500
+
+type Press = {
+  pointer: number
+  isTouch: boolean
+  from: Pixels
+  at: Pixels
+  /** The indexes of the points that are there, the nearest one first. */
+  near: number[]
+  /** What moves with the pointer, and from where on it. */
+  held?: { key: number; offset: Pixels }
+  isDrag: boolean
+}
+
+export type DraggedPoint = { key: number; place: Place; isTouch: boolean }
+
+type Props = {
+  stage: RefObject<HTMLElement | null>
+  scroller: RefObject<HTMLElement | null>
+  isEnabled: boolean
+  points: Point[]
+  keys: number[]
+  opened: OpenPoint
+  onMove: (index: number, place: Place) => void
+}
+
+/** What the pointer or a finger does on the image: it opens, makes and moves points. */
+export const useStagePress = ({
+  stage,
+  scroller,
+  isEnabled,
+  points,
+  keys,
+  opened,
+  onMove,
+}: Props) => {
+  const press = useRef<Press>(undefined)
+  const lastPress = useRef(Number.NEGATIVE_INFINITY)
+  const [dragged, setDragged] = useState<DraggedPoint>()
+  const edge = useEdgeScroll(scroller)
+
+  const boxNow = () => stage.current?.getBoundingClientRect() ?? new DOMRect()
+  const placeNow = ({ at, held }: Press) => {
+    const { x = 0, y = 0 } = held?.offset ?? {}
+    return placeAt({ x: at.x - x, y: at.y - y }, boxNow())
+  }
+  /** It never goes under the finger: the image can scroll under a still one. */
+  const show = (now: Press) => {
+    if (!now.held) return
+    const { key } = now.held
+    setDragged({ key, place: placeNow(now), isTouch: now.isTouch })
+  }
+  const end = () => {
+    press.current = undefined
+    edge.stop()
+    setDragged(undefined)
+  }
+
+  const isDragging = dragged !== undefined
+  const cancel = useEffectEvent(end)
+  useEffect(() => {
+    if (!isDragging) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      // Only for the drag, and not for the card or the modal.
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      cancel()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [isDragging])
+
+  return {
+    dragged,
+    /** The keyboard clicks without a press. */
+    isHeard: ({ detail, timeStamp }: { detail: number; timeStamp: number }) =>
+      detail > 0 && timeStamp - lastPress.current < LATEST_CLICK,
+    handlers: {
+      onPointerDown: (event: PointerEvent) => {
+        if (!isEnabled || !event.isPrimary || event.button !== 0) return
+        const from = { x: event.clientX, y: event.clientY }
+        const isTouch = event.pointerType === 'touch'
+        const box = boxNow()
+        const radius = isTouch ? PRESS.touch : PRESS.mouse
+        const near = pointsNear(points, from, box, radius)
+        // The open one keeps the pointer, so it can be taken away from others.
+        const index = near.find((one) => one === opened.index) ?? near[0]
+        const point = index === undefined ? undefined : points[index]
+        const key = index === undefined ? undefined : keys[index]
+        const centre = point && drawnAt(point, box)
+        press.current = {
+          pointer: event.pointerId,
+          isTouch,
+          from,
+          at: from,
+          near,
+          isDrag: false,
+          held:
+            centre && key !== undefined
+              ? {
+                  key,
+                  offset: {
+                    x: from.x - box.left - centre.x,
+                    y: from.y - box.top - centre.y,
+                  },
+                }
+              : undefined,
+        }
+      },
+      onPointerMove: (event: PointerEvent) => {
+        const now = press.current
+        if (now?.pointer !== event.pointerId) return
+        now.at = { x: event.clientX, y: event.clientY }
+        if (!now.held) return
+        const { from, at, isTouch } = now
+        if (!now.isDrag) {
+          const distance = Math.hypot(at.x - from.x, at.y - from.y)
+          if (distance < (isTouch ? DRAG.touch : DRAG.mouse)) return
+          now.isDrag = true
+          stage.current?.setPointerCapture?.(event.pointerId)
+        }
+        show(now)
+        edge.follow(at, from, () => show(now))
+      },
+      onPointerUp: (event: PointerEvent) => {
+        const ended = press.current
+        if (ended?.pointer !== event.pointerId) return
+        lastPress.current = event.timeStamp
+        ended.at = { x: event.clientX, y: event.clientY }
+        const { from, at, near, held, isDrag } = ended
+        const place = placeNow(ended)
+        end()
+        if (isDrag) {
+          const index = held ? keys.indexOf(held.key) : -1
+          const point = points[index]
+          if (point && !isSamePlace(point, place)) onMove(index, place)
+          return
+        }
+        if (Math.hypot(at.x - from.x, at.y - from.y) > LONGEST_PRESS) return
+        if (near.length > 0) {
+          // Pressing again selects the next one of those that are close.
+          const now = near.indexOf(opened.index ?? -1)
+          opened.open(near[(now + 1) % near.length] as number)
+          return
+        }
+        // While a card is open, it is only closed.
+        if (opened.key !== undefined || opened.draft) opened.close()
+        else opened.start(placeAt(at, boxNow()))
+      },
+      onPointerCancel: end,
+    },
+  }
+}

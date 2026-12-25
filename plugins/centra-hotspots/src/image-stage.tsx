@@ -1,25 +1,25 @@
 import {
   type KeyboardEvent,
-  type PointerEvent,
   type Ref,
+  type RefObject,
   useId,
+  useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
 import { announce } from 'ui/lib/announce'
 import { ImageOffIcon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
-import { type Pixels, PRESS, placeAt, pointsNear, styleAt } from './geometry'
+import { DropLabel } from './drop-label'
+import { type Pixels, styleAt } from './geometry'
 import { type Place, type Point, toPlace } from './look'
 import { inList, placeText } from './look-rows'
 import { PointMark } from './point-mark'
 import type { ImageFile } from './use-image-file'
 import type { OpenPoint } from './use-open-point'
-
-/** Farther than this, what started as a press is something else. */
-const LONGEST_PRESS = 10
-/** After this, a click isn't the end of a press that was already heard. */
-const LATEST_CLICK = 500
+import { type StageHandle, useStageDrop } from './use-stage-drop'
+import { useStagePress } from './use-stage-press'
 
 /** An arrow moves this much of the image, or five times more with Shift. */
 const STEP = 1
@@ -39,16 +39,15 @@ const stepFrom = (
   return arrow && toPlace({ x: x + arrow.x * times, y: y + arrow.y * times })
 }
 
-type Press = {
-  pointer: number
-  from: Pixels
-  /** The indexes of the points that are there, the nearest one first. */
-  near: number[]
-}
-
 type Props = {
   ref?: Ref<HTMLDivElement>
   imageRef?: Ref<HTMLDivElement>
+  /** For a product that is dragged from a list. */
+  dropRef?: Ref<StageHandle>
+  /** The image scrolls in it when it is very wide. */
+  scroller: RefObject<HTMLElement | null>
+  /** The card of the open point, which covers a part of the image. */
+  cardRef: RefObject<HTMLElement | null>
   file: ImageFile
   ratio: number
   /** For a screen reader. */
@@ -61,15 +60,21 @@ type Props = {
   /** The product that the pointer is over in the list. */
   pointedAt?: number
   nameOf: (id: number) => string
+  pictureOf: (id: number) => string | undefined
   isMissing: (id: number) => boolean
   onMove: (index: number, place: Place) => void
   onRemove: (index: number) => void
+  /** The key of the point that the pointer is moving, or none. */
+  onDrag: (key?: number) => void
 }
 
 /** The image with its points, where they are made and opened. */
 export function ImageStage({
   ref,
   imageRef,
+  dropRef,
+  scroller,
+  cardRef,
   file,
   ratio,
   label,
@@ -79,52 +84,40 @@ export function ImageStage({
   opened,
   pointedAt,
   nameOf,
+  pictureOf,
   isMissing,
   onMove,
   onRemove,
+  onDrag,
 }: Props) {
   const stage = useRef<HTMLDivElement>(null)
   const helpId = useId()
-  const press = useRef<Press>(undefined)
-  const lastPress = useRef(Number.NEGATIVE_INFINITY)
   const [cross, setCross] = useState<Place>({ x: 50, y: 50 })
   /** A point that the arrows are moving. It is saved when they stop. */
   const [moving, setMoving] = useState<{ key: number; place: Place }>()
-  const placeOf = (index: number) =>
-    moving && moving.key === keys[index]
-      ? moving.place
-      : (points[index] as Place)
-  const hasCard = opened.key !== undefined || opened.draft !== undefined
+  const { dragged, isHeard, handlers } = useStagePress({
+    stage,
+    scroller,
+    isEnabled: hasPoints,
+    points,
+    keys,
+    opened,
+    onMove,
+  })
+  const { drop, handle } = useStageDrop({
+    stage,
+    scroller,
+    card: cardRef,
+    isEnabled: hasPoints,
+    points,
+  })
+  useImperativeHandle(dropRef, () => handle)
+  const draggedKey = dragged?.key
+  useLayoutEffect(() => onDrag(draggedKey), [draggedKey, onDrag])
 
-  const boxNow = () => stage.current?.getBoundingClientRect() ?? new DOMRect()
-  const startPress = (event: PointerEvent) => {
-    if (!hasPoints || !event.isPrimary || event.button !== 0) return
-    const from = { x: event.clientX, y: event.clientY }
-    const radius = event.pointerType === 'touch' ? PRESS.touch : PRESS.mouse
-    press.current = {
-      pointer: event.pointerId,
-      from,
-      near: pointsNear(points, from, boxNow(), radius),
-    }
-  }
-  const endPress = (event: PointerEvent) => {
-    const started = press.current
-    press.current = undefined
-    if (started?.pointer !== event.pointerId) return
-    lastPress.current = event.timeStamp
-    const at = { x: event.clientX, y: event.clientY }
-    const { from, near } = started
-    if (Math.hypot(at.x - from.x, at.y - from.y) > LONGEST_PRESS) return
-    if (near.length > 0) {
-      // Pressing again selects the next one of those that are close.
-      const now = near.indexOf(opened.index ?? -1)
-      opened.open(near[(now + 1) % near.length] as number)
-      return
-    }
-    // While a card is open, it is only closed.
-    if (hasCard) opened.close()
-    else opened.start(placeAt(at, boxNow()))
-  }
+  const placeOf = (index: number) =>
+    [dragged, moving].find((one) => one && one.key === keys[index])?.place ??
+    (points[index] as Place)
 
   const moveCross = (event: KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -166,15 +159,12 @@ export function ImageStage({
       }}
       data-slot="image-stage"
       className={cn(
-        'relative select-none [-webkit-touch-callout:none]',
-        hasPoints && 'cursor-crosshair',
+        'relative touch-manipulation select-none [-webkit-touch-callout:none]',
+        hasPoints && (dragged ? 'cursor-grabbing' : 'cursor-crosshair'),
+        drop && 'outline-2 outline-primary outline-offset-2',
       )}
       style={{ aspectRatio: ratio, width: '100%' }}
-      onPointerDown={startPress}
-      onPointerUp={endPress}
-      onPointerCancel={() => {
-        press.current = undefined
-      }}
+      {...handlers}
     >
       <Picture
         file={file}
@@ -205,6 +195,13 @@ export function ImageStage({
             Move the cross with the arrow keys, and press Enter to make a point
             there. It is {placeText(cross)}.
           </p>
+          {dragged?.isTouch && (
+            // The finger hides the point.
+            <Cross
+              {...dragged.place}
+              className="absolute inset-0"
+            />
+          )}
           <ul
             // biome-ignore lint/a11y/noRedundantRoles: Safari forgets that a list without bullets is one
             role="list"
@@ -214,6 +211,9 @@ export function ImageStage({
               const place = placeOf(index)
               const isOpen = opened.index === index
               const missing = point.products.filter(isMissing).length
+              const isDragged = draggedKey === keys[index]
+              const isTarget =
+                drop && 'index' in drop.target && drop.target.index === index
               const isPointedAt =
                 pointedAt !== undefined && point.products.includes(pointedAt)
               return (
@@ -222,7 +222,7 @@ export function ImageStage({
                   className={cn(
                     'absolute size-0',
                     // On top, so that nothing takes the pointer from it.
-                    isOpen && 'z-1',
+                    (isOpen || isDragged || isTarget) && 'z-1',
                   )}
                   style={styleAt(place)}
                 >
@@ -231,16 +231,18 @@ export function ImageStage({
                     data-slot="point"
                     aria-label={`Point ${index + 1}, ${placeText(place)}: ${inList(point.products.map(nameOf))}${missing > 0 ? `. ${missing} missing` : ''}`}
                     aria-expanded={isOpen}
-                    onClick={({ detail, timeStamp }) => {
-                      const isHeard =
-                        detail > 0 &&
-                        timeStamp - lastPress.current < LATEST_CLICK
-                      if (!isHeard) opened.open(index)
+                    onClick={(event) => {
+                      if (!isHeard(event)) opened.open(index)
                     }}
                     onKeyDown={(event) => changePoint(event, index)}
                     onKeyUp={() => saveMoved(index)}
                     onBlur={() => saveMoved(index)}
-                    className="-translate-1/2 absolute rounded-full focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-3"
+                    className={cn(
+                      // As far as a press on it is heard, and a finger there
+                      // drags it instead of scrolling the image.
+                      '-translate-1/2 absolute touch-none rounded-full before:absolute before:-inset-1 before:rounded-full focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-3 pointer-coarse:before:-inset-3',
+                      dragged ? 'cursor-grabbing!' : 'cursor-grab!',
+                    )}
                   >
                     <PointMark
                       number={index + 1}
@@ -248,7 +250,8 @@ export function ImageStage({
                       hasMissing={missing > 0}
                       className={cn(
                         'transition-transform duration-150 ease-out motion-reduce:transition-none',
-                        isPointedAt && 'scale-125 ring-6 ring-primary/40',
+                        (isPointedAt || isTarget) &&
+                          'scale-125 ring-6 ring-primary/40',
                       )}
                     />
                   </button>
@@ -262,8 +265,26 @@ export function ImageStage({
               className="absolute size-0"
               style={styleAt(opened.draft)}
             >
+              <PointMark
+                isOpen
+                className="-translate-1/2 absolute"
+              />
+            </span>
+          )}
+          {drop && 'place' in drop.target && (
+            <span
+              data-slot="dropped-point"
+              className="absolute z-1 size-0"
+              style={styleAt(drop.target.place)}
+            >
               <PointMark className="-translate-1/2 absolute" />
             </span>
+          )}
+          {drop && (
+            <DropLabel
+              drop={drop}
+              picture={pictureOf(drop.id)}
+            />
           )}
         </>
       )}
