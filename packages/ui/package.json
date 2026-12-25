@@ -14,6 +14,7 @@
     "./components/*": "./src/components/*.tsx",
     "./lib/*": "./src/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts",
+    "./demo/art": "./demo/src/art.ts",
     "./demo/products": "./demo/src/data.ts",
     "./demo/catalogue": "./demo/src/catalogue.ts",
     "./demo/proxy": "./demo/src/proxy.ts"

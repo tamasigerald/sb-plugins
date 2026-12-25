@@ -1,0 +1,49 @@
+import { countText } from 'ui/lib/item-types'
+import { limitOf, missingText } from 'ui/lib/limits'
+import { type Look, unplacedOf } from './look'
+
+export const NOT_AN_IMAGE =
+  'That file isn’t an image. Choose a JPG, PNG, WebP or SVG.'
+export const BROKEN_IMAGE =
+  'The image can’t be loaded. It may be deleted, so choose another one.'
+
+/** What the store does with the products, when nothing is wrong with them. */
+const viewText = ({ view, points }: Look, unplaced: number) => {
+  if (view === 'list') {
+    return points.length > 0
+      ? 'Shown as a list, without its points'
+      : 'Shoppers see them as a list'
+  }
+  return unplaced > 0
+    ? 'Unplaced ones are only shown in the list'
+    : 'Each point opens its own products'
+}
+
+/** How complete a look is, what is wrong with it, and the next step. */
+export const summaryOf = (
+  look: Look,
+  {
+    missing,
+    max,
+    hasError,
+  }: { missing: number; max?: number; hasError: boolean },
+) => {
+  const count = look.products.length
+  if (count === 0) {
+    return {
+      title: hasError ? 'No products' : 'No products yet',
+      description: 'Pick the ones that appear in the image',
+      action: 'Pick products',
+    }
+  }
+  const unplaced = look.view === 'points' ? unplacedOf(look).length : 0
+  const counted = countText(count, 'product')
+  const limit = limitOf(count, 'product', { max })
+  const missed = missing > 0 ? missingText(missing, limit) : undefined
+  return {
+    title: unplaced > 0 ? `${counted}, ${unplaced} unplaced` : counted,
+    description: missed ?? viewText(look, unplaced),
+    problem: limit && (missed ?? limit.text),
+    action: 'Edit look',
+  }
+}
