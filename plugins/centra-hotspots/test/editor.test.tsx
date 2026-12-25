@@ -170,6 +170,27 @@ describe('making a point', () => {
     },
   )
 
+  // Safari scrolls the image with a finger and, unlike Chrome, never takes the
+  // pointer away.
+  it('is not what a finger does that scrolls there and back', async () => {
+    serve()
+    await openModal()
+    const at = (x: number) => ({
+      clientX: x,
+      clientY: 100,
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary: true,
+      button: 0,
+    })
+    fireEvent.pointerDown(stage(), at(500))
+    fireEvent.pointerMove(stage(), at(600))
+    fireEvent.pointerMove(stage(), at(502))
+    fireEvent.pointerUp(stage(), at(502))
+    expect(card()).toBeNull()
+    expect(screen.getByRole('heading', { name: '2 points' })).toBeVisible()
+  })
+
   it.each([
     [1200, 800],
     [800, 1200],

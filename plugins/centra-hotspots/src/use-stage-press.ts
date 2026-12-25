@@ -13,7 +13,7 @@ import type { OpenPoint } from './use-open-point'
 
 /** A point is dragged after so many pixels. */
 const DRAG = { mouse: 3, touch: 6 }
-/** Farther than this, what started as a press is something else. */
+/** Once farther than this, what started as a press is something else. */
 const LONGEST_PRESS = 10
 /** After this, a click isn't the end of a press that was already heard. */
 const LATEST_CLICK = 500
@@ -28,6 +28,8 @@ type Press = {
   /** What moves with the pointer, and from where on it. */
   held?: { key: number; offset: Pixels }
   isDrag: boolean
+  /** Safari scrolls the image without `pointercancel`, also there and back. */
+  wasFar: boolean
 }
 
 export type DraggedPoint = { key: number; place: Place; isTouch: boolean }
@@ -123,6 +125,7 @@ export const useStagePress = ({
           at: from,
           near,
           isDrag: false,
+          wasFar: false,
           held:
             centre && key !== undefined
               ? {
@@ -139,10 +142,11 @@ export const useStagePress = ({
         const now = press.current
         if (now?.pointer !== event.pointerId) return
         now.at = { x: event.clientX, y: event.clientY }
-        if (!now.held) return
         const { from, at, isTouch } = now
+        const distance = Math.hypot(at.x - from.x, at.y - from.y)
+        if (distance > LONGEST_PRESS) now.wasFar = true
+        if (!now.held) return
         if (!now.isDrag) {
-          const distance = Math.hypot(at.x - from.x, at.y - from.y)
           if (distance < (isTouch ? DRAG.touch : DRAG.mouse)) return
           now.isDrag = true
           stage.current?.setPointerCapture?.(event.pointerId)
@@ -155,7 +159,7 @@ export const useStagePress = ({
         if (ended?.pointer !== event.pointerId) return
         lastPress.current = event.timeStamp
         ended.at = { x: event.clientX, y: event.clientY }
-        const { from, at, near, held, isDrag } = ended
+        const { from, at, near, held, isDrag, wasFar } = ended
         const place = placeNow(ended)
         end()
         if (isDrag) {
@@ -164,7 +168,8 @@ export const useStagePress = ({
           if (point && !isSamePlace(point, place)) onMove(index, place)
           return
         }
-        if (Math.hypot(at.x - from.x, at.y - from.y) > LONGEST_PRESS) return
+        const distance = Math.hypot(at.x - from.x, at.y - from.y)
+        if (wasFar || distance > LONGEST_PRESS) return
         if (near.length > 0) {
           // Pressing again selects the next one of those that are close.
           const now = near.indexOf(opened.index ?? -1)
