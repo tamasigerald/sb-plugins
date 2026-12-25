@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "Read-only API that gives Centra's catalogue to Storyblok field plugins",
   "license": "MIT",
+  "author": "Gerald Tamasi (https://tamasigerald.com)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/tamasigerald/sb-plugins.git",
