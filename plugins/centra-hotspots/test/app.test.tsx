@@ -203,6 +203,25 @@ describe('changing the image with points', () => {
     await heard('2 points are back')
   })
 
+  it('is answered with the keyboard only', async () => {
+    serve()
+    const { user, choose, saved } = open({ content: LOOK })
+    await user.tab()
+    expect(button('Change image')).toHaveFocus()
+    await user.tab()
+    expect(button('Edit look')).toHaveFocus()
+    await user.tab({ shift: true })
+    await user.keyboard('{Enter}')
+    await choose(assetOf(CHAIR))
+    for (const name of ['Cancel', 'Remove points', 'Keep points']) {
+      await user.tab()
+      expect(button(name)).toHaveFocus()
+    }
+    await user.keyboard(' ')
+    expect(saved).toEqual([{ ...LOOK, image: CHAIR }])
+    expect(button('Change image')).toHaveFocus()
+  })
+
   it('leaves everything as it was with Cancel', async () => {
     const { user, saved } = await change()
     await user.click(button('Cancel'))

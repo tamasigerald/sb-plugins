@@ -115,6 +115,11 @@ describe.each([260, 289, 335, 410])('in %i px', (width) => {
         })
         const { height } = container.getBoundingClientRect()
         expect(container.firstElementChild?.scrollWidth).toBe(width)
+        for (const button of container.querySelectorAll('button')) {
+          expect(button.scrollWidth, button.textContent).toBeLessThanOrEqual(
+            button.clientWidth,
+          )
+        }
         await unmount()
         return height
       }

@@ -231,7 +231,7 @@ function Question({
       tabIndex={-1}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
-      className="p-3 outline-none"
+      className="min-w-0 p-3 outline-none"
     >
       <div className="flex items-center justify-between gap-2">
         <p

@@ -59,7 +59,11 @@ export function LookImage({ file, label, points, labelOf }: Props) {
           <span className="absolute inset-0 animate-pulse bg-secondary motion-reduce:animate-none" />
         )}
         {points.length > 0 && (
-          <ul aria-label="Points">
+          <ul
+            // biome-ignore lint/a11y/noRedundantRoles: Safari forgets that a list without bullets is one
+            role="list"
+            aria-label="Points"
+          >
             {points.map(({ x, y, products }, index) => (
               <li
                 // biome-ignore lint/suspicious/noArrayIndexKey: a point has nothing else that says which one it is
