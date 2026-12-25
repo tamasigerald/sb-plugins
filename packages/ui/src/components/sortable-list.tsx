@@ -47,7 +47,8 @@ export type Pointer = { x: number; y: number; isTouch: boolean }
 export type Outside = {
   /**
    * An item is dragged. Says whether that place takes it where the pointer is.
-   * The row isn't seen then, so the place shows what is dragged.
+   * What is dragged isn't seen then, so the place shows it. Its row stays in the
+   * list, because nothing of it changes.
    */
   onMove: (id: Id, pointer: Pointer) => boolean
   /** The item is dropped there. The list keeps its order. */
@@ -266,6 +267,11 @@ function SortableList<Item extends { id: Id }>({
         data-slot="sortable-list"
         ref={list}
         {...props}
+        className={cn(
+          isOutside &&
+            '[&>[data-dnd-dragging]]:opacity-0 [&>[data-dnd-placeholder]]:visible!',
+          props.className,
+        )}
         onFocus={(event) => {
           props.onFocus?.(event)
           const item = event.target.closest('[data-slot="sortable-item"]')
@@ -360,9 +366,10 @@ function SortableItem({
           'bg-background [-webkit-touch-callout:none]',
           layout === 'rows' ? ROW : 'relative flex flex-col rounded-lg',
           // In the dark theme nobody sees the shadow.
+          // The place that it leaves gets the same classes from the drag library.
           isDragging &&
+            !isOutside &&
             'rounded-lg border-transparent shadow-lift dark:outline dark:outline-border',
-          isDragging && isOutside && 'opacity-0',
         )}
       >
         {children}

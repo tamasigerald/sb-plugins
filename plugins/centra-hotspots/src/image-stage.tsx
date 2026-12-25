@@ -166,7 +166,8 @@ export function ImageStage({
       className={cn(
         'relative touch-manipulation select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
         hasPoints && (dragged ? 'cursor-grabbing' : 'cursor-crosshair'),
-        drop && 'outline-2 outline-primary outline-offset-2',
+        // The primary colour can't be seen around it in the dark theme.
+        drop && 'outline-2 outline-ring outline-offset-2',
       )}
       style={{ aspectRatio: ratio, width: '100%' }}
       {...handlers}

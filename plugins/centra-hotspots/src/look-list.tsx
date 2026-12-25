@@ -75,7 +75,8 @@ export function LookList({
           {!isEmpty && (
             <Button
               variant="outline"
-              className="ml-auto"
+              // Over the part of "Try again" that a finger can also press.
+              className="relative z-1 ml-auto"
               disabled={isFull}
               aria-describedby={isFull ? countId : undefined}
               onClick={onAdd}
@@ -139,6 +140,8 @@ export function LookList({
                   <SortableHandle
                     disabled={!canDrag}
                     className={cn(
+                      // Its dots are on the margin of the texts above.
+                      'pointer-coarse:[&>svg]:-translate-x-1.5',
                       !canDrag &&
                         'cursor-default! hover:bg-transparent hover:text-faint',
                     )}
@@ -186,9 +189,10 @@ type PlacesProps = {
 
 /** The points of a product, each one a button that opens it. */
 function Places({ numbers, open, onOpen }: PlacesProps) {
-  if (numbers.length === 0) return <Badge className="mt-2">Unplaced</Badge>
+  if (numbers.length === 0)
+    return <Badge className="mt-2 pointer-coarse:mb-1">Unplaced</Badge>
   return (
-    <span className="mt-2 flex flex-wrap gap-2 pointer-coarse:gap-5">
+    <span className="mt-2 flex flex-wrap gap-2 pointer-coarse:mt-3 pointer-coarse:mb-2.5 pointer-coarse:gap-5">
       {numbers.map((number) => {
         const isOpen = open === number - 1
         return (

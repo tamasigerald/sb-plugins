@@ -21,7 +21,7 @@ export function ProductLine({
   under,
 }: Props) {
   return (
-    <span className="@container min-w-0 flex-1">
+    <span className="@container block min-w-0 flex-1">
       {isLoading && row.item === undefined ? (
         <LoadingProduct
           name={row.saved.name}

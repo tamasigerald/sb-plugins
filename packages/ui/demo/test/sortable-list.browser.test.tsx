@@ -280,6 +280,15 @@ describe('dragged out of the list', () => {
     await vi.waitFor(() =>
       expect(getComputedStyle(rowOf('Alder')).opacity).toBe('0'),
     )
+    // It is still seen in the list, as the row that it was.
+    const left = document.querySelector('[data-dnd-placeholder]') as HTMLElement
+    const [style, usual] = [left, rowOf('Birch')].map((row) =>
+      getComputedStyle(row),
+    )
+    expect(style?.visibility).toBe('visible')
+    expect(style?.opacity).toBe('1')
+    expect(style?.boxShadow).toBe(usual?.boxShadow)
+    expect(style?.borderBottomColor).toBe(usual?.borderBottomColor)
     expect(told).not.toHaveBeenCalledWith('leave')
     await mouse.up(out)
 

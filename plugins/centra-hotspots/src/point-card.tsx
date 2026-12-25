@@ -134,7 +134,7 @@ export function PointCard({
               const name = nameOfRow(row)
               return (
                 <>
-                  <SortableHandle />
+                  <SortableHandle className="pointer-coarse:[&>svg]:-translate-x-1.5" />
                   <ProductLine
                     row={row}
                     isLoading={isLoading}
@@ -156,7 +156,9 @@ export function PointCard({
           </SortableList>
         )}
         {!isNew && choices.length > 0 && (
-          <h4 className="flex h-8 items-center border-b bg-accent px-4 font-medium text-muted-foreground text-xs">
+          // At the bottom until its products are seen, which says that there are more.
+          // One pixel lower, because what is under the card has its own line.
+          <h4 className="sticky -bottom-px z-1 -mt-px short:static flex h-8 items-center border-y bg-accent px-4 font-medium text-muted-foreground text-xs">
             Add to this point
           </h4>
         )}
