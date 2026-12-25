@@ -29,6 +29,9 @@ document.addEventListener('keydown', (event) => {
 // and `heard` looks for it. Without this, `getByText` can find both.
 configure({ defaultIgnore: 'script, style, #announcements' })
 
+// What the tests wait for can take over a second in CI. It ends as soon as it comes.
+configure({ asyncUtilTimeout: 5000 })
+
 afterEach(() => {
   cleanup()
   toast.dismiss()
