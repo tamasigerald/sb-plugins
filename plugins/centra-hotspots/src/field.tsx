@@ -238,7 +238,8 @@ function Question({
       tabIndex={-1}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
-      className="min-w-0 p-3 outline-none"
+      // Inside, because the box cuts it, and with its corners.
+      className="min-w-0 rounded-b-[7px] p-3 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <div className="flex items-center justify-between gap-2">
         <p

@@ -3,7 +3,7 @@ import { limitOf, missingText } from 'ui/lib/limits'
 import { PROXY_PROBLEMS } from 'ui/lib/proxy'
 import { toast } from 'ui/lib/toast'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cdp, page } from 'vitest/browser'
+import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { DEMO_LOOK } from '../src/demo/look'
 import { EmptyField, LookField } from '../src/field'
@@ -72,6 +72,11 @@ const showPlugin = (
       }}
     />,
   )
+/** What the asset selector gives, from an address that doesn’t exist. */
+const NEW_IMAGE = {
+  id: 3,
+  filename: 'https://example.invalid/f/1/300x200/abc/new.svg',
+}
 const chooseNew = async () => {
   await page.getByRole('button', { name: 'Change image' }).click()
   await expect.element(page.getByRole('group')).toBeVisible()
@@ -253,10 +258,7 @@ describe('with a finger', () => {
 
   it.each([260, 335])('every button is 44 px, in %i px', async (width) => {
     await page.viewport(width, 700)
-    const { container } = await showPlugin(null, {}, async () => ({
-      id: 3,
-      filename: 'https://example.invalid/f/1/300x200/abc/new.svg',
-    }))
+    const { container } = await showPlugin(null, {}, async () => NEW_IMAGE)
     expect(matchMedia('(pointer: coarse)').matches).toBe(true)
     const check = () => {
       const all = [...document.querySelectorAll('button')]
@@ -300,6 +302,25 @@ it('has a hand on what can be pressed, and an arrow on what is disabled', async 
   expect(cursorOf('Edit look')).toBe('default')
 })
 
+it('shows the focus of the question when the image is chosen with the keyboard', async () => {
+  await showPlugin(null, {}, async () => NEW_IMAGE)
+  const change = page.getByRole('button', { name: 'Change image' })
+  while (document.activeElement !== change.element()) await userEvent.tab()
+  await userEvent.keyboard('{Enter}')
+  const question = page.getByRole('group')
+  await expect.element(question).toHaveFocus()
+  const { outlineStyle, outlineWidth, outlineOffset, outlineColor } =
+    getComputedStyle(question.element())
+  expect([outlineStyle, outlineWidth]).toEqual(['solid', '2px'])
+  // The box would cut it outside.
+  expect(outlineOffset).toBe('-2px')
+  // As the one of a button.
+  await userEvent.tab()
+  const cancel = page.getByRole('button', { name: 'Cancel' })
+  await expect.element(cancel).toHaveFocus()
+  expect(outlineColor).toBe(getComputedStyle(cancel.element()).outlineColor)
+})
+
 describe.each(['light', 'dark'])('in the %s theme', (theme) => {
   const EMPTY = { format: 1, ...DEMO_LOOK, products: [], points: [] }
   it.each<[string, unknown, Record<string, string>]>([
@@ -319,10 +340,7 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
 
   it('has no problem that axe finds, while it asks about the points', async () => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
-    const { container } = await showPlugin(null, {}, async () => ({
-      id: 3,
-      filename: 'https://example.invalid/f/1/300x200/abc/new.svg',
-    }))
+    const { container } = await showPlugin(null, {}, async () => NEW_IMAGE)
     await chooseNew()
     const { violations } = await axe.run(container)
     expect(violations).toEqual([])
