@@ -13,10 +13,10 @@ export type View = (typeof VIEWS)[number]
 
 export type LookImage = { id: number; filename: string }
 
-export type Point = {
-  /** Percentages of the width and of the height of the image. */
-  x: number
-  y: number
+/** Percentages of the width and of the height of the image. */
+export type Place = { x: number; y: number }
+
+export type Point = Place & {
   /** IDs in their own order, at least one. Each one is also in the look. */
   products: number[]
 }
@@ -50,15 +50,17 @@ const readImage = (value: unknown): LookImage | undefined => {
   return isRight && filename !== '' ? { id, filename } : undefined
 }
 
+export const readPlace = (value: unknown): Place | undefined => {
+  const { x, y } = Object(value)
+  return isPercentage(x) && isPercentage(y) ? { x, y } : undefined
+}
+
 const readPoint = (value: unknown): Point | undefined => {
   if (!isObject(value)) return undefined
-  const { x, y, products } = value
-  const isRight =
-    isPercentage(x) &&
-    isPercentage(y) &&
-    Array.isArray(products) &&
-    products.every(isId)
-  return isRight ? { x, y, products: once(products) } : undefined
+  const { products } = value
+  const place = readPlace(value)
+  const isRight = place && Array.isArray(products) && products.every(isId)
+  return isRight ? { ...place, products: once(products) } : undefined
 }
 
 /** None may be lost, so one that is wrong makes all of them unreadable. */
@@ -67,6 +69,16 @@ export const readPoints = (value: unknown): Point[] | undefined => {
   const read = value.map(readPoint)
   return read.every((point) => point !== undefined) ? read : undefined
 }
+
+/** Inside the image, with one decimal, which is what is saved. */
+export const toPlace = ({ x, y }: Place): Place => {
+  const inside = (value: number) =>
+    Math.round(Math.min(100, Math.max(0, value)) * 10) / 10
+  return { x: inside(x), y: inside(y) }
+}
+
+export const isSamePlace = (one: Place, other: Place) =>
+  one.x === other.x && one.y === other.y
 
 /** Leaves out the points without products, which stand for nothing. */
 const withPoints = (look: Look, points: Point[]): Look => ({
@@ -105,6 +117,44 @@ export const addToPoint = (look: Look, index: number, id: number): Look =>
       )
     : look
 
+/** A new point with its first product, which is added to the list if it isn't there. */
+export const makePoint = (look: Look, place: Place, id: number): Look => ({
+  ...addToLook(look, id),
+  points: [...look.points, { ...toPlace(place), products: [id] }],
+})
+
+/** Two points never become one, also in the same place. */
+export const movePoint = (look: Look, index: number, place: Place): Look => ({
+  ...look,
+  points: look.points.map((point, at) =>
+    at === index ? { ...point, ...toPlace(place) } : point,
+  ),
+})
+
+/** Its products stay in the list. */
+export const removePoint = (look: Look, index: number): Look => ({
+  ...look,
+  points: look.points.filter((_, at) => at !== index),
+})
+
+/** The values in the order of the IDs, and then the ones that aren't there. */
+const inOrder = <Value>(
+  values: Value[],
+  ids: number[],
+  idOf: (value: Value) => number,
+) => [
+  ...ids.flatMap((id) => values.find((value) => idOf(value) === id) ?? []),
+  ...values.filter((value) => !ids.includes(idOf(value))),
+]
+
+export const orderLook = (look: Look, ids: number[]): Look => ({
+  ...look,
+  products: inOrder(look.products, ids, ({ id }) => id),
+})
+
+export const orderPoint = (look: Look, index: number, ids: number[]): Look =>
+  mapPoints(look, (products) => inOrder(products, ids, (id) => id), index)
+
 /** From the list and from every point. */
 export const removeFromLook = (look: Look, id: number): Look =>
   mapPoints(
@@ -115,6 +165,19 @@ export const removeFromLook = (look: Look, id: number): Look =>
 /** The product stays in the list. */
 export const removeFromPoint = (look: Look, index: number, id: number): Look =>
   mapPoints(look, (products) => products.filter((one) => one !== id), index)
+
+/** From a point to another one, or to a new one. It stays in the others. */
+export const moveToPoint = (
+  look: Look,
+  from: number,
+  id: number,
+  to: number | Place,
+): Look => {
+  if (to === from) return look
+  const next =
+    typeof to === 'number' ? addToPoint(look, to, id) : makePoint(look, to, id)
+  return removeFromPoint(next, from, id)
+}
 
 /** The products always stay. */
 export const withImage = (
