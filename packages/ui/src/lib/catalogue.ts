@@ -1,17 +1,16 @@
 import type { Category, Feature, Product } from 'sb-centra-client'
 import type { Health } from 'sb-centra-proxy'
-import { MOST_ID, MOST_ITEMS } from 'ui/lib/pages'
-import { detailOf, detailsQuery } from 'ui/lib/product-details'
-import { type AskProxy, ProxyFailure, problemOf } from 'ui/lib/proxy'
-import type { Options } from './options'
-import type { Problem } from './proxy'
+import type { CentraOptions } from './centra-options'
+import { type Copies, type CopyName, FACTS, type ItemType } from './item-types'
+import { MOST_ID, MOST_ITEMS } from './pages'
+import { detailOf, detailsQuery } from './product-details'
 import {
-  isId,
-  readCopies,
-  type SavedItem,
-  type Selection,
-} from './saved-selection'
-import { type Copies, type CopyName, FACTS, type ItemType } from './types'
+  type AskProxy,
+  type CommonProblem,
+  ProxyFailure,
+  problemOf,
+} from './proxy'
+import { isId, readCopies, type SavedItem, type Selection } from './saved-items'
 
 /** An item as an editor sees it, and what the option `save` can copy of it. */
 export type Shown = {
@@ -31,7 +30,7 @@ export type Supports = Partial<Record<Feature, boolean>>
 
 export const keyOf = (type: ItemType, id: number) => `${type}/${id}`
 
-export type Details = Pick<Options, 'show' | 'priceList'>
+export type Details = Pick<CentraOptions, 'show' | 'priceList'>
 
 const isText = (value: unknown) => typeof value === 'string'
 
@@ -153,7 +152,7 @@ export type Answer = {
   /** Nothing, when nobody could tell. */
   supports?: Supports
   /** Why the items aren't there, unless `supports` says it of their type. */
-  problem?: Problem
+  problem?: CommonProblem
 }
 
 const readSupports = async (ask: AskProxy): Promise<Supports | undefined> => {

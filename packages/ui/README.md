@@ -63,7 +63,7 @@ A plugin with a modal calls `useFieldPlugin({ enablePortalModal: true })`, so St
 
 ### Reading Centra
 
-Four files are for the plugins that read a store through [`sb-centra-proxy`](../sb-centra-proxy/README.md):
+These files are for the plugins that read a store through [`sb-centra-proxy`](../sb-centra-proxy/README.md):
 
 | Where | What is there |
 |---|---|
@@ -71,6 +71,11 @@ Four files are for the plugins that read a store through [`sb-centra-proxy`](../
 | `lib/proxy` | `connect`, which asks the proxy with the editor's token and gives it to no other address, and what to say of each error |
 | `lib/pages` | `readPages`, which reads some pages of a list, and `readEveryPage`, which reads all of them, again when the list changes meanwhile |
 | `lib/product-details` | What the options `show` and `pricelist` ask of each product, and its line of details |
+| `lib/item-types` | The types of items, their words, their path in the proxy and what each one can save |
+| `lib/item-options`, `lib/limits` | The options `save`, `min` and `max`: how each one is read, and what to say of a limit that is broken and of the missing items |
+| `lib/saved-items` | The items that a story has, checked, and what to say when they can’t be read |
+| `lib/catalogue`, `hooks/use-catalogue` | Reading the items of a selection, what the connection supports, and the copies of `save` |
+| `lib/item-rows` | The name of an item, and how it is shown in a row, also when it is missing |
 
 ### The version line
 
@@ -96,7 +101,7 @@ const newVersion = useNewVersion({
 
 ## The demo
 
-`demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. A plugin's own demo mode takes the same products from `ui/demo/catalogue`, as the proxy would give them. Its categories, brands and collections are there too. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
+`demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. A plugin's own demo mode takes the same products from `ui/demo/catalogue`, as the proxy would give them. Its categories, brands and collections are there too, and `ui/demo/proxy` answers with all of them. `ui/demo/art` draws the products, alone or together in one scene. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
 
 Its button "Open every shared component", or `#components` at the end of its URL outside Storyblok, opens a page with each shared component in hard cases.
 

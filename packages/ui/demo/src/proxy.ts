@@ -1,4 +1,5 @@
 import type { Health } from 'sb-centra-proxy'
+import type { AskProxy } from '#lib/proxy'
 import {
   answerWith,
   demoBrands,
@@ -8,8 +9,7 @@ import {
   findByIds,
   pageOf,
   searchProducts,
-} from 'ui/demo/catalogue'
-import type { AskProxy } from 'ui/lib/proxy'
+} from './catalogue'
 
 const HEALTH: Health = {
   ok: true,

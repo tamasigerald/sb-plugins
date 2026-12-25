@@ -1,0 +1,279 @@
+import { type ReactNode, type Ref, useId } from 'react'
+import { Button } from 'ui/components/button'
+import { FieldButton } from 'ui/components/field-button'
+import { QaMark } from 'ui/components/marks'
+import { ImageIcon, TriangleAlertIcon } from 'ui/lib/icons'
+import { cn } from 'ui/lib/utils'
+import { nameOf } from './image-file'
+import type { LookImage as Image, Look } from './look'
+import { LookImage } from './look-image'
+import { BROKEN_IMAGE, NOT_AN_IMAGE, summaryOf } from './summary'
+import { useImageFile } from './use-image-file'
+
+type Status = {
+  isQa: boolean
+  /** What only an option or the saved data can correct. */
+  problem?: string
+  /** What may work later. */
+  proxyProblem?: string
+  isTrying: boolean
+  onRetry: () => void
+  /** What was chosen last isn't an image. */
+  isRefused: boolean
+  onChoose: () => void
+}
+
+type EmptyProps = Status & {
+  ref?: Ref<HTMLButtonElement>
+  /** Whether what the story has can't be read. */
+  isUnreadable: boolean
+}
+
+/** Before the first image. All of it is the button that chooses one. */
+export function EmptyField({
+  isUnreadable,
+  isRefused,
+  onChoose,
+  ...status
+}: EmptyProps) {
+  const hasError = (status.problem ?? status.proxyProblem) !== undefined
+  const title = hasError ? 'No image' : 'Choose an image'
+  return (
+    <FieldButton
+      icon={<ImageIcon />}
+      title={isUnreadable ? 'Look' : title}
+      description="Then link it to the products that appear in it"
+      contentProblem={isRefused ? NOT_AN_IMAGE : undefined}
+      onOpen={onChoose}
+      {...status}
+    />
+  )
+}
+
+type Props = Status & {
+  look: Look
+  /** The new image, while the editor is asked about the points. */
+  asked?: Image
+  /** How many products Centra no longer returns. */
+  missing: number
+  max?: number
+  labelOf: (id: number) => string
+  /** What opens the modal, or tries again. */
+  editRef?: Ref<HTMLButtonElement>
+  changeRef?: Ref<HTMLButtonElement>
+  questionRef?: Ref<HTMLFieldSetElement>
+  onEdit: () => void
+  onAnswer: (points: 'keep' | 'remove' | 'cancel') => void
+  onBrokenImage: () => void
+}
+
+/** The image with its points, over how complete the look is. */
+export function LookField({
+  look,
+  asked,
+  labelOf,
+  questionRef,
+  onAnswer,
+  onBrokenImage,
+  ...status
+}: Props) {
+  const { filename } = asked ?? look.image
+  const file = useImageFile(filename, onBrokenImage)
+  const label = asked ? 'New image' : 'Image of the look'
+  return (
+    <div
+      data-slot="field"
+      className="@container"
+    >
+      <div className="overflow-clip rounded-lg border border-input bg-background">
+        <LookImage
+          file={file}
+          label={[label, nameOf(filename)].filter(Boolean).join(', ')}
+          points={look.points}
+          labelOf={labelOf}
+        />
+        {asked ? (
+          <Question
+            ref={questionRef}
+            count={look.points.length}
+            isBroken={file.isBroken}
+            onAnswer={onAnswer}
+          />
+        ) : (
+          <Summary
+            look={look}
+            isBroken={file.isBroken}
+            {...status}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+const BUTTONS = 'mt-2 grid grid-cols-2 gap-2 *:px-2'
+
+/** Two lines, so that a longer text that arrives later moves nothing. */
+function Description({
+  id,
+  isError = false,
+  children,
+}: {
+  id: string
+  isError?: boolean
+  children: ReactNode
+}) {
+  return (
+    <p
+      id={id}
+      className={cn(
+        'flex min-h-8 gap-1 text-xs/4',
+        isError ? 'text-destructive' : 'text-muted-foreground',
+      )}
+    >
+      {isError && (
+        <TriangleAlertIcon
+          aria-hidden
+          className="mt-0.5 size-3 shrink-0"
+        />
+      )}
+      <span className="text-pretty">{children}</span>
+    </p>
+  )
+}
+
+type SummaryProps = Omit<
+  Props,
+  'asked' | 'labelOf' | 'questionRef' | 'onAnswer' | 'onBrokenImage'
+> & { isBroken: boolean }
+
+function Summary({
+  look,
+  missing,
+  max,
+  isQa,
+  problem,
+  proxyProblem,
+  isTrying,
+  isRefused,
+  isBroken,
+  editRef,
+  changeRef,
+  onRetry,
+  onChoose,
+  onEdit,
+}: SummaryProps) {
+  const id = useId()
+  const hasError = (problem ?? proxyProblem) !== undefined
+  const otherError =
+    (isRefused ? NOT_AN_IMAGE : undefined) ??
+    problem ??
+    proxyProblem ??
+    (isBroken ? BROKEN_IMAGE : undefined)
+  const isCovered = otherError !== undefined
+  const summary = summaryOf(look, { missing, max, hasError, isCovered })
+  const error = otherError ?? summary.problem
+  const canRetry = !problem && proxyProblem !== undefined
+  const retry = isTrying ? 'Trying…' : 'Try again'
+  return (
+    <div className="p-3">
+      <div className="flex items-center gap-2">
+        <p
+          id={`${id}-title`}
+          className={cn(
+            'font-medium tabular-nums',
+            // Three counts have to fit in one line of a narrow column, so that nothing moves.
+            isCovered &&
+              missing > 0 &&
+              'text-xs/5 tracking-tight @min-[305px]:text-sm/5 @min-[305px]:tracking-normal',
+          )}
+        >
+          {summary.title}
+        </p>
+        {isQa && <QaMark />}
+      </div>
+      <Description
+        id={`${id}-text`}
+        isError={error !== undefined}
+      >
+        {error ?? summary.description}
+      </Description>
+      <div className={BUTTONS}>
+        <Button
+          ref={changeRef}
+          variant="outline"
+          onClick={onChoose}
+        >
+          Change image
+        </Button>
+        <Button
+          ref={editRef}
+          disabled={problem !== undefined}
+          aria-describedby={`${id}-title ${id}-text`}
+          onClick={canRetry ? onRetry : onEdit}
+        >
+          {canRetry ? retry : summary.action}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function Question({
+  ref,
+  count,
+  isBroken,
+  onAnswer,
+}: {
+  ref?: Ref<HTMLFieldSetElement>
+  count: number
+  isBroken: boolean
+  onAnswer: Props['onAnswer']
+}) {
+  const id = useId()
+  const places = count === 1 ? 'It keeps its place' : 'They keep their places'
+  return (
+    <fieldset
+      ref={ref}
+      tabIndex={-1}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-text`}
+      // Inside, because the box cuts it, and with its corners.
+      className="min-w-0 rounded-b-[7px] p-3 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p
+          id={`${id}-title`}
+          className="font-medium"
+        >
+          {count === 1 ? 'Keep the point?' : `Keep the ${count} points?`}
+        </p>
+        <Button
+          variant="link"
+          size="sm"
+          className="-my-1 pointer-coarse:-my-3 pointer-coarse:min-w-11 justify-end px-0"
+          onClick={() => onAnswer('cancel')}
+        >
+          Cancel
+        </Button>
+      </div>
+      <Description
+        id={`${id}-text`}
+        isError={isBroken}
+      >
+        {isBroken
+          ? BROKEN_IMAGE
+          : `${places} on the new image. The products stay either way.`}
+      </Description>
+      <div className={BUTTONS}>
+        <Button
+          variant="outline"
+          onClick={() => onAnswer('remove')}
+        >
+          Remove points
+        </Button>
+        <Button onClick={() => onAnswer('keep')}>Keep points</Button>
+      </div>
+    </fieldset>
+  )
+}

@@ -1,0 +1,181 @@
+import {
+  isId,
+  isNothing,
+  isObject,
+  readItems,
+  type SavedItem,
+  type SavedProblem,
+} from 'ui/lib/saved-items'
+
+export const VIEWS = ['list', 'points'] as const
+/** How a store shows a look: one button for all of it, or its points. */
+export type View = (typeof VIEWS)[number]
+
+export type LookImage = { id: number; filename: string }
+
+export type Point = {
+  /** Percentages of the width and of the height of the image. */
+  x: number
+  y: number
+  /** IDs in their own order, at least one. Each one is also in the look. */
+  products: number[]
+}
+
+/**
+ * An image and its products, each one once, in the order of the list. ADR 5
+ * explains why the points only refer to them.
+ */
+export type Look = {
+  view: View
+  image: LookImage
+  products: SavedItem[]
+  points: Point[]
+}
+
+/** What a story saves. */
+export type SavedLook = { format: 1 } & Look
+
+export const FORMAT = 1
+
+const once = <Value>(values: Value[]) => [...new Set(values)]
+
+const isPercentage = (value: unknown): value is number =>
+  typeof value === 'number' && value >= 0 && value <= 100
+
+const readImage = (value: unknown): LookImage | undefined => {
+  if (!isObject(value)) return undefined
+  const { id, filename } = value
+  // Storyblok's Sandbox gives every asset the ID 0.
+  const isRight = (id === 0 || isId(id)) && typeof filename === 'string'
+  return isRight && filename !== '' ? { id, filename } : undefined
+}
+
+const readPoint = (value: unknown): Point | undefined => {
+  if (!isObject(value)) return undefined
+  const { x, y, products } = value
+  const isRight =
+    isPercentage(x) &&
+    isPercentage(y) &&
+    Array.isArray(products) &&
+    products.every(isId)
+  return isRight ? { x, y, products: once(products) } : undefined
+}
+
+/** None may be lost, so one that is wrong makes all of them unreadable. */
+export const readPoints = (value: unknown): Point[] | undefined => {
+  if (!Array.isArray(value)) return undefined
+  const read = value.map(readPoint)
+  return read.every((point) => point !== undefined) ? read : undefined
+}
+
+/** Leaves out the points without products, which stand for nothing. */
+const withPoints = (look: Look, points: Point[]): Look => ({
+  ...look,
+  points: points.filter(({ products }) => products.length > 0),
+})
+
+/** Changes the products of each point, or only of the one at an index. */
+const mapPoints = (
+  look: Look,
+  change: (products: number[]) => number[],
+  only?: number,
+) =>
+  withPoints(
+    look,
+    look.points.map((point, index) =>
+      only === undefined || only === index
+        ? { ...point, products: change(point.products) }
+        : point,
+    ),
+  )
+
+/** At the end of the list, in no point. */
+export const addToLook = (look: Look, id: number): Look =>
+  look.products.some((one) => one.id === id)
+    ? look
+    : { ...look, products: [...look.products, { id }] }
+
+/** At the end of a point, and of the list if it isn't there. */
+export const addToPoint = (look: Look, index: number, id: number): Look =>
+  look.points[index]
+    ? mapPoints(
+        addToLook(look, id),
+        (products) => once([...products, id]),
+        index,
+      )
+    : look
+
+/** From the list and from every point. */
+export const removeFromLook = (look: Look, id: number): Look =>
+  mapPoints(
+    { ...look, products: look.products.filter((one) => one.id !== id) },
+    (products) => products.filter((one) => one !== id),
+  )
+
+/** The product stays in the list. */
+export const removeFromPoint = (look: Look, index: number, id: number): Look =>
+  mapPoints(look, (products) => products.filter((one) => one !== id), index)
+
+/** The products always stay. */
+export const withImage = (
+  look: Look,
+  image: LookImage,
+  points: 'keep' | 'remove',
+): Look => ({
+  ...look,
+  image,
+  points: points === 'keep' ? look.points : [],
+})
+
+/** Nothing, when no product of the points is in the look any more. */
+export const putPointsBack = (look: Look, points: Point[]) => {
+  const ids = look.products.map(({ id }) => id)
+  const back = withPoints(
+    look,
+    points.map((point) => ({
+      ...point,
+      products: point.products.filter((id) => ids.includes(id)),
+    })),
+  ).points
+  return back.length > 0
+    ? { ...look, points: [...back, ...look.points] }
+    : undefined
+}
+
+/** The IDs of the products that are in none of the points. */
+export const unplacedOf = ({ products, points }: Look) => {
+  const placed = points.flatMap((point) => point.products)
+  return products.map(({ id }) => id).filter((id) => !placed.includes(id))
+}
+
+/** Reads what the story has, and changes nothing there. `null` is no look yet. */
+export const readLook = (content: unknown): Look | SavedProblem | null => {
+  if (isNothing(content)) return null
+  if (!isObject(content)) return 'unreadable'
+  const { format } = content
+  if (typeof format === 'number' && format > FORMAT) return 'newer'
+  const view = VIEWS.find((one) => one === content.view)
+  const image = readImage(content.image)
+  const products = readItems(content.products)
+  const points = readPoints(content.points)
+  const isRight = format === FORMAT && view && image && products && points
+  if (!isRight) return 'unreadable'
+  const look = withPoints({ view, image, products, points }, points)
+  // Someone else can have written it, and a store asks only for `products`.
+  return points.flatMap((point) => point.products).reduce(addToLook, look)
+}
+
+/** The images of Storyblok's assets that every browser shows. */
+const IMAGE_FILE = /\.(avif|gif|jpe?g|png|svg|webp)$/i
+
+/** Of what the asset selector gives, which can be any file. */
+export const toImage = (asset: unknown): LookImage | undefined => {
+  const image = readImage(asset)
+  if (!image) return undefined
+  const { id } = image
+  const filename = image.filename.replace(/^\/\//, 'https://')
+  if (!URL.canParse(filename)) return undefined
+  const { protocol, pathname } = new URL(filename)
+  const isImage = /^https?:$/.test(protocol) && IMAGE_FILE.test(pathname)
+  return isImage ? { id, filename } : undefined
+}

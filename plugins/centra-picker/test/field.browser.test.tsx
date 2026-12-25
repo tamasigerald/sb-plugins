@@ -1,15 +1,19 @@
 import axe from 'axe-core'
+import type { Row } from 'ui/lib/item-rows'
+import {
+  type ItemType,
+  nothingText,
+  otherTypeText,
+  TYPES,
+} from 'ui/lib/item-types'
+import { limitOf } from 'ui/lib/limits'
 import { PROXY_PROBLEMS } from 'ui/lib/proxy'
 import { toast } from 'ui/lib/toast'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Field } from '../src/field'
-import { limitOf } from '../src/limits'
 import { Plugin } from '../src/plugin'
-import { nothingText, otherTypeText } from '../src/proxy'
-import type { Row } from '../src/rows'
-import { type ItemType, TYPES } from '../src/types'
 import '../src/style.css'
 
 const [CHAIR, TABLE, SHIRT] = [4107, 4205, 4803] as const

@@ -1,13 +1,13 @@
 // What only a real browser knows of the picker: its places, its sizes, what
 // scrolls and what axe finds.
 import axe from 'axe-core'
+import { demoProxy } from 'ui/demo/proxy'
 import { STOPPED } from 'ui/lib/proxy'
 import { showTheme } from 'ui/lib/theme'
 import { toast } from 'ui/lib/toast'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
-import { demoProxy } from '../src/demo/proxy'
 import { Story, type StoryProps } from './modal-story'
 import '../src/style.css'
 

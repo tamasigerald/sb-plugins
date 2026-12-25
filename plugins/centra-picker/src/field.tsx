@@ -2,20 +2,11 @@ import type { ComponentProps } from 'react'
 import { FieldButton } from 'ui/components/field-button'
 import { SortableList } from 'ui/components/sortable-list'
 import { PackageIcon } from 'ui/lib/icons'
+import { labelOf, type Row } from 'ui/lib/item-rows'
+import { countText, FACTS, type ItemType, manyOf } from 'ui/lib/item-types'
+import { type Limit, missingText } from 'ui/lib/limits'
 import { cn } from 'ui/lib/utils'
 import { ItemRow } from './item-row'
-import type { Limit } from './limits'
-import { labelOf, type Row } from './rows'
-import { countText, FACTS, type ItemType, manyOf } from './types'
-
-/**
- * What the mark of the missing ones means, once for all of them. With a limit
- * it is shorter, because both have to fit in two lines.
- */
-const missingText = (count: number, limit?: Limit) =>
-  limit
-    ? `${limit.short} ${count} missing, maybe inactive or not sold here.`
-    : `${count} missing, maybe inactive or outside the proxy’s markets.`
 
 type Props = Pick<
   ComponentProps<typeof FieldButton>,

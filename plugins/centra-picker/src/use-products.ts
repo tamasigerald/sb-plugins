@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { Details, Supports } from 'ui/lib/catalogue'
 import { type AskProxy, type ProxyProblem, problemOf } from 'ui/lib/proxy'
-import type { Details, Supports } from './catalogue'
 import {
   PAGE,
   type ProductSearch,

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PickerList } from 'ui/components/picker'
 import { announce } from 'ui/lib/announce'
+import { type Details, offeredOf, type Supports } from 'ui/lib/catalogue'
+import { FACTS, type ItemType } from 'ui/lib/item-types'
 import type { AskProxy, ProxyProblem } from 'ui/lib/proxy'
-import { type Details, offeredOf, type Supports } from './catalogue'
 import {
   FILTERS,
   type Filters,
@@ -10,7 +11,6 @@ import {
   type NamedType,
   PAGE,
 } from './results'
-import { FACTS, type ItemType } from './types'
 import { useNames } from './use-names'
 import { useProducts } from './use-products'
 

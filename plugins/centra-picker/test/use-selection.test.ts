@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { announce } from 'ui/lib/announce'
+import type { ItemType } from 'ui/lib/item-types'
 import { leave, leavePlace, leftByPrevious } from 'ui/lib/previous-page'
 import { FIELD_NOTICE, toast } from 'ui/lib/toast'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ItemType } from '../src/types'
 import { useSelection } from '../src/use-selection'
 import { saveOf } from './open'
 

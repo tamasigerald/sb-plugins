@@ -84,16 +84,13 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 | Where | What is there |
 |---|---|
 | `src/options.ts`, `src/saved-selection.ts` | What the installer writes and what the story has, both checked |
-| `src/types.ts` | The types, their words, their path in the proxy and what each one can save |
-| `src/catalogue.ts`, `src/use-catalogue.ts` | Reading the items of a selection, what the connection supports, and the copies of `save` |
 | `src/use-selection.ts` | Each change to what the story has, and its undo |
 | `src/field.tsx`, `src/item-row.tsx` | The button that opens the picker, and the list under it |
 | `src/modal.tsx` | The modal: what the `picker` of `packages/ui` shows, and which type is open |
 | `src/use-results.ts` | What can be picked of a type, with its search, its filters and its pages. `src/use-products.ts` asks Centra for the products of a search, and `src/use-names.ts` reads every name of the other types. Both only use the latest answer |
 | `src/results.ts` | The requests of both |
-| `src/demo/` | The invented proxy. Its items are in `packages/ui/demo/src/catalogue.ts` |
 | `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
 
-The requests to the proxy, the options that every plugin has and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra).
+The types, reading the items and the copies of `save`, the requests to the proxy, the options that every plugin has and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra). So is the invented proxy of the demo, in `demo/src/`.
 
 Most tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The ones that end in `.browser.test.tsx` need Google Chrome.

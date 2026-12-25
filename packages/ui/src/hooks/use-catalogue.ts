@@ -6,9 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { announce } from 'ui/lib/announce'
-import { leave, leftByPrevious } from 'ui/lib/previous-page'
-import { type AskProxy, connect, PROXY_PROBLEMS } from 'ui/lib/proxy'
+import { announce } from '#lib/announce'
 import {
   type Items,
   keyOf,
@@ -17,12 +15,18 @@ import {
   readLeftItems,
   type Shown,
   type Supports,
-} from './catalogue'
-import { demoProxy } from './demo/proxy'
-import type { Options } from './options'
-import { isProblem, nothingText, otherTypeText, type Problem } from './proxy'
-import type { Selection } from './saved-selection'
-import type { ItemType } from './types'
+} from '#lib/catalogue'
+import type { CentraOptions } from '#lib/centra-options'
+import { type ItemType, nothingText, otherTypeText } from '#lib/item-types'
+import { leave, leftByPrevious } from '#lib/previous-page'
+import {
+  type AskProxy,
+  type CommonProblem,
+  connect,
+  isCommonProblem,
+  PROXY_PROBLEMS,
+} from '#lib/proxy'
+import type { Selection } from '#lib/saved-items'
 
 /** Long enough to see that something was tried when the answer is immediate. */
 const SHORTEST_TRY = 400
@@ -36,7 +40,7 @@ type Known = {
   /** Empty, while nobody knows what the connection can't do. */
   supports: Supports
   /** Why the last question failed. What was known before stays. */
-  problem?: Problem
+  problem?: CommonProblem
   /** Whether any question was answered, also with a problem. */
   isAnswered: boolean
 }
@@ -52,7 +56,7 @@ const nothingOf = (source: string): Known => ({
 const knownByPrevious = (source: string): Known => {
   const left = Object(leftByPrevious(PREVIOUS))
   const items = readLeftItems(left.items)
-  const hasProblem = isProblem(left.problem)
+  const hasProblem = isCommonProblem(left.problem)
   const isRight = left.source === source && (hasProblem || !left.problem)
   if (!isRight || !items) return nothingOf(source)
   return {
@@ -83,6 +87,14 @@ const explain = (
   }
 }
 
+type Options = Pick<
+  CentraOptions,
+  'proxyUrl' | 'environment' | 'show' | 'priceList'
+> & {
+  /** What an editor can pick. */
+  types: ItemType[]
+}
+
 /**
  * What the connection knows of the selection. It is asked when the field opens,
  * and when the story has an unknown item that the latest question didn't ask for.
@@ -92,6 +104,8 @@ export const useCatalogue = (
   { proxyUrl, environment, types, show, priceList }: Options,
   { type = types[0] ?? 'product', items }: Selection,
   token: string | undefined,
+  /** The invented proxy of the demo mode. */
+  demo: AskProxy,
 ) => {
   const latestToken = useRef(token)
   useEffect(() => {
@@ -102,12 +116,8 @@ export const useCatalogue = (
     () =>
       proxyUrl === undefined
         ? undefined
-        : connect(
-            { proxyUrl, environment },
-            () => latestToken.current,
-            demoProxy,
-          ),
-    [proxyUrl, environment],
+        : connect({ proxyUrl, environment }, () => latestToken.current, demo),
+    [proxyUrl, environment, demo],
   )
   const source = JSON.stringify([proxyUrl, environment, show, priceList])
   /** What the field has by the time that an answer comes. */

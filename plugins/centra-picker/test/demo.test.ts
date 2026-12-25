@@ -5,9 +5,9 @@ import {
   demoCollections,
   demoProducts,
 } from 'ui/demo/catalogue'
+import { demoProxy } from 'ui/demo/proxy'
+import { FACTS, TYPES } from 'ui/lib/item-types'
 import { describe, expect, it } from 'vitest'
-import { demoProxy } from '../src/demo/proxy'
-import { FACTS, TYPES } from '../src/types'
 
 const DETAILS = ['brand', 'collection', 'category', 'attributes', 'price']
 const LISTS = {

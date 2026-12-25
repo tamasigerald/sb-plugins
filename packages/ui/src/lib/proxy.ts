@@ -22,7 +22,12 @@ export const PROXY_PROBLEMS = {
   gone: 'Centra no longer returns it.',
 } as const
 
-export type ProxyProblem = keyof typeof PROXY_PROBLEMS | 'unsupported'
+/** The ones that are the same in every plugin. */
+export type CommonProblem = keyof typeof PROXY_PROBLEMS
+export type ProxyProblem = CommonProblem | 'unsupported'
+
+export const isCommonProblem = (value: unknown): value is CommonProblem =>
+  typeof value === 'string' && Object.hasOwn(PROXY_PROBLEMS, value)
 
 /** Over a list that was already loaded, where there is only one line. */
 export const STOPPED: Record<ProxyProblem, string> = {

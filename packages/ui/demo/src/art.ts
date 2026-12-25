@@ -81,12 +81,41 @@ const ART: Record<Shape, Part[]> = {
   ],
 }
 
-/** A drawing instead of a photo, as an address that an `img` can load. */
-export const pictureOf = (shape: Shape, colour: string) => {
-  const parts = ART[shape].map(
-    ([path, tone]) => `<path d="${path}" ${tone ? TONES[tone] : ''}/>`,
-  )
-  return `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="${colour}"><path fill="#f1f0ed" d="M0 0h96v96H0z"/>${parts.join('')}</svg>`,
+const partsOf = (shape: Shape) =>
+  ART[shape]
+    .map(([path, tone]) => `<path d="${path}" ${tone ? TONES[tone] : ''}/>`)
+    .join('')
+
+/** The address of an SVG, which an `img` can load. */
+const addressOf = (attributes: string, content: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" ${attributes}>${content}</svg>`,
   )}`
+
+/** A drawing instead of a photo. */
+export const pictureOf = (shape: Shape, colour: string) =>
+  addressOf(
+    `viewBox="0 0 96 96" fill="${colour}"`,
+    `<path fill="#f1f0ed" d="M0 0h96v96H0z"/>${partsOf(shape)}`,
+  )
+
+type Placed = {
+  shape: Shape
+  colour: string
+  /** Of the corner of its drawing, in a room of 240 by 180. */
+  x: number
+  y: number
+  scale: number
 }
+
+/** A room with some products in it, for a look. */
+export const sceneOf = (products: Placed[]) =>
+  addressOf(
+    'viewBox="0 0 240 180" width="1200" height="900"',
+    `<path fill="#e4e0d6" d="M0 0h240v138H0z"/><path fill="#c9b99f" d="M0 138h240v42H0z"/><path fill="#fff" opacity=".5" d="M0 134h240v4H0z"/>${products
+      .map(
+        ({ shape, colour, x, y, scale }) =>
+          `<g fill="${colour}" transform="translate(${x} ${y}) scale(${scale})">${partsOf(shape)}</g>`,
+      )
+      .join('')}`,
+  )

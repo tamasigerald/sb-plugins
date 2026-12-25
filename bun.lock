@@ -117,6 +117,38 @@
         "vitest-browser-react": "catalog:",
       },
     },
+    "plugins/centra-hotspots": {
+      "name": "centra-hotspots",
+      "version": "0.0.0",
+      "dependencies": {
+        "@storyblok/field-plugin": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "ui": "workspace:^",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "catalog:",
+        "@testing-library/jest-dom": "catalog:",
+        "@testing-library/react": "catalog:",
+        "@testing-library/user-event": "catalog:",
+        "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@vitejs/plugin-react": "catalog:",
+        "@vitest/browser-playwright": "catalog:",
+        "axe-core": "catalog:",
+        "jsdom": "catalog:",
+        "playwright": "catalog:",
+        "sb-centra-client": "workspace:^",
+        "sb-centra-proxy": "workspace:^",
+        "tailwindcss": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vite-plugin-css-injected-by-js": "catalog:",
+        "vitest": "catalog:",
+        "vitest-browser-react": "catalog:",
+      },
+    },
     "plugins/centra-picker": {
       "name": "centra-picker",
       "version": "0.0.0",
@@ -844,6 +876,8 @@
     "caniuse-lite": ["caniuse-lite@1.0.30001835", "", {}, "sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww=="],
 
     "centra-bundles": ["centra-bundles@workspace:plugins/centra-bundles"],
+
+    "centra-hotspots": ["centra-hotspots@workspace:plugins/centra-hotspots"],
 
     "centra-picker": ["centra-picker@workspace:plugins/centra-picker"],
 

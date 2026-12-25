@@ -40,6 +40,17 @@ The modal of `centra-picker` has the same two panes, with the results on the lef
 - **A new search** keeps the results of the one before until the new ones are there, and the line over them says "Getting the products…". Only an answer to the latest search is shown. A new search of products, a filter and another type also take the place of "Getting fresh data…".
 - **Nothing picked** and nothing found are the usual empty states. When the results can't be loaded, the selection stays, and can still be ordered and removed.
 
+### The field of a look
+
+The field of `centra-hotspots` has no picture of its own. Its box, its texts and its errors match the field of the bundles, and without an image it is the same button.
+
+- **One box:** the image with its points on top, and under it the counts, a text of two lines and two buttons, "Change image" and the primary one. That one is the next step: "Pick products", "Edit look" or, with an error of the proxy, "Try again".
+- **The place of the image** has the proportions that Storyblok writes in the address of the file, or 4:3, between 96 and 320 px high. It never changes: an image with other proportions is whole inside it, on grey. The image is seen once all of it is there.
+- **A point** is a circle of 16 px in the primary colour, with a white border and a thin dark line around it, so that it is seen on any image. It can't be pressed in the field, and has no number.
+- **The counts** are "4 products, 1 unplaced". The unplaced ones are only counted when the store shows the points. The text under them says how many points the placed ones share, since a point can have several, and what the store does with the rest: "3 placed on 2 points. The store shows unplaced ones only in its list." What arrives later takes its place: the missing ones, a limit or an error. When another error has that place, the missing ones are next to the other counts: "4 products, 1 unplaced, 1 missing". Where the column is narrow, they are then at 12 px, so that they fit in one line.
+- **Changing the image** of a look with points asks in the same place, over the new image: "Keep the 2 points?", with "Remove points", "Keep points" and "Cancel".
+- **An image that can't be loaded** has an icon in its place. The points stay on it.
+
 ### Rejected
 
 - **One list**, where the bundle replaces the list. It is the closest to Storyblok, but an editor goes back between bundles, and moving a product far needs a long drag.

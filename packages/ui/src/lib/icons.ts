@@ -3,6 +3,8 @@ export {
   ArrowLeftIcon,
   ChevronRightIcon,
   CircleCheckIcon,
+  ImageIcon,
+  ImageOffIcon,
   InfoIcon,
   LayersIcon,
   LayoutGridIcon,

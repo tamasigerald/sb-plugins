@@ -5,27 +5,21 @@ import type {
 import { useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { Toaster } from 'ui/components/sonner'
+import { demoProxy } from 'ui/demo/proxy'
+import { useCatalogue } from 'ui/hooks/use-catalogue'
 import { useModal } from 'ui/hooks/use-modal'
 import { useNewVersion } from 'ui/hooks/use-new-version'
 import { announce } from 'ui/lib/announce'
+import { withCopies } from 'ui/lib/catalogue'
+import { limitOf } from 'ui/lib/limits'
+import { SAVED_PROBLEMS, type Selection } from 'ui/lib/saved-items'
 import { version } from '../package.json'
-import { withCopies } from './catalogue'
 import { Field } from './field'
-import { limitOf } from './limits'
 import { Modal } from './modal'
 import { readOptions } from './options'
-import type { SavedProblem, Selection } from './saved-selection'
-import { useCatalogue } from './use-catalogue'
 import { useSelection } from './use-selection'
 
 const NOTHING: Selection = { items: [] }
-
-const SAVED_PROBLEMS: Record<SavedProblem, string> = {
-  unreadable:
-    'What is saved here can’t be read, and stays as it is. Ask your developer to check it.',
-  newer:
-    'A newer version of this plugin saved it. Ask your developer to update it.',
-}
 
 type Props = {
   data: Pick<
@@ -71,6 +65,7 @@ export function Plugin({ data, actions }: Props) {
     isReadable ? options : { ...options, proxyUrl: undefined },
     selection,
     data.token,
+    demoProxy,
   )
   const count = selection.items.length
   const [onlyType, ...otherTypes] = catalogue.offered
