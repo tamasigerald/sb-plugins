@@ -724,6 +724,24 @@ describe('a product that is dragged out of a card', () => {
     expect(document.activeElement?.textContent).toBe('Products')
   })
 
+  it('leaves the focus on the image of a phone after that undo', async () => {
+    await openReady(PHONE, LOOK)
+    await showImage()
+    await press(at(25, 50))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+    await dragAndDrop(mouse, middleOf(inCard('Kupol')), at(60, 20))
+    await vi.waitFor(() => expect(card().textContent).toMatch(/Point 2/))
+    get('[data-slot=point-card] button:not([aria-label])').click()
+    await vi.waitFor(() =>
+      expect(get('main h1').textContent).toBe('Add to point 2'),
+    )
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await vi.waitFor(() => expect(get('main h1').textContent).toBe('Edit look'))
+    expect(lastPoints()).toEqual(LOOK.points)
+    expect(document.activeElement).toBe(get('[role=application]'))
+  })
+
   it('leaves the card open at its point, where another one stays', async () => {
     await openReady(WIDE, LOOK)
     await press(at(75, 50))

@@ -131,9 +131,12 @@ export function Editor({
   }
   useImperativeHandle(ref, () => ({
     focus: () => {
-      ;(cardTitle.current ?? listTitle.current)?.focus()
-      // The list isn't seen while a phone shows the image.
-      focusLost()
+      const title = cardTitle.current ?? listTitle.current
+      title?.focus()
+      // The list isn't seen while a phone shows the image. What has the focus
+      // then can be an "Undo", which goes away.
+      if (document.activeElement !== title)
+        image.current?.focus({ preventScroll: true })
     },
   }))
 
