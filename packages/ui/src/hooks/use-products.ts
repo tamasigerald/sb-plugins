@@ -1,13 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { Details, Supports } from 'ui/lib/catalogue'
-import { type AskProxy, type ProxyProblem, problemOf } from 'ui/lib/proxy'
+import type { Details, Supports } from '#lib/catalogue'
+import { type AskProxy, type ProxyProblem, problemOf } from '#lib/proxy'
 import {
   PAGE,
   type ProductSearch,
   type Products,
   readProducts,
   withMore,
-} from './results'
+} from '#lib/results'
 
 const keyOf = (search: ProductSearch) => JSON.stringify(search)
 const EVERYTHING = keyOf({ search: '', filters: {} })

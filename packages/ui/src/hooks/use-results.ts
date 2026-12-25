@@ -1,18 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { PickerList } from 'ui/components/picker'
-import { announce } from 'ui/lib/announce'
-import { type Details, offeredOf, type Supports } from 'ui/lib/catalogue'
-import { FACTS, type ItemType } from 'ui/lib/item-types'
-import type { AskProxy, ProxyProblem } from 'ui/lib/proxy'
+import type { PickerList } from '#components/picker'
+import { useNames } from '#hooks/use-names'
+import { useProducts } from '#hooks/use-products'
+import { announce } from '#lib/announce'
+import { type Details, offeredOf, type Supports } from '#lib/catalogue'
+import { FACTS, type ItemType } from '#lib/item-types'
+import type { AskProxy, ProxyProblem } from '#lib/proxy'
 import {
   FILTERS,
   type Filters,
   type FilterType,
   type NamedType,
   PAGE,
-} from './results'
-import { useNames } from './use-names'
-import { useProducts } from './use-products'
+} from '#lib/results'
 
 /** Long enough to see that something was asked when the answer is immediate. */
 const SHORTEST_REFRESH = 400

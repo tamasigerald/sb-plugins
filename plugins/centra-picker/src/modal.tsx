@@ -5,13 +5,13 @@ import { type PickedItem, Picker, type PickerKind } from 'ui/components/picker'
 import { EmptyState } from 'ui/components/states'
 import { VersionLine } from 'ui/components/version-line'
 import type { useCatalogue } from 'ui/hooks/use-catalogue'
+import { useResults } from 'ui/hooks/use-results'
 import { labelOf, productOf, type Row } from 'ui/lib/item-rows'
 import { FACTS, type ItemType, isType } from 'ui/lib/item-types'
 import type { Limit } from 'ui/lib/limits'
 import type { NewVersion } from 'ui/lib/new-version'
 import type { AskProxy } from 'ui/lib/proxy'
 import type { Options } from './options'
-import { useResults } from './use-results'
 
 type Catalogue = Pick<
   ReturnType<typeof useCatalogue>,

@@ -5,11 +5,11 @@ import {
   type Supports,
   supportedOf,
   toShown,
-} from 'ui/lib/catalogue'
-import { FACTS, type ItemType } from 'ui/lib/item-types'
-import { readEveryPage, readPage, readPages } from 'ui/lib/pages'
-import { detailsQuery } from 'ui/lib/product-details'
-import { type AskProxy, problemOf } from 'ui/lib/proxy'
+} from '#lib/catalogue'
+import { FACTS, type ItemType } from '#lib/item-types'
+import { readEveryPage, readPage, readPages } from '#lib/pages'
+import { detailsQuery } from '#lib/product-details'
+import { type AskProxy, problemOf } from '#lib/proxy'
 
 /** An item that can be picked. */
 export type Result = { id: number } & Shown

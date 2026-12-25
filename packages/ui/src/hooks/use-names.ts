@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { type AskProxy, type ProxyProblem, problemOf } from 'ui/lib/proxy'
-import { type NamedType, type Result, readNames } from './results'
+import { type AskProxy, type ProxyProblem, problemOf } from '#lib/proxy'
+import { type NamedType, type Result, readNames } from '#lib/results'
 
 type Names = {
   items?: Result[]

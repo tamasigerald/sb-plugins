@@ -87,8 +87,6 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 | `src/use-selection.ts` | Each change to what the story has, and its undo |
 | `src/field.tsx`, `src/item-row.tsx` | The button that opens the picker, and the list under it |
 | `src/modal.tsx` | The modal: what the `picker` of `packages/ui` shows, and which type is open |
-| `src/use-results.ts` | What can be picked of a type, with its search, its filters and its pages. `src/use-products.ts` asks Centra for the products of a search, and `src/use-names.ts` reads every name of the other types. Both only use the latest answer |
-| `src/results.ts` | The requests of both |
 | `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
 
 The types, reading the items and the copies of `save`, the requests to the proxy, the options that every plugin has and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra). So is the invented proxy of the demo, in `demo/src/`.
