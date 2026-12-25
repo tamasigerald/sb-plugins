@@ -101,7 +101,7 @@ const newVersion = useNewVersion({
 
 ## The demo
 
-`demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. A plugin's own demo mode takes the same products from `ui/demo/catalogue`, as the proxy would give them. Its categories, brands and collections are there too, and `ui/demo/proxy` answers with all of them. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
+`demo/` is `centra-bundles` as [#8](https://github.com/tamasigerald/sb-plugins/issues/8) chose it, with invented products. It saves nothing. A plugin's own demo mode takes the same products from `ui/demo/catalogue`, as the proxy would give them. Its categories, brands and collections are there too, and `ui/demo/proxy` answers with all of them. `ui/demo/art` draws the products, alone or together in one scene. Its tabs force each state, and show the controls and alerts to compare them with Storyblok's own.
 
 Its button "Open every shared component", or `#components` at the end of its URL outside Storyblok, opens a page with each shared component in hard cases.
 
