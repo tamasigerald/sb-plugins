@@ -55,7 +55,6 @@ const besideOf = ({ x, y, width, height, top }: Measures) => {
 type Elements = {
   pane: RefObject<HTMLElement | null>
   header: RefObject<HTMLElement | null>
-  scroller: RefObject<HTMLElement | null>
   stage: RefObject<HTMLElement | null>
 }
 
@@ -64,7 +63,7 @@ type Elements = {
  * leave the point over a sheet. It is measured before anything is seen.
  */
 export const useCardPlace = (
-  { pane, header, scroller, stage }: Elements,
+  { pane, header, stage }: Elements,
   place: Place | undefined,
 ) => {
   const [measures, setMeasures] = useState<Measures>()
@@ -79,29 +78,33 @@ export const useCardPlace = (
         { x, y },
         { width: image.offsetWidth, height: image.offsetHeight },
       )
+      // Where there is little height, it scrolls with the image.
+      const over = header.current
       const next = {
         x: corner.x + at.x,
         y: corner.y + at.y,
         width: parent.clientWidth,
         height: parent.clientHeight,
-        top: header.current?.offsetHeight ?? 0,
+        top: over
+          ? Math.max(0, offsetIn(over, parent).y + over.offsetHeight)
+          : 0,
       }
       setMeasures((now) =>
         JSON.stringify(now) === JSON.stringify(next) ? now : next,
       )
     }
     measure()
-    const sideways = scroller.current
-    sideways?.addEventListener('scroll', measure, { passive: true })
+    const options = { capture: true, passive: true }
+    parent.addEventListener('scroll', measure, options)
     const observer =
       'ResizeObserver' in window ? new ResizeObserver(measure) : undefined
     observer?.observe(parent)
     observer?.observe(image)
     return () => {
-      sideways?.removeEventListener('scroll', measure)
+      parent.removeEventListener('scroll', measure, options)
       observer?.disconnect()
     }
-  }, [x, y, pane, header, scroller, stage])
+  }, [x, y, pane, header, stage])
 
   if (!place || !measures) return { beside: undefined, shift: 0 }
   const { y: from, height } = measures

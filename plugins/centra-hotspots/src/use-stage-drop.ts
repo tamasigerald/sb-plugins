@@ -38,6 +38,7 @@ const isInside = ({ x, y }: Pixels, element: HTMLElement | null) => {
 
 type Props = {
   stage: RefObject<HTMLElement | null>
+  pane: RefObject<HTMLElement | null>
   scroller: RefObject<HTMLElement | null>
   /** It covers a part of the image. */
   card: RefObject<HTMLElement | null>
@@ -48,6 +49,7 @@ type Props = {
 /** A product of a list that is dragged over the image. */
 export const useStageDrop = ({
   stage,
+  pane,
   scroller,
   card,
   isEnabled,
@@ -65,6 +67,7 @@ export const useStageDrop = ({
       !isEnabled ||
       !image ||
       !isInside(at, image) ||
+      !isInside(at, pane.current) ||
       !isInside(at, scroller.current) ||
       isInside(at, card.current)
     ) {

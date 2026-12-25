@@ -44,6 +44,8 @@ type Props = {
   imageRef?: Ref<HTMLDivElement>
   /** For a product that is dragged from a list. */
   dropRef?: Ref<StageHandle>
+  /** What is seen of the image is in it. */
+  pane: RefObject<HTMLElement | null>
   /** The image scrolls in it when it is very wide. */
   scroller: RefObject<HTMLElement | null>
   /** The card of the open point, which covers a part of the image. */
@@ -73,6 +75,7 @@ export function ImageStage({
   ref,
   imageRef,
   dropRef,
+  pane,
   scroller,
   cardRef,
   file,
@@ -97,6 +100,7 @@ export function ImageStage({
   const [moving, setMoving] = useState<{ key: number; place: Place }>()
   const { dragged, isHeard, handlers } = useStagePress({
     stage,
+    pane,
     scroller,
     isEnabled: hasPoints,
     points,
@@ -106,6 +110,7 @@ export function ImageStage({
   })
   const { drop, handle } = useStageDrop({
     stage,
+    pane,
     scroller,
     card: cardRef,
     isEnabled: hasPoints,
@@ -159,7 +164,7 @@ export function ImageStage({
       }}
       data-slot="image-stage"
       className={cn(
-        'relative touch-manipulation select-none [-webkit-touch-callout:none]',
+        'relative touch-manipulation select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
         hasPoints && (dragged ? 'cursor-grabbing' : 'cursor-crosshair'),
         drop && 'outline-2 outline-primary outline-offset-2',
       )}
@@ -181,6 +186,10 @@ export function ImageStage({
             // biome-ignore lint/a11y/noNoninteractiveTabindex: it is how the keyboard makes a point
             tabIndex={0}
             onKeyDown={moveCross}
+            onClick={(event) => {
+              // A screen reader can also click it, without a place.
+              if (!isHeard(event)) opened.start(cross)
+            }}
             className="group absolute inset-0 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
           >
             <Cross

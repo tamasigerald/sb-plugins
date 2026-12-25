@@ -263,7 +263,7 @@ export function Editor({
         <div
           {...panelOf('products')}
           className={cn(
-            '@container flex min-w-0 flex-col',
+            '@container flex min-w-0 flex-col short:overflow-y-auto',
             isNarrow ? 'flex-1' : 'w-100 shrink-0 border-r',
           )}
         >

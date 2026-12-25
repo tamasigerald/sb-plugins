@@ -97,7 +97,7 @@ export function LookList({
         </ListStatus>
       </div>
       <div
-        className="min-h-0 flex-1 overflow-y-auto"
+        className="min-h-0 flex-1 overflow-y-auto short:flex-none short:overflow-visible"
         onPointerOver={({ target, pointerType }) => {
           if (pointerType !== 'mouse' || !(target instanceof Element)) return
           const item = target.closest('[data-slot=sortable-item]')

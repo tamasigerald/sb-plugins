@@ -34,6 +34,8 @@ export type DraggedPoint = { key: number; place: Place; isTouch: boolean }
 
 type Props = {
   stage: RefObject<HTMLElement | null>
+  /** A point is never left where nobody sees it. */
+  pane: RefObject<HTMLElement | null>
   scroller: RefObject<HTMLElement | null>
   isEnabled: boolean
   points: Point[]
@@ -45,6 +47,7 @@ type Props = {
 /** What the pointer or a finger does on the image: it opens, makes and moves points. */
 export const useStagePress = ({
   stage,
+  pane,
   scroller,
   isEnabled,
   points,
@@ -60,7 +63,13 @@ export const useStagePress = ({
   const boxNow = () => stage.current?.getBoundingClientRect() ?? new DOMRect()
   const placeNow = ({ at, held }: Press) => {
     const { x = 0, y = 0 } = held?.offset ?? {}
-    return placeAt({ x: at.x - x, y: at.y - y }, boxNow())
+    const { left, right, top, bottom } =
+      pane.current?.getBoundingClientRect() ?? boxNow()
+    const seen = {
+      x: Math.max(left, Math.min(right, at.x - x)),
+      y: Math.max(top, Math.min(bottom, at.y - y)),
+    }
+    return placeAt(seen, boxNow())
   }
   /** It never goes under the finger: the image can scroll under a still one. */
   const show = (now: Press) => {

@@ -1,5 +1,8 @@
 // What only a real browser knows of the editor: where the points are, what a
 // drag does, what covers what, and what axe finds.
+import axe from 'axe-core'
+import { demoProxy } from 'ui/demo/proxy'
+import { STOPPED } from 'ui/lib/proxy'
 import { showTheme } from 'ui/lib/theme'
 import { toast } from 'ui/lib/toast'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +14,12 @@ import '../src/style.css'
 
 type Size = [width: number, height: number]
 const WIDE: Size = [1230, 700]
+const TABLET: Size = [850, 700]
 const PHONE: Size = [352, 612]
+/** The width of a phone of 320 px less what Storyblok takes. */
+const SMALL: Size = [270, 440]
+/** A phone on its side. */
+const FLAT: Size = [794, 290]
 
 const drawing = (width: number, height: number) =>
   `data:image/svg+xml,${encodeURIComponent(
@@ -43,6 +51,22 @@ const boxOf = (element: Element) => element.getBoundingClientRect()
 const all = (selector: string) => [
   ...document.querySelectorAll<HTMLElement>(selector),
 ]
+const PROXY = { proxyUrl: 'https://proxy.example.com' }
+/** The demo behind an address, so that a test can hold it or stop it. */
+const serve = () => {
+  const proxy = {
+    code: undefined as string | undefined,
+    wait: Promise.resolve(),
+  }
+  vi.stubGlobal('fetch', async (input: string | URL) => {
+    await proxy.wait
+    return proxy.code
+      ? Response.json({ error: { code: proxy.code } }, { status: 500 })
+      : Response.json(await demoProxy(String(input).split('/v1/')[1] ?? ''))
+  })
+  return proxy
+}
+
 const get = (selector: string, index = 0) => {
   const element = all(selector)[index]
   if (!element) throw new Error(`There is no ${selector}`)
@@ -140,6 +164,9 @@ const open = async (
       {...props}
     />,
   )
+}
+const openReady = async (...args: Parameters<typeof open>) => {
+  await open(...args)
   await expect.poll(isStill).toBe(true)
   // The drag library is ready when it has said how to use it.
   await vi.waitFor(() =>
@@ -164,12 +191,13 @@ beforeEach(async () => {
 })
 afterEach(async () => {
   document.documentElement.classList.remove('dark')
+  vi.unstubAllGlobals()
   await setTouch(false)
 })
 
 describe('a point that is dragged', () => {
   it('goes with the pointer, and is saved where it is left', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     // Not from its centre: it doesn't jump to the pointer.
     const from = at(25, 50)
     const taken = { x: from.x + 8, y: from.y - 5 }
@@ -191,7 +219,7 @@ describe('a point that is dragged', () => {
   })
 
   it('stays in the image when it is taken out of it', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     const box = boxOf(stage())
     await dragAndDrop(mouse, at(75, 50), { x: box.right + 40, y: box.top - 30 })
     await vi.waitFor(() =>
@@ -203,7 +231,7 @@ describe('a point that is dragged', () => {
   })
 
   it('goes back with Escape, and the modal stays open', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     const closed = vi.fn()
     const onKey = (event: KeyboardEvent) =>
       event.defaultPrevented || closed(event.key)
@@ -221,7 +249,7 @@ describe('a point that is dragged', () => {
   })
 
   it('never becomes one with another, and is taken away from it again', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     await dragAndDrop(mouse, at(25, 50), at(75, 50))
     await vi.waitFor(() =>
       expect(lastPoints()?.map(({ products }) => products)).toEqual([
@@ -242,7 +270,7 @@ describe('a point that is dragged', () => {
   })
 
   it('hides its card meanwhile, which is then next to its new place', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     await press(at(25, 50))
     await vi.waitFor(() => expect(card()).toBeVisible())
     expect(boxOf(card()).left).toBeGreaterThan(middleOf(point(1)).x)
@@ -256,7 +284,7 @@ describe('a point that is dragged', () => {
 
   it('moves with a finger, under two lines that show its place', async () => {
     await setTouch(true)
-    await open(PHONE, LOOK)
+    await openReady(PHONE, LOOK)
     await showImage()
     const to = at(40, 80)
     await drag(finger, at(25, 50), to)
@@ -275,7 +303,7 @@ describe('a point that is dragged', () => {
 
   it('goes back when the system takes the finger away', async () => {
     await setTouch(true)
-    await open(PHONE, LOOK)
+    await openReady(PHONE, LOOK)
     await showImage()
     const from = middleOf(point(1))
     await drag(finger, from, at(40, 80))
@@ -285,7 +313,7 @@ describe('a point that is dragged', () => {
   })
 
   it('scrolls a very wide image when it reaches its edge', async () => {
-    await open(WIDE, {
+    await openReady(WIDE, {
       ...LOOK,
       image: { id: 1, filename: drawing(4000, 500) },
     })
@@ -303,7 +331,7 @@ describe('a point that is dragged', () => {
 
 describe('a product that is dragged from the list', () => {
   it('makes a point where it is left, and keeps its place in the list', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     const to = at(50, 80)
     await drag(mouse, middleOf(handle('Alder dining')), to)
     expect(label()?.textContent).toBe('New point')
@@ -324,7 +352,7 @@ describe('a product that is dragged from the list', () => {
   })
 
   it('is added to the point where it is left', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     const { x, y } = at(25, 50)
     await dragAndDrop(mouse, middleOf(handle('Alder dining')), { x: x + 24, y })
     await vi.waitFor(() =>
@@ -337,7 +365,7 @@ describe('a product that is dragged from the list', () => {
   })
 
   it('makes no point next to one, but 30 px away it does', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     const { x, y } = at(25, 50)
     await drag(mouse, middleOf(handle('Alder dining')), { x: x + 27, y })
     expect(label()?.textContent).toBe('Add to point 1')
@@ -350,7 +378,7 @@ describe('a product that is dragged from the list', () => {
   })
 
   it('changes nothing on a point that has it already', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     const from = middleOf(handle('Alder extendable'))
     await drag(mouse, from, at(75, 50))
     expect(label()?.textContent).toBe('Already in point 2')
@@ -361,7 +389,7 @@ describe('a product that is dragged from the list', () => {
 
   it('is over the finger, which would hide its point', async () => {
     await setTouch(true)
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     const to = at(50, 80)
     await dragAndDrop(finger, middleOf(handle('Alder dining')), {
       x: to.x,
@@ -377,7 +405,7 @@ describe('a product that is dragged from the list', () => {
   })
 
   it('scrolls a very wide image, and is left where the image is then', async () => {
-    await open(WIDE, {
+    await openReady(WIDE, {
       ...LOOK,
       image: { id: 1, filename: drawing(4000, 500) },
     })
@@ -393,7 +421,7 @@ describe('a product that is dragged from the list', () => {
   })
 
   it('can only be ordered in the list view', async () => {
-    await open(WIDE, { ...LOOK, view: 'list' })
+    await openReady(WIDE, { ...LOOK, view: 'list' })
     await drag(mouse, middleOf(handle('Alder dining')), at(50, 50))
     expect(label()).toBeNull()
     await userEvent.keyboard('{Escape}')
@@ -403,7 +431,7 @@ describe('a product that is dragged from the list', () => {
 
 describe('a product that is dragged out of a card', () => {
   it('goes to another point, which can be undone', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     await press(at(75, 50))
     await vi.waitFor(() => expect(card()).toBeVisible())
     await drag(mouse, middleOf(inCard('Alder extendable')), at(25, 50))
@@ -420,7 +448,7 @@ describe('a product that is dragged out of a card', () => {
   })
 
   it('makes a point, and its card goes with the last product of its own', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     await press(at(25, 50))
     await vi.waitFor(() => expect(card()).toBeVisible())
     await dragAndDrop(mouse, middleOf(inCard('Kupol')), at(10, 80))
@@ -439,7 +467,7 @@ describe('a product that is dragged out of a card', () => {
   })
 
   it('is only ordered while it is over the card', async () => {
-    await open(WIDE, LOOK)
+    await openReady(WIDE, LOOK)
     await press(at(75, 50))
     await vi.waitFor(() => expect(card()).toBeVisible())
     const [from, to] = [
@@ -456,7 +484,7 @@ describe('a product that is dragged out of a card', () => {
 
   it('leaves the sheet with a finger', async () => {
     await setTouch(true)
-    await open(PHONE, LOOK)
+    await openReady(PHONE, LOOK)
     await showImage()
     const place = at(75, 50)
     await finger.down(place)
@@ -477,4 +505,292 @@ describe('a product that is dragged out of a card', () => {
     )
     expect(lastPoints()?.[2]?.x).toBeCloseTo(40, 0)
   })
+})
+
+describe('a press on the image', () => {
+  /** A square, a tall one, a usual one, and one that has to scroll. */
+  const PROPORTIONS: Size[] = [
+    [500, 500],
+    [400, 1000],
+    [900, 600],
+    [4000, 500],
+  ]
+  const CORNERS = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 0, y: 100 },
+    { x: 100, y: 100 },
+  ]
+
+  it.each(
+    PROPORTIONS.flatMap((size) =>
+      [WIDE, TABLET].map((modal) => [size.join(' × '), modal[0], size, modal]),
+    ) as [string, number, Size, Size][],
+  )(
+    'makes a point in each corner of an image of %s, in %i px',
+    async (_, __, size, modal) => {
+      await openReady(modal, lookOf([], size))
+      for (const corner of CORNERS) {
+        const scroller = stage().closest('.overflow-auto') as HTMLElement
+        scroller.scrollLeft = corner.x === 0 ? 0 : scroller.scrollWidth
+        const { x, y } = at(corner.x, corner.y)
+        const inside = {
+          x: x + (corner.x === 0 ? 1 : -1),
+          y: y + (corner.y === 0 ? 1 : -1),
+        }
+        await press(inside)
+        await vi.waitFor(() => expect(card()).toBeVisible())
+        get('[data-slot=point-card] [data-choice]').click()
+        await vi.waitFor(() => {
+          const { x, y } = lastPoints()?.at(-1) ?? { x: -1, y: -1 }
+          expect(Math.abs(x - corner.x)).toBeLessThan(0.7)
+          expect(Math.abs(y - corner.y)).toBeLessThan(0.7)
+        })
+        await userEvent.keyboard('{Escape}')
+        await vi.waitFor(() =>
+          expect(document.querySelector('[data-slot=point-card]')).toBeNull(),
+        )
+        await expect.poll(isStill).toBe(true)
+      }
+      expect(lastPoints()).toHaveLength(4)
+      // They are drawn whole, inside the image.
+      const { left, right, top, bottom } = boxOf(stage())
+      for (const box of all('[data-slot=point]').map(boxOf)) {
+        expect(box.left).toBeGreaterThanOrEqual(left)
+        expect(box.right).toBeLessThanOrEqual(right)
+        expect(box.top).toBeGreaterThanOrEqual(top)
+        expect(box.bottom).toBeLessThanOrEqual(bottom)
+      }
+    },
+  )
+
+  it('keeps each point on the same thing at any size', async () => {
+    await openReady(WIDE, LOOK)
+    for (const [width, height] of [WIDE, TABLET, [1000, 500], [1800, 1100]]) {
+      await page.viewport(width as number, height as number)
+      await vi.waitFor(() => {
+        const [now, place] = [middleOf(point(2)), at(75, 50)]
+        expect(now.x).toBeCloseTo(place.x, 0)
+        expect(now.y).toBeCloseTo(place.y, 0)
+      })
+    }
+  })
+})
+
+describe('the sizes', () => {
+  it('has the list in 400 px next to all of the image', async () => {
+    await openReady(WIDE, LOOK)
+    const image = boxOf(stage())
+    expect(boxOf(get('[role=application]')).width).toBe(image.width)
+    expect(image.left).toBeGreaterThan(400)
+    expect(image.width / image.height).toBeCloseTo(1.5, 2)
+    expect(image.bottom).toBeLessThanOrEqual(700)
+    expect(document.querySelector('[role=tab]')).toBeNull()
+  })
+
+  it.each([
+    ['at the right', 90],
+    ['at the left', 10],
+    ['in the middle', 50],
+  ])('has the card of a point %s next to it, and inside', async (_, x) => {
+    const y = 95
+    await openReady(WIDE, lookOf([{ x, y, products: [LAMP] }]))
+    await press(at(x, y))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    const [box, mark] = [boxOf(card()), boxOf(point(1))]
+    expect(box.width).toBe(320)
+    const gap = x > 50 ? mark.left - box.right : box.left - mark.right
+    expect(Math.abs(gap - 12)).toBeLessThan(1)
+    expect(box.right).toBeLessThanOrEqual(1230)
+    expect(box.bottom).toBeLessThanOrEqual(700)
+    expect(box.left).toBeGreaterThanOrEqual(400)
+  })
+
+  it('opens a sheet in 850 px, and the image keeps its size with the point over it', async () => {
+    await openReady(TABLET, lookOf([{ x: 50, y: 98, products: [LAMP] }]))
+    const before = boxOf(stage())
+    await press(at(50, 98))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+    const [after, sheet, mark] = [stage(), card(), point(1)].map(boxOf)
+    expect(after?.width).toBe(before.width)
+    expect(after?.height).toBe(before.height)
+    expect(mark?.bottom).toBeLessThanOrEqual(sheet?.top ?? 0)
+    expect(sheet?.width).toBe(450)
+  })
+
+  it('has a very wide image at least 200 px high', async () => {
+    await openReady(PHONE, lookOf([], [4000, 400]))
+    await showImage()
+    expect(boxOf(stage()).height).toBeGreaterThanOrEqual(200)
+  })
+
+  it('leaves room to the image and the list where there is little height', async () => {
+    await openReady(FLAT, LOOK)
+    get('[data-slot=image-stage]').scrollIntoView({ block: 'end' })
+    const { top, bottom } = boxOf(point(1))
+    expect(top).toBeGreaterThan(56)
+    expect(bottom).toBeLessThan(290)
+    point(1).click()
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+    // The sheet is over all of the image.
+    expect(boxOf(card()).height).toBeGreaterThan(150)
+  })
+
+  it.each([
+    ['of the list', WIDE, false],
+    ['on a phone', PHONE, false],
+    ['of the image', PHONE, true],
+  ] as const)(
+    'moves nothing %s when the products arrive',
+    async (_, size, isImage) => {
+      const proxy = serve()
+      let answer = () => {}
+      proxy.wait = new Promise((resolve) => {
+        answer = resolve
+      })
+      await open(size, LOOK, { options: PROXY })
+      if (isImage) await showImage()
+      const boxesNow = () =>
+        [
+          ...all('[data-slot=sortable-item]'),
+          ...all('[data-slot=point]'),
+          stage(),
+        ].map((one) => {
+          const { top, left, height } = boxOf(one)
+          return [top, left, height]
+        })
+      await vi.waitFor(() =>
+        expect(document.querySelector('.animate-pulse')).toBeTruthy(),
+      )
+      await vi.waitFor(() =>
+        expect(get('[data-slot=image-stage] img').className).not.toContain(
+          'opacity-0',
+        ),
+      )
+      const before = boxesNow()
+      answer()
+      await expect.poll(isStill).toBe(true)
+      expect(boxesNow()).toEqual(before)
+    },
+  )
+})
+
+describe('with a finger', () => {
+  it.each([
+    ['the list', false, LOOK],
+    ['the image', true, LOOK],
+    ['a point', true, LOOK],
+  ] as const)('has 44 px for each thing in %s', async (what, isImage, look) => {
+    await setTouch(true)
+    await openReady(PHONE, look)
+    if (isImage) await showImage()
+    if (what === 'a point') {
+      point(2).click()
+      await vi.waitFor(() => expect(card()).toBeVisible())
+      await expect.poll(isStill).toBe(true)
+    }
+    const small = all('main button, main [role=tab], main label').flatMap(
+      (one) => {
+        if (!one.checkVisibility() || one.closest('[inert]')) return []
+        const { width, height } = boxOf(one)
+        const { inset, position } = getComputedStyle(one, '::before')
+        const more = position === 'absolute' ? -2 * Number.parseFloat(inset) : 0
+        const [across, down] = [width + more, height + more]
+        return across < 44 || down < 44
+          ? [`${one.ariaLabel ?? one.textContent}: ${across} × ${down}`]
+          : []
+      },
+    )
+    expect(small).toEqual([])
+  })
+
+  it('scrolls a very wide image, and makes no point', async () => {
+    await setTouch(true)
+    await openReady(PHONE, lookOf([], [4000, 400]))
+    await showImage()
+    const scroller = stage().closest('.overflow-auto') as HTMLElement
+    const from = { x: 250, y: middleOf(stage()).y }
+    const to = { x: 80, y: from.y }
+    await dragAndDrop(finger, from, to)
+    await vi.waitFor(() => expect(scroller.scrollLeft).toBeGreaterThan(50))
+    expect(document.querySelector('[data-slot=new-point]')).toBeNull()
+    expect(saved).not.toHaveBeenCalled()
+  })
+})
+
+const EMPTY: Look = { ...lookOf([]), products: [] }
+const MISSING: Look = {
+  ...LOOK,
+  products: [...LOOK.products, { id: 3987 }],
+  points: [...LOOK.points, { x: 50, y: 20, products: [3987] }],
+}
+type Screen = {
+  size: Size
+  look: Look
+  options?: Record<string, string>
+  code?: string
+  text: string
+  /** What is open. */
+  shows?: 'point' | 'new' | 'image'
+}
+const SCREENS: Record<string, Screen> = {
+  'the points view': { size: WIDE, look: MISSING, text: '1 missing' },
+  'the list view': {
+    size: WIDE,
+    look: { ...LOOK, view: 'list' },
+    text: 'Shown as a list',
+  },
+  'a point': { size: WIDE, look: MISSING, text: '1 missing', shows: 'point' },
+  'a new point': { size: WIDE, look: LOOK, text: '1 unplaced', shows: 'new' },
+  'the empty look': { size: WIDE, look: EMPTY, text: 'No products yet' },
+  'an error': {
+    size: WIDE,
+    look: LOOK,
+    code: 'centra_unreachable',
+    text: STOPPED.centra,
+  },
+  'the limit': {
+    size: WIDE,
+    look: LOOK,
+    options: { max: '4' },
+    text: '4 of 4 products. Remove one to add another.',
+  },
+  'the list of a phone': { size: PHONE, look: MISSING, text: '1 missing' },
+  'the image of a phone': {
+    size: PHONE,
+    look: LOOK,
+    text: '1 unplaced',
+    shows: 'image',
+  },
+  'a point in 270 px': {
+    size: SMALL,
+    look: MISSING,
+    text: '1 missing',
+    shows: 'point',
+  },
+}
+describe.each(['light', 'dark'])('in the %s theme', (theme) => {
+  it.each(Object.entries(SCREENS))(
+    'has no problem that axe finds in %s',
+    async (_, { size, look, options, code, text, shows }) => {
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+      serve().code = code
+      await open(size, look, { options: { ...PROXY, ...options } })
+      await vi.waitFor(() => expect(get('main').textContent).toContain(text))
+      if (shows && size !== WIDE) await showImage()
+      if (shows === 'point') point(1).click()
+      if (shows === 'new') await press(at(50, 80))
+      if (shows && shows !== 'image')
+        await vi.waitFor(() => expect(card()).toBeVisible())
+      await expect.poll(isStill).toBe(true)
+      const { violations } = await axe.run('main')
+      // Short: a node has all of an image in its HTML.
+      const found = violations.flatMap(({ id, nodes }) =>
+        nodes.map(({ target }) => [id, ...target].join(' ')),
+      )
+      expect(found).toEqual([])
+    },
+  )
 })
