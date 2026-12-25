@@ -1256,6 +1256,88 @@ describe('with the keyboard', () => {
   })
 })
 
+it('a point that is removed while an arrow moves it comes back where it was', async () => {
+  serve()
+  const { user, last } = await openModal()
+  fireEvent.keyDown(point(2), { key: 'ArrowRight', shiftKey: true })
+  expect(point(2)).toHaveAccessibleName(/^Point 2, 75% across/)
+  fireEvent.keyDown(point(2), { key: 'Delete' })
+  await says('Point 2 removed')
+  await undo(user)
+  expect(last().points).toEqual(PLACED)
+  expect(point(2)).toHaveAccessibleName(/^Point 2, 70% across/)
+})
+
+describe('when the look changes from outside', () => {
+  /** The same points, or some of them, with another product in the look. */
+  const outside = (points: Look['points'] = PLACED) => ({
+    content: {
+      ...LOOK,
+      products: [...LOOK.products, { id: GIFT }],
+      points,
+    },
+  })
+
+  it('an open card stays, with the focus', async () => {
+    serve()
+    const { change } = await openModal()
+    press(700, 200)
+    expect(inCard().getByRole('heading', { name: 'Point 2' })).toHaveFocus()
+    act(() => change(outside()))
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(4)
+    expect(inCard().getByRole('heading', { name: 'Point 2' })).toHaveFocus()
+    // The one before it is gone.
+    act(() => change(outside(PLACED.slice(1))))
+    expect(inCard().getByRole('heading', { name: 'Point 1' })).toHaveFocus()
+  })
+
+  it('a point keeps the focus, also when another one is put before it', async () => {
+    serve()
+    const { change } = await openModal()
+    point(1).focus()
+    act(() => change(outside([{ x: 5, y: 5, products: [GIFT] }, ...PLACED])))
+    expect(point(2)).toHaveFocus()
+  })
+
+  it('an open picker still picks for its point', async () => {
+    serve()
+    const { user, change, pointsNow } = await openModal()
+    press(700, 200)
+    await user.click(inCard().getByRole('button', { name: 'Add from Centra' }))
+    act(() => change(outside()))
+    expect(screen.getByRole('main')).toHaveAccessibleName('Add to point 2')
+    const [option] = await screen.findAllByRole('checkbox', { checked: false })
+    await user.click(option as HTMLElement)
+    expect(pointsNow()).toHaveLength(2)
+    expect(pointsNow()[1]?.products).toHaveLength(2)
+  })
+
+  it.each([
+    [
+      'the list',
+      () => {},
+      () => screen.getByRole('heading', { name: 'Products' }),
+    ],
+    ['the image, on a phone', onPhone, () => screen.getByRole('application')],
+  ])(
+    'a picker closes with its point, and the focus goes to %s',
+    async (_, prepare, target) => {
+      serve()
+      prepare()
+      const { user, change } = await openModal()
+      const tab = screen.queryByRole('tab', { name: 'Image' })
+      if (tab) await user.click(tab)
+      press(700, 200)
+      await user.click(
+        inCard().getByRole('button', { name: 'Add from Centra' }),
+      )
+      act(() => change(outside(PLACED.slice(0, 1))))
+      expect(screen.getByRole('main')).toHaveAccessibleName('Edit look')
+      expect(target()).toHaveFocus()
+    },
+  )
+})
+
 it('the undo of a product goes on in the field when the modal closes', async () => {
   serve()
   const { user, saved } = await openModal()

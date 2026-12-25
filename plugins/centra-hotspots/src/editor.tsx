@@ -130,7 +130,11 @@ export function Editor({
       image.current?.focus({ preventScroll: true })
   }
   useImperativeHandle(ref, () => ({
-    focus: () => (cardTitle.current ?? listTitle.current)?.focus(),
+    focus: () => {
+      ;(cardTitle.current ?? listTitle.current)?.focus()
+      // The list isn't seen while a phone shows the image.
+      focusLost()
+    },
   }))
 
   const hasCard =

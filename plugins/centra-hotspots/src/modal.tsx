@@ -1,5 +1,4 @@
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { QaMark } from 'ui/components/marks'
 import { ModalFrame } from 'ui/components/modal-frame'
 import { EmptyState } from 'ui/components/states'
@@ -121,13 +120,16 @@ function LookEditor({
     in: numbersOf(saved.id, look.points),
   }))
 
-  const close = () => {
-    flushSync(() => setTarget(undefined))
+  const close = () => setTarget(undefined)
+  // An undo can take the point away while the picker is open for it.
+  if (target === 'point' && opened.index === undefined && !opened.draft) close()
+  useLayoutEffect(() => {
+    if (target || !opener.current) return
     // The empty state's button goes away with the first product, and the others
     // are disabled at the limit.
-    opener.current?.focus()
+    opener.current.focus()
     if (document.activeElement !== opener.current) editor.current?.focus()
-  }
+  }, [target])
   const pick = (target: Target) => {
     const { activeElement } = document
     opener.current = activeElement instanceof HTMLElement ? activeElement : null

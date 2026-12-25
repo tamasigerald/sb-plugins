@@ -139,6 +139,8 @@ export function ImageStage({
   ) => {
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault()
+      // An arrow can still be held, and an undo brings the same point back.
+      setMoving(undefined)
       onRemove(index)
       return
     }

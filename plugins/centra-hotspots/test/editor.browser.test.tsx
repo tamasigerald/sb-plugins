@@ -709,6 +709,21 @@ describe('a product that is dragged out of a card', () => {
     expect(point(2).getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('closes the picker of its new point with the undo', async () => {
+    await openReady(WIDE, LOOK)
+    await press(at(25, 50))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await dragAndDrop(mouse, middleOf(inCard('Kupol')), at(10, 80))
+    await vi.waitFor(() => expect(card().textContent).toMatch(/Point 2/))
+    await page.getByRole('button', { name: 'Add from Centra' }).click()
+    const title = () => get('main h1').textContent
+    await vi.waitFor(() => expect(title()).toBe('Add to point 2'))
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await vi.waitFor(() => expect(title()).toBe('Edit look'))
+    expect(lastPoints()).toEqual(LOOK.points)
+    expect(document.activeElement?.textContent).toBe('Products')
+  })
+
   it('leaves the card open at its point, where another one stays', async () => {
     await openReady(WIDE, LOOK)
     await press(at(75, 50))
