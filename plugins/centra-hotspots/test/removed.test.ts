@@ -1,3 +1,5 @@
+// What each undo gives back, one example at a time. undo.test.ts tries them over
+// generated sequences.
 import { describe, expect, it } from 'vitest'
 import {
   addToLook,
@@ -8,19 +10,21 @@ import {
   movePoint,
   moveToPoint,
   type NewPlace,
-  type Place,
+  orderLook,
+  orderPoint,
   removeFromLook,
   removeFromPoint,
   removePoint,
   withImage,
-  withKeys,
 } from '../src/look'
 import {
-  pointToRemove,
-  productToRemove,
-  putBack as putOneBack,
+  numberNow,
+  putBack,
   type Removed,
+  shownOf,
+  takenOf,
   wholeOf,
+  withChange,
 } from '../src/removed'
 
 const LOOK: KeyedLook = {
@@ -33,37 +37,78 @@ const LOOK: KeyedLook = {
     { x: 30, y: 30, products: [103], key: 3 },
   ],
 }
-/** When nothing else can come back, unless a test says what. */
-const putBack = (look: Look, one: Removed, removed = [one]) =>
-  putOneBack(look, one, removed)
-const idsOf = ({ products }: Look) => products.map(({ id }) => id)
+const FAR = { x: 90, y: 90 }
 
-type Step = (look: KeyedLook, whole: Look) => [Look, Removed]
-
-/** Each one is removed after the others, as an editor does. */
-const remove = (look: KeyedLook, steps: Step[]) =>
-  steps.reduce<{ look: KeyedLook; removed: Removed[] }>(
-    ({ look, removed }, step) => {
-      const [next, what] = step(look, wholeOf(look, removed))
-      return { look: withKeys(next), removed: [...removed, what] }
-    },
-    { look, removed: [] },
-  )
+type Change = (look: Look) => Look
 const fromLook =
-  (id: number): Step =>
-  (look, whole) => [
-    removeFromLook(look, id),
-    productToRemove(look, whole, id, `Product ${id}`),
-  ]
+  (id: number): Change =>
+  (look) =>
+    removeFromLook(look, id)
 const fromPoint =
-  (point: number, id: number): Step =>
-  (look, whole) => [
-    removeFromPoint(look, point, id),
-    productToRemove(look, whole, id, `Product ${id}`, { point }),
-  ]
+  (index: number, id: number): Change =>
+  (look) =>
+    removeFromPoint(look, index, id)
 const point =
-  (index: number): Step =>
-  (look, whole) => [removePoint(look, index), pointToRemove(look, whole, index)]
+  (index: number): Change =>
+  (look) =>
+    removePoint(look, index)
+const drag =
+  (from: number, id: number, to: number | NewPlace): Change =>
+  (look) =>
+    moveToPoint(look, from, id, to)
+const move =
+  (index: number): Change =>
+  (look) =>
+    movePoint(look, index, FAR)
+
+/** A look, and what can still come back to it. */
+const edit = (look: Look) => {
+  let whole = wholeOf(look)
+  let removed: Removed[] = []
+  const show = (next: typeof whole) => {
+    whole = next
+    // As the notices do: one that could only do nothing goes away.
+    removed = removed.filter((one) => putBack(whole, one, removed))
+  }
+  const page = {
+    look: () => shownOf(whole),
+    points: () => shownOf(whole).points,
+    change: (change: Change) => {
+      show(withChange(whole, change))
+      return page
+    },
+    /** Gives what undoes it. */
+    remove: (change: Change): Removed => {
+      const next = withChange(whole, change)
+      const what = takenOf(whole, next)
+      removed = [...removed, what]
+      show(next)
+      return what
+    },
+    canUndo: (what: Removed) => removed.includes(what),
+    undo: (...all: Removed[]) => {
+      for (const what of all) {
+        const next = removed.includes(what) && putBack(whole, what, removed)
+        if (!next) throw new Error('It can’t be undone')
+        removed = removed.filter((one) => one !== what)
+        show(next)
+      }
+      return page
+    },
+    numberOf: (what: Removed) => numberNow(whole, what),
+  }
+  return page
+}
+/** The look of `LOOK` with other products in its points. */
+const pointsOf = (...products: number[][]): KeyedLook => ({
+  ...LOOK,
+  points: products.map((products, index) => ({
+    x: 10 * index,
+    y: 5,
+    products,
+    key: index + 1,
+  })),
+})
 
 describe('one that is removed and comes back', () => {
   it.each([
@@ -71,346 +116,235 @@ describe('one that is removed and comes back', () => {
     ['a product of a point', fromPoint(0, 101)],
     ['the only product of a point', fromPoint(1, 102)],
     ['a point', point(1)],
-  ])('is as it was: %s', (_, step) => {
-    const { look, removed } = remove(LOOK, [step])
-    expect(look).not.toEqual(LOOK)
-    expect(putBack(look, removed[0] as Removed)).toEqual(LOOK)
+    ['a product that is dragged to another point', drag(0, 101, 1)],
+    ['a product that is dragged to a new one', drag(0, 101, FAR)],
+    ['the only product of a point, dragged', drag(1, 102, 2)],
+    [
+      'all the points, with another image',
+      (look: Look) => withImage(look, LOOK.image, 'remove'),
+    ],
+  ])('is as it was: %s', (_, change) => {
+    const page = edit(LOOK)
+    const what = page.remove(change)
+    expect(page.look()).not.toEqual(LOOK)
+    expect(page.undo(what).look()).toEqual(LOOK)
   })
 })
 
-describe('several that are removed', () => {
-  it('come back in the opposite order', () => {
-    const { look, removed } = remove(LOOK, [
-      fromLook(101),
-      fromPoint(0, 102),
-      fromLook(103),
-    ])
-    expect(look.points).toEqual([LOOK.points[1]])
-    expect(wholeOf(look, removed)).toEqual(LOOK)
-  })
-
-  it('come back in the same order too, also when their point had gone', () => {
-    const { look, removed } = remove(LOOK, [
-      fromPoint(0, 102),
-      fromPoint(0, 101),
-      fromPoint(0, 103),
-    ])
-    expect(look.points).toHaveLength(2)
-    const back = removed.reduce<Look>(
-      (now, one) => putBack(now, one) ?? now,
-      look,
-    )
-    expect(back.points[0]).toMatchObject({ x: 10, y: 10 })
-    expect(back.points[0]?.products.toSorted()).toEqual([101, 102, 103])
-  })
-
-  it('have their order in the point, whichever comes back first', () => {
-    const { look, removed } = remove(LOOK, [
-      fromPoint(0, 102),
-      fromPoint(0, 101),
-    ])
-    const [one, two] = removed as [Removed, Removed]
-    expect(putBack(putBack(look, one) as Look, two)).toEqual(LOOK)
-    expect(putBack(putBack(look, two) as Look, one)).toEqual(LOOK)
-  })
-
-  it('come back only to the point that they were taken out of', () => {
-    const { look, removed } = remove(LOOK, [
-      fromPoint(0, 102),
+describe('two that come back in the order that they went', () => {
+  it.each([
+    [
+      'a product that is dragged on from its new point',
+      pointsOf([101, 102], [103]),
+      drag(0, 101, { ...FAR, key: 9 }),
+      drag(2, 101, 1),
+    ],
+    ['a point, and then its product', LOOK, point(0), fromLook(101)],
+    ['a point, and then its only product', LOOK, point(1), fromLook(102)],
+    [
+      'the only product of a point, and then all of it',
+      LOOK,
       fromPoint(1, 102),
-    ])
-    expect(putBack(look, removed[0] as Removed)?.points).toEqual([
-      LOOK.points[0],
-      LOOK.points[2],
-    ])
-  })
-
-  it('are a point in its place, also when it had lost a product before', () => {
-    const points = [10, 20, 30].map((x) => ({
-      x,
-      y: 5,
-      products: [101, 102],
-      key: x,
-    }))
-    const { look, removed } = remove({ ...LOOK, points }, [
-      fromPoint(1, 101),
+      fromLook(102),
+    ],
+    [
+      'the first product of a point, and then the point',
+      pointsOf([103, 101]),
+      fromPoint(0, 101),
+      point(0),
+    ],
+    [
+      'a dragged product, and then its new point',
+      LOOK,
+      drag(0, 101, 1),
       point(1),
+    ],
+    [
+      'a dragged product, and then all of it',
+      LOOK,
+      drag(0, 101, 1),
+      fromLook(101),
+    ],
+  ])('leave the look as it was: %s', (_, look, first, second) => {
+    const page = edit(look)
+    const [one, two] = [page.remove(first), page.remove(second)]
+    page.undo(one)
+    if (page.canUndo(two)) page.undo(two)
+    expect(page.look()).toEqual(look)
+
+    const other = edit(look)
+    const back = [other.remove(first), other.remove(second)].reverse()
+    expect(other.undo(...back).look()).toEqual(look)
+  })
+})
+
+describe('the undo of the first drag of two', () => {
+  const twice = () => {
+    const page = edit(pointsOf([101, 102], [103], [102]))
+    const first = page.remove(drag(0, 101, 1))
+    const second = page.remove(drag(1, 101, 2))
+    return { page, first, second }
+  }
+
+  it('leaves the product only in the point where it was', () => {
+    const { page, first, second } = twice()
+    expect(
+      page
+        .undo(first)
+        .points()
+        .map(({ products }) => products),
+    ).toEqual([[101, 102], [103], [102]])
+    // There is nothing left of it.
+    expect(page.canUndo(second)).toBe(false)
+  })
+
+  it('leaves what was put by hand in the new point', () => {
+    const page = edit(LOOK)
+    const what = page.remove(drag(0, 101, { ...FAR, key: 9 }))
+    page.change((look) => addToPoint(look, 3, 103)).undo(what)
+    expect(page.points()).toEqual([
+      ...LOOK.points,
+      { ...FAR, products: [103], key: 9 },
     ])
-    const back = putBack(look, removed[1] as Removed)
-    expect(back?.points.map(({ x }) => x)).toEqual([10, 20, 30])
   })
 })
 
-describe('two points in the same place', () => {
-  /** As at a corner, or when one was dragged onto the other. */
-  const twins = (...products: number[][]): KeyedLook => ({
-    ...LOOK,
-    points: products.map((products, key) => ({ x: 100, y: 0, products, key })),
+describe('a point whose products left the look after it', () => {
+  it('comes back without them while another one is there', () => {
+    const page = edit(LOOK)
+    const [one] = [page.remove(point(0)), page.remove(fromLook(101))]
+    expect(page.undo(one).points()[0]?.products).toEqual([102, 103])
   })
 
-  it.each([
-    ['the first', 0],
-    ['the second', 1],
-  ])('give a product back to %s, which had it', (_, index) => {
-    const look = twins([102, 101], [103, 101])
-    const step = remove(look, [fromPoint(index, 101)])
-    expect(putBack(step.look, step.removed[0] as Removed)).toEqual(look)
+  it('brings them back when it had no other, with their other points', () => {
+    const page = edit(LOOK)
+    const one = page.remove(point(1))
+    const table = page.remove(fromLook(102))
+    expect(page.undo(one).look()).toEqual(LOOK)
+    expect(page.canUndo(table)).toBe(false)
   })
 
-  it.each([
-    ['the first', 0],
-    ['the second', 1],
-  ])('keep their order when %s comes back', (_, index) => {
-    const look = twins([102, 101], [103])
-    const step = remove(look, [point(index)])
-    expect(putBack(step.look, step.removed[0] as Removed)).toEqual(look)
-  })
-
-  it('give back a product that was dragged to the second', () => {
-    const look: KeyedLook = {
-      ...twins([102], [103]),
-      points: [
-        { x: 10, y: 10, products: [101, 102], key: 9 },
-        ...twins([102], [103]).points,
-      ],
-    }
-    const what = productToRemove(look, look, 101, 'Chair', {
-      point: 0,
-      to: { key: 1, number: 3 },
-    })
-    expect(putBack(moveToPoint(look, 0, 101, 2), what)).toEqual(look)
-  })
-})
-
-describe('a point that a product was dragged to, and that is removed then', () => {
-  const dragTo =
-    (to: number | NewPlace, number: number): Step =>
-    (look, whole) => {
-      const next = withKeys(moveToPoint(look, 0, 101, to))
-      const { key = 0 } = next.points[number - 1] ?? {}
-      const taken = { point: 0, to: { key, number } }
-      return [next, productToRemove(look, whole, 101, 'Chair', taken)]
-    }
-
-  it.each([
-    ['one that was there', dragTo(1, 2), 1],
-    ['a new one', dragTo({ x: 40, y: 40, key: 4 }, 4), 3],
-  ])('comes back in its place: %s', (_, drag, index) => {
-    const dragged = drag(LOOK, LOOK)[0]
-    const { look, removed } = remove(LOOK, [drag, point(index)])
-    expect(putBack(look, removed[1] as Removed)).toEqual(dragged)
-  })
-
-  it('comes back after the ones that had gone before it', () => {
-    const dragged = dragTo(1, 2)(LOOK, LOOK)[0]
-    const { look, removed } = remove(LOOK, [dragTo(1, 2), point(0), point(0)])
-    const first = putBack(look, removed[1] as Removed) as Look
-    expect(putBack(first, removed[2] as Removed)).toEqual(dragged)
-  })
-
-  it('gets the same product back in its order', () => {
-    const drag = dragTo(1, 2)
-    const dragged = drag(LOOK, LOOK)[0]
-    const { look, removed } = remove(LOOK, [drag, fromPoint(1, 101)])
-    expect(putBack(look, removed[1] as Removed)).toEqual(dragged)
+  it('doesn’t get one that was added to the look again by hand', () => {
+    const page = edit(LOOK)
+    const [one] = [page.remove(point(0)), page.remove(fromLook(101))]
+    page.undo(one).change((look) => addToLook(look, 101))
+    expect(page.points()[0]?.products).toEqual([102, 103])
   })
 })
 
 describe('when the look has changed since', () => {
-  const taken = productToRemove(LOOK, LOOK, 101, 'Chair', { point: 0 })
-  const without = removeFromPoint(LOOK, 0, 101)
-  const movePointAt = (look: Look, place: Place, index: number) =>
-    movePoint(look, index, place)
-
   it('a product goes back to its point, wherever it is now', () => {
-    const moved = movePoint(without, 0, { x: 77, y: 7 })
-    expect(putBack(moved, taken)?.points[0]).toEqual({
-      x: 77,
-      y: 7,
-      products: [102, 101, 103],
-      key: 1,
-    })
+    const page = edit(LOOK)
+    const what = page.remove(fromPoint(0, 101))
+    page.change(move(0)).undo(what)
+    expect(page.points()[0]).toEqual({ ...LOOK.points[0], ...FAR })
   })
 
-  it('a product goes back to its point, and not to another in its old place', () => {
-    const swapped = [
-      { x: 77, y: 7 },
-      { x: 10, y: 10 },
-    ].reduce(movePointAt, without)
-    expect(putBack(swapped, taken)?.points).toEqual([
-      { ...LOOK.points[0], x: 77, y: 7 },
+  it('and not to another point in its old place', () => {
+    const page = edit(LOOK)
+    const what = page.remove(fromPoint(0, 101))
+    page.change(move(0)).change((look) => movePoint(look, 1, { x: 10, y: 10 }))
+    expect(page.undo(what).points()).toEqual([
+      { ...LOOK.points[0], ...FAR },
       { ...LOOK.points[1], x: 10, y: 10 },
       LOOK.points[2],
     ])
   })
 
-  it('a product that was put there again by hand stays as it is', () => {
-    expect(putBack(addToPoint(without, 0, 101), taken)).toBeUndefined()
-  })
-
-  it('a product that was added to the look again doesn’t go to its points', () => {
-    const gone = productToRemove(LOOK, LOOK, 101, 'Chair')
-    const look = addToLook(removeFromLook(LOOK, 101), 101)
-    expect(putBack(look, gone)).toBeUndefined()
-  })
-
-  it('a product that left the look can’t go back to a point', () => {
-    expect(putBack(removeFromLook(without, 101), taken)).toBeUndefined()
-  })
-
-  it('a product that is in the look again has nowhere to go back to', () => {
-    const gone = productToRemove(LOOK, LOOK, 101, 'Chair')
-    expect(putBack(LOOK, gone)).toBeUndefined()
-  })
-
-  it('a point comes back with the products that are still in the look', () => {
-    const one = pointToRemove(LOOK, LOOK, 0)
-    const look = removeFromLook(removePoint(LOOK, 0), 101)
-    expect(putBack(look, one)?.points[0]?.products).toEqual([102, 103])
-    expect(putBack({ ...look, products: [], points: [] }, one)).toBeUndefined()
-  })
-})
-
-describe('a product that is dragged out of a point', () => {
-  it('leaves only that point, and comes back from the new one', () => {
-    const next = moveToPoint(LOOK, 1, 102, { x: 50, y: 50, key: 4 })
-    expect(next.points).toEqual([
-      LOOK.points[0],
-      LOOK.points[2],
-      { x: 50, y: 50, products: [102], key: 4 },
-    ])
-    const what = productToRemove(LOOK, LOOK, 102, 'Table', {
-      point: 1,
-      to: { key: 4, number: 3 },
+  it('a point that moved and went is made again where it was at the end', () => {
+    const page = edit(LOOK)
+    const what = page.remove(fromPoint(0, 101))
+    page.change(move(0)).remove(point(0))
+    expect(page.undo(what).points()[0]).toEqual({
+      ...LOOK.points[0],
+      ...FAR,
+      products: [101],
     })
-    expect(putBack(next, what)).toEqual(LOOK)
-  })
-
-  it('comes back from a point that was there', () => {
-    const next = moveToPoint(LOOK, 1, 102, 2)
-    expect(next.points[1]).toEqual({ ...LOOK.points[2], products: [103, 102] })
-    const what = productToRemove(LOOK, LOOK, 102, 'Table', {
-      point: 1,
-      to: { key: 3, number: 2 },
-    })
-    expect(putBack(next, what)).toEqual(LOOK)
-  })
-})
-
-describe('a point that moves before the undo', () => {
-  const points = [
-    { x: 10, y: 10, products: [102], key: 1 },
-    { x: 20, y: 20, products: [101, 102], key: 2 },
-  ]
-  const look: KeyedLook = { ...LOOK, points }
-  const FAR = { x: 90, y: 90 }
-
-  it('gets its product back, and not another that lost it too', () => {
-    const { look: now, removed } = remove(look, [fromPoint(1, 101)])
-    expect(
-      putBack(movePoint(now, 1, FAR), removed[0] as Removed)?.points,
-    ).toEqual([points[0], { ...points[1], ...FAR }])
-  })
-
-  it('gives back a product that was dragged to it', () => {
-    const next = moveToPoint(look, 1, 101, 0)
-    const what = productToRemove(look, look, 101, 'Chair', {
-      point: 1,
-      to: { key: 1, number: 1 },
-    })
-    expect(putBack(movePoint(next, 0, FAR), what)?.points).toEqual([
-      { ...points[0], ...FAR },
-      points[1],
-    ])
-  })
-
-  it('stays before the one that comes back', () => {
-    const { look: now, removed } = remove(look, [point(1)])
-    expect(
-      putBack(movePoint(now, 0, FAR), removed[0] as Removed)?.points,
-    ).toEqual([{ ...points[0], ...FAR }, points[1]])
-  })
-
-  it('and goes then is made again where it was at the end', () => {
-    const first = remove(look, [fromPoint(1, 101)])
-    const moved = withKeys(movePoint(first.look, 1, FAR))
-    const last = remove(moved, [fromPoint(1, 102)])
-    const removed = [...first.removed, ...last.removed]
-    const back = putBack(last.look, removed[0] as Removed, removed)
-    expect(back?.points[1]).toEqual({ ...points[1], ...FAR, products: [101] })
   })
 
   it.each([
-    ['its bin', (now: KeyedLook) => pointToRemove(now, now, 1)],
-    ['another image', (now: KeyedLook) => ({ points: now.points })],
-  ])('is made again there too when %s took it away', (_, take) => {
-    const first = remove(look, [fromPoint(1, 101)])
-    const moved = withKeys(movePoint(first.look, 1, FAR))
-    const removed = [...first.removed, take(moved)]
-    const back = putBack(removePoint(moved, 1), removed[0] as Removed, removed)
-    expect(back?.points[1]).toEqual({ ...points[1], ...FAR, products: [101] })
+    ['a product of a point', fromPoint(0, 103), addToPoint],
+    ['a product of the look', fromLook(103), addToLook],
+  ])('%s that was added again by hand stays as it is', (_, change, add) => {
+    const page = edit(LOOK)
+    const what = page.remove(change)
+    page.change((look) =>
+      add === addToPoint ? addToPoint(look, 0, 103) : addToLook(look, 103),
+    )
+    expect(page.canUndo(what)).toBe(false)
   })
-})
 
-it('a point that a product made again gets the others, and isn’t there twice', () => {
-  const { look, removed } = remove(LOOK, [fromPoint(0, 101), point(0)])
-  const [product, whole] = removed as [Removed, Removed]
-  const first = putBack(look, product, removed) as Look
-  expect(first.points[0]?.products).toEqual([101])
-  expect(putBack(first, whole)?.points).toEqual([
-    { ...LOOK.points[0], products: [101, 102, 103] },
-    ...LOOK.points.slice(1),
-  ])
-})
+  it('a product that was added to its point again ends both of its undos', () => {
+    const page = edit(LOOK)
+    const both = [page.remove(fromPoint(0, 102)), page.remove(fromLook(102))]
+    page.change((look) => addToPoint(look, 0, 102))
+    expect(both.map(page.canUndo)).toEqual([false, false])
+  })
 
-it('several products that made a point again keep their order in it', () => {
-  const { look, removed } = remove(LOOK, [
-    fromPoint(0, 103),
-    fromPoint(0, 101),
-    point(0),
-  ])
-  const two = removed
-    .slice(0, 2)
-    .reduceRight<Look>((now, one) => putBack(now, one, removed) ?? now, look)
-  expect(two.points[0]?.products).toEqual([101, 103])
-  // 102 was the first one, and nothing says it any more.
-  expect(putBack(two, removed[2] as Removed)?.points[0]?.products).toEqual([
-    101, 103, 102,
-  ])
-})
+  it('a product that was put there again keeps its place when the others come back', () => {
+    const page = edit(LOOK)
+    const product = page.remove(fromPoint(0, 103))
+    const others = page.remove(point(0))
+    page.undo(product).change((look) => addToPoint(look, 0, 102))
+    expect(page.points()[0]?.products).toEqual([103, 102])
+    expect(page.undo(others).points()[0]?.products).toEqual([101, 103, 102])
+  })
 
-describe('the points that another image removed', () => {
-  const without = withImage(LOOK, LOOK.image, 'remove')
-
-  it('come back in their order, with the products that are still there', () => {
-    const look = {
-      ...without,
-      products: [{ id: 102 }],
-      points: [{ x: 1, y: 2, products: [102], key: 8 }],
-    }
-    expect(putBack(look, { points: LOOK.points })?.points).toEqual([
-      { ...LOOK.points[0], products: [102] },
-      LOOK.points[1],
-      look.points[0],
+  it('the undo of a drag takes nothing else that was added by hand', () => {
+    const page = edit(pointsOf([101, 102], [103]))
+    const what = page.remove(drag(0, 101, 1))
+    page.change((look) => addToPoint(look, 0, 101)).undo(what)
+    expect(page.points().map(({ products }) => products)).toEqual([
+      [102, 101],
+      [103],
     ])
-    expect(
-      putBack({ ...look, products: [] }, { points: LOOK.points }),
-    ).toBeUndefined()
   })
 
-  it('come back once, also when a product made one of them again', () => {
-    const product = remove(LOOK, [fromPoint(1, 102)]).removed[0] as Removed
-    const all = {
-      points: LOOK.points.with(1, { ...LOOK.points[2], key: 2 } as never),
-    }
-    const look = putBack(without, product) as Look
-    expect(putBack(look, all)?.points.map(({ key }) => key)).toEqual([1, 2, 3])
+  it('a product that was put there again can be taken out, and comes back', () => {
+    const page = edit(LOOK)
+    page.remove(point(0))
+    page.change((look) => makePoint(look, { ...FAR, key: 1 }, 101))
+    const what = page.remove(fromPoint(2, 101))
+    expect(page.points()).toHaveLength(2)
+    expect(page.undo(what).points().at(-1)).toEqual({
+      ...FAR,
+      products: [101],
+      key: 1,
+    })
+  })
+
+  it('it goes back after the nearest one that was before it', () => {
+    const page = edit(LOOK)
+    const [table, chair] = [
+      page.remove(fromLook(102)),
+      page.remove(fromPoint(0, 101)),
+    ]
+    page
+      .change((look) => orderLook(look, [103, 101]))
+      .change((look) => addToPoint(look, 0, 104))
+      .change((look) => orderPoint(look, 0, [104, 103]))
+      .undo(table, chair)
+    expect(page.look().products.map(({ id }) => id)).toEqual([
+      103, 101, 102, 104,
+    ])
+    expect(page.points()[0]?.products).toEqual([102, 101, 104, 103])
   })
 })
 
-it('the order of the look comes back between the ones that are there now', () => {
-  const what = productToRemove(LOOK, LOOK, 102, 'Table')
-  const look = makePoint(removeFromLook(LOOK, 102), { x: 1, y: 1 }, 104)
-  const back = putBack(look, what) as Look
-  expect(idsOf(back)).toEqual([101, 102, 103, 104])
+it('the number is the one that the point has now', () => {
+  const page = edit(LOOK)
+  const what = page.remove(fromPoint(0, 101))
+  page.change((look) => orderLook(look, [103]))
+  expect(page.undo(what).numberOf(what)).toBe(1)
+  const last = page.remove(fromPoint(2, 103))
+  page.remove(point(0))
+  expect(page.undo(last).numberOf(last)).toBe(2)
+})
+
+it('the number is right when the undo of a drag took its first product', () => {
+  const page = edit(pointsOf([101, 102], [103]))
+  const dragged = page.remove(drag(0, 101, 1))
+  page.change((look) => orderPoint(look, 1, [101, 103]))
+  const what = page.remove(point(1))
+  expect(page.undo(dragged, what).numberOf(what)).toBe(2)
 })

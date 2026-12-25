@@ -103,6 +103,35 @@ export const withKeys = (look: Look): KeyedLook => {
   return { ...look, points }
 }
 
+const hasSameProducts = (one: Point, other: Point) =>
+  String(one.products) === String(other.products)
+
+/** The ones that say best which point it is, first. */
+const SAME = [
+  (one: Point, other: Point) =>
+    isSamePlace(one, other) && hasSameProducts(one, other),
+  isSamePlace,
+  hasSameProducts,
+]
+
+/** Gives each point the key of the known one that it is, as far as it is one. */
+export const withKeysOf = (look: Look, known: KeyedPoint[]): Look => {
+  const keys = new Map<Point, number>()
+  for (const isSame of SAME) {
+    for (const point of look.points) {
+      if (keys.has(point)) continue
+      const free = known.filter(({ key }) => ![...keys.values()].includes(key))
+      const same = free.find((one) => isSame(one, point))
+      if (same) keys.set(point, same.key)
+    }
+  }
+  const points = look.points.map((point) => ({
+    ...point,
+    key: keys.get(point),
+  }))
+  return { ...look, points }
+}
+
 /** What the story has of it. */
 export const withoutKeys = (look: Look): Look => ({
   ...look,

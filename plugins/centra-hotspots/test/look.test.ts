@@ -14,6 +14,7 @@ import {
   unplacedOf,
   withImage,
   withKeys,
+  withKeysOf,
   withoutKeys,
 } from '../src/look'
 
@@ -253,5 +254,41 @@ describe('an asset of Storyblok', () => {
     ['one without an ID', asset({ id: null })],
   ])('is refused when it is %s', (_, value) => {
     expect(toImage(value)).toBeUndefined()
+  })
+})
+
+describe('the points of a look that comes from outside', () => {
+  const [ONE, TWO] = [
+    { x: 10, y: 10, products: [101], key: 1 },
+    { x: 10, y: 10, products: [102], key: 2 },
+  ]
+  const keysOf = (points: Look['points']) =>
+    withKeysOf({ ...LOOK, points }, [ONE, TWO]).points.map(({ key }) => key)
+
+  it.each([
+    ['their place and their products', [{ ...TWO }, { ...ONE }], [2, 1]],
+    [
+      'their place, when their products changed',
+      [
+        { ...ONE, products: [103] },
+        { ...ONE, products: [101] },
+      ],
+      [2, 1],
+    ],
+    ['their products, when they moved', [{ ...TWO, x: 90 }], [2]],
+  ])('are known by %s', (_, points, keys) => {
+    const read = points.map(({ key: _, ...point }) => point)
+    expect(keysOf(read)).toEqual(keys)
+  })
+
+  it('are known by their place before their products', () => {
+    const points = [{ x: 10, y: 10, products: [102] }]
+    const known = [ONE, { ...TWO, x: 90 }]
+    const { points: read } = withKeysOf({ ...LOOK, points }, known)
+    expect(read[0]?.key).toBe(1)
+  })
+
+  it('are new when nothing is the same', () => {
+    expect(keysOf([{ x: 1, y: 1, products: [103] }])).toEqual([undefined])
   })
 })

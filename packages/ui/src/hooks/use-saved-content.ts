@@ -61,7 +61,8 @@ type Options<Content, Change extends Content, Removed extends object> = {
   beforeSave?: (next: Change) => Change
   /** Checks what the page before removed. Any plugin can write there. */
   readRemoved: (value: unknown) => Removed | undefined
-  noticeOf: (one: Removed) => Notice
+  /** It gets the content of now, which has it again for `undone`. */
+  noticeOf: (one: Removed, now: Content) => Notice
   /**
    * The content with what was removed, or nothing when it has no place there. Its
    * "Undo" then goes away. It also gets all that can still come back.
@@ -77,8 +78,9 @@ type Options<Content, Change extends Content, Removed extends object> = {
    */
   toStory?: (content: Content) => unknown
   /**
-   * Gives the first content what the page before knew of it and the story doesn't
-   * have. Any plugin can write there.
+   * Gives what comes from the story what was known here and the story doesn't
+   * have: by the page before, where any plugin can write, or by this one when
+   * the story changes from outside.
    */
   resume?: (content: Content, before: unknown) => Content
 }
@@ -149,7 +151,7 @@ export const useSavedContent = <
   )
   const forget = useCallback((isGone: (one: Removed) => boolean) => {
     for (const one of removed.current.filter(isGone)) {
-      toast.dismiss(latestOptions.current.noticeOf(one).id)
+      toast.dismiss(latestOptions.current.noticeOf(one, latest.current).id)
     }
     removed.current = removed.current.filter((one) => !isGone(one))
   }, [])
@@ -160,10 +162,10 @@ export const useSavedContent = <
     if (isOtherLanguage) unanswered.current = undefined
     // Until then, what comes is older than what is here, and is replaced.
     if (unanswered.current) return
-    const { toStory = (one: Content) => one } = latestOptions.current
+    const { toStory = (one: Content) => one, resume } = latestOptions.current
     const isKnown = isSame(toStory(stored), toStory(latest.current))
     if (!isOtherLanguage && isKnown) return
-    show(stored)
+    show(resume ? resume(stored, latest.current) : stored)
     // An "Undo" is for the content that it was made for.
     forget(() => true)
     leaveRemoved()
@@ -191,10 +193,13 @@ export const useSavedContent = <
     if (next === undefined) return
     removed.current = removed.current.filter((other) => other !== one)
     save(next)
-    announce(noticeOf(one).undone)
+    announce(noticeOf(one, latest.current).undone)
   }
   const offerUndo = (one: Offered<Removed>) => {
-    const { id, text, classNames } = latestOptions.current.noticeOf(one)
+    const { id, text, classNames } = latestOptions.current.noticeOf(
+      one,
+      latest.current,
+    )
     toast(text, {
       id,
       duration: one.until - Date.now(),
@@ -220,10 +225,11 @@ export const useSavedContent = <
     /** Saves the content without something, and offers to put it back. */
     remove: (next: Change, what: Removed) => {
       const { noticeOf } = latestOptions.current
-      const { id } = noticeOf(what)
+      const idOf = (one: Removed) => noticeOf(one, latest.current).id
+      const id = idOf(what)
       const one = { ...what, until: Date.now() + UNDO_TIME }
       removed.current = [
-        ...removed.current.filter((other) => noticeOf(other).id !== id),
+        ...removed.current.filter((other) => idOf(other) !== id),
         one,
       ]
       setHasNotices(true)

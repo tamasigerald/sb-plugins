@@ -60,7 +60,7 @@ The modal "Edit look" has the products on the left and the image on the right. O
 - **A product can be dragged** from the list to the image or to a point, and from the card of a point to another place. A point is dragged to move it.
 - **The keyboard does all of it.** On the image, the arrows move a cross and Enter makes a point. On a point, the arrows move it by 1%, or by 5% with Shift, Enter opens it and Delete removes it.
 - **Two orders:** the list has the order of the list view, and each point has its own.
-- **Taking a product out of a point** leaves it in the look. Removing it from the look also takes it out of its points. A point without products goes away. Each of these can be undone for 6 seconds, and the order comes back too.
+- **Taking a product out of a point** leaves it in the look. Removing it from the look also takes it out of its points. A point without products goes away. Each of these can be undone for 6 seconds, in any order, and the order of the products and the points comes back too.
 - **Changing the view** changes nothing else: the points stay saved while the store shows a list. With the option `view`, there is no switch.
 - **With `max`,** the list says when it is reached and what to do. The products of the look can still go on points.
 
@@ -82,7 +82,7 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 |---|---|
 | `src/look.ts` | What the story has, checked, and the rules between the products and the points. Every change to a look goes through it |
 | `src/options.ts` | What the installer writes, checked |
-| `src/use-look.ts` | Each change to what the story has, and its undo. It gives each point a key, which says which one it is and never reaches the story |
+| `src/use-look.ts` | Each change to what the story has, and its undo |
 | `src/use-image-choice.ts` | Choosing an image, and the question about the points |
 | `src/image-file.ts`, `src/use-image-file.ts` | The size that an address says, what is loaded, and what happens when it can't be |
 | `src/look-image.tsx` | The image with its points |
@@ -93,7 +93,7 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 | `src/image-pane.tsx`, `src/use-card-place.ts` | The image with its switch, and where the card of a point goes |
 | `src/image-stage.tsx`, `src/geometry.ts` | The points on the image, and from pixels to percentages and back |
 | `src/use-stage-press.ts`, `src/use-stage-drop.ts` | A press on the image and a point that is dragged, and a product that is dragged over it |
-| `src/removed.ts` | What an undo puts back |
+| `src/removed.ts` | The look with all that was removed, marked and in its place. An undo takes the marks of its removal away. Each point, and each product in it, has a key that never reaches the story |
 | `demo/` | The page `demo.html`, with its states |
 | `src/demo/look.ts` | The invented look. Its products are the ones of `packages/ui/demo/src/catalogue.ts` |
 | `src/plugin.tsx` | Whether to show the field or the modal, and what both know |

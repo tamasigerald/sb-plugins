@@ -3,7 +3,7 @@ import { leave, leavePlace, previousPage } from 'ui/lib/previous-page'
 import { toast } from 'ui/lib/toast'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLook } from '../src/use-look'
-import { LOOK } from './open'
+import { heard, LOOK } from './open'
 
 vi.mock('ui/lib/toast', () => ({
   FIELD_NOTICE: {},
@@ -15,18 +15,36 @@ beforeEach(() => {
   vi.mocked(toast).mockClear()
 })
 
-const UNPLACED = { ...LOOK, points: [] }
-/** What the field has, which is without the format. */
-const { format, ...after } = UNPLACED
+/** What the page before knew: the two points of the look, which it removed. */
+const { format, ...UNPLACED } = { ...LOOK, points: [] }
+const [ONE, TWO] = [
+  {
+    x: 24.5,
+    y: 61,
+    key: 0.1,
+    products: [
+      { id: 102, key: 0.2, isOut: true },
+      { id: 101, key: 0.3, isOut: true },
+    ],
+  },
+  {
+    x: 70,
+    y: 40,
+    key: 0.4,
+    products: [{ id: 101, key: 0.5, isOut: true }],
+  },
+]
+const AFTER = { ...UNPLACED, points: [ONE, TWO], gone: [] as unknown }
+const REMOVED = { out: [0.2, 0.3, 0.5], points: 2 }
 
-/** The page that opens after one that left an undo of the points. */
-const openAfter = (removed: unknown) => {
+/** The page that opens after one that left an undo. */
+const openAfter = (after: object, what: object) => {
   leavePlace('modal')
-  leave('undo', { after, removed })
+  leave('undo', { after, removed: [{ until: Date.now() + 3000, ...what }] })
   const saved: unknown[] = []
   const { result } = renderHook(() =>
     useLook({
-      content: UNPLACED,
+      content: { format, ...UNPLACED },
       language: 'default',
       isDemo: false,
       isInModal: false,
@@ -36,147 +54,110 @@ const openAfter = (removed: unknown) => {
   )
   return { page: result, saved }
 }
-/** The modal with a look, and its changes. */
-const openWithLook = (content: unknown) => {
+/** The modal, or the field, with a look and its changes. */
+const openWithLook = (content: unknown, isInModal = true) => {
   const saved: unknown[] = []
   const { result, unmount } = renderHook(() =>
     useLook({
       content,
       language: 'default',
       isDemo: false,
-      isInModal: true,
+      isInModal,
       setContent: async (next) => saved.push(next),
       withCopies: (products) => products,
     }),
   )
   return { page: result, saved, unmount }
 }
-const removed = (changes: object = {}) => ({
-  points: LOOK.points.map((point, key) => ({ ...point, key })),
-  until: Date.now() + 3000,
-  ...changes,
-})
-
-describe('the page before', () => {
-  it('leaves its undo of the points', () => {
-    const { page, saved } = openAfter([removed()])
-    expect(page.current.hasNotices).toBe(true)
-    expect(notices()[0]?.[0]).toBe('2 points removed')
-    const action = notices()[0]?.[1]?.action as unknown as {
-      onClick: () => void
-    }
-    act(() => action.onClick())
-    expect(saved).toEqual([LOOK])
-  })
-
-  // Every plugin of the space can write there.
-  it.each<[string, unknown]>([
-    ['no points', undefined],
-    ['points that aren’t a list', { x: 1, y: 1, products: [101] }],
-    ['a point that isn’t one', [null]],
-    ['a position out of the image', [{ x: 101, y: 40, products: [101] }]],
-    ['a position that isn’t a number', [{ x: 50, y: '40', products: [101] }]],
-    ['a point without a list of products', [{ x: 70, y: 40, products: 101 }]],
-    ['an ID that can’t exist', [{ x: 70, y: 40, products: [0] }]],
-    [
-      'one wrong point among others',
-      [...LOOK.points, { x: -1, y: 40, products: [101] }],
-    ],
-  ])('can’t leave %s', (_, points) => {
-    const { page } = openAfter([removed({ points })])
-    expect(page.current.hasNotices).toBe(false)
-    expect(notices()).toEqual([])
-  })
-})
-
-describe('a product or a point that the page before removed', () => {
-  const PLACE = { x: 24.5, y: 61 }
-  const FROM = { ...PLACE, key: 0.5, before: [], after: [] }
-  const PRODUCT = {
-    id: 101,
-    name: 'Chair',
-    before: [],
-    from: [FROM],
-    number: 1,
+const pressUndo = () => {
+  const action = notices()[0]?.[1]?.action as unknown as {
+    onClick: () => void
   }
-  const POINT = {
-    point: { ...PLACE, products: [101], key: 0.5 },
-    number: 1,
-    after: [],
-  }
+  act(() => action.onClick())
+}
 
-  /** Without the key, as JSON leaves it. */
-  const openWith = (what: object) => {
-    const { points: _, ...rest } = removed(what)
-    return openAfter([rest])
-  }
-
+describe('what the page before removed', () => {
   it.each([
-    ['a product of a point', PRODUCT, 'Chair removed from point 1'],
+    ['the points', AFTER, REMOVED, '2 points removed', LOOK.points],
+    [
+      'a point',
+      AFTER,
+      { out: [0.5], point: 2 },
+      'Point 2 removed',
+      [LOOK.points[1]],
+    ],
+    [
+      'a product of a point',
+      AFTER,
+      { out: [0.3], name: 'Chair', point: 1 },
+      'Chair removed from point 1',
+      [{ x: 24.5, y: 61, products: [101] }],
+    ],
     [
       'a product that was moved',
-      { ...PRODUCT, to: { key: 0.7, number: 2 } },
-      'Chair moved to point 2',
+      AFTER,
+      { out: [0.5], name: 'Chair', point: 2, to: 1 },
+      'Chair moved to point 1',
+      [LOOK.points[1]],
     ],
-    ['a point', POINT, 'Point 1 removed'],
-  ])('can come back: %s', (_, what, text) => {
-    const { saved } = openWith(what)
+  ])('can come back: %s', (_, after, what, text, points) => {
+    const { page, saved } = openAfter(after, what)
+    expect(page.current.hasNotices).toBe(true)
     expect(notices()[0]?.[0]).toBe(text)
-    const action = notices()[0]?.[1]?.action as unknown as {
-      onClick: () => void
-    }
-    act(() => action.onClick())
-    expect(saved).toEqual([
-      { ...UNPLACED, points: [{ ...PLACE, products: [101] }] },
-    ])
+    pressUndo()
+    expect(saved).toEqual([{ ...LOOK, points }])
   })
 
+  const withPoint = (changes: object) => ({
+    ...AFTER,
+    points: [ONE, { ...TWO, ...changes }],
+  })
+  const withPlaced = (changes: object) =>
+    withPoint({ products: [{ ...TWO?.products[0], ...changes }] })
+
+  // Every plugin of the space can write there.
   it.each<[string, object]>([
-    ['a product without an ID', { ...PRODUCT, id: '101' }],
-    ['a product without a name', { ...PRODUCT, name: { text: 'Chair' } }],
-    ['IDs before it that can’t exist', { ...PRODUCT, before: [-1] }],
-    ['no points that it left', { ...PRODUCT, from: undefined }],
-    ['a point out of the image', { ...PRODUCT, from: [{ ...FROM, x: 101 }] }],
-    ['a point without a key', { ...PRODUCT, from: [{ ...FROM, key: null }] }],
-    [
-      'points before it without a key',
-      { ...PRODUCT, from: [{ ...FROM, after: ['1'] }] },
-    ],
-    [
-      'IDs before it in a point that can’t exist',
-      { ...PRODUCT, from: [{ ...FROM, before: ['1'] }] },
-    ],
-    ['a number that isn’t one', { ...PRODUCT, number: '<b>1</b>' }],
-    ['a number before the first', { ...PRODUCT, number: -1 }],
-    ['half a number', { ...PRODUCT, number: 1.5 }],
-    [
-      'a point to go back from whose key isn’t one',
-      { ...PRODUCT, to: { key: '1', number: 2 } },
-    ],
-    [
-      'one whose number isn’t one',
-      { ...PRODUCT, to: { key: 1, number: '<b>2</b>' } },
-    ],
-    [
-      'neither a number nor what the story had',
-      { ...PRODUCT, number: undefined },
-    ],
-    ['a copy of another product', { ...PRODUCT, item: { id: 102 } }],
-    ['a copy that isn’t one', { ...PRODUCT, item: 101 }],
-    [
-      'a point to go back from without a key',
-      { ...PRODUCT, to: { number: 2 } },
-    ],
-    ['one without its number', { ...PRODUCT, to: { key: 1 } }],
-    ['a point without products', { ...POINT, point: { ...PLACE, key: 1 } }],
-    [
-      'a point that has no key',
-      { ...POINT, point: { ...PLACE, products: [101] } },
-    ],
-    ['a point without its number', { ...POINT, number: undefined }],
-    ['a point without the ones before it', { ...POINT, after: 3 }],
+    ['no points', { ...AFTER, points: undefined }],
+    ['points that aren’t a list', { ...AFTER, points: ONE }],
+    ['a point that isn’t one', { ...AFTER, points: [ONE, null] }],
+    ['a position out of the image', withPoint({ x: 101 })],
+    ['a position before the image', withPoint({ x: -1 })],
+    ['a position that isn’t a number', withPoint({ y: '40' })],
+    ['a point without a key', withPoint({ key: undefined })],
+    ['a point whose key isn’t a number', withPoint({ key: '1' })],
+    ['a point with the key of another', withPoint({ key: ONE?.key })],
+    ['a point without a list of products', withPoint({ products: 101 })],
+    ['a product that isn’t one', withPoint({ products: [101] })],
+    ['an ID that can’t exist', withPlaced({ id: 0 })],
+    ['a product without a key', withPlaced({ key: undefined })],
+    ['a product whose key isn’t a number', withPlaced({ key: '0.5' })],
+    ['a product with the key of another', withPlaced({ key: 0.2 })],
+    ['a product that may be out', withPlaced({ isOut: 'yes' })],
+    ['a product from what isn’t a key', withPlaced({ from: '0.2' })],
+    ['products of the look that aren’t', { ...AFTER, products: [101] }],
+    ['no list of what is gone', { ...AFTER, gone: undefined }],
+    ['what is gone without an ID', { ...AFTER, gone: ['101'] }],
+    ['another look than the one of the story', { ...AFTER, gone: [101] }],
+  ])('can’t come back to %s', (_, after) => {
+    const { page } = openAfter(after, REMOVED)
+    expect(page.current.hasNotices).toBe(false)
+    expect(notices()).toEqual([])
+    expect(page.current.saved).toEqual(UNPLACED)
+  })
+
+  const CHAIR = { out: [0.5], name: 'Chair', point: 2, to: 1 }
+  it.each<[string, object]>([
+    ['nothing that it took', { ...CHAIR, out: undefined }],
+    ['what isn’t a key', { ...CHAIR, out: [0.5, '0.3'] }],
+    ['a product without an ID', { ...CHAIR, gone: '101' }],
+    ['a name that isn’t a text', { ...CHAIR, name: { text: 'Chair' } }],
+    ['a number that isn’t one', { ...CHAIR, point: '<b>1</b>' }],
+    ['a number before the first', { ...CHAIR, point: -1 }],
+    ['half a number', { ...CHAIR, to: 1.5 }],
+    ['a count that isn’t one', { ...REMOVED, points: '2' }],
+    ['nothing for its notice', { out: [0.5] }],
   ])('can’t be %s', (_, what) => {
-    const { page } = openWith(what)
+    const { page } = openAfter(AFTER, what)
     expect(page.current.hasNotices).toBe(false)
     expect(notices()).toEqual([])
   })
@@ -278,10 +259,7 @@ it('a point that moves in the next page still gets its product back', () => {
   const { page, saved } = openWithLook(modal.saved.at(-1))
   expect(notices()[0]?.[0]).toBe('Chair removed from point 2')
   act(() => page.current.movePoint(1, { x: 90, y: 90 }))
-  const action = notices()[0]?.[1]?.action as unknown as {
-    onClick: () => void
-  }
-  act(() => action.onClick())
+  pressUndo()
   expect(saved.at(-1)).toEqual({
     ...LOOK,
     points: [points[0], { x: 90, y: 90, products: [101, 102] }],
@@ -294,14 +272,26 @@ it('a point that moves and goes is made again where it was at the end', () => {
   act(() => page.current.removeFromPoint(0, 101, 'Chair'))
   act(() => page.current.movePoint(0, { x: 90, y: 90 }))
   act(() => page.current.removePoint(0))
-  const action = notices()[0]?.[1]?.action as unknown as {
-    onClick: () => void
-  }
-  act(() => action.onClick())
+  pressUndo()
   expect(saved.at(-1)).toEqual({
     ...LOOK,
     points: [{ x: 90, y: 90, products: [101] }],
   })
+})
+
+it('an image never takes the place of a look that can’t be read', () => {
+  const { page, saved } = openWithLook({ format: 1 })
+  act(() => page.current.setImage(LOOK.image, 'keep'))
+  act(() => page.current.setImage(LOOK.image, 'remove'))
+  expect(saved).toEqual([])
+})
+
+it('the points that go away in the field aren’t from the modal', () => {
+  sessionStorage.clear()
+  const { page } = openWithLook(LOOK, false)
+  act(() => page.current.setImage(LOOK.image, 'remove'))
+  expect(notices()[0]?.[0]).toBe('2 points removed')
+  expect(previousPage()).toBeUndefined()
 })
 
 it.each([
@@ -315,4 +305,13 @@ it.each([
   })
   expect(saved).toEqual([])
   expect(notices()).toEqual([])
+})
+
+it('a product is back in the number that its point has now', async () => {
+  const { page } = openWithLook(LOOK)
+  act(() => page.current.removeFromPoint(1, 101, 'Chair'))
+  act(() => page.current.addToPoint(0, 501))
+  act(() => page.current.removePoint(0))
+  pressUndo()
+  await heard('Chair is back in point 1')
 })
