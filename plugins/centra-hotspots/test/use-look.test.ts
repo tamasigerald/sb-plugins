@@ -134,6 +134,7 @@ describe('what the page before removed', () => {
     ['a product with the key of another', withPlaced({ key: 0.2 })],
     ['a product that may be out', withPlaced({ isOut: 'yes' })],
     ['a product from what isn’t a key', withPlaced({ from: '0.2' })],
+    ['a product that isn’t in the look', withPlaced({ id: 999 })],
     ['products of the look that aren’t', { ...AFTER, products: [101] }],
     ['no list of what is gone', { ...AFTER, gone: undefined }],
     ['what is gone without an ID', { ...AFTER, gone: ['101'] }],
@@ -151,6 +152,7 @@ describe('what the page before removed', () => {
     ['what isn’t a key', { ...CHAIR, out: [0.5, '0.3'] }],
     ['a product without an ID', { ...CHAIR, gone: '101' }],
     ['a name that isn’t a text', { ...CHAIR, name: { text: 'Chair' } }],
+    ['an empty name', { out: [0.5], name: '' }],
     ['a number that isn’t one', { ...CHAIR, point: '<b>1</b>' }],
     ['a number before the first', { ...CHAIR, point: -1 }],
     ['half a number', { ...CHAIR, to: 1.5 }],
@@ -314,4 +316,36 @@ it('a product is back in the number that its point has now', async () => {
   act(() => page.current.removePoint(0))
   pressUndo()
   await heard('Chair is back in point 1')
+})
+
+describe('the points that another image removed', () => {
+  const undoOf = (text: string) =>
+    act(() => {
+      const notice = notices().find(([said]) => said === text)
+      const { onClick } = Object(notice?.[1]?.action)
+      onClick()
+    })
+
+  it('all come back, also with a product that left the look since', async () => {
+    const points = [
+      { x: 10, y: 10, products: [101] },
+      { x: 20, y: 20, products: [102] },
+    ]
+    const { page, saved } = openWithLook({ ...LOOK, points })
+    act(() => page.current.setImage(LOOK.image, 'remove'))
+    act(() => page.current.remove(101, 'Chair'))
+    undoOf('2 points removed')
+    await heard('2 points are back')
+    expect(saved.at(-1)).toEqual({ ...LOOK, points })
+  })
+
+  it('are counted without the one that the undo of a drag took', async () => {
+    const { page, saved } = openWithLook(LOOK)
+    act(() => page.current.moveToPoint(0, 101, 'Chair', { x: 5, y: 5 }))
+    act(() => page.current.setImage(LOOK.image, 'remove'))
+    undoOf('Chair moved to point 3')
+    undoOf('3 points removed')
+    await heard('2 points are back')
+    expect(saved.at(-1)).toEqual(LOOK)
+  })
 })

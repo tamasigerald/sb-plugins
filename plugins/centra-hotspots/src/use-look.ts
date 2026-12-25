@@ -29,7 +29,7 @@ import {
   withoutKeys,
 } from './look'
 import {
-  numberNow,
+  numbersNow,
   putBack,
   type Removed,
   readRemoved,
@@ -46,14 +46,18 @@ import { pointsText } from './summary'
 const textsOf = (one: Removed) => {
   const { name, point, to, points } = one
   if (points) {
-    const text = pointsText(points)
-    const are = points === 1 ? 'is' : 'are'
-    return { text: `${text} removed`, undone: () => `${text} ${are} back` }
+    return {
+      text: `${pointsText(points)} removed`,
+      undone: (now: Whole) => {
+        const back = numbersNow(now, one).length
+        return `${pointsText(back)} ${back === 1 ? 'is' : 'are'} back`
+      },
+    }
   }
   if (!name) {
     return {
       text: `Point ${point} removed`,
-      undone: (now: Whole) => `Point ${numberNow(now, one)} is back`,
+      undone: (now: Whole) => `Point ${numbersNow(now, one)[0]} is back`,
     }
   }
   if (!point)
@@ -62,7 +66,8 @@ const textsOf = (one: Removed) => {
     text: to
       ? `${name} moved to point ${to}`
       : `${name} removed from point ${point}`,
-    undone: (now: Whole) => `${name} is back in point ${numberNow(now, one)}`,
+    undone: (now: Whole) =>
+      `${name} is back in point ${numbersNow(now, one)[0]}`,
   }
 }
 

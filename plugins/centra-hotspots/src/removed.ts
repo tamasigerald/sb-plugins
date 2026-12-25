@@ -106,8 +106,11 @@ export const withChange = (
     const before = marked.find((point) => point.key === key)?.products ?? []
     const now = products.flatMap((id): Placed[] => {
       const known = before.filter((one) => !one.isOut && one.id === id)
-      if (known.length > 0) return known
-      const from = taken.find((one) => one.id === id)?.key
+      // It had left the look, so it was put here by hand and not by a drag.
+      const isAgain = whole.gone.includes(id)
+      if (known.length > 0)
+        return isAgain ? known.map(({ from, ...one }) => one) : known
+      const from = isAgain ? undefined : taken.find((one) => one.id === id)?.key
       return [{ id, key: newKey(), isOut: false, from }]
     })
     return { x, y, key, products: inPlace(now, before, keyOf) }
@@ -188,31 +191,32 @@ export const putBack = (
   /** All that can still come back. */
   removed: readonly Removed[],
 ): Whole | undefined => {
-  const isGone = (id?: number) => id !== undefined && whole.gone.includes(id)
   // It was added again by hand.
-  if (one.gone !== undefined && !isGone(one.gone)) return undefined
+  if (one.gone !== undefined && !whole.gone.includes(one.gone)) return undefined
   const next = withoutMarks(whole, one)
-  if (!isSame(next, whole)) return next
-  // All that it took out of points has left the look since, so that comes back too.
-  const ids = placedOf(whole)
-    .filter(({ key }) => one.out.includes(key))
-    .map(idOf)
+  // When all that it took out of a point has left the look since, that comes
+  // back too.
+  const waiting = next.points.flatMap(({ products }) => {
+    const ids = products.filter(({ key }) => one.out.includes(key)).map(idOf)
+    return ids.every((id) => next.gone.includes(id)) ? ids : []
+  })
   const all = removed
-    .filter(({ gone }) => isGone(gone) && ids.some((id) => id === gone))
+    .filter(({ gone }) => waiting.some((id) => id === gone))
     .reduce(withoutMarks, next)
   return isSame(all, whole) ? undefined : all
 }
 
 /**
- * The number that the point of a removal has now. The undo of a drag can have
- * taken some of its products away since.
+ * The numbers that the points of a removal have now. The undo of a drag can have
+ * taken some of its products away since, and then a point with no other.
  */
-export const numberNow = (whole: Whole, { out }: Removed) => {
-  const { key } =
-    whole.points.find(({ products }) =>
-      products.some((one) => out.includes(one.key)),
-    ) ?? {}
-  return shownOf(whole).points.findIndex((point) => point.key === key) + 1
+export const numbersNow = (whole: Whole, { out }: Removed) => {
+  const keys = whole.points
+    .filter(({ products }) => products.some(({ key }) => out.includes(key)))
+    .map(keyOf)
+  return shownOf(whole).points.flatMap(({ key }, index) =>
+    keys.includes(key) ? [index + 1] : [],
+  )
 }
 
 const isNumber = (value: unknown): value is number => typeof value === 'number'
@@ -261,7 +265,13 @@ export const readWhole = (look: Whole, value: unknown): Whole | undefined => {
   const points = readAll(read.points, readWholePoint)
   if (!products || !points || !areAll(gone, isId)) return undefined
   const whole = { ...look, products, points, gone }
-  return hasOwnKeys(points) && hasOwnKeys(placedOf(whole)) ? whole : undefined
+  const placed = placedOf(whole)
+  const isRight =
+    hasOwnKeys(points) &&
+    hasOwnKeys(placed) &&
+    // What is gone is there too.
+    placed.every(({ id }) => products.some((one) => one.id === id))
+  return isRight ? whole : undefined
 }
 
 const isCount = (value: unknown) =>
@@ -273,7 +283,7 @@ export const readRemoved = (value: unknown): Removed | undefined => {
   const isRight =
     areAll(out, isNumber) &&
     isMissingOr(isId, gone) &&
-    isMissingOr((one) => typeof one === 'string', name) &&
+    isMissingOr((one) => typeof one === 'string' && one !== '', name) &&
     [point, to, points].every((one) => isMissingOr(isCount, one)) &&
     (name ?? point ?? points) !== undefined
   return isRight ? { out, gone, name, point, to, points } : undefined

@@ -18,7 +18,7 @@ import {
   withImage,
 } from '../src/look'
 import {
-  numberNow,
+  numbersNow,
   putBack,
   type Removed,
   shownOf,
@@ -95,7 +95,7 @@ const edit = (look: Look) => {
       }
       return page
     },
-    numberOf: (what: Removed) => numberNow(whole, what),
+    numberOf: (what: Removed) => numbersNow(whole, what)[0],
   }
   return page
 }
@@ -224,6 +224,27 @@ describe('a point whose products left the look after it', () => {
     expect(page.canUndo(table)).toBe(false)
   })
 
+  it('brings them back also when other points come back with it', () => {
+    const page = edit(LOOK)
+    const all = page.remove((look) => withImage(look, LOOK.image, 'remove'))
+    const table = page.remove(fromLook(102))
+    expect(page.undo(all).look()).toEqual(LOOK)
+    expect(page.canUndo(table)).toBe(false)
+  })
+
+  it('brings back no other product that left the look', () => {
+    const page = edit(LOOK)
+    const [one] = [page.remove(point(1)), page.remove(fromLook(102))]
+    const chair = page.remove(fromLook(101))
+    expect(
+      page
+        .undo(one)
+        .look()
+        .products.map(({ id }) => id),
+    ).toEqual([102, 103])
+    expect(page.canUndo(chair)).toBe(true)
+  })
+
   it('doesn’t get one that was added to the look again by hand', () => {
     const page = edit(LOOK)
     const [one] = [page.remove(point(0)), page.remove(fromLook(101))]
@@ -299,6 +320,24 @@ describe('when the look has changed since', () => {
       [103],
     ])
   })
+
+  it.each([
+    ['another point', 2, [[101, 102], [103], [102, 101]]],
+    ['the point where it was dragged to', 1, [[101, 102], [103, 101], [102]]],
+  ])(
+    'nor a product that left the look and was added to %s',
+    (_, to, points) => {
+      const page = edit(pointsOf([101, 102], [103], [102]))
+      const what = page.remove(drag(0, 101, 1))
+      const all = page.remove(point(1))
+      page.remove(fromLook(101))
+      page
+        .undo(all)
+        .change((look) => addToPoint(look, to, 101))
+        .undo(what)
+      expect(page.points().map(({ products }) => products)).toEqual(points)
+    },
+  )
 
   it('a product that was put there again can be taken out, and comes back', () => {
     const page = edit(LOOK)

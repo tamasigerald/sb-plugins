@@ -97,22 +97,27 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
       products.map((id) => `${key}/${id}`),
     ),
   )
-  /** Which point each notice is about. */
-  const about = new Map<unknown, number>()
+  /** What was put in a point by hand, and is still there. */
+  let put: { key: number; id: number }[] = []
+  /** Which points each notice is about. */
+  const about = new Map<unknown, number[]>()
   const nameOf = (id: number) => `Product ${id}`
   let last = 104
   let hasSaved = false
 
-  const remove = (key: number | undefined, how: () => void) => {
+  const remove = (keys: number[], how: () => void) => {
     const before = [...offered.keys()]
     act(how)
+    put = put.filter(isThere)
     const made = [...offered.keys()].find((id) => !before.includes(id))
-    if (key !== undefined && made !== undefined) about.set(made, key)
+    if (made !== undefined) about.set(made, keys)
   }
   const placed = () =>
     look().points.flatMap(({ key, products }, index) =>
       products.map((id) => ({ key, index, id })),
     )
+  const isThere = (one: { key: number; id: number }) =>
+    placed().some(({ key, id }) => key === one.key && id === one.id)
   /** Where a product can go. */
   const freeFor = (id: number) =>
     look().points.flatMap(({ key, products }, index) => {
@@ -124,6 +129,7 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
     const at = { ...place(), key: newKey() }
     kept.points.push({ ...at, products: [id] })
     been.add(`${at.key}/${id}`)
+    put.push({ key: at.key, id })
     act(() => changes().makePoint(at, id))
   }
 
@@ -131,19 +137,17 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
     () => {
       const product = pick(look().products)
       if (product)
-        remove(undefined, () =>
-          changes().remove(product.id, nameOf(product.id)),
-        )
+        remove([], () => changes().remove(product.id, nameOf(product.id)))
     },
     () => {
       const index = Math.floor(random() * look().points.length)
       const key = look().points[index]?.key
-      if (key !== undefined) remove(key, () => changes().removePoint(index))
+      if (key !== undefined) remove([key], () => changes().removePoint(index))
     },
     () => {
       const one = pick(placed())
       if (one)
-        remove(one.key, () =>
+        remove([one.key], () =>
           changes().removeFromPoint(one.index, one.id, nameOf(one.id)),
         )
     },
@@ -153,7 +157,7 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
       const to = one && pick(freeFor(one.id))
       if (!to) return
       been.add(`${to.key}/${one.id}`)
-      remove(one.key, () =>
+      remove([one.key], () =>
         changes().moveToPoint(one.index, one.id, nameOf(one.id), to.index),
       )
     }),
@@ -164,14 +168,15 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
       // Something else can be put in it, which then stays there.
       kept.points.push({ ...at, products: [] })
       been.add(`${at.key}/${one.id}`)
-      remove(one.key, () =>
+      remove([one.key], () =>
         changes().moveToPoint(one.index, one.id, nameOf(one.id), at),
       )
     },
     () => {
       if (random() < 0.7 || look().points.length === 0) return
-      remove(look().points[0]?.key, () =>
-        changes().setImage(LOOK.image, 'remove'),
+      remove(
+        look().points.map(({ key }) => key),
+        () => changes().setImage(LOOK.image, 'remove'),
       )
     },
     () => {
@@ -198,6 +203,7 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
       const { products = [] } = keptPoint(to.key) ?? {}
       if (!products.includes(product.id)) products.push(product.id)
       been.add(`${to.key}/${product.id}`)
+      put.push({ key: to.key, id: product.id })
       act(() => changes().addToPoint(to.index, product.id))
     },
     () => {
@@ -209,7 +215,24 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
       page = openPage(JSON.parse(JSON.stringify(saved.at(-1))))
     },
   ]
-  if (byHand) steps.push(() => act(() => changes().add(pick(kept.products).id)))
+  if (byHand) {
+    steps.push(() => act(() => changes().add(pick(kept.products).id)))
+    // By chance alone it is too rare: a product that left the look, while a point
+    // where it was dragged to came back without it.
+    steps.push(() => {
+      const one = pick(placed())
+      const to = one && pick(freeFor(one.id))
+      if (!to) return
+      remove([one.key], () =>
+        changes().moveToPoint(one.index, one.id, nameOf(one.id), to.index),
+      )
+      const index = look().points.findIndex(({ key }) => key === to.key)
+      remove([to.key], () => changes().removePoint(index))
+      const undoPoint = [...offered].at(-1)
+      remove([], () => changes().remove(one.id, nameOf(one.id)))
+      if (undoPoint) press(undoPoint[0])
+    })
+  }
   if (sorts) {
     steps.push(() => {
       const ids = look().products.map(({ id }) => id)
@@ -244,17 +267,17 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
     }
   }
 
-  const undo = () => {
-    const id = pick([...offered.keys()])
-    const press = offered.get(id)
-    if (!press) return
+  const press = (id: unknown) => {
+    const undo = offered.get(id)
+    if (!undo) return
     const before = look()
     offered.delete(id)
     vi.mocked(announce).mockClear()
-    act(press)
+    act(undo)
     const after = look()
     check()
     expect(after).not.toEqual(before)
+    expect(put.filter((one) => !isThere(one))).toEqual([])
 
     // What a screen reader hears is so.
     const text = vi.mocked(announce).mock.calls[0]?.[0] ?? ''
@@ -262,10 +285,25 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
     const [, number] =
       /^Point (\d+) is back$/.exec(text) ?? / in point (\d+)$/.exec(text) ?? []
     if (product) expect(after.products).toContainEqual({ id: Number(product) })
-    else if (!number) expect(text).toMatch(/^\d+ points? (is|are) back$/)
+    else if (!number) {
+      const there = after.points.filter(({ key }) =>
+        about.get(id)?.includes(key),
+      )
+      const changed = there.filter(({ key, products }) => {
+        const old = before.points.find((point) => point.key === key)?.products
+        return products.some((one) => !old?.includes(one))
+      })
+      const [, count, verb] = /^(\d+) points? (is|are) back$/.exec(text) ?? []
+      expect(verb).toBe(count === '1' ? 'is' : 'are')
+      expect(Number(count)).toBeGreaterThanOrEqual(changed.length)
+      // One whose products were all put there again by hand can count too.
+      expect(Number(count)).toBeLessThanOrEqual(
+        (byHand ? there : changed).length,
+      )
+    }
     if (number) {
       const point = after.points[Number(number) - 1]
-      expect(point?.key).toBe(about.get(id))
+      expect(point?.key).toBe(about.get(id)?.[0])
       if (product) expect(point?.products).toContain(Number(product))
     }
 
@@ -294,7 +332,7 @@ const start = (seed: number, { byHand = false, sorts = false }: Rules) => {
       pick(steps)()
       check()
     },
-    undo,
+    undo: () => press(pick([...offered.keys()])),
     random,
     close: () => page.unmount(),
   }
