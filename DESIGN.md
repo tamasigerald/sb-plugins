@@ -1,6 +1,6 @@
 # Design
 
-How the plugins look and behave. It was decided in [#8](https://github.com/tamasigerald/sb-plugins/issues/8) from three working prototypes of `centra-bundles`. The pictures in [`docs/design/two-panes/`](docs/design/two-panes/) are the visual reference for every screen, with invented products.
+How the plugins look and behave. It was decided in [#8](https://github.com/tamasigerald/sb-plugins/issues/8) from three working prototypes of `centra-bundles`. The pictures in [`docs/design/two-panes/`](docs/design/two-panes/) are the visual reference for every screen, with invented products. The editor of a look was decided later, in [#15](https://github.com/tamasigerald/sb-plugins/issues/15), and has its own in [`docs/design/look-editor/`](docs/design/look-editor/).
 
 ## The chosen version: two panes
 
@@ -51,11 +51,65 @@ The field of `centra-hotspots` has no picture of its own. Its box, its texts and
 - **Changing the image** of a look with points asks in the same place, over the new image: "Keep the 2 points?", with "Remove points", "Keep points" and "Cancel".
 - **An image that can't be loaded** has an icon in its place. The points stay on it.
 
+### The editor of a look
+
+The modal of `centra-hotspots` has the list of products on the left and the image on the right. A press on the image makes a point there and asks what it shows, and a product can also be dragged from the list to the image. It was chosen from four working prototypes.
+
+| Screen | Pictures |
+|---|---|
+| Points view | [Ready](docs/design/look-editor/ready.png), [nothing placed](docs/design/look-editor/unplaced.png), [tall image](docs/design/look-editor/tall.png), [very wide image](docs/design/look-editor/wide.png) |
+| List view | [Ready](docs/design/look-editor/list-view.png) |
+| A point | [New](docs/design/look-editor/new-point.png), [with its first product](docs/design/look-editor/new-point-filled.png), [open](docs/design/look-editor/point.png), [with a missing product](docs/design/look-editor/missing.png) |
+| Dragging | [To the image](docs/design/look-editor/drag-to-image.png), [to a point](docs/design/look-editor/drag-to-point.png), [in the list](docs/design/look-editor/drag-in-list.png) |
+| Keyboard | [The cross on the image](docs/design/look-editor/keyboard.png) |
+| States | [Loading](docs/design/look-editor/loading.png), [empty](docs/design/look-editor/empty.png), [error](docs/design/look-editor/error.png), [limit](docs/design/look-editor/limit.png), [undo](docs/design/look-editor/undo.png) |
+| Narrow modal | [An open point](docs/design/look-editor/sheet.png) |
+| Phone | [Products](docs/design/look-editor/phone-products.png), [image](docs/design/look-editor/phone-image.png), [new point](docs/design/look-editor/phone-new-point.png), [open point](docs/design/look-editor/phone-point.png), [moving a point](docs/design/look-editor/phone-move.png) |
+
+- **The list** has the order of the list view. A row has its handle, its position, the product and the button that removes it from the look. Under the product are the numbers of its points, or the mark "Unplaced". A number opens its point, and pointing at a row lights its points on the image.
+- **A press on the image** makes a point there, a dashed circle with a plus, and opens its card. The card asks "What is here?" and has the products of the look to tick. The unplaced ones are first, with their mark, because they are what is usually looked for. The others follow in the order of the look, and say where they already are: "In points 1 and 3". Under them, "Add from Centra" opens the picker for that point. A point isn't saved until it has a product, and goes away if its card is closed without one.
+- **The card of a point** is next to it, on the side that has room, and covers a part of the image. The products of the point are on top, in its own order, with a handle and a "×" that takes them out of the point and not out of the look. The others are under "Add to this point". While a card is open, a press on the image only closes it.
+- **Dragging a product** from the list to the image makes a point, and to a point adds it there. The image then has an outline in the primary colour, and a label next to the pointer says what a drop does: "New point", "Add to point 4" or "Already in point 4". A product that is dragged out of a card leaves that point: "Move to point 4". It stays in the other ones.
+- **Dragging a point** moves it. Two points never become one.
+- **Points that are close:** the nearest to the pointer is selected, and pressing again selects the next one. The selected one is on top and keeps the pointer, so it can be dragged away from the others.
+- **A point at an edge** is drawn whole, and is saved at the exact place.
+- **A missing product** has its usual mark in the list and in the card, and its points have a warning mark.
+- **The switch** between "List" and "Points" is over the image. In the list view the image has no points, and says so: "Shown as a list" and "The 5 points are kept, and shoppers don’t see them." When the installer has fixed the view, the switch isn't there.
+- **A very wide image** keeps a height where a point can be pressed, and scrolls sideways, also when a drag reaches its edge.
+- **Where the modal is narrower than 960 px,** the card is a sheet over the lower part of the image. The image moves up until the point is seen over the sheet, and nothing changes its size.
+- **Where one pane fits,** below 768 px, "Products" and "Image" are tabs. A product can't be dragged from one to the other, so it is placed with a press on the image. The line over the image says how many are left: "3 unplaced. Press the image to add a point."
+- **With a finger,** two lines cross at a point while it moves, and what is dragged from a list has its point over the finger, because the finger hides what is under it.
+- **With the keyboard,** the image takes the focus and shows a cross. The arrows move the cross, and Enter makes a point there, with the focus on the title of its card. Enter ticks a product, and the focus goes to the one that takes its place. Escape closes the card before the modal, and the focus goes back to the point. On a point, the arrows move it, Enter opens it and Delete removes it. A screen reader hears the place, "49% across, 40% down", and the names of the products. There is no search in this modal, so when it opens the focus is on the modal itself.
+- **Undo** is there for a product removed from the look, a product taken out of a point and a point removed. It gives back the order and the points too.
+- **No products** is "No products yet" in the list, with "Pick the ones that appear in the image. Then press the image where each one is." and the button "Pick products". The image can also be pressed first. With nothing placed, the title over the image is "No points yet".
+- **The limit** takes the place of the count, "12 of 12 products. Remove one to add another.", and "Add products" is disabled. The products of the look can still be placed.
+- **Loading and errors:** the image, the points and the numbers in the rows are there at once, because the story has them. With an error, the line of the count says it and has "Try again".
+
+| What | Value |
+|---|---|
+| List | 400 px wide |
+| Point | 28 px, white border of 2 px, thin dark line around it. The selected one is white, with the border in the primary colour |
+| What selects a point | a press at most 18 px from its centre, or 26 px with a finger |
+| What adds to a point | a drop at most 28 px from its centre |
+| A drag starts | after 3 px on a point and 4 px on a handle, or 6 px with a finger |
+| Dragged with a finger | its point is 44 px over the finger |
+| An arrow key | 1% of the image, or 5% with Shift |
+| Saved place | percentages with one decimal |
+| Card | 320 px wide, 12 px from its point |
+| Sheet | 62% of the height of the pane |
+| Very wide image | at least 200 px high |
+
 ### Rejected
 
 - **One list**, where the bundle replaces the list. It is the closest to Storyblok, but an editor goes back between bundles, and moving a product far needs a long drag.
 - **Storefront**, with cards for bundles and products. It shows few items at a time and depends on good pictures. Its product card is now the pictures view.
 - **Several layouts that the installer chooses.** Every state, test and fix would be done several times, for the same task.
+
+For the editor of a look:
+
+- **[Carry](docs/design/look-editor/rejected-carry.png)**, where "Place" puts a product in the hand and the next press on the image leaves it there. The chosen version keeps its list and its drag. But a product in the hand is one more mode, the editor can't start from what is seen in the image, and on a phone goes back to the list for each product.
+- **[Press](docs/design/look-editor/rejected-press.png)**, with the image over a tray of products. The chosen version takes from it the press on the image. But its image is the smallest of all, and the tray cuts the names, just when several products have similar ones.
+- **[Outline](docs/design/look-editor/rejected-outline.png)**, with the products in sections, one for each point, and fields to type its place. It is good for a look with many points, but too dense for a usual one, and the order of the whole look can only be changed in the list view.
 
 ## From Storyblok
 
@@ -129,7 +183,7 @@ Text has at least 4.5:1 with what is behind it, and the focus 3:1, in both theme
 - **What can be touched** is at least 44 px in both directions on a touch screen.
 - **One primary button** per screen. In the modal it is "Done".
 - **Tabs that don't fit** scroll sideways, and fade at the end that has more. The fade follows the scroll, so it isn't motion.
-- **The cursor** is a hand on what can be pressed, an open hand on what can be dragged, which closes while it moves, and an arrow on what is disabled.
+- **The cursor** is a hand on what can be pressed, an open hand on what can be dragged, which closes while it moves, a cross on the image of a look, where a press makes a point, and an arrow on what is disabled.
 
 ## Motion
 
@@ -139,6 +193,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 |---|---|---|
 | A dropped item settles | 220 ms | `cubic-bezier(0.25, 1, 0.5, 1)` |
 | The others make room | 260 ms | the same |
+| The image moves up above the sheet of a point | 220 ms | the same |
 | Hover and press | 150 ms | `ease-out` |
 
 - A dragged item follows the pointer without delay. With a finger, a handle drags as soon as it moves. A card has to be held first, because moving over it scrolls. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.
@@ -173,7 +228,7 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 
 - Sentence case, short sentences, and no "please".
 - **Custom order** is the mark of a bundle that has an order, and **Centra's order** is the other one. "Ordered" reads as "bought".
-- Use "New", "Missing in Centra" and "QA" for the marks.
+- Use "New", "Missing in Centra", "Unplaced" and "QA" for the marks.
 - A missing item adds: "It may be inactive, or outside the markets that the proxy allows." In a field with a list, the button says it once for all of them, and it has to fit in two lines: "2 missing, maybe inactive or outside the proxy’s markets." With a limit that is broken it says both, in the same two lines: "Pick 1 more. 2 missing, maybe inactive or not sold here."
 - A button says what it does: "Remove order", "Reset to Centra's order", "Clear search and filters".
 - A new major version adds this, and below 1.0.0 a new minor one too: "The store may need changes."
