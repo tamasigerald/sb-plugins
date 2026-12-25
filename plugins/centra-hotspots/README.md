@@ -1,74 +1,80 @@
-# Storyblok Field Plugin in React
+# centra-hotspots
 
-This React project is designed to function as a Storyblok field plugin application. It showcases some fundamental features for field plugins, including value updates, modal toggling, and asset selection. The primary goal of this starter is to provide developers with a clear blueprint for creating custom field plugins.
+A Storyblok field plugin where editors link an image to the products of a [Centra](https://centra.com) store that appear in it: "shop the look". A store can show the products as a list, or as points on the image.
 
-To remove the example code, simply delete the `src/components/` directory and alter the imports and returned `JSX` in `src/App.tsx`.
+**In development.** Nothing can be installed yet. An editor can choose the image, and the editor of the products and the points is [#15](https://github.com/tamasigerald/sb-plugins/issues/15).
 
-For those who prefer to work with JavaScript instead of TypeScript, they can rename src/App.tsx to src/App.jsx.
+It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token.
 
-## Usage
+## Options
 
-For development, run the application locally with
+They are written in the field's settings, in the block's schema. The field says when one is wrong, and what it accepts.
 
-```shell
-npm run dev
-```
+| Option | Value | Without it |
+|---|---|---|
+| `proxyUrl` | URL of the proxy, with `https://` and without `/v1` or `/qa` at the end. `http://localhost` is accepted too, but [Chrome blocks it inside Storyblok](../../packages/sb-centra-proxy/README.md#development). `demo` shows an invented look, and needs no proxy | The field explains how to set it |
+| `environment` | `production` or `qa` | `production` |
+| `view` | `list` or `points`, for a store that only shows one of them | The editor chooses. A new look starts as a list |
+| `show` | Data to add to each product: `brand`, `collection`, `category` or up to 20 names of custom attributes, separated by commas | Picture, name, variant and product number |
+| `save` | Data to save next to each ID: one or more of `uri`, `name` and `productNumber`, separated by commas | Only the ID |
+| `max` | The most products, from 1 to 10000 | No limit |
+| `pricelist` | ID of the price list whose prices are shown | No prices |
+| `updates` | `off`, to stop looking for new versions of the plugin | Space admins are told about them |
 
-and open the [Sandbox](https://plugin-sandbox.storyblok.com/field-plugin/).
+Options are part of the block's schema, and everyone who can read the schema can read them. Don't put a secret there.
 
-To build the project, run
-
-```shell
-npm run build
-```
-
-Deploy the field plugin with the CLI. Issue a [personal access token](https://app.storyblok.com/#/me/account?tab=token), rename `.env.local.example` to `.env.example`, open the file, set the value `STORYBLOK_PERSONAL_ACCESS_TOKEN`, and run
-
-```shell
-npm run deploy
-```
-
-## Manifest File for Field Plugins
-
-The manifest file is a configuration that enhances the functionality of your field plugin. This JSON file, named `field-plugin.config.json` and located in your project's root folder, is optional but highly recommended.
-
-The manifest file allows you to configure [options](https://www.storyblok.com/docs/plugins/field-plugins#options) for your field plugin. When developing your field plugin with the [Sandbox](https://plugin-sandbox.storyblok.com/field-plugin), the options are applied by default. Also, the deploy command automatically applies the options in production. So, you no longer need to configure the options manually.
-
-### Configuring a Manifest File
-
-The options list within the file `field-plugin.config.json` should consist of key-value objects representing the essential options required for your field plugin to function correctly, along with their corresponding values. This is an example of how it should be structured:
+## What it saves
 
 ```json
 {
-  "options": [
-    {
-      "name": "myPluginInitialValue",
-      "value": 100
-    }
+  "format": 1,
+  "view": "points",
+  "image": { "id": 9, "filename": "https://a.storyblok.com/f/1001/1200x800/abc/table.jpg" },
+  "products": [{ "id": 101 }, { "id": 102 }, { "id": 103 }],
+  "points": [
+    { "x": 24.5, "y": 61, "products": [102, 101] },
+    { "x": 70, "y": 40, "products": [101] }
   ]
 }
 ```
 
-Now, you just need to access these options in your code like in the example below:
+- **`products`** has each product once, in the order of the list, with Centra's IDs. The rest is there only with the option `save`, and is a copy: it is written again when an editor changes the field, and not when the field opens.
+- **`points`** are in percentages of the width and the height of the image. Each one has at least one product, in its own order, and the same product can be in several.
+- **Every product of a point is also in `products`,** so a store asks Centra for that list once. One that is in no point is unplaced: only the list shows it.
+- **Opening the field changes nothing** in the story, whatever the options or Centra say. If someone else wrote a point with a product that isn't in `products`, the field adds it there, and saves it with the next change.
+- **Data that it can't read is never touched.** The field says so.
 
-```js
-const { type, data, actions } = useFieldPlugin()
+## The field
 
-console.log(data.options.myPluginInitialValue)
-```
+- **The image** comes from Storyblok's assets. Another kind of file is refused. The field loads a smaller copy from Storyblok's image service, and saves the address of the file.
+- **Changing the image** keeps the products. When there are points, the field shows them on the new image and asks whether to keep them. Nothing is saved until the editor answers, and removing them can be undone for 6 seconds, also after the modal opens or closes.
+- **The counts** are there at once: the products, how many are unplaced when the store shows the points, and then how many Centra no longer returns. A missing one stays until an editor removes it.
+- **An image that can't be loaded** leaves its place, its points and the counts as they are.
+- **An error of the proxy or a wrong option** closes the editor of the look, and the image can still be changed.
 
-## Clean up the boilerplate
-
-To start from a blank state, remove the example component `<FieldPluginExample />` from `src/App.tsx` with `<FieldPlugin />`.
-
-## Continuous delivery
-
-Set up [continuous delivery](https://www.storyblok.com/docs/plugins/field-plugins/continuous-delivery) with the CLI. Define an environmental variable `STORYBLOK_PERSONAL_ACCESS_TOKEN`, and use the `--name` and `--skipPrompts` options as such:
+## Development
 
 ```shell
-npm run deploy --name $NAME --skipPrompts
+bun run dev
 ```
 
-## Design system
+Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`: a field with nothing saved shows an invented look, and saves it when something changes. The Sandbox has no assets, so its selector always gives the same icon.
 
-[@storyblok/mui](https://www.npmjs.com/package/@storyblok/mui) contains components and a Storyblok theme for [MUI](https://mui.com/). To add it to this project, follow the instructions in the [README](https://github.com/storyblok/mui).
+To read a real store, use the plugin in a space: [publish it](../../README.md#try-a-plugin-in-a-space) with `bun run deploy centra-hotspots` at the root, and then write the URL of a proxy with `https://` in the option of the field.
+
+| Where | What is there |
+|---|---|
+| `src/look.ts` | What the story has, checked, and the rules between the products and the points. Every change to a look goes through it |
+| `src/options.ts` | What the installer writes, checked |
+| `src/use-look.ts` | Each change to what the story has, and its undo |
+| `src/use-image-choice.ts` | Choosing an image, and the question about the points |
+| `src/image-file.ts`, `src/use-image-file.ts` | The size that an address says, what is loaded, and what happens when it can't be |
+| `src/look-image.tsx` | The image with its points |
+| `src/field.tsx`, `src/summary.ts` | The box under the image, and what it says |
+| `src/modal.tsx` | The place of the editor of the look |
+| `src/demo/look.ts` | The invented look. Its products are the ones of `packages/ui/demo/src/catalogue.ts` |
+| `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
+
+Reading the products, the copies of `save`, the options that every plugin has and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra).
+
+Most tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The ones that end in `.browser.test.tsx` need Google Chrome.
