@@ -570,7 +570,7 @@ describe('the view', () => {
       screen.getByRole('heading', { name: 'Shown as a list' }),
     ).toBeVisible()
     expect(
-      screen.getByText('The 2 points are kept, and shoppers don’t see them.'),
+      screen.getByText('The 2 points are kept, but not shown.'),
     ).toBeVisible()
     expect(screen.queryByRole('button', { name: /^Point \d/ })).toBeNull()
     expect(screen.queryByText('Unplaced')).toBeNull()
@@ -620,9 +620,7 @@ it('a point that is alone is kept in the list view too', async () => {
   await openModal({
     content: { ...LOOK, view: 'list', points: LOOK.points.slice(0, 1) },
   })
-  expect(
-    screen.getByText('The point is kept, and shoppers don’t see it.'),
-  ).toBeVisible()
+  expect(screen.getByText('The point is kept, but not shown.')).toBeVisible()
 })
 
 it('the place of the image has its shape before the file is there', async () => {

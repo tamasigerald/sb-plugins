@@ -54,7 +54,10 @@ export function PointCard({
 }: Props) {
   const titleId = useId()
   const fullId = useId()
+  const scroller = useRef<HTMLDivElement>(null)
   const others = useRef<HTMLDivElement>(null)
+  /** Whether Space is what ticks a product, and not a press. */
+  const isSpace = useRef(false)
   const isNew = products.length === 0
   const here = products.flatMap((id) => rows.find((row) => row.id === id) ?? [])
   const elsewhere = rows.filter(({ id }) => !products.includes(id))
@@ -64,7 +67,8 @@ export function PointCard({
     ...elsewhere.filter((row) => row.in.length > 0),
   ]
 
-  const add = (id: number) => {
+  const add = (id: number, isKey: boolean) => {
+    isSpace.current = false
     const index = choices.findIndex((row) => row.id === id)
     flushSync(() => onAdd(id))
     // Its row goes away, and the focus would go with it. At the limit there is
@@ -72,7 +76,12 @@ export function PointCard({
     const next = others.current
       ?.querySelectorAll<HTMLElement>('[data-choice], button:enabled')
       .item(index)
-    ;(next ?? document.getElementById(titleId))?.focus()
+    // After a press, the editor looks at what was added, and not at the focus.
+    ;(next ?? document.getElementById(titleId))?.focus({
+      preventScroll: !isKey,
+    })
+    // The first product goes to the top, from wherever it was pressed.
+    if (isNew && !isKey && scroller.current) scroller.current.scrollTop = 0
   }
 
   return (
@@ -122,7 +131,10 @@ export function PointCard({
           </Button>
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={scroller}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         {here.length > 0 && (
           <SortableList
             aria-label={`Products of point ${number}`}
@@ -177,13 +189,14 @@ export function PointCard({
                   <CheckRow
                     data-choice={row.id}
                     checked={false}
-                    onCheckedChange={() => add(row.id)}
+                    onCheckedChange={() => add(row.id, isSpace.current)}
                     onKeyDown={(event) => {
+                      isSpace.current = event.key === ' '
                       if (event.key !== 'Enter') return
                       // The focus goes to a button after the last one, which
                       // the same key would press.
                       event.preventDefault()
-                      if (!event.repeat) add(row.id)
+                      if (!event.repeat) add(row.id, true)
                     }}
                   >
                     <ProductLine

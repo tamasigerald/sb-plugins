@@ -81,8 +81,8 @@ export const imageTextOf = (
   if (isList) {
     const kept =
       points === 1
-        ? 'The point is kept, and shoppers don’t see it.'
-        : `The ${pointsText(points)} are kept, and shoppers don’t see them.`
+        ? 'The point is kept, but not shown.'
+        : `The ${pointsText(points)} are kept, but not shown.`
     return {
       title,
       text: points > 0 ? kept : 'Shoppers see the products in this order.',

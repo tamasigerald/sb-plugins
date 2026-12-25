@@ -16,6 +16,8 @@ type Size = [width: number, height: number]
 const WIDE: Size = [1230, 700]
 const TABLET: Size = [850, 700]
 const PHONE: Size = [352, 612]
+/** A phone of 375 px, also less what Storyblok takes. */
+const USUAL_PHONE: Size = [325, 612]
 /** The width of a phone of 320 px less what Storyblok takes. */
 const SMALL: Size = [270, 440]
 /** A phone on its side. */
@@ -1021,6 +1023,112 @@ describe('the sizes', () => {
       answer()
       await expect.poll(isStill).toBe(true)
       expect(boxesNow()).toEqual(before)
+    },
+  )
+})
+
+describe('the switch of the view on a phone', () => {
+  const manyOf = (count: number) =>
+    lookOf(
+      Array.from({ length: count }, (_, index) => ({
+        x: 5 + index * 7,
+        y: 50,
+        products: [LAMP],
+      })),
+    )
+
+  it.each([
+    ['the mouse', 1],
+    ['the mouse', 2],
+    ['the mouse', 12],
+    ['a finger', 2],
+    ['a finger', 12],
+  ])('moves nothing with %s and %i points', async (tool, count) => {
+    await setTouch(tool === 'a finger')
+    await openReady(USUAL_PHONE, manyOf(count))
+    await showImage()
+    const boxes = () =>
+      [get('[aria-label="The store shows"]'), stage()].map((one) =>
+        boxOf(one).toJSON(),
+      )
+    const before = boxes()
+    for (const [name, title] of [
+      ['List', 'Shown as a list'],
+      ['Points', count === 1 ? '1 point' : `${count} points`],
+    ] as const) {
+      await page.getByRole('button', { name, exact: true }).click()
+      await expect
+        .element(page.getByRole('heading', { name: title, exact: true }))
+        .toBeVisible()
+      expect(boxes()).toEqual(before)
+    }
+  })
+})
+
+describe('a product that is ticked in a new point on a phone', () => {
+  /** Of the invented products, enough to scroll. */
+  const MANY = [CHAIR, TABLE, LAMP, VASE, 4108, 4109, 4110, 4111]
+  const sheet = () => get('[data-slot=point-card] .overflow-y-auto')
+  const choice = (id: number) => get(`[data-choice="${id}"]`)
+  const openNew = async () => {
+    await setTouch(true)
+    await openReady(USUAL_PHONE, {
+      ...lookOf([]),
+      products: MANY.map((id) => ({ id })),
+    })
+    await showImage()
+    await press(at(50, 50))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+  }
+  const isAdded = (id: number) =>
+    vi.waitFor(() => {
+      expect(lastPoints()?.[0]?.products).toEqual([id])
+      expect(
+        all('[data-slot=point-card] [data-slot=sortable-item]'),
+      ).toHaveLength(1)
+    })
+  /** All of it, and nothing over it. */
+  const isSeen = (element: Element) => {
+    const [box, view] = [boxOf(element), boxOf(sheet())]
+    expect(box.top).toBeGreaterThanOrEqual(view.top - 1)
+    expect(box.bottom).toBeLessThanOrEqual(view.bottom + 1)
+    const { x, y } = middleOf(element)
+    expect(element.contains(document.elementFromPoint(x, y))).toBe(true)
+  }
+
+  it.each([
+    ['without a scroll', LAMP],
+    ['after one', 4111],
+  ])('with a finger is seen, %s', async (_, id) => {
+    await openNew()
+    const row = choice(id).closest('label') as HTMLElement
+    row.scrollIntoView({ block: 'nearest' })
+    if (id === LAMP) expect(sheet().scrollTop).toBe(0)
+    else expect(sheet().scrollTop).toBeGreaterThan(100)
+    const place = middleOf(row)
+    await finger.down(place)
+    await finger.up()
+    await isAdded(id)
+    expect(document.activeElement?.closest('[data-slot=point-card]')).toBe(
+      card(),
+    )
+    expect(sheet().scrollTop).toBe(0)
+    isSeen(get('[data-slot=point-card] [data-slot=sortable-item]'))
+  })
+
+  it.each(['{Enter}', ' '])(
+    'with the key "%s" has the next one in view',
+    async (key) => {
+      await openNew()
+      choice(LAMP).focus()
+      expect(sheet().scrollTop).toBe(0)
+      await userEvent.keyboard(key)
+      await isAdded(LAMP)
+      // What was added pushes it out of view, until the sheet scrolls.
+      expect(document.activeElement).toBe(choice(VASE))
+      expect(sheet().scrollTop).toBeGreaterThan(0)
+      isSeen(choice(VASE))
     },
   )
 })
