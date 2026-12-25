@@ -30,6 +30,7 @@ export const openStory = ({
   vi.spyOn(console, 'log').mockImplementation(() => {})
   setupFieldPlugin()
   const events: string[] = []
+  const messages: object[] = []
   const saved: unknown[] = []
   let current = { content, options, token, language }
   let send = (_: object) => {}
@@ -86,6 +87,7 @@ export const openStory = ({
     postMessage: (message: unknown, origin: string) => {
       if (isMessageToContainer(message)) {
         events.push(message.event)
+        messages.push(message)
         if (isValueChangeMessage(message)) {
           current = { ...current, content: message.model }
           saved.push(message.model)
@@ -106,6 +108,8 @@ export const openStory = ({
   return {
     /** What the plugin told Storyblok: `loaded`, `toggleModal`, `update`… */
     events,
+    /** The same, whole. */
+    messages,
     /** Everything the plugin saved, the last one at the end. */
     saved,
     /** What the editor chooses in the asset selector that was opened last. */

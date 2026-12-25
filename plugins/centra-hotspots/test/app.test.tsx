@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { leaveFieldHeight, leavePlace } from 'ui/lib/previous-page'
+import { FIELD_NOTICE } from 'ui/lib/toast'
 import { describe, expect, it, vi } from 'vitest'
 import { version } from '../package.json'
 import { App } from '../src/app'
@@ -21,6 +23,9 @@ import { openStory, type Story } from './storyblok'
 const NO_IMAGE = /^Choose an image /
 const says = (text: string | RegExp) =>
   waitFor(() => expect(screen.getByText(text)).toBeVisible())
+/** What the red of a text and its icon say, for who sees them. */
+const isRed = (text: string | RegExp) =>
+  screen.getByText(text).closest('p')?.classList.contains('text-destructive')
 const EMPTY_LOOK = { ...LOOK, products: [], points: [] }
 const UNPLACED = { ...LOOK, points: [] }
 
@@ -41,12 +46,34 @@ describe('the first render', () => {
     expect(saved).toEqual([])
   })
 
-  it('has the place of the field before Storyblok answers', () => {
+  /** With what the page before left, if there was one. */
+  const beforeStoryblok = (leave = () => {}) => {
     openStory()
+    leave()
     vi.stubGlobal('parent', { postMessage() {} })
-    const { container } = render(<App />)
+    return render(<App />).container
+  }
+
+  it('has the place of the field before Storyblok answers', () => {
+    const container = beforeStoryblok()
     expect(container.querySelector('[data-slot=field]')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('has the height that the field had, when the modal closes', () => {
+    vi.spyOn(document.body, 'clientHeight', 'get').mockReturnValue(420)
+    const container = beforeStoryblok(() => {
+      leaveFieldHeight()
+      leavePlace('modal')
+    })
+    expect(container.querySelector('[data-slot=field] > *')).toHaveStyle({
+      height: '420px',
+    })
+  })
+
+  it('has nothing of the field when the modal opens', () => {
+    const container = beforeStoryblok(() => leavePlace('opening'))
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('says the names of the products once they arrive, and saves nothing', async () => {
@@ -106,6 +133,7 @@ describe('without products', () => {
       screen.getByText('Pick the ones that appear in the image'),
     ).toBeVisible()
     expect(points()).toEqual([])
+    expect(screen.queryByRole('list', { name: 'Points' })).toBeNull()
     await user.click(button('Pick products'))
     expect(await screen.findByRole('main')).toBeVisible()
     expect(saved).toEqual([])
@@ -122,6 +150,24 @@ describe('changing the image without points', () => {
     expect(image()).toHaveAccessibleName('Image of the look, chair.png')
     expect(button('Change image')).toHaveFocus()
     await heard('Image changed')
+  })
+
+  it('saves the same file when it has another ID', async () => {
+    serve()
+    const { user, choose, saved } = open({ content: UNPLACED })
+    await user.click(button('Change image'))
+    await choose(assetOf({ ...TABLE, id: 99 }))
+    expect(saved).toEqual([{ ...UNPLACED, image: { ...TABLE, id: 99 } }])
+  })
+
+  it('changes nothing when what the story has can’t be read any more', async () => {
+    serve()
+    const { user, choose, change, saved } = open({ content: UNPLACED })
+    await user.click(button('Change image'))
+    change({ content: { format: 2 } })
+    await says(/newer version/)
+    await choose(assetOf(CHAIR))
+    expect(saved).toEqual([])
   })
 
   it('changes nothing when the selector is closed', async () => {
@@ -171,6 +217,7 @@ describe('changing the image with points', () => {
     expect(screen.getByRole('group')).toHaveAccessibleDescription(
       /can’t be loaded/,
     )
+    expect(isRed(/can’t be loaded/)).toBe(true)
     await user.click(button('Cancel'))
     expect(button('Edit look')).not.toHaveAccessibleDescription(
       /can’t be loaded/,
@@ -203,6 +250,22 @@ describe('changing the image with points', () => {
     await heard('2 points are back')
   })
 
+  it('says one that is back in the singular', async () => {
+    const { user } = await change({
+      content: { ...LOOK, points: LOOK.points.slice(0, 1) },
+    })
+    await user.click(button('Remove points'))
+    expect(screen.getByText('1 point removed')).toBeInTheDocument()
+    await user.click(button('Undo'))
+    await heard('1 point is back')
+  })
+
+  it('asks no more when someone else removes the points', async () => {
+    const { change: write } = await change()
+    write({ content: UNPLACED })
+    await waitFor(() => expect(screen.queryByRole('group')).toBeNull())
+  })
+
   it('is answered with the keyboard only', async () => {
     serve()
     const { user, choose, saved } = open({ content: LOOK })
@@ -228,6 +291,10 @@ describe('changing the image with points', () => {
     expect(saved).toEqual([])
     expect(image()).toHaveAccessibleName('Image of the look, table.jpg')
     expect(button('Change image')).toHaveFocus()
+    await wait()
+    expect(
+      document.querySelector('#announcements')?.textContent ?? '',
+    ).not.toMatch(/changed/)
   })
 
   it('asks nothing when it is the same image', async () => {
@@ -250,9 +317,14 @@ describe('changing the image with points', () => {
   it('can still be undone in the page of the modal, and after it', async () => {
     const { user, saved } = await change()
     await user.click(button('Remove points'))
+    const notice = () => screen.getByText('2 points removed').closest('li')
+    const [low = ''] = FIELD_NOTICE.toast.split(' ')
+    expect(notice()).toHaveClass(low)
     await user.click(button('Edit look'))
     await screen.findByRole('main')
     expect(await screen.findByText('2 points removed')).toBeInTheDocument()
+    // There it has room, and not the low place of the field.
+    expect(notice()).not.toHaveClass(low)
     await user.click(button('Done'))
     await screen.findByText('3 products, 3 unplaced')
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
@@ -284,6 +356,18 @@ describe('the languages of a story', () => {
     expect(image()).toHaveAccessibleName('Image of the look, table.jpg')
     expect(saved).toEqual([])
   })
+})
+
+it('the undo of a language is not offered in another one', async () => {
+  serve()
+  const { user, choose, change } = open({ content: LOOK })
+  await user.click(button('Change image'))
+  await choose(assetOf(CHAIR))
+  await user.click(button('Remove points'))
+  expect(button('Undo')).toBeInTheDocument()
+  // It has the same look, so only the language says that it is another one.
+  change({ language: 'es' })
+  await waitFor(() => noButton('Undo'))
 })
 
 describe('a file that can’t be the image', () => {
@@ -393,6 +477,8 @@ describe('the products', () => {
     serve()
     const { saved } = open({ content: withProducts(101, 104, 105) })
     await says('2 missing, maybe inactive or outside the proxy’s markets.')
+    // The look can be right all the same.
+    expect(isRed(/^2 missing/)).toBe(false)
     expect(screen.getByText('3 products')).toBeVisible()
     expect(saved).toEqual([])
   })
@@ -414,6 +500,7 @@ describe('the products', () => {
       options: { max: '1' },
     })
     await says(text)
+    expect(isRed(text)).toBe(true)
     await user.click(button('Edit look'))
     expect(await screen.findByRole('main')).toBeVisible()
   })
@@ -439,6 +526,17 @@ describe('the products', () => {
       },
     ])
   })
+})
+
+it('an image that doesn’t say its size keeps the place of its address', () => {
+  const complaint = vi.spyOn(console, 'error')
+  serve()
+  open({ content: LOOK })
+  // Its width and height are 0 here, as an SVG without them has in Firefox.
+  fireEvent.load(image())
+  expect(image().parentElement).toHaveStyle({ aspectRatio: '1.5' })
+  // React's, about a style that isn't a number.
+  expect(complaint).not.toHaveBeenCalled()
 })
 
 it('shows an image only once all of it is there', () => {
@@ -507,6 +605,12 @@ describe('a wrong option', () => {
     expect(button('Edit look')).toHaveAccessibleDescription(/option view/)
   })
 
+  it('doesn’t ask for products when there are none', () => {
+    serve()
+    open({ content: EMPTY_LOOK, options: { view: 'grid' } })
+    expect(screen.getByText('No products')).toBeVisible()
+  })
+
   it('doesn’t ask for an image when there is none', () => {
     serve()
     open({ options: { view: 'grid' } })
@@ -523,6 +627,8 @@ describe('saved data that can’t be used', () => {
     const network = serve()
     const { saved } = open({ content })
     expect(screen.getByText(text)).toBeVisible()
+    // Nobody knows whether it has an image.
+    expect(screen.getByText('Look')).toBeVisible()
     expect(screen.queryByRole('button')).toBeNull()
     await wait()
     expect(network.asked).toEqual([])
@@ -630,6 +736,37 @@ describe('an error of the proxy', () => {
   })
 })
 
+describe('several errors at once', () => {
+  const describedBy = (text: RegExp) =>
+    expect(button(/^(Edit look|Try again)$/)).toHaveAccessibleDescription(text)
+
+  it('starts with the file that was refused', async () => {
+    serve()
+    const { user, choose } = open({ content: LOOK, options: { view: 'grid' } })
+    await user.click(button('Change image'))
+    await choose(null)
+    describedBy(/isn’t an image/)
+  })
+
+  it('says the one of the proxy before a broken image', async () => {
+    serve().answer = noAnswer
+    open({ content: LOOK })
+    await says(/No proxy answers/)
+    fireEvent.error(image())
+    fireEvent.error(image())
+    describedBy(/No proxy answers/)
+  })
+
+  it('says a broken image before a limit', () => {
+    serve()
+    open({ content: LOOK, options: { max: '1' } })
+    describedBy(/Remove 2/)
+    fireEvent.error(image())
+    fireEvent.error(image())
+    describedBy(/image can’t be loaded/)
+  })
+})
+
 describe('QA', () => {
   const QA = { environment: 'qa' }
 
@@ -657,6 +794,15 @@ describe('QA', () => {
 })
 
 describe('the modal', () => {
+  it('is the kind that Storyblok puts above its interface', () => {
+    serve()
+    const { messages } = open()
+    expect(messages[0]).toMatchObject({
+      event: 'loaded',
+      enablePortalModal: true,
+    })
+  })
+
   it('has its title and the version of this plugin, and gives the focus back', async () => {
     serve()
     const { user, saved } = open({ content: LOOK })

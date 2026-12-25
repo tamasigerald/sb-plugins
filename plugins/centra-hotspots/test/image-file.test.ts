@@ -38,6 +38,7 @@ describe('what the field loads', () => {
     'https://a.storyblok.com/f/1001/x/abc/logo.svg',
     'https://a.storyblok.com/f/1001/20x20/abc/moving.gif',
     'https://a.storyblok.com/f/1001/20x20/abc/a.png?v=1',
+    'https://a.storyblok.com/f/1001/20x20/abc/a.png#top',
     'https://a.storyblok.com.example.com/f/1001/20x20/abc/a.png',
     'https://example.com/f/1001/20x20/abc/a.png',
     'data:image/png,a.png',

@@ -62,6 +62,10 @@ describe('the options', () => {
     expect(read(written).problem).toMatch(says)
   })
 
+  it('explains what every plugin has first', () => {
+    expect(read({ proxyUrl: '', view: 'grid' }).problem).toMatch(/proxyUrl/)
+  })
+
   it('changes nothing because of a wrong save, max or view', () => {
     const { options } = read({ save: 'price', max: 'two', view: 'grid' })
     expect(options).toMatchObject({

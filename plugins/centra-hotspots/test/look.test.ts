@@ -148,6 +148,10 @@ describe('what a story has', () => {
     ['a view that doesn’t exist', saved({ view: 'grid' })],
     ['no image', saved({ image: undefined })],
     ['an image without a file', saved({ image: { id: 9, filename: '' } })],
+    [
+      'an image whose file isn’t a text',
+      saved({ image: { id: 9, filename: 5 } }),
+    ],
     ['an image with a wrong ID', saved({ image: { ...IMAGE, id: '9' } })],
     ['products that aren’t a list', saved({ products: {} })],
     ['a product with a wrong ID', saved({ products: [{ id: '101' }] })],
