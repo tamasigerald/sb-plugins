@@ -153,7 +153,7 @@ The ones that are expensive to change have a record that explains why.
 5. **Proxy: how many spaces.** One Centra and its QA for each proxy, and as many spaces as the store has. An option in the plugin chooses the environment. [ADR 4](docs/adr/0004-one-proxy-per-centra-with-qa-in-the-url.md)
 6. **Proxy: caching.** Products and bundles can be 1 minute old, and categories, brands and collections 5. A button in the plugin asks for fresh data.
 7. **Hotspots: what a point holds.** One or more products, in their own order. The image is chosen in the plugin, and the editor chooses between the list and the points. [ADR 5](docs/adr/0005-points-hold-products-from-one-list.md)
-8. **Support.** Issues on GitHub, with no promised response time, and fixes for the latest major version only. The Checkout API is kept until Centra retires it. [ADR 6](docs/adr/0006-checkout-api-until-centra-retires-it.md)
+8. **Support.** Issues on GitHub, with no promised response time, and fixes for the latest major version only. Security problems are [reported in private](SECURITY.md). The Checkout API is kept until Centra retires it. [ADR 6](docs/adr/0006-checkout-api-until-centra-retires-it.md)
 
 ## Rules
 

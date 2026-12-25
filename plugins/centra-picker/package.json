@@ -4,6 +4,7 @@
   "private": true,
   "description": "Storyblok field plugin where editors pick Centra products, categories, brands or collections and put them in order",
   "license": "MIT",
+  "author": "Gerald Tamasi (https://tamasigerald.com)",
   "type": "module",
   "scripts": {
     "dev": "vite",

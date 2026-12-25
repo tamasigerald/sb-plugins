@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
+  "author": "Gerald Tamasi (https://tamasigerald.com)",
   "type": "module",
   "imports": {
     "#components/*": "./src/components/*.tsx",

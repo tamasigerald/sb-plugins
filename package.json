@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "author": "Gerald Tamasi (https://tamasigerald.com)",
   "packageManager": "bun@1.5.0",
   "workspaces": {
     "packages": [

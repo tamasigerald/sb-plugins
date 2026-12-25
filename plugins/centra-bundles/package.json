@@ -4,6 +4,7 @@
   "private": true,
   "description": "Storyblok field plugin where editors order the products inside a Centra bundle",
   "license": "MIT",
+  "author": "Gerald Tamasi (https://tamasigerald.com)",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -6,6 +6,7 @@ A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` check
 
 - The `name` in its `package.json` is the folder's name, because the tag of its release comes from it.
 - Its first version is `0.0.0`, and release-please turns it into `0.1.0`.
+- Its `license` and its `author` are the same as in the root `package.json`.
 - It has the scripts `typecheck` and `test`. A plugin also has `build`.
 - Its `tsconfig.json` extends `../../tsconfig.base.json` and adds only what it needs.
 - A dependency that several pieces use has the version `catalog:`. Another piece has the version `workspace:^`.
