@@ -1,7 +1,9 @@
 import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers'
 import {
   Accessibility,
+  type DragDropManager,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragOverEvent,
   type DragStartEvent,
   Feedback,
@@ -33,6 +35,26 @@ import {
   SortableItemContext,
   useSortableItem,
 } from '#lib/sortable'
+
+/** Where the pointer or the finger is, in the window. */
+export type Pointer = { x: number; y: number; isTouch: boolean }
+
+/**
+ * A place outside the list where an item can also be dropped, such as an image.
+ * Only the pointer and a finger reach it: the plugin has another way there for
+ * the keyboard.
+ */
+export type Outside = {
+  /**
+   * An item is dragged. Says whether that place takes it where the pointer is.
+   * The row isn't seen then, so the place shows what is dragged.
+   */
+  onMove: (id: Id, pointer: Pointer) => boolean
+  /** The item is dropped there. The list keeps its order. */
+  onDrop: (id: Id, pointer: Pointer) => void
+  /** Nothing is over it any more, also after a drop. */
+  onLeave: () => void
+}
 
 type Source = NonNullable<DragStartEvent['operation']['source']>
 type Layout = 'rows' | 'grid'
@@ -73,6 +95,7 @@ type SortableListProps<Item extends { id: Id }> = Omit<
   labelOf: (item: Item) => string
   onReorder: (ids: Item['id'][]) => void
   layout?: Layout
+  outside?: Outside
   /** What goes in each item: a handle, a position and the item itself. */
   children: (item: Item) => ReactNode
 }
@@ -83,6 +106,7 @@ function SortableList<Item extends { id: Id }>({
   labelOf,
   onReorder,
   layout = 'rows',
+  outside,
   children,
   ...props
 }: SortableListProps<Item>) {
@@ -135,10 +159,52 @@ function SortableList<Item extends { id: Id }>({
     announce(`${labelOf(item)} moved to ${placeIn(to + 1, items.length)}`)
   }
 
+  /** Where the pointer is while what is dragged is outside. */
+  const pointer = useRef<Pointer>(undefined)
+  const [isOutside, setIsOutside] = useState(false)
+  /** The same after a drop, for what is announced then. */
+  const wasOutside = useRef(false)
+  const leave = () => {
+    if (!pointer.current) return
+    pointer.current = undefined
+    setIsOutside(false)
+    outside?.onLeave()
+  }
+  /** The place that it leaves is still there, so nothing else moves meanwhile. */
+  const putInPlace = (source: Source, { actions }: DragDropManager) => {
+    if (!isSortable(source) || source.index === source.initialIndex) return
+    const now = ids
+      .filter((id) => id !== source.id)
+      .toSpliced(source.index, 0, source.id)
+    actions.setDropTarget(now[source.initialIndex])
+  }
+  const follow = (
+    { operation: { source, activatorEvent }, to }: DragMoveEvent,
+    manager: DragDropManager,
+  ) => {
+    const isPointer = activatorEvent && 'pointerType' in activatorEvent
+    if (!outside || !source || !to || !isPointer) return
+    const now = {
+      x: to.x,
+      y: to.y,
+      isTouch: activatorEvent.pointerType === 'touch',
+    }
+    wasOutside.current = outside.onMove(source.id, now)
+    if (!wasOutside.current) {
+      leave()
+      return
+    }
+    if (!pointer.current) {
+      setIsOutside(true)
+      putInPlace(source, manager)
+    }
+    pointer.current = now
+  }
+
   return (
     <DragDropProvider
       sensors={sensors}
-      modifiers={layout === 'rows' ? [RestrictToVerticalAxis] : []}
+      modifiers={layout === 'rows' && !outside ? [RestrictToVerticalAxis] : []}
       plugins={(defaults) => [
         ...defaults,
         Feedback.configure({
@@ -154,6 +220,7 @@ function SortableList<Item extends { id: Id }>({
             dragstart: ({ operation: { source } }: DragStartEvent) => {
               if (!source) return undefined
               announced.current = indexOf(source)
+              wasOutside.current = false
               return `${nameOf(source)} picked up, ${placeOf(source)}.`
             },
             // The first one comes before any move, and would replace "picked up".
@@ -167,7 +234,8 @@ function SortableList<Item extends { id: Id }>({
             // Short: the focus goes back to the handle, which interrupts this
             // and says the name and the position.
             dragend: ({ operation: { source }, canceled }: DragEndEvent) => {
-              if (!source) return undefined
+              // The place that took it says what it did.
+              if (!source || (wasOutside.current && !canceled)) return undefined
               return canceled
                 ? 'Cancelled. It is back in its place.'
                 : `Dropped at ${placeOf(source)}.`
@@ -175,7 +243,20 @@ function SortableList<Item extends { id: Id }>({
           },
         }),
       ]}
-      onDragEnd={(event) => {
+      onDragMove={follow}
+      onCollision={(event) => {
+        // The rows under what is outside don't make room for it.
+        if (pointer.current) event.preventDefault()
+      }}
+      onDragEnd={(event, { registry }) => {
+        const { source } = event.operation
+        const at = pointer.current
+        const feedback = registry.plugins.get(Feedback)
+        // It would look as if it was refused, and went back to the list.
+        if (feedback) feedback.dropAnimation = at ? null : undefined
+        if (at && source && !event.canceled) outside?.onDrop(source.id, at)
+        leave()
+        if (at) return
         // The same order, when the drag is cancelled.
         const next = move(ids, event)
         if (next.some((id, index) => id !== ids[index])) onReorder(next)
@@ -206,6 +287,7 @@ function SortableList<Item extends { id: Id }>({
             total={items.length}
             label={labelOf(item)}
             layout={layout}
+            isOutside={isOutside}
             moveTo={(position) => moveTo(item, position)}
           >
             {children(item)}
@@ -222,6 +304,8 @@ type SortableItemProps = {
   total: number
   label: string
   layout: Layout
+  /** What is dragged is somewhere else. */
+  isOutside: boolean
   moveTo: (position: number) => void
   children: ReactNode
 }
@@ -232,6 +316,7 @@ function SortableItem({
   total,
   label,
   layout,
+  isOutside,
   moveTo,
   children,
 }: SortableItemProps) {
@@ -277,6 +362,7 @@ function SortableItem({
           // In the dark theme nobody sees the shadow.
           isDragging &&
             'rounded-lg border-transparent shadow-lift dark:outline dark:outline-border',
+          isDragging && isOutside && 'opacity-0',
         )}
       >
         {children}
