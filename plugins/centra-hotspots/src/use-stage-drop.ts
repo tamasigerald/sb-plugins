@@ -7,11 +7,11 @@ import {
 } from 'react'
 import type { Pointer } from 'ui/components/sortable-list'
 import { DROP, LIFT, type Pixels, placeAt, pointsNear } from './geometry'
-import type { Place, Point } from './look'
+import type { NewPlace, Point } from './look'
 
 /** Where a product would go. */
 export type Target =
-  | { place: Place }
+  | { place: NewPlace }
   /** `isIn` when that point has the product already. */
   | { index: number; isIn: boolean }
 
@@ -43,6 +43,8 @@ type Props = {
   /** It covers a part of the image. */
   card: RefObject<HTMLElement | null>
   points: Point[]
+  /** The new point that has no product yet. */
+  draft?: NewPlace
 }
 
 /** A product of a list that is dragged over the image. */
@@ -52,6 +54,7 @@ export const useStageDrop = ({
   scroller,
   card,
   points,
+  draft,
 }: Props) => {
   const [drop, setDrop] = useState<Drop>()
   const last = useRef<Parameters<StageHandle['over']>>(undefined)
@@ -71,11 +74,13 @@ export const useStageDrop = ({
       return undefined
     }
     const box = image.getBoundingClientRect()
-    const [index] = pointsNear(points, at, box, DROP)
-    const target =
-      index === undefined
-        ? { place: placeAt(at, box) }
-        : { index, isIn: points[index]?.products.includes(id) ?? false }
+    const places = draft ? [...points, draft] : points
+    const [index = -1] = pointsNear(places, at, box, DROP)
+    const point = points[index]
+    const target = point
+      ? { index, isIn: point.products.includes(id) }
+      : // It is the first product of the new point.
+        { place: places[index] ?? placeAt(at, box) }
     last.current = call
     setDrop({ id, from, target, at })
     return target

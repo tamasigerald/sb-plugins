@@ -7,13 +7,14 @@ import {
   moveToPoint,
   orderLook,
   orderPoint,
-  putPointsBack,
   readLook,
   removeFromLook,
   removeFromPoint,
   toImage,
   unplacedOf,
   withImage,
+  withKeys,
+  withoutKeys,
 } from '../src/look'
 
 const IMAGE = {
@@ -109,20 +110,31 @@ describe('another image', () => {
     expect(look).toEqual({ ...LOOK, image: OTHER, points: [] })
     expect(unplacedOf(look)).toEqual([101, 102, 103])
   })
+})
 
-  it('gets the removed points back, with the products that are still there', () => {
-    const look = {
-      ...withImage(LOOK, OTHER, 'remove'),
-      products: [{ id: 102 }],
-      points: [{ x: 1, y: 2, products: [102] }],
-    }
-    expect(putPointsBack(look, LOOK.points)?.points).toEqual([
-      { x: 24.5, y: 61, products: [102] },
-      { x: 1, y: 2, products: [102] },
-    ])
-    expect(
-      putPointsBack({ ...look, products: [] }, LOOK.points),
-    ).toBeUndefined()
+describe('the key of a point', () => {
+  const keysOf = ({ points }: Look) => points.map(({ key }) => key)
+
+  it('is its own, stays with it, and never reaches the story', () => {
+    const look = withKeys(LOOK)
+    const [one, two] = keysOf(look)
+    expect(one).not.toBe(two)
+    expect(keysOf(withKeys(look))).toEqual([one, two])
+    expect(withoutKeys(look)).toEqual(LOOK)
+    for (const point of withoutKeys(look).points)
+      expect(point).not.toHaveProperty('key')
+  })
+
+  it('is another one when two points have the same', () => {
+    const points = LOOK.points.map((point) => ({ ...point, key: 5 }))
+    const [one, two] = keysOf(withKeys({ ...LOOK, points }))
+    expect(one).toBe(5)
+    expect(two).not.toBe(5)
+  })
+
+  it('can be known before the point is saved', () => {
+    const look = makePoint(withKeys(LOOK), { x: 1, y: 2, key: 7 }, 103)
+    expect(keysOf(withKeys(look)).at(-1)).toBe(7)
   })
 })
 

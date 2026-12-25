@@ -7,12 +7,13 @@ import {
   addToLook,
   addToPoint,
   FORMAT,
-  isSamePlace,
+  type KeyedLook,
   type Look,
   type LookImage,
   makePoint,
   movePoint,
   moveToPoint,
+  type NewPlace,
   orderLook,
   orderPoint,
   type Place,
@@ -21,9 +22,10 @@ import {
   removeFromPoint,
   removePoint,
   type SavedLook,
-  toPlace,
   type View,
   withImage,
+  withKeys,
+  withoutKeys,
 } from './look'
 import {
   pointToRemove,
@@ -32,6 +34,7 @@ import {
   type Removed,
   readRemoved,
   wholeOf,
+  withKeysOf,
 } from './removed'
 import { pointsText } from './summary'
 
@@ -46,10 +49,9 @@ const textsOf = (one: Removed) => {
     }
   }
   if ('point' in one) {
-    const { x, y } = one.point
     const text = `Point ${one.number}`
     return {
-      id: `point/${x}/${y}`,
+      id: `point/${one.point.key}`,
       text: `${text} removed`,
       undone: `${text} is back`,
     }
@@ -59,7 +61,7 @@ const textsOf = (one: Removed) => {
     return { id, text: `${name} removed`, undone: `${name} is back` }
   }
   return {
-    id: `${id}/${from[0]?.x}/${from[0]?.y}`,
+    id: `${id}/${from[0]?.key}`,
     text: to
       ? `${name} moved to point ${to.number}`
       : `${name} removed from point ${number}`,
@@ -67,7 +69,20 @@ const textsOf = (one: Removed) => {
   }
 }
 
-const readDemo = (content: unknown) => readLook(content) ?? DEMO_LOOK
+/** Nothing before the first image, or what is wrong with what the story has. */
+type Content = KeyedLook | SavedProblem | null
+
+const isLook = (content: Content): content is KeyedLook =>
+  content !== null && typeof content === 'object'
+const mapLook = (
+  content: ReturnType<typeof readLook>,
+  change: (look: Look) => KeyedLook,
+): Content =>
+  content && typeof content === 'object' ? change(content) : content
+
+const read = (content: unknown) => mapLook(readLook(content), withKeys)
+const readDemo = (content: unknown) =>
+  mapLook(readLook(content) ?? DEMO_LOOK, withKeys)
 
 type Props = {
   /** What the story has. */
@@ -94,11 +109,18 @@ export const useLook = ({
   setContent,
   withCopies,
 }: Props) => {
-  const story = useSavedContent<Look | SavedProblem | null, Look, Removed>({
+  const story = useSavedContent<Content, KeyedLook, Removed>({
     content,
-    read: isDemo ? readDemo : readLook,
+    read: isDemo ? readDemo : read,
     language,
-    setContent: (next) => setContent({ format: FORMAT, ...next }),
+    toStory: (now) => (isLook(now) ? withoutKeys(now) : now),
+    // An undo of the page before says with a key which point is which.
+    resume: (now, before) =>
+      mapLook(now, (look) => {
+        const points = withKeysOf(look.points, Object(before).points)
+        return withKeys({ ...look, points })
+      }),
+    setContent: (next) => setContent({ format: FORMAT, ...withoutKeys(next) }),
     beforeSave: (next) => ({
       ...next,
       view: view ?? next.view,
@@ -109,22 +131,25 @@ export const useLook = ({
       ...textsOf(one),
       classNames: isInModal ? undefined : FIELD_NOTICE,
     }),
-    putBack: (now, one) =>
-      now && typeof now === 'object' ? putBack(now, one) : undefined,
+    putBack: (now, one, removed) => {
+      const next = isLook(now) ? putBack(now, one, removed) : undefined
+      return next && withKeys(next)
+    },
   })
 
   /** Before the first image, or when it can't be read, nothing can be changed. */
   const change = (next: (now: Look) => Look) => {
     const now = story.latest()
-    if (now && typeof now === 'object') story.save(next(now))
+    if (isLook(now)) story.save(withKeys(next(now)))
   }
   const remove = (
     next: (now: Look) => Look,
-    what: (now: Look, whole: Look) => Removed,
+    what: (now: KeyedLook, whole: Look, after: KeyedLook) => Removed,
   ) => {
     const now = story.latest()
-    if (!now || typeof now !== 'object') return
-    story.remove(next(now), what(now, wholeOf(now, story.removed())))
+    if (!isLook(now)) return
+    const after = withKeys(next(now))
+    story.remove(after, what(now, wholeOf(now, story.removed()), after))
     // "×" closes the modal without telling the plugin, however long ago it opened.
     if (isInModal) leavePlace('modal')
   }
@@ -141,7 +166,7 @@ export const useLook = ({
         story.save({ view: 'list', image, products: [], points: [] })
         return
       }
-      const next = withImage(now, image, points)
+      const next = withKeys(withImage(now, image, points))
       if (points === 'keep') story.save(next)
       else story.remove(next, { points: now.points })
     },
@@ -156,7 +181,7 @@ export const useLook = ({
     /** The IDs are all of the look, the missing ones too. */
     reorder: (ids: number[]) => change((now) => orderLook(now, ids)),
     /** At the end of the points. */
-    makePoint: (place: Place, id: number) =>
+    makePoint: (place: NewPlace, id: number) =>
       change((now) => makePoint(now, place, id)),
     movePoint: (index: number, place: Place) =>
       change((now) => movePoint(now, index, place)),
@@ -176,20 +201,22 @@ export const useLook = ({
     reorderPoint: (index: number, ids: number[]) =>
       change((now) => orderPoint(now, index, ids)),
     /** Dragged out of a point, to another one or to a new one. */
-    moveToPoint: (from: number, id: number, name: string, to: number | Place) =>
+    moveToPoint: (
+      from: number,
+      id: number,
+      name: string,
+      to: number | NewPlace,
+    ) =>
       remove(
         (now) => moveToPoint(now, from, id, to),
-        (now, whole) => {
-          const next = moveToPoint(now, from, id, to)
-          const place =
-            typeof to === 'number' ? (now.points[to] ?? to) : toPlace(to)
-          const at = next.points.findLastIndex(
-            (point) => typeof place === 'object' && isSamePlace(point, place),
-          )
-          const { x = 0, y = 0 } = next.points[at] ?? {}
+        (now, whole, { points }) => {
+          // A new one is the last. The others can have another number now.
+          const { key = 0 } =
+            (typeof to === 'number' ? now.points[to] : points.at(-1)) ?? {}
+          const number = points.findIndex((point) => point.key === key) + 1
           return productToRemove(now, whole, id, name, {
             point: from,
-            to: { x, y, number: at + 1 },
+            to: { key, number },
           })
         },
       ),

@@ -9,12 +9,11 @@ import type { NewVersion } from 'ui/lib/new-version'
 import type { AskProxy } from 'ui/lib/proxy'
 import { canTryAgain, STOPPED } from 'ui/lib/proxy'
 import { Editor, type EditorHandle, type LookChanges } from './editor'
-import type { Look } from './look'
+import type { KeyedLook } from './look'
 import { LookPicker, type Catalogue as Read } from './look-picker'
 import { numbersOf } from './look-rows'
 import type { Options } from './options'
 import { type OpenPoint, useOpenPoint } from './use-open-point'
-import { usePointKeys } from './use-point-keys'
 
 type Catalogue = Read &
   Pick<
@@ -26,7 +25,7 @@ type LookProps = {
   ask: AskProxy
   catalogue: Catalogue
   options: Pick<Options, 'show' | 'priceList' | 'max' | 'view'>
-  look: Look
+  look: KeyedLook
   changes: LookChanges
 }
 
@@ -34,7 +33,7 @@ type Props = Omit<LookProps, 'ask' | 'look'> & {
   /** None when there is a problem. */
   ask?: AskProxy
   /** Nothing, before an image is chosen. */
-  look: Look | null
+  look: KeyedLook | null
   /** What only an option or the saved data can correct. */
   problem?: string
   isQa: boolean
@@ -90,7 +89,11 @@ export function Modal({
   )
 }
 
-const titleOf = (target: Target, { points }: Look, { index }: OpenPoint) =>
+const titleOf = (
+  target: Target,
+  { points }: KeyedLook,
+  { index }: OpenPoint,
+) =>
   target === 'look'
     ? 'Add products'
     : `Add to point ${(index ?? points.length) + 1}`
@@ -108,8 +111,7 @@ function LookEditor({
   const [target, setTarget] = useState<Target>()
   const editor = useRef<EditorHandle>(null)
   const opener = useRef<Element>(null)
-  const keys = usePointKeys(look.points)
-  const opened = useOpenPoint(look.points, keys)
+  const opened = useOpenPoint(look.points)
   const { failure } = catalogue
 
   const rows = look.products.map((saved) => ({
@@ -143,7 +145,6 @@ function LookEditor({
       <Editor
         ref={editor}
         look={look}
-        keys={keys}
         opened={opened}
         rows={rows}
         changes={changes}

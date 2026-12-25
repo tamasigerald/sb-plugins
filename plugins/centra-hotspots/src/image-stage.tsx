@@ -13,7 +13,7 @@ import { ImageOffIcon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
 import { DropLabel } from './drop-label'
 import { type Pixels, styleAt } from './geometry'
-import { type Place, type Point, toPlace } from './look'
+import { type KeyedPoint, type Place, toPlace } from './look'
 import { inList, placeText } from './look-rows'
 import { PointMark } from './point-mark'
 import type { ImageFile } from './use-image-file'
@@ -56,8 +56,7 @@ type Props = {
   label: string
   /** In the list view there are no points, and nothing to press. */
   hasPoints: boolean
-  points: Point[]
-  keys: number[]
+  points: KeyedPoint[]
   opened: OpenPoint
   /** The product that the pointer is over in the list. */
   pointedAt?: number
@@ -83,7 +82,6 @@ export function ImageStage({
   label,
   hasPoints,
   points,
-  keys,
   opened,
   pointedAt,
   nameOf,
@@ -104,7 +102,6 @@ export function ImageStage({
     scroller,
     isEnabled: hasPoints,
     points,
-    keys,
     opened,
     onMove,
   })
@@ -114,14 +111,14 @@ export function ImageStage({
     scroller,
     card: cardRef,
     points,
+    draft: opened.draft,
   })
   useImperativeHandle(dropRef, () => handle)
   const draggedKey = dragged?.key
   useLayoutEffect(() => onDrag(draggedKey), [draggedKey, onDrag])
 
-  const placeOf = (index: number) =>
-    [dragged, moving].find((one) => one && one.key === keys[index])?.place ??
-    (points[index] as Place)
+  const placeOf = (point: KeyedPoint) =>
+    [dragged, moving].find((one) => one?.key === point.key)?.place ?? point
 
   const moveCross = (event: KeyboardEvent) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -135,21 +132,24 @@ export function ImageStage({
     setCross(place)
     announce(placeText(place))
   }
-  const changePoint = (event: KeyboardEvent, index: number) => {
+  const changePoint = (
+    event: KeyboardEvent,
+    point: KeyedPoint,
+    index: number,
+  ) => {
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault()
       onRemove(index)
       return
     }
-    const key = keys[index]
-    const place = stepFrom(placeOf(index), event)
-    if (!place || key === undefined) return
+    const place = stepFrom(placeOf(point), event)
+    if (!place) return
     event.preventDefault()
-    setMoving({ key, place })
+    setMoving({ key: point.key, place })
     announce(placeText(place))
   }
   const saveMoved = (index: number) => {
-    if (!moving || moving.key !== keys[index]) return
+    if (!moving || moving.key !== points[index]?.key) return
     onMove(index, moving.place)
     setMoving(undefined)
   }
@@ -217,17 +217,17 @@ export function ImageStage({
             aria-label="Points"
           >
             {points.map((point, index) => {
-              const place = placeOf(index)
+              const place = placeOf(point)
               const isOpen = opened.index === index
               const missing = point.products.filter(isMissing).length
-              const isDragged = draggedKey === keys[index]
+              const isDragged = draggedKey === point.key
               const isTarget =
                 drop && 'index' in drop.target && drop.target.index === index
               const isPointedAt =
                 pointedAt !== undefined && point.products.includes(pointedAt)
               return (
                 <li
-                  key={keys[index]}
+                  key={point.key}
                   className={cn(
                     'absolute size-0',
                     // On top, so that nothing takes the pointer from it.
@@ -243,7 +243,7 @@ export function ImageStage({
                     onClick={(event) => {
                       if (!isHeard(event)) opened.open(index)
                     }}
-                    onKeyDown={(event) => changePoint(event, index)}
+                    onKeyDown={(event) => changePoint(event, point, index)}
                     onKeyUp={() => saveMoved(index)}
                     onBlur={() => saveMoved(index)}
                     className={cn(

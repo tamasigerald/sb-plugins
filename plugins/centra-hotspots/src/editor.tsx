@@ -14,7 +14,7 @@ import { productOf } from 'ui/lib/item-rows'
 import { cn } from 'ui/lib/utils'
 import { nameOf as fileNameOf, WIDEST_EDITOR } from './image-file'
 import { ImagePane } from './image-pane'
-import type { Look } from './look'
+import { type KeyedLook, newKey } from './look'
 import { LookList } from './look-list'
 import { nameOfRow, type ProductRow } from './look-rows'
 import { PointCard } from './point-card'
@@ -45,8 +45,7 @@ export type EditorHandle = {
 
 type Props = {
   ref?: Ref<EditorHandle>
-  look: Look
-  keys: number[]
+  look: KeyedLook
   opened: OpenPoint
   rows: ProductRow[]
   changes: LookChanges
@@ -67,7 +66,6 @@ type Props = {
 export function Editor({
   ref,
   look,
-  keys,
   opened,
   rows,
   changes,
@@ -123,7 +121,7 @@ export function Editor({
   const pointButton = (key: number | undefined) =>
     root.current
       ?.querySelectorAll<HTMLElement>('[data-slot=point]')
-      .item(key === undefined ? -1 : keys.indexOf(key))
+      .item(points.findIndex((point) => point.key === key))
   const focusCard = () => {
     cardTitle.current?.focus({ preventScroll: true })
   }
@@ -180,7 +178,16 @@ export function Editor({
       const to = 'index' in target ? target.index : target.place
       if (from !== undefined) {
         // Its notice says it.
-        flushSync(() => changes.moveToPoint(from, id, nameOf(id), to))
+        flushSync(() => {
+          if (typeof to === 'number') {
+            changes.moveToPoint(from, id, nameOf(id), to)
+            return
+          }
+          const place = { ...to, key: newKey() }
+          changes.moveToPoint(from, id, nameOf(id), place)
+          // The card goes with the last product of its point.
+          if (points[from]?.products.length === 1) opened.start(place)
+        })
         focusLost()
         return
       }
@@ -320,7 +327,6 @@ export function Editor({
             imageRef={image}
             dropRef={stage}
             label={`Image of the look, ${fileNameOf(look.image.filename) ?? 'without a name'}`}
-            keys={keys}
             opened={open}
             pointedAt={pointedAt}
             nameOf={nameOf}

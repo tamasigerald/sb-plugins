@@ -19,7 +19,13 @@ export type Place = { x: number; y: number }
 export type Point = Place & {
   /** IDs in their own order, at least one. Each one is also in the look. */
   products: number[]
+  /**
+   * Which point it is, wherever it goes and whatever it has. Only the plugin
+   * knows it: the story never gets it.
+   */
+  key?: number
 }
+export type KeyedPoint = Point & { key: number }
 
 /**
  * An image and its products, each one once, in the order of the list. ADR 5
@@ -31,6 +37,9 @@ export type Look = {
   products: SavedItem[]
   points: Point[]
 }
+
+/** The look while the plugin is open. */
+export type KeyedLook = Omit<Look, 'points'> & { points: KeyedPoint[] }
 
 /** What a story saves. */
 export type SavedLook = { format: 1 } & Look
@@ -80,6 +89,26 @@ export const toPlace = ({ x, y }: Place): Place => {
 export const isSamePlace = (one: Place, other: Place) =>
   one.x === other.x && one.y === other.y
 
+/** Random, so that a page never gives one that the page before gave. */
+export const newKey = () => Math.random()
+
+/** Gives a key to each point that has none, or that has the one of another. */
+export const withKeys = (look: Look): KeyedLook => {
+  const used = new Set<number>()
+  const points = look.points.map(({ key: known, ...point }) => {
+    const key = known === undefined || used.has(known) ? newKey() : known
+    used.add(key)
+    return { ...point, key }
+  })
+  return { ...look, points }
+}
+
+/** What the story has of it. */
+export const withoutKeys = (look: Look): Look => ({
+  ...look,
+  points: look.points.map(({ key: _, ...point }) => point),
+})
+
 /** Leaves out the points without products, which stand for nothing. */
 const withPoints = (look: Look, points: Point[]): Look => ({
   ...look,
@@ -117,10 +146,16 @@ export const addToPoint = (look: Look, index: number, id: number): Look =>
       )
     : look
 
+/** Where a point is made. It can have its key already, as when its card is open. */
+export type NewPlace = Pick<Point, 'x' | 'y' | 'key'>
+
 /** A new point with its first product, which is added to the list if it isn't there. */
-export const makePoint = (look: Look, place: Place, id: number): Look => ({
+export const makePoint = (look: Look, place: NewPlace, id: number): Look => ({
   ...addToLook(look, id),
-  points: [...look.points, { ...toPlace(place), products: [id] }],
+  points: [
+    ...look.points,
+    { ...toPlace(place), key: place.key, products: [id] },
+  ],
 })
 
 /** Two points never become one, also in the same place. */
@@ -171,7 +206,7 @@ export const moveToPoint = (
   look: Look,
   from: number,
   id: number,
-  to: number | Place,
+  to: number | NewPlace,
 ): Look => {
   if (to === from) return look
   const next =
@@ -189,21 +224,6 @@ export const withImage = (
   image,
   points: points === 'keep' ? look.points : [],
 })
-
-/** Nothing, when no product of the points is in the look any more. */
-export const putPointsBack = (look: Look, points: Point[]) => {
-  const ids = look.products.map(({ id }) => id)
-  const back = withPoints(
-    look,
-    points.map((point) => ({
-      ...point,
-      products: point.products.filter((id) => ids.includes(id)),
-    })),
-  ).points
-  return back.length > 0
-    ? { ...look, points: [...back, ...look.points] }
-    : undefined
-}
 
 /** The IDs of the products that are in none of the points. */
 export const unplacedOf = ({ products, points }: Look) => {

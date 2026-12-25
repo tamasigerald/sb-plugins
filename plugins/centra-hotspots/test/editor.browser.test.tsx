@@ -453,6 +453,38 @@ describe('a product that is dragged from the list', () => {
     expect(saved).not.toHaveBeenCalled()
   })
 
+  it('is the first one of the new point where it is left', async () => {
+    await openReady(WIDE, LOOK)
+    await press(at(50, 80))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    const circle = middleOf(get('[data-slot=new-point] > span'))
+    const to = { x: circle.x - 20, y: circle.y + 15 }
+    await drag(mouse, middleOf(handle('Alder dining')), to)
+    expect(label()?.textContent).toBe('New point')
+    expect(middleOf(get('[data-slot=dropped-point] > span'))).toEqual(circle)
+    await mouse.up(to)
+    await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    expect(lastPoints()).toEqual([
+      ...LOOK.points,
+      { x: expect.closeTo(50, 0), y: expect.closeTo(80, 0), products: [CHAIR] },
+    ])
+    await vi.waitFor(() =>
+      expect(card().textContent).toMatch(/Point 3.*1 product/),
+    )
+    expect(document.querySelector('[data-slot=new-point]')).toBeNull()
+  })
+
+  it('makes another point when it is left far from the new one', async () => {
+    await openReady(WIDE, LOOK)
+    await press(at(50, 80))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    const { x, y } = middleOf(get('[data-slot=new-point] > span'))
+    await dragAndDrop(mouse, middleOf(handle('Alder dining')), { x: x - 30, y })
+    await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(middleOf(point(3)).x).toBeCloseTo(x - 30, 0))
+    expect(document.querySelector('[data-slot=new-point]')).toBeTruthy()
+  })
+
   it('changes nothing on a point that has it already', async () => {
     await openReady(WIDE, LOOK)
     const from = middleOf(handle('Alder extendable'))
@@ -661,6 +693,16 @@ describe('a product that is dragged out of a card', () => {
     )
     expect(card().textContent).toMatch(/Point 2.*1 product/)
     expect(point(2).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('leaves the card open at its point, where another one stays', async () => {
+    await openReady(WIDE, LOOK)
+    await press(at(75, 50))
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await dragAndDrop(mouse, middleOf(inCard('Alder extendable')), at(10, 80))
+    await vi.waitFor(() => expect(point(3)).toBeVisible())
+    expect(card().textContent).toMatch(/Point 2.*1 product/)
+    expect(point(3).getAttribute('aria-expanded')).toBe('false')
   })
 
   it('is only ordered while it is over the card', async () => {

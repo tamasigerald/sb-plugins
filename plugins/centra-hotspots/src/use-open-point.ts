@@ -1,33 +1,41 @@
 import { useState } from 'react'
-import { isSamePlace, type Place, type Point, toPlace } from './look'
+import {
+  type KeyedPoint,
+  type NewPlace,
+  newKey,
+  type Place,
+  toPlace,
+} from './look'
 
-/** A saved point, or the place of a new one, which is saved with its first product. */
-type Open = { key: number } | { draft: Place }
+/** `draft` is the place of a new one, which is saved with its first product. */
+type Open = { key: number; draft?: Place }
 
 /** The point whose card is open. It closes when its point disappears. */
-export const useOpenPoint = (points: Point[], keys: number[]) => {
+export const useOpenPoint = (points: KeyedPoint[]) => {
   const [stored, setOpen] = useState<Open>()
+  const saved = points.findIndex((point) => point.key === stored?.key)
   const now = (): Open | undefined => {
-    if (!stored) return undefined
-    if ('key' in stored) return keys.includes(stored.key) ? stored : undefined
-    const saved = points.findLastIndex((one) => isSamePlace(one, stored.draft))
-    const key = keys[saved]
-    return key === undefined ? stored : { key }
+    if (!stored?.draft) return saved < 0 ? undefined : stored
+    return saved < 0 ? stored : { key: stored.key }
   }
   const open = now()
   if (open !== stored) setOpen(open)
 
-  const key = open && 'key' in open ? open.key : undefined
+  const { key, draft } = open ?? {}
+  const isSaved = key !== undefined && !draft
   return {
-    key,
     /** Of the saved point. */
-    index: key === undefined ? undefined : keys.indexOf(key),
-    draft: open && 'draft' in open ? open.draft : undefined,
+    key: isSaved ? key : undefined,
+    index: isSaved ? saved : undefined,
+    /** With the key that the point will have. */
+    draft: draft && { ...draft, key },
     open: (index: number) => {
-      const key = keys[index]
+      const key = points[index]?.key
       if (key !== undefined) setOpen({ key })
     },
-    start: (place: Place) => setOpen({ draft: toPlace(place) }),
+    /** With a key, it is a point that was there. */
+    start: ({ key = newKey(), ...place }: NewPlace) =>
+      setOpen({ key, draft: toPlace(place) }),
     close: () => setOpen(undefined),
   }
 }

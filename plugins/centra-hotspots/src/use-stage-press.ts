@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react'
 import { drawnAt, type Pixels, PRESS, placeAt, pointsNear } from './geometry'
-import { isSamePlace, type Place, type Point } from './look'
+import { isSamePlace, type KeyedPoint, type Place } from './look'
 import { useEdgeScroll } from './use-edge-scroll'
 import type { OpenPoint } from './use-open-point'
 
@@ -40,8 +40,7 @@ type Props = {
   pane: RefObject<HTMLElement | null>
   scroller: RefObject<HTMLElement | null>
   isEnabled: boolean
-  points: Point[]
-  keys: number[]
+  points: KeyedPoint[]
   opened: OpenPoint
   onMove: (index: number, place: Place) => void
 }
@@ -53,7 +52,6 @@ export const useStagePress = ({
   scroller,
   isEnabled,
   points,
-  keys,
   opened,
   onMove,
 }: Props) => {
@@ -116,7 +114,6 @@ export const useStagePress = ({
         // The open one keeps the pointer, so it can be taken away from others.
         const index = near.find((one) => one === opened.index) ?? near[0]
         const point = index === undefined ? undefined : points[index]
-        const key = index === undefined ? undefined : keys[index]
         const centre = point && drawnAt(point, box)
         press.current = {
           pointer: event.pointerId,
@@ -127,9 +124,9 @@ export const useStagePress = ({
           isDrag: false,
           wasFar: false,
           held:
-            centre && key !== undefined
+            point && centre
               ? {
-                  key,
+                  key: point.key,
                   offset: {
                     x: from.x - box.left - centre.x,
                     y: from.y - box.top - centre.y,
@@ -163,7 +160,7 @@ export const useStagePress = ({
         const place = placeNow(ended)
         end()
         if (isDrag) {
-          const index = held ? keys.indexOf(held.key) : -1
+          const index = points.findIndex(({ key }) => key === held?.key)
           const point = points[index]
           if (point && !isSamePlace(point, place)) onMove(index, place)
           return

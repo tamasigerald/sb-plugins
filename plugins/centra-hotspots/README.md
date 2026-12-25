@@ -82,7 +82,7 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 |---|---|
 | `src/look.ts` | What the story has, checked, and the rules between the products and the points. Every change to a look goes through it |
 | `src/options.ts` | What the installer writes, checked |
-| `src/use-look.ts` | Each change to what the story has, and its undo |
+| `src/use-look.ts` | Each change to what the story has, and its undo. It gives each point a key, which says which one it is and never reaches the story |
 | `src/use-image-choice.ts` | Choosing an image, and the question about the points |
 | `src/image-file.ts`, `src/use-image-file.ts` | The size that an address says, what is loaded, and what happens when it can't be |
 | `src/look-image.tsx` | The image with its points |
@@ -93,7 +93,6 @@ To read a real store, use the plugin in a space: [publish it](../../README.md#tr
 | `src/image-pane.tsx`, `src/use-card-place.ts` | The image with its switch, and where the card of a point goes |
 | `src/image-stage.tsx`, `src/geometry.ts` | The points on the image, and from pixels to percentages and back |
 | `src/use-stage-press.ts`, `src/use-stage-drop.ts` | A press on the image and a point that is dragged, and a product that is dragged over it |
-| `src/use-point-keys.ts` | Which point is which after a change, since the story doesn't say it |
 | `src/removed.ts` | What an undo puts back |
 | `demo/` | The page `demo.html`, with its states |
 | `src/demo/look.ts` | The invented look. Its products are the ones of `packages/ui/demo/src/catalogue.ts` |

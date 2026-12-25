@@ -64,26 +64,48 @@ type Options<Content, Change extends Content, Removed extends object> = {
   noticeOf: (one: Removed) => Notice
   /**
    * The content with what was removed, or nothing when it has no place there. Its
-   * "Undo" then goes away.
+   * "Undo" then goes away. It also gets all that can still come back.
    */
-  putBack: (now: Content, one: Removed) => Change | undefined
+  putBack: (
+    now: Content,
+    one: Removed,
+    removed: readonly Removed[],
+  ) => Change | undefined
+  /**
+   * For a content that has more here than in the story: only what the story has.
+   * `setContent` still gets all of it.
+   */
+  toStory?: (content: Content) => unknown
+  /**
+   * Gives the first content what the page before knew of it and the story doesn't
+   * have. Any plugin can write there.
+   */
+  resume?: (content: Content, before: unknown) => Content
 }
 
 type Offered<Removed> = Removed & { until: number }
 
-/** What the page before removed, while the story still has what that left. */
-const removedByPrevious = <Removed extends object>(
-  saved: unknown,
-  readRemoved: (value: unknown) => Removed | undefined,
-): Offered<Removed>[] => {
+/** The first content, and what the page before removed if this is what that left. */
+const startOf = <Content, Removed extends object>(
+  stored: Content,
+  {
+    readRemoved,
+    resume,
+  }: Pick<Options<Content, Content, Removed>, 'readRemoved' | 'resume'>,
+): { content: Content; removed: Offered<Removed>[] } => {
   const { after, removed } = Object(leftByPrevious(PREVIOUS))
-  if (!Array.isArray(removed) || !isSame(after, saved)) return []
-  return removed.flatMap((value) => {
-    const { until } = Object(value)
-    const left = until - Date.now()
-    const one = left > 0 && left <= UNDO_TIME ? readRemoved(value) : undefined
-    return one ? { ...one, until } : []
-  })
+  const content = resume ? resume(stored, after) : stored
+  if (!Array.isArray(removed) || !isSame(after, content))
+    return { content, removed: [] }
+  return {
+    content,
+    removed: removed.flatMap((value) => {
+      const { until } = Object(value)
+      const left = until - Date.now()
+      const one = left > 0 && left <= UNDO_TIME ? readRemoved(value) : undefined
+      return one ? { ...one, until } : []
+    }),
+  }
 }
 
 /**
@@ -101,14 +123,12 @@ export const useSavedContent = <
 ) => {
   const { content, read, language } = options
   const stored = useMemo(() => read(content), [read, content])
-  const [saved, setSaved] = useState(stored)
+  const [start] = useState(() => startOf(stored, options))
+  const [saved, setSaved] = useState(start.content)
   const latest = useRef(saved)
-  const [before] = useState(() =>
-    removedByPrevious(stored, options.readRemoved),
-  )
-  const removed = useRef(before)
+  const removed = useRef(start.removed)
   /** Whether a notice has been here, which needs its own place in a field. */
-  const [hasNotices, setHasNotices] = useState(before.length > 0)
+  const [hasNotices, setHasNotices] = useState(start.removed.length > 0)
   /** The newest save, until Storyblok answers it. */
   const unanswered = useRef<Promise<unknown>>(undefined)
   const shownLanguage = useRef(language)
@@ -140,7 +160,9 @@ export const useSavedContent = <
     if (isOtherLanguage) unanswered.current = undefined
     // Until then, what comes is older than what is here, and is replaced.
     if (unanswered.current) return
-    if (!isOtherLanguage && isSame(stored, latest.current)) return
+    const { toStory = (one: Content) => one } = latestOptions.current
+    const isKnown = isSame(toStory(stored), toStory(latest.current))
+    if (!isOtherLanguage && isKnown) return
     show(stored)
     // An "Undo" is for the content that it was made for.
     forget(() => true)
@@ -152,7 +174,7 @@ export const useSavedContent = <
     const next = beforeSave ? beforeSave(change) : change
     show(next)
     // An "Undo" that could only do nothing isn't offered.
-    forget((one) => putBack(next, one) === undefined)
+    forget((one) => putBack(next, one, removed.current) === undefined)
     leaveRemoved()
     const answer = setContent(next)
     unanswered.current = answer
@@ -165,7 +187,7 @@ export const useSavedContent = <
   const undo = (one: Offered<Removed>) => {
     if (!removed.current.includes(one)) return
     const { putBack, noticeOf } = latestOptions.current
-    const next = putBack(latest.current, one)
+    const next = putBack(latest.current, one, removed.current)
     if (next === undefined) return
     removed.current = removed.current.filter((other) => other !== one)
     save(next)

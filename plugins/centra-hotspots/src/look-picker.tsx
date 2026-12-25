@@ -7,7 +7,7 @@ import { FACTS } from 'ui/lib/item-types'
 import { limitOf } from 'ui/lib/limits'
 import type { AskProxy } from 'ui/lib/proxy'
 import type { LookChanges } from './editor'
-import type { Look } from './look'
+import type { KeyedLook } from './look'
 import { nameOfRow, type ProductRow } from './look-rows'
 import type { Options } from './options'
 import { fullText, isFull } from './summary'
@@ -23,7 +23,7 @@ type Props = {
   ask: AskProxy
   catalogue: Catalogue
   options: Pick<Options, 'show' | 'priceList' | 'max'>
-  look: Look
+  look: KeyedLook
   rows: ProductRow[]
   /** The point to pick for. Without it, it is the look. */
   opened?: OpenPoint

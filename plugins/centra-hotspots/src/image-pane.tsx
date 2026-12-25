@@ -3,7 +3,7 @@ import { ToggleGroup, ToggleGroupItem } from 'ui/components/toggle-group'
 import { MapPinIcon, Rows3Icon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
 import { ImageStage } from './image-stage'
-import type { Look, View } from './look'
+import type { KeyedLook, View } from './look'
 import { imageTextOf } from './summary'
 import { useCardPlace } from './use-card-place'
 import type { ImageFile } from './use-image-file'
@@ -25,7 +25,7 @@ type Props = Omit<
   | 'cardRef'
   | 'onDrag'
 > & {
-  look: Look
+  look: KeyedLook
   file: ImageFile
   /** Not when the installer fixed the view. */
   onView?: (view: View) => void
