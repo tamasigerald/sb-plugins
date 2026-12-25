@@ -513,6 +513,25 @@ describe('the products', () => {
     expect(screen.getByText('4 products, 2 unplaced')).toBeVisible()
   })
 
+  it.each<[string, Record<string, string>, () => void]>([
+    [
+      'a broken image',
+      {},
+      () => {
+        fireEvent.error(image())
+        fireEvent.error(image())
+      },
+    ],
+    ['a wrong option', { view: 'grid' }, () => {}],
+  ])('are still counted as missing with %s', async (_, options, breakIt) => {
+    serve()
+    const content = { ...LOOK, products: [...LOOK.products, { id: 104 }] }
+    open({ content, options })
+    breakIt()
+    await says('4 products, 2 unplaced, 1 missing')
+    expect(screen.queryByText(/^1 missing/)).toBeNull()
+  })
+
   it.each([
     [[101, 102], 'Only 1 product is allowed. Remove 1.'],
     [[101, 104], 'Remove 1. 1 missing, maybe inactive or not sold here.'],

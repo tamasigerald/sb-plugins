@@ -133,6 +133,7 @@ describe.each([260, 289, 335, 410])('in %i px', (width) => {
           .slice(1)
           .map(({ id }) => ({ x: 50, y: 50, products: [id] })),
       }
+      const twenty: Look = { ...many, products: many.products.slice(0, 20) }
       const usual = await heightOf({})
       const states: Partial<FieldProps>[] = [
         { look: { ...DEMO_LOOK, view: 'list' } },
@@ -144,6 +145,9 @@ describe.each([260, 289, 335, 410])('in %i px', (width) => {
         { max: 1 },
         { missing: 20, look: many, max: 100 },
         { isRefused: true },
+        { isRefused: true, missing: 20, look: twenty },
+        // With the mark of QA next to it, only up to 99 of each fit.
+        ...(isQa ? [] : [{ isRefused: true, missing: 120, look: many }]),
         { asked: DEMO_LOOK.image },
         ...Object.values(PROXY_PROBLEMS).map((proxyProblem) => ({
           proxyProblem,
@@ -180,6 +184,17 @@ describe.each([260, 289, 335, 410])('in %i px', (width) => {
     }
     expect([...heights]).toEqual([86])
   })
+})
+
+it.each<[string, number, Partial<FieldProps>, string]>([
+  ['small in a narrow column', 289, { isRefused: true, missing: 1 }, '12px'],
+  ['usual in a wide one', 335, { isRefused: true, missing: 1 }, '14px'],
+  ['usual when the text has the missing ones', 289, { missing: 1 }, '14px'],
+  ['usual when none is missing', 289, { isRefused: true }, '14px'],
+])('the size of the counts is %s', async (_, width, props, size) => {
+  await showField(width, props)
+  const counts = page.getByText(/^4 products, 1 unplaced/).element()
+  expect(getComputedStyle(counts).fontSize).toBe(size)
 })
 
 describe('the place of the image', () => {

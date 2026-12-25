@@ -34,7 +34,14 @@ export const summaryOf = (
     missing,
     max,
     hasError,
-  }: { missing: number; max?: number; hasError: boolean },
+    isCovered,
+  }: {
+    missing: number
+    max?: number
+    hasError: boolean
+    /** Whether another error takes the place of the text that has the missing ones. */
+    isCovered: boolean
+  },
 ) => {
   const count = look.products.length
   if (count === 0) {
@@ -48,8 +55,13 @@ export const summaryOf = (
   const counted = countText(count, 'product')
   const limit = limitOf(count, 'product', { max })
   const missed = missing > 0 ? missingText(missing, limit) : undefined
+  const counts = [
+    counted,
+    unplaced > 0 && `${unplaced} unplaced`,
+    isCovered && missing > 0 && `${missing} missing`,
+  ]
   return {
-    title: unplaced > 0 ? `${counted}, ${unplaced} unplaced` : counted,
+    title: counts.filter(Boolean).join(', '),
     description: missed ?? viewText(look, unplaced),
     problem: limit && (missed ?? limit.text),
     action: 'Edit look',

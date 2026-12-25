@@ -165,13 +165,14 @@ function Summary({
 }: SummaryProps) {
   const id = useId()
   const hasError = (problem ?? proxyProblem) !== undefined
-  const summary = summaryOf(look, { missing, max, hasError })
-  const error =
+  const otherError =
     (isRefused ? NOT_AN_IMAGE : undefined) ??
     problem ??
     proxyProblem ??
-    (isBroken ? BROKEN_IMAGE : undefined) ??
-    summary.problem
+    (isBroken ? BROKEN_IMAGE : undefined)
+  const isCovered = otherError !== undefined
+  const summary = summaryOf(look, { missing, max, hasError, isCovered })
+  const error = otherError ?? summary.problem
   const canRetry = !problem && proxyProblem !== undefined
   const retry = isTrying ? 'Trying…' : 'Try again'
   return (
@@ -179,7 +180,13 @@ function Summary({
       <div className="flex items-center gap-2">
         <p
           id={`${id}-title`}
-          className="font-medium tabular-nums"
+          className={cn(
+            'font-medium tabular-nums',
+            // Three counts have to fit in one line of a narrow column, so that nothing moves.
+            isCovered &&
+              missing > 0 &&
+              'text-xs/5 tracking-tight @min-[305px]:text-sm/5 @min-[305px]:tracking-normal',
+          )}
         >
           {summary.title}
         </p>

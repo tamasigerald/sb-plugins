@@ -48,7 +48,7 @@ Options are part of the block's schema, and everyone who can read the schema can
 
 - **The image** comes from Storyblok's assets. Another kind of file is refused. The field loads a smaller copy from Storyblok's image service, and saves the address of the file.
 - **Changing the image** keeps the products. When there are points, the field shows them on the new image and asks whether to keep them. Nothing is saved until the editor answers, and removing them can be undone for 6 seconds, also after the modal opens or closes.
-- **The counts** are there at once: the products, how many are unplaced when the store shows the points, and then how many Centra no longer returns. A missing one stays until an editor removes it.
+- **The counts** are there at once: the products, how many are unplaced when the store shows the points, and then how many Centra no longer returns. An error doesn't hide any of them. A missing one stays until an editor removes it.
 - **An image that can't be loaded** leaves its place, its points and the counts as they are.
 - **An error of the proxy or a wrong option** closes the editor of the look, and the image can still be changed.
 
