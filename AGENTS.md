@@ -25,6 +25,8 @@ Run them at the root. CI runs all of them on every pull request, and a pull requ
 | `bun run size` | After a build: each compiled plugin is one file, below the size limit in `scripts/plugin-size.ts` |
 | `bun run audit` | Known high or critical vulnerabilities in the dependencies that are shipped, not in the development ones |
 
+When GitHub can't start CI, such as when the account has no minutes left, run `bun run ci:local`. It runs the same checks as CI, and commitlint on the commits and on the title of the open pull request. It checks the last commit merged with `main`, in a temporary copy, so commit first. It uses this computer's system, Node and bun, not GitHub's Ubuntu, and GitHub doesn't show its result.
+
 `bun run deploy <plugin>` isn't a check: it publishes a plugin to the maintainer's Storyblok account. See "Publishing a plugin to Storyblok" below.
 
 For one piece, run its own `typecheck`, `test` and `build` in its folder. A starter is outside the workspace: of these commands, only `bun run lint` covers it.
