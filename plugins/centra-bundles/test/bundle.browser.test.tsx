@@ -194,6 +194,128 @@ describe.each<[string, Size, boolean]>([
   )
 })
 
+describe('the buttons over the products', () => {
+  const NAME = 'Reset to Centra’s order'
+  const parts = () => {
+    const reset = page.getByRole('button', { name: NAME, exact: true })
+    return {
+      view: boxOf(get('[data-slot=toggle-group]')),
+      reset: boxOf(reset.element()),
+      /** The part of its text that only a screen reader has on a phone. */
+      rest: boxOf(reset.element().querySelector('span span') as Element),
+      header: get('h2').parentElement?.parentElement as HTMLElement,
+    }
+  }
+  afterEach(() => setTouch(false))
+
+  it.each([325, 352, 390, 399])(
+    'are in one line in a modal of %s px, where one says less',
+    async (width) => {
+      await setTouch(true)
+      await openStory([width, 612], { saved: ordered() })
+      await openBundle()
+      // Also before the products are there.
+      const { view, reset, rest, header } = parts()
+      expect(reset.top).toBeLessThan(view.bottom)
+      expect(reset.top + reset.height / 2).toBe(view.top + view.height / 2)
+      expect(reset.height).toBeGreaterThanOrEqual(44)
+      for (const one of document.querySelectorAll(
+        '[data-slot=toggle-group-item]',
+      )) {
+        expect(boxOf(one).height).toBeGreaterThanOrEqual(44)
+      }
+      expect(rest.width).toBeLessThanOrEqual(1)
+      expect(header.scrollWidth).toBe(header.clientWidth)
+    },
+  )
+
+  it.each<[string, number, boolean]>([
+    ['of 270 px, in a line of its own', 270, true],
+    ['of 400 px', 400, true],
+    ['of 400 px, with a mouse', 400, false],
+    ['of 448 px', 448, true],
+    ['of 617 px, in the line of the name', 617, true],
+    ['of 780 px', 780, false],
+    ['of 1230 px', 1230, false],
+  ])('say all of it in a modal %s', async (_, width, isTouch) => {
+    await setTouch(isTouch)
+    await openStory([width, 612], { saved: ordered() })
+    await openBundle()
+    const { view, reset, rest, header } = parts()
+    expect(rest.width).toBeGreaterThan(80)
+    expect(reset.right).toBeLessThanOrEqual(width - 16)
+    expect(header.scrollWidth).toBe(header.clientWidth)
+    if (width === 270) expect(reset.top).toBeGreaterThanOrEqual(view.bottom)
+    if (width === 400 || width === 448)
+      expect(reset.top).toBeLessThan(view.bottom)
+    if (width === 617) expect(header.offsetHeight).toBeLessThan(80)
+  })
+
+  it('leave more of the line to the name where both panes are seen', async () => {
+    await openStory([900, 612], { saved: ordered() })
+    await openBundle()
+    const { view, reset } = parts()
+    expect(reset.top).toBeGreaterThanOrEqual(view.bottom)
+  })
+
+  it('scroll with the hidden part of their text in a low modal', async () => {
+    await setTouch(true)
+    await openStory([352, 300], { saved: ordered() })
+    await openBundle()
+    await expect.element(section(1)).toBeVisible()
+    const { header } = parts()
+    const distance = () => parts().rest.top - parts().reset.top
+    const before = distance()
+    const pane = header.parentElement as HTMLElement
+    pane.scrollTop = 40
+    expect(pane.scrollTop).toBe(40)
+    expect(distance()).toBe(before)
+  })
+
+  it('say all of it for a bundle that became fixed, which has no views', async () => {
+    await openStory([352, 612], {
+      saved: ordered(),
+      ask: async (path) =>
+        JSON.parse(
+          JSON.stringify(await demoProxy(path)).replaceAll(
+            '"flexible"',
+            '"fixed"',
+          ),
+        ),
+    })
+    await openBundle()
+    const reset = page.getByRole('button', { name: NAME, exact: true })
+    expect(boxOf(reset.element()).width).toBeGreaterThan(150)
+  })
+})
+
+describe.each([
+  ['light', false, 'rgb(221, 227, 238)'],
+  ['light', true, 'rgb(221, 227, 238)'],
+  ['dark', false, 'rgb(255, 255, 255)'],
+  ['dark', true, 'rgb(255, 255, 255)'],
+])('in the %s theme, with touch %s', (theme, isTouch, border) => {
+  beforeEach(() => setTouch(isTouch))
+  afterEach(() => setTouch(false))
+
+  it.each(['Rows', 'Pictures'])(
+    'every number has the border of a form field, as %s',
+    async (view) => {
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+      await openStory([1230, 700], { saved: ordered() })
+      await expect.element(section(3)).toBeVisible()
+      await press(view)
+      await expect.poll(isStill).toBe(true)
+      const numbers = document.querySelectorAll('[aria-label^="Position of"]')
+      expect(numbers).toHaveLength(18)
+      for (const number of numbers) {
+        const { borderTopColor, borderTopWidth } = getComputedStyle(number)
+        expect([borderTopColor, borderTopWidth]).toEqual([border, '1px'])
+      }
+    },
+  )
+})
+
 it('asks for a bundle only when it is opened, where one pane fits', async () => {
   const asked: string[] = []
   await openStory([352, 612], {
@@ -251,6 +373,27 @@ it('scrolls the title and the buttons away on a phone on its side', async () => 
   const header = boxOf(get('[data-slot=section-header]'))
   expect(header.top).toBe(top)
   expect(boxOf(second as Element).top).toBeGreaterThanOrEqual(header.bottom - 1)
+  await setTouch(false)
+})
+
+it.each<[string, Size, string | RegExp]>([
+  ['the button, on a phone of 320 px', [270, 466], 'Try again'],
+  ['what happened, on a phone on its side', [794, 288], /^No proxy answers/],
+])('shows an error without scrolling: %s', async (_, size, text) => {
+  await setTouch(true)
+  await openStory(size, {
+    saved: ordered(),
+    ask: withBundle(() => {
+      throw new ProxyFailure('down')
+    }),
+  })
+  await openBundle()
+  const seen = page.getByText(text)
+  await expect.element(seen).toBeVisible()
+  const { top, height } = boxOf(seen.element())
+  // On its side, the first of its lines.
+  const end = text === 'Try again' ? top + height : top + 20
+  expect(end).toBeLessThanOrEqual(boxOf(get('footer')).top)
   await setTouch(false)
 })
 
@@ -485,6 +628,26 @@ it.each(['Rows', 'Pictures'])(
     }
   },
 )
+
+it('shows the whole outline of a number, over the picture next to it', async () => {
+  await setTouch(true)
+  await openStory([270, 518], { saved: ordered() })
+  await openBundle()
+  await expect.element(section(1)).toBeVisible()
+  const number = at(1, 0).querySelector('input') as HTMLElement
+  const other = at(1, 1).querySelector('input') as HTMLElement
+  number.focus()
+  const { zIndex, position } = getComputedStyle(number)
+  expect([zIndex, position]).toEqual(['1', 'relative'])
+  expect(getComputedStyle(other).zIndex).toBe('auto')
+  // And still goes under the name of the section.
+  const list = section(1).element().parentElement as HTMLElement
+  list.scrollTop = boxOf(number).top - boxOf(list).top
+  const header = middleOf(get('[data-slot=section-header]'))
+  const over = document.elementFromPoint(middleOf(number).x, header.y)
+  expect(over?.closest('[data-slot=section-header]')).not.toBeNull()
+  await setTouch(false)
+})
 
 it.each<[string, number]>([
   ['Rows', 500],

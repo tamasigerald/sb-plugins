@@ -68,7 +68,7 @@ function ProductCard({
         </span>
         <span className="sr-only">, {placeIn(position, total)}</span>
       </button>
-      <SortablePosition className="absolute top-2 left-2 h-7 w-9 rounded-lg bg-background font-medium text-foreground text-xs *:border-input pointer-coarse:size-11" />
+      <SortablePosition className="absolute top-2 left-2 h-7 w-9 rounded-lg bg-background font-medium text-foreground text-xs pointer-coarse:size-11" />
       {children && <div className="grid px-1.5 pb-1.5">{children}</div>}
     </>
   )
