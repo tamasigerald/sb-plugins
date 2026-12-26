@@ -255,7 +255,7 @@ export function BundlePane({
                 fill their line, or there are none, it does. */}
             <span className="relative">
               Reset{' '}
-              <span className={cn(isFlexible && '@xs:@max-md:sr-only')}>
+              <span className={cn(isFlexible && '@xs:@max-[25rem]:sr-only')}>
                 to Centra’s order
               </span>
             </span>

@@ -208,7 +208,7 @@ describe('the buttons over the products', () => {
   }
   afterEach(() => setTouch(false))
 
-  it.each([325, 352, 390])(
+  it.each([325, 352, 390, 399])(
     'are in one line in a modal of %s px, where one says less',
     async (width) => {
       await setTouch(true)
@@ -231,6 +231,8 @@ describe('the buttons over the products', () => {
 
   it.each<[string, number, boolean]>([
     ['of 270 px, in a line of its own', 270, true],
+    ['of 400 px', 400, true],
+    ['of 400 px, with a mouse', 400, false],
     ['of 448 px', 448, true],
     ['of 617 px, in the line of the name', 617, true],
     ['of 780 px', 780, false],
@@ -244,7 +246,8 @@ describe('the buttons over the products', () => {
     expect(reset.right).toBeLessThanOrEqual(width - 16)
     expect(header.scrollWidth).toBe(header.clientWidth)
     if (width === 270) expect(reset.top).toBeGreaterThanOrEqual(view.bottom)
-    if (width === 448) expect(reset.top).toBeLessThan(view.bottom)
+    if (width === 400 || width === 448)
+      expect(reset.top).toBeLessThan(view.bottom)
     if (width === 617) expect(header.offsetHeight).toBeLessThan(80)
   })
 
