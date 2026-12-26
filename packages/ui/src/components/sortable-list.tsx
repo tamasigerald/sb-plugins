@@ -268,6 +268,8 @@ function SortableList<Item extends { id: Id }>({
         ref={list}
         {...props}
         className={cn(
+          // What is over its neighbour stays under the name of the section.
+          'isolate',
           isOutside &&
             '[&>[data-dnd-dragging]]:opacity-0 [&>[data-dnd-placeholder]]:visible!',
           props.className,
@@ -435,7 +437,8 @@ function SortablePosition({ className }: { className?: string }) {
           event.preventDefault()
           setTyped(null)
         }}
-        className="size-full rounded-lg border border-input bg-transparent text-center tabular-nums focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring pointer-coarse:text-base"
+        // Over the picture next to it, which would hide a part of the outline.
+        className="relative size-full rounded-lg border focus:z-1 border-input bg-transparent text-center tabular-nums focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring pointer-coarse:text-base"
       />
     </form>
   )

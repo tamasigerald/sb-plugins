@@ -74,7 +74,8 @@ function Toaster(props: ToasterProps) {
       toastOptions={{
         duration: 6000,
         classNames: {
-          actionButton: 'pointer-coarse:h-11! pointer-coarse:px-4!',
+          // The size and the corners of a `Button`.
+          actionButton: 'h-8! rounded-lg! px-4! pointer-coarse:h-11!',
         },
       }}
       {...props}

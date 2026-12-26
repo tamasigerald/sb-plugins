@@ -130,6 +130,14 @@ it.each([
   },
 )
 
+it('has a button like any other one', async () => {
+  await showUndo()
+  const { height, paddingLeft, borderRadius } = getComputedStyle(
+    button('Undo').element(),
+  )
+  expect([height, paddingLeft, borderRadius]).toEqual(['32px', '16px', '8px'])
+})
+
 it('gives the focus back when the notice is pressed while it goes away', async () => {
   await showUndo()
   toast.dismiss(idOf('Removed'))

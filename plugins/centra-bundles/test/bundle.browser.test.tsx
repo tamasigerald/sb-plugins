@@ -350,6 +350,27 @@ it('scrolls the title and the buttons away on a phone on its side', async () => 
   await setTouch(false)
 })
 
+it.each<[string, Size, string | RegExp]>([
+  ['the button, on a phone of 320 px', [270, 466], 'Try again'],
+  ['what happened, on a phone on its side', [794, 288], /^No proxy answers/],
+])('shows an error without scrolling: %s', async (_, size, text) => {
+  await setTouch(true)
+  await openStory(size, {
+    saved: ordered(),
+    ask: withBundle(() => {
+      throw new ProxyFailure('down')
+    }),
+  })
+  await openBundle()
+  const seen = page.getByText(text)
+  await expect.element(seen).toBeVisible()
+  const { top, height } = boxOf(seen.element())
+  // On its side, the first of its lines.
+  const end = text === 'Try again' ? top + height : top + 20
+  expect(end).toBeLessThanOrEqual(boxOf(get('footer')).top)
+  await setTouch(false)
+})
+
 describe('moving a product', () => {
   /** One frame after the list, the drag library adds what a screen reader hears. */
   const ready = () =>
@@ -581,6 +602,26 @@ it.each(['Rows', 'Pictures'])(
     }
   },
 )
+
+it('shows the whole outline of a number, over the picture next to it', async () => {
+  await setTouch(true)
+  await openStory([270, 518], { saved: ordered() })
+  await openBundle()
+  await expect.element(section(1)).toBeVisible()
+  const number = at(1, 0).querySelector('input') as HTMLElement
+  const other = at(1, 1).querySelector('input') as HTMLElement
+  number.focus()
+  const { zIndex, position } = getComputedStyle(number)
+  expect([zIndex, position]).toEqual(['1', 'relative'])
+  expect(getComputedStyle(other).zIndex).toBe('auto')
+  // And still goes under the name of the section.
+  const list = section(1).element().parentElement as HTMLElement
+  list.scrollTop = boxOf(number).top - boxOf(list).top
+  const header = middleOf(get('[data-slot=section-header]'))
+  const over = document.elementFromPoint(middleOf(number).x, header.y)
+  expect(over?.closest('[data-slot=section-header]')).not.toBeNull()
+  await setTouch(false)
+})
 
 it.each<[string, number]>([
   ['Rows', 500],
