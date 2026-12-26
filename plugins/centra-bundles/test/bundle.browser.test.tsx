@@ -232,6 +232,7 @@ describe('the buttons over the products', () => {
   it.each<[string, number, boolean]>([
     ['of 270 px, in a line of its own', 270, true],
     ['of 448 px', 448, true],
+    ['of 617 px, in the line of the name', 617, true],
     ['of 780 px', 780, false],
     ['of 1230 px', 1230, false],
   ])('say all of it in a modal %s', async (_, width, isTouch) => {
@@ -244,6 +245,7 @@ describe('the buttons over the products', () => {
     expect(header.scrollWidth).toBe(header.clientWidth)
     if (width === 270) expect(reset.top).toBeGreaterThanOrEqual(view.bottom)
     if (width === 448) expect(reset.top).toBeLessThan(view.bottom)
+    if (width === 617) expect(header.offsetHeight).toBeLessThan(80)
   })
 
   it('say all of it for a bundle that became fixed, which has no views', async () => {

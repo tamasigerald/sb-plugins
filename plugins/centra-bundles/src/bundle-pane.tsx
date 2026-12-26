@@ -212,7 +212,7 @@ export function BundlePane({
         >
           <ArrowLeftIcon />
         </Button>
-        <div className="min-w-32 flex-1 @sm:min-w-48">
+        <div className="min-w-32 flex-1 @sm:min-w-48 @lg:@max-3xl:min-w-32">
           <h2
             ref={titleRef}
             tabIndex={-1}
