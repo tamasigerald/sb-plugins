@@ -234,17 +234,16 @@ describe('with several fields', () => {
     ],
   }
   /** As the README says. */
-  const orderWith = (...fields: unknown[]) =>
-    fields
-      .reduce<typeof SECTIONS>(
-        (sections, orders) => orderSections(orders, 501, sections),
-        SECTIONS,
-      )[0]
-      ?.items.map(({ id }) => id)
+  const orderWith = (first: unknown, last: unknown) => {
+    const sections = orderSections(first, 501, SECTIONS)
+    return orderSections(last, 501, sections)[0]?.items.map(({ id }) => id)
+  }
 
   it('one that doesn’t have the bundle changes nothing', () => {
     const other = { format: 1, bundles: [general.bundles[1]] }
-    expect(orderWith(general, other, undefined)).toEqual([102, 103, 101])
+    expect(orderWith(general, other)).toEqual([102, 103, 101])
+    expect(orderWith(general, undefined)).toEqual([102, 103, 101])
+    expect(orderWith(other, general)).toEqual([102, 103, 101])
   })
 
   it('the last one that has it wins, and the rest follows as before it', () => {

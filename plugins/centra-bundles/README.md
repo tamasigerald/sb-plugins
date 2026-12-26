@@ -207,10 +207,9 @@ A product that Centra doesn't describe in `sectionProducts` is skipped.
 The function reads one field, so the store chooses which one. If each story has the orders of its own page, give it the field of the story that is shown. To use several at the same time, apply them one after the other:
 
 ```ts
-const sections = [general, campaign].reduce(
-  (sections, orders) => orderSections(orders, item.id, sections),
-  item.bundle?.sections ?? [],
-)
+const centras = item.bundle?.sections ?? []
+const general = orderSections(settings.bundle_orders, item.id, centras)
+const sections = orderSections(campaign.bundle_orders, item.id, general)
 ```
 
 A field that doesn't have the bundle changes nothing. **When two fields order the same bundle, the last one decides,** and the products that it doesn't have follow in the order of the one before. The plugin sees only its own field, so it doesn't warn the editor.
