@@ -1114,6 +1114,7 @@ describe('the switch of the view on a phone', () => {
       const header = control().parentElement as HTMLElement
       if (width < 320) {
         expect(line.height).toBe(16)
+        expect(line.width).toBe(width - 32)
         expect(line.top).toBeGreaterThanOrEqual(boxOf(control()).bottom)
         expect(boxOf(header).height).toBe(85)
       } else {
@@ -1121,6 +1122,14 @@ describe('the switch of the view on a phone', () => {
       }
     },
   )
+
+  it('keeps the text next to the title in 270 px, also without the switch', async () => {
+    await openReady([270, 612], manyOf(2), { options: { view: 'points' } })
+    await showImage()
+    const title = page.getByRole('heading', { name: '2 points' }).element()
+    const text = page.getByText(/Press the image to add a point/).element()
+    expect(boxOf(text).top - boxOf(title).bottom).toBe(4)
+  })
 })
 
 describe('a notice over the sheet of a point', () => {
@@ -1166,6 +1175,7 @@ describe('a notice over the sheet of a point', () => {
     const box = boxOf(add())
     expect(box.top).toBeGreaterThanOrEqual(boxOf(sheet()).top)
     expect(box.bottom).toBeLessThanOrEqual(boxOf(notice()).top)
+    expect(boxOf(sheet()).bottom - box.bottom).toBeCloseTo(isTouch ? 64 : 72, 0)
     // Its lowest part is what a notice covers first.
     const place = { x: middleOf(add()).x, y: box.bottom - 2 }
     if (isTouch) {
@@ -1219,18 +1229,8 @@ describe('a notice over the sheet of a point', () => {
       while (document.activeElement !== add()) {
         await userEvent.tab()
         const now = document.activeElement as HTMLElement
-        const [box, view] = [boxOf(now), boxOf(sheet())]
+        const view = boxOf(sheet())
         const name = now.ariaLabel ?? now.dataset.choice ?? 'the button'
-        console.log(
-          JSON.stringify([
-            size,
-            view.top,
-            view.bottom,
-            box.top,
-            box.bottom,
-            name,
-          ]),
-        )
         const middle = middleOf(now).y
         expect(middle, name).toBeGreaterThanOrEqual(view.top)
         expect(middle, name).toBeLessThanOrEqual(view.bottom)
