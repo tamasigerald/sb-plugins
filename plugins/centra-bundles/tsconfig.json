@@ -10,5 +10,5 @@
       "sb-centra-proxy": ["../../packages/sb-centra-proxy/src/index.ts"]
     }
   },
-  "include": ["src", "test", "*.config.ts"]
+  "include": ["src", "store", "test", "*.config.ts"]
 }
