@@ -11,19 +11,22 @@ import {
   createStorefrontCatalogue,
   type Section,
 } from 'sb-centra-client'
+import { createRequest as createCheckoutRequest } from '../../../packages/sb-centra-client/src/checkout/request.ts'
+import { TypedDocumentString } from '../../../packages/sb-centra-client/src/storefront/generated/graphql.ts'
+import { createRequest as createStorefrontRequest } from '../../../packages/sb-centra-client/src/storefront/request.ts'
 import { itemsOf } from '../src/bundle-items'
-import { readSavedOrders } from '../src/saved-orders'
+import { readSavedOrders, type SectionOrder } from '../src/saved-orders'
 import { sectionsOf } from '../store/checkout'
 import { orderSections } from '../store/order-sections'
 
-/** The IDs of each section and of its products. */
-type Order = { id: number; products: number[] }[]
 type Bundle = { id: number; sections: Section[] }
+/** What is wrong with a bundle. The text has nothing of the store, so the ID is apart. */
+type Problem = { id: number; problem: string }
 type Api = {
   name: string
   catalogue: Catalogue
   /** Asks for a bundle as the README says. Returns what the store shows with a field. */
-  read: (id: number) => Promise<(saved: unknown) => Order>
+  read: (id: number) => Promise<(saved: unknown) => SectionOrder[]>
 }
 type Connection = { endpoint: string; token: string }
 
@@ -46,84 +49,73 @@ export const readConnection = (
   if (url?.protocol !== 'https:') {
     throw new CheckError(`${prefix}_ENDPOINT must start with https://`)
   }
-  if (!/qa([.-]|$)/.test(url.hostname)) {
+  // Production is at centra.com, whatever the name of the store.
+  const { hostname } = url
+  if (!/qa[.-]/.test(hostname) || /(^|\.)centra\.com$/.test(hostname)) {
     throw new CheckError(
-      `${prefix}_ENDPOINT isn't an address of QA: no part of its host ends in "qa"`,
+      `${prefix}_ENDPOINT isn't an address of QA, such as one at centraqa.com`,
     )
   }
   return { endpoint, token }
 }
 
-/** Never says what Centra answered, because it can repeat the token. */
-const post = async (
-  url: string,
-  { token }: Connection,
-  body: object,
-  headers?: Record<string, string>,
-) => {
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...headers,
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      redirect: 'error',
-      signal: AbortSignal.timeout(10_000),
-    })
-    if (response.ok) return await response.json()
-  } catch {
-    // The same as an answer that isn't right.
-  }
-  throw new CheckError('Centra refused the request of the README')
+const README = join(import.meta.dirname, '../README.md')
+const readQuery = () => {
+  const query = /```graphql\n(.+?)```/s.exec(readFileSync(README, 'utf8'))?.[1]
+  if (!query) throw new CheckError('The README has no query')
+  return query
 }
 
-const README = join(import.meta.dirname, '../README.md')
-const readQuery = () =>
-  /```graphql\n(.+?)```/s.exec(readFileSync(README, 'utf8'))?.[1]
+export const storefront = (connection: Connection): Api => {
+  const request = createStorefrontRequest(connection)
+  const query = new TypedDocumentString<
+    {
+      displayItem: {
+        id: number
+        bundle: { sections: { id: number; items: { id: number }[] }[] } | null
+      } | null
+    },
+    { id: number }
+  >(readQuery())
+  return {
+    name: 'Storefront API',
+    catalogue: createStorefrontCatalogue(connection),
+    read: async (id) => {
+      const { displayItem: item } = await request(query, { id })
+      const sections = item?.bundle?.sections
+      if (!sections)
+        throw new CheckError('the request of the README has no bundle')
+      return (saved) =>
+        orderSections(saved, item.id, sections).map((one) => ({
+          id: one.id,
+          products: one.items.map((product) => product.id),
+        }))
+    },
+  }
+}
 
-const storefront = (connection: Connection): Api => ({
-  name: 'Storefront API',
-  catalogue: createStorefrontCatalogue(connection),
-  read: async (id) => {
-    const query = readQuery()
-    const answer = await post(connection.endpoint, connection, {
-      query,
-      variables: { id },
-    })
-    const item = answer.data?.displayItem
-    if (!item?.bundle) throw new CheckError("The README's query has no bundle")
-    return (saved) =>
-      orderSections<{ id: number; items: { id: number }[] }>(
-        saved,
-        item.id,
-        item.bundle.sections,
-      ).map((one) => ({ id: one.id, products: one.items.map(({ id }) => id) }))
-  },
-})
-
-const checkout = (connection: Connection): Api => ({
-  name: 'Checkout API',
-  catalogue: createCheckoutCatalogue(connection),
-  read: async (id) => {
-    const url = `${connection.endpoint.replace(/\/+$/, '')}/bundles/${id}`
-    const answer = await post(
-      url,
-      connection,
+export const checkout = (connection: Connection): Api => {
+  const request = createCheckoutRequest(connection)
+  return {
+    name: 'Checkout API',
+    catalogue: createCheckoutCatalogue(connection),
+    read: async (id) => {
       // The plugin reads every market too. A store sends the shopper's.
-      { includeSectionProducts: true, market: 'all', pricelist: 'all' },
-      // Without it, Centra creates a shopper's session.
-      { 'API-token': 'none' },
-    )
-    return (saved) =>
-      sectionsOf(saved, answer).map(({ section, products }) => ({
-        id: Number(section),
-        products: products.map(({ product }) => Number(product)),
-      }))
-  },
-})
+      const answer = await request(`bundles/${id}`, {
+        includeSectionProducts: true,
+        market: 'all',
+        pricelist: 'all',
+      })
+      return (saved) =>
+        sectionsOf(saved, answer as Parameters<typeof sectionsOf>[1]).map(
+          ({ section, products }) => ({
+            id: Number(section),
+            products: products.map(({ product }) => Number(product)),
+          }),
+        )
+    },
+  }
+}
 
 const isSame = (one: unknown, other: unknown) =>
   JSON.stringify(one) === JSON.stringify(other)
@@ -165,7 +157,7 @@ const fieldsOf = (bundles: Bundle[]) => {
   }
 }
 
-const asCentra = (sections: Section[]): Order =>
+const asCentra = (sections: Section[]): SectionOrder[] =>
   sections.map(({ id, products }) => ({
     id,
     products: products.map((product) => product.id),
@@ -175,10 +167,10 @@ const asCentra = (sections: Section[]): Order =>
 export const findDifferences = (
   bundle: Bundle,
   bundles: Bundle[],
-  inStore: (saved: unknown) => Order,
+  inStore: (saved: unknown) => SectionOrder[],
 ): string[] => {
   const { right, wrong } = fieldsOf(bundles)
-  const inPlugin = (saved: unknown): Order | undefined => {
+  const inPlugin = (saved: unknown): SectionOrder[] | undefined => {
     const orders = readSavedOrders(saved)
     if (typeof orders !== 'object') return undefined
     const order = orders.bundles.find(({ id }) => id === bundle.id)
@@ -241,20 +233,35 @@ const readBundles = async ({ name, catalogue }: Api): Promise<Bundle[]> => {
   return found
 }
 
-/** What is wrong, by the ID of its bundle. */
-const checkApi = async (api: Api, bundles: Bundle[]) => {
-  const found = await forEach(bundles, async (bundle) => {
-    const inStore = await api.read(bundle.id)
-    return findDifferences(bundle, bundles, inStore).map((field) => ({
+/** A request that fails is a problem of its bundle, and the others are still checked. */
+export const checkApi = async (
+  api: Pick<Api, 'name' | 'read'>,
+  bundles: Bundle[],
+): Promise<Problem[]> => {
+  const problemsOf = async (bundle: Bundle) => {
+    try {
+      const inStore = await api.read(bundle.id)
+      return findDifferences(bundle, bundles, inStore).map(
+        (field) => `the store and the plugin differ with ${field}`,
+      )
+    } catch (error) {
+      if (error instanceof CheckError) return [error.message]
+      // Its message has the trace of the request, which is another one each time.
+      const code = error instanceof CatalogueError ? error.code : 'unknown'
+      return [`the request of the README failed (${code})`]
+    }
+  }
+  const found = await forEach(bundles, async (bundle) =>
+    (await problemsOf(bundle)).map((problem) => ({
       id: bundle.id,
-      problem: `${api.name}: the store and the plugin differ with ${field}`,
-    }))
-  })
+      problem: `${api.name}: ${problem}`,
+    })),
+  )
   return found.flat()
 }
 
 /** The bundles that one API gives in another way than the other. */
-export const compareApis = (some: Bundle[], others: Bundle[]) => {
+export const compareApis = (some: Bundle[], others: Bundle[]): Problem[] => {
   const toText = ({ sections }: Bundle) =>
     JSON.stringify(
       sections.map(({ quantity }, at) => [quantity, asCentra(sections)[at]]),
@@ -265,6 +272,14 @@ export const compareApis = (some: Bundle[], others: Bundle[]) => {
     .filter((id) => one.get(id) !== other.get(id))
     .map((id) => ({ id, problem: 'The two APIs give different bundles' }))
 }
+
+/** A line for each problem. The IDs are the store's, so they are only there when asked for. */
+export const toLines = (problems: Problem[], withIds: boolean) =>
+  [...new Set(problems.map(({ problem }) => problem))].map((problem) => {
+    if (!withIds) return problem
+    const same = problems.filter((one) => one.problem === problem)
+    return `${problem}: ${same.map(({ id }) => id).join(', ')}`
+  })
 
 const main = async () => {
   const apis = [
@@ -280,12 +295,8 @@ const main = async () => {
     checkApi(apis[1], others),
   ])
   const problems = [...found.flat(), ...compareApis(some, others)]
-  for (const problem of new Set(problems.map((one) => one.problem))) {
-    const ids = problems.filter((one) => one.problem === problem)
-    const list = ids.map(({ id }) => id).join(', ')
-    console.error(
-      process.argv.includes('--ids') ? `${problem}: ${list}` : problem,
-    )
+  for (const line of toLines(problems, process.argv.includes('--ids'))) {
+    console.error(line)
   }
   if (problems.length > 0) {
     process.exitCode = 1

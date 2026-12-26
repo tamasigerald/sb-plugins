@@ -1,9 +1,14 @@
 import type { Product, Section } from 'sb-centra-client'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  CheckError,
+  checkApi,
+  checkout,
   compareApis,
   findDifferences,
   readConnection,
+  storefront,
+  toLines,
 } from '../scripts/check-qa'
 import { orderSections } from '../store/order-sections'
 
@@ -31,6 +36,8 @@ describe('the settings', () => {
     ['production', 'https://example.centra.com/api/checkout', TOKEN],
     ['QA only in the path', 'https://example.centra.com/qa', TOKEN],
     ['QA only in the user', 'https://qa.@example.centra.com', TOKEN],
+    ['production, of a store in "qa"', 'https://boutiqa.centra.com', TOKEN],
+    ['a domain of Qatar', 'https://api.example.com.qa', TOKEN],
     ['a word that has "qa" in it', 'https://qatar.example.com', TOKEN],
     ['http', 'http://example.centraqa.com', TOKEN],
     ['what isn’t a URL', 'example.centraqa.com', TOKEN],
@@ -87,4 +94,73 @@ it('the two APIs differ in a product, in a quantity or in a bundle', () => {
   const twice = { ...section(12, 101, 102), quantity: 2 }
   expect(compare({ id: 501, sections: [twice] })).toEqual([501])
   expect(compareApis([one], []).map(({ id }) => id)).toEqual([501])
+})
+
+describe('a request of the README', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const connection = {
+    endpoint: 'https://example.centraqa.com/api/checkout',
+    token: 'invented-token',
+  }
+  const BUNDLES = [
+    { id: 501, sections: [section(12, 101, 102)] },
+    { id: 502, sections: [section(13, 301, 302)] },
+  ]
+  const answers = {
+    'no answer': () => Promise.reject(new TypeError('invented-token')),
+    'a redirect': async () =>
+      new Response('invented-token', {
+        status: 302,
+        headers: { Location: 'https://other.example.com' },
+      }),
+    'a refused token': async () =>
+      Response.json({ errors: { token: 'invented-token' } }, { status: 401 }),
+    'an error of Centra': async () =>
+      new Response('invented-token', { status: 500 }),
+  }
+
+  describe.each([storefront, checkout])('of %o', (createApi) => {
+    it.each(Object.entries(answers))(
+      'that gets %s is a problem without the token',
+      async (_, answer) => {
+        const fetch = vi.fn(answer)
+        vi.stubGlobal('fetch', fetch)
+        const problems = await checkApi(createApi(connection), BUNDLES)
+        expect(problems.map(({ id }) => id)).toEqual([501, 502])
+        const lines = toLines(problems, false)
+        expect(lines).toHaveLength(1)
+        expect(lines[0]).toMatch(
+          /API: the request of the README failed \(\w+\)$/,
+        )
+        // The token only goes to Centra: a redirect isn't followed.
+        expect(fetch).toHaveBeenCalledTimes(2)
+        for (const [, init] of fetch.mock.calls as unknown[][]) {
+          expect(init).toMatchObject({ redirect: 'manual' })
+        }
+      },
+    )
+  })
+
+  it('that fails for one bundle doesn’t stop the others', async () => {
+    const read = async (id: number) => {
+      if (id === 501) throw new CheckError('the request has no bundle')
+      return () => [{ id: 13, products: [301, 302] }]
+    }
+    const problems = await checkApi({ name: 'API', read }, BUNDLES)
+    expect(problems[0]).toEqual({
+      id: 501,
+      problem: 'API: the request has no bundle',
+    })
+    expect(problems.slice(1).every(({ id }) => id === 502)).toBe(true)
+    expect(problems.length).toBeGreaterThan(1)
+  })
+})
+
+it('the output has the IDs only when they are asked for', () => {
+  const problems = [
+    { id: 501, problem: 'It differs' },
+    { id: 502, problem: 'It differs' },
+  ]
+  expect(toLines(problems, false)).toEqual(['It differs'])
+  expect(toLines(problems, true)).toEqual(['It differs: 501, 502'])
 })
