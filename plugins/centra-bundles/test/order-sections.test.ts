@@ -4,6 +4,7 @@ import { itemsOf } from '../src/bundle-items'
 import { readSavedOrders } from '../src/saved-orders'
 import { sectionsOf } from '../store/checkout'
 import { orderSections } from '../store/order-sections'
+import { orderWithFields } from '../store/several-fields'
 
 const product = (id: number) => ({ id, name: `Product ${id}` })
 
@@ -233,11 +234,10 @@ describe('with several fields', () => {
       { id: 502, sections: [{ id: 13, products: [302, 301] }] },
     ],
   }
-  /** As the README says. */
-  const orderWith = (first: unknown, last: unknown) => {
-    const sections = orderSections(first, 501, SECTIONS)
-    return orderSections(last, 501, sections)[0]?.items.map(({ id }) => id)
-  }
+  const ITEM = { id: 501, bundle: { sections: SECTIONS } }
+  /** The IDs of the first section, with the example of the README. */
+  const orderWith = (first: unknown, last: unknown) =>
+    orderWithFields(first, last, ITEM)[0]?.items.map(({ id }) => id)
 
   it('one that doesn’t have the bundle changes nothing', () => {
     const other = { format: 1, bundles: [general.bundles[1]] }
@@ -250,5 +250,10 @@ describe('with several fields', () => {
     const last = saved({ id: 12, products: [101] })
     expect(orderWith(general, last)).toEqual([101, 102, 103])
     expect(orderWith(last, general)).toEqual([102, 103, 101])
+  })
+
+  it('a product that isn’t a bundle has no sections', () => {
+    const item = { id: 501, bundle: null }
+    expect(orderWithFields(general, general, item)).toEqual([])
   })
 })

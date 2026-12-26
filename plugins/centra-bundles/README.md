@@ -204,12 +204,23 @@ A product that Centra doesn't describe in `sectionProducts` is skipped.
 
 ### With several fields
 
-The function reads one field, so the store chooses which one. If each story has the orders of its own page, give it the field of the story that is shown. To use several at the same time, apply them one after the other:
+The function reads one field, so the store chooses which one. If each story has the orders of its own page, give it the field of the story that is shown. To use several at the same time, apply them one after the other. This does it with two fields, such as `settings.bundle_orders` and `campaign.bundle_orders`, and the `displayItem` of the Storefront API:
 
 ```ts
-const centras = item.bundle?.sections ?? []
-const general = orderSections(settings.bundle_orders, item.id, centras)
-const sections = orderSections(campaign.bundle_orders, item.id, general)
+import { orderSections } from './order-sections'
+
+type Section = { id: number; items: { id: number }[] }
+type Item<S> = { id: number; bundle: { sections: S[] } | null }
+
+export function orderWithFields<S extends Section>(
+  general: unknown,
+  campaign: unknown,
+  item: Item<S>,
+) {
+  const centras = item.bundle?.sections ?? []
+  const ordered = orderSections(general, item.id, centras)
+  return orderSections(campaign, item.id, ordered)
+}
 ```
 
 A field that doesn't have the bundle changes nothing. **When two fields order the same bundle, the last one decides,** and the products that it doesn't have follow in the order of the one before. The plugin sees only its own field, so it doesn't warn the editor.
