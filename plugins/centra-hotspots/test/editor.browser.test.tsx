@@ -989,6 +989,26 @@ describe('the sizes', () => {
   })
 
   it.each([
+    [239, false],
+    [240, true],
+  ])('in %i px of height, shows the version: %s', async (height, isShown) => {
+    await openReady([700, height], LOOK)
+    expect(get('[data-slot=version-line]').checkVisibility()).toBe(isShown)
+  })
+
+  it('has all of "Add products" in view on a phone on its side', async () => {
+    await setTouch(true)
+    // With the toolbars of Safari.
+    await openReady([700, 191], LOOK)
+    const add = page.getByRole('button', { name: 'Add products' }).element()
+    const { top, bottom } = boxOf(add)
+    expect(top).toBeGreaterThanOrEqual(boxOf(get('[role=tablist]')).bottom)
+    expect(bottom).toBeLessThanOrEqual(191)
+    const { x } = middleOf(add)
+    expect(add.contains(document.elementFromPoint(x, bottom - 1))).toBe(true)
+  })
+
+  it.each([
     ['of the list', WIDE, false],
     ['on a phone', PHONE, false],
     ['of the image', PHONE, true],

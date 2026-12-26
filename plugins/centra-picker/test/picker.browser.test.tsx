@@ -301,6 +301,15 @@ describe('a phone on its side', () => {
     },
   )
 
+  it.each([
+    [239, false],
+    [240, true],
+  ])('%i px high, shows the version: %s', async (height, isShown) => {
+    await open([700, height])
+    await loaded()
+    expect(get('[data-slot=version-line]').checkVisibility()).toBe(isShown)
+  })
+
   it('leaves room for that line only while it is there', async () => {
     const proxy = serve()
     await open([1230, 400], {

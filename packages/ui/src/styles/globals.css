@@ -19,6 +19,13 @@
   }
 }
 
+/* The same phone with the toolbars of Safari: only what can't be left out. */
+@custom-variant low {
+  @media (height < 240px) {
+    @slot;
+  }
+}
+
 @theme inline {
   --font-sans: "Roboto Variable", Roboto, system-ui, sans-serif;
   --font-heading: var(--font-sans);
