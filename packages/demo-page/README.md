@@ -1,0 +1,34 @@
+# demo-page
+
+A page where anyone can try the plugins without a Storyblok or a Centra account. The plugins work in the page itself, with the invented products of their demo mode. "The demo page" in [`DESIGN.md`](../../DESIGN.md#the-demo-page) says how it looks and behaves.
+
+```shell
+bun run build:all   # builds the plugins, and then the page
+bun run preview     # serves what was built
+bun run dev         # serves the page while you work on it, with the plugins that are built
+```
+
+## Add a plugin
+
+Add an entry to `PLUGINS` in `src/plugins.ts`, and the plugin to the `dependencies` of `package.json`, which makes the workspace build it before the page. The entry has its options, what its field has at the start and how high that is, so that nothing moves when the plugin arrives.
+
+## How it works
+
+The page does for the plugins what Storyblok's editor does.
+
+| Where | What it does |
+|---|---|
+| `src/build.ts` | Writes the text and the empty places of the plugins in the HTML, and puts the compiled file of each one at `/plugins/<name>.js` |
+| `src/main.ts` | Keeps the value of each plugin, opens and closes the modals, and answers "Change image". It only listens to the plugins that it loaded, and only to the messages of Storyblok's SDK |
+| `plugin.html`, `src/frame.ts` | The page of one plugin. The SDK only talks to `app.storyblok.com`, so it takes the place of `window.parent` and passes the messages on |
+
+- **The field and the modal are two frames with one value.** In a story, Storyblok loads the plugin again for its modal. Here both are there at the same time, so they get no storage: what [ADR 8](../../docs/adr/0008-the-modal-is-a-page-of-its-own.md) leaves in it for the next page would go to the wrong one.
+- **A plugin only takes the focus when a visitor is in it,** because the first modal is open from the start.
+
+## Tests
+
+They open the built page in the Google Chrome that is installed, so running them builds the plugins too.
+
+## Deployment
+
+Vercel deploys it from `main`, with this folder as the project's Root Directory. `vercel.json` has the rest. It needs no environment variables.

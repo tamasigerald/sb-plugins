@@ -19,8 +19,18 @@
     "packages/demo-page": {
       "name": "demo-page",
       "version": "0.0.0",
+      "dependencies": {
+        "@storyblok/field-plugin": "catalog:",
+        "centra-bundles": "workspace:^",
+        "centra-hotspots": "workspace:^",
+        "centra-picker": "workspace:^",
+        "string-list": "workspace:^",
+        "ui": "workspace:^",
+      },
       "devDependencies": {
         "@types/node": "catalog:",
+        "axe-core": "catalog:",
+        "playwright": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
         "vitest": "catalog:",

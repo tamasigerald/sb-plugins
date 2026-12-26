@@ -11,7 +11,7 @@
     "#hooks/*": "./src/hooks/*.ts"
   },
   "exports": {
-    "./globals.css": "./src/styles/globals.css",
+    "./*.css": "./src/styles/*.css",
     "./components/*": "./src/components/*.tsx",
     "./lib/*": "./src/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts",

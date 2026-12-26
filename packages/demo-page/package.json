@@ -9,12 +9,23 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "build": "vite build",
+    "build:all": "bun run --filter '../../plugins/*' build && bun run build",
     "preview": "vite preview"
+  },
+  "dependencies": {
+    "@storyblok/field-plugin": "catalog:",
+    "centra-bundles": "workspace:^",
+    "centra-hotspots": "workspace:^",
+    "centra-picker": "workspace:^",
+    "string-list": "workspace:^",
+    "ui": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "axe-core": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
