@@ -200,3 +200,14 @@ test.each([320, 390, 1041, 1280])(
     expect(scrollWidth).toBe(clientWidth)
   },
 )
+
+test('each link is high enough for a finger', async () => {
+  const { page } = await openPage({ width: 390, ...PHONE })
+  const heights = await page
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links.map((link) => link.getBoundingClientRect().height),
+    )
+  expect(heights).toHaveLength(1 + PLUGINS.length)
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+})

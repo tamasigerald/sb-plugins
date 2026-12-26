@@ -18,6 +18,7 @@ html {
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
   background: var(--sb-page);
   color: var(--sb-ink);
 }
@@ -49,6 +50,16 @@ a {
   text-decoration-thickness: 0.09em;
   text-underline-offset: 0.2em;
   touch-action: manipulation;
+}
+
+a:active {
+  text-decoration-thickness: 0.16em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-thickness: 0.16em;
+  }
 }
 
 :focus-visible {
@@ -104,6 +115,12 @@ a {
   display: inline-block;
   padding-block: 8px;
   color: var(--sb-grey-700);
+}
+
+@media (pointer: coarse) {
+  .plugin a {
+    padding-block: 12px;
+  }
 }
 
 /* What keeps the size of a plugin, before it is there and after. */
@@ -184,7 +201,8 @@ a {
 .modal {
   --radius: 12px;
   --line: var(--sb-grey-200);
-  height: min(600px, 78dvh);
+  /* The small window, so that a phone's bars don't change it while it scrolls. */
+  height: min(600px, 78svh);
   max-width: 640px;
   margin-top: 12px;
   padding: 1px;
@@ -198,7 +216,9 @@ a {
   display: none;
 }
 
-.beside {
+/* With a modal in it, it has to be seen until src/main.ts moves that one: what
+   isn't seen loses the focus. */
+.beside:empty {
   display: none;
 }
 
@@ -230,7 +250,6 @@ a {
 
   .beside {
     flex: 1;
-    display: block;
     width: 100%;
     min-height: 0;
     max-width: 1100px;
@@ -246,12 +265,13 @@ a {
 
   /* Until src/main.ts puts the modals beside the form. */
   .beside:empty {
+    display: block;
     border: 1px solid var(--sb-grey-200);
     border-radius: 12px;
     background: var(--sb-white);
   }
 
-  .plugin .modal {
+  .plugin .modal:empty {
     display: none;
   }
 }

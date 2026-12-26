@@ -117,6 +117,7 @@ test('the values stay in another theme and in one column', async () => {
   await fieldOf('centra-picker')
     .getByRole('button', { name: /^3 products/ })
     .click()
+  await expect.poll(focused).toBe('centra-picker, modal')
 
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.locator('html.dark').waitFor()
@@ -130,4 +131,8 @@ test('the values stay in another theme and in one column', async () => {
   await expect.poll(focused).toBe('centra-picker, modal')
   await fieldOf('centra-picker').getByText('3 products').waitFor()
   expect(await openModal()).toBe('centra-picker')
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.locator('.beside iframe[title="centra-picker, modal"]').waitFor()
+  await expect.poll(focused).toBe('centra-picker, modal')
 })
