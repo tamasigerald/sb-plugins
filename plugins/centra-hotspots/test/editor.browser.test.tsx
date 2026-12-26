@@ -1057,6 +1057,24 @@ describe('the switch of the view on a phone', () => {
       })),
     )
 
+  const control = () => get('[aria-label="The store shows"]')
+  const isNeverMoved = async (title: string) => {
+    const boxes = () => [control(), stage()].map((one) => boxOf(one).toJSON())
+    const before = boxes()
+    for (const [name, heading] of [
+      ['List', 'Shown as a list'],
+      ['Points', title],
+    ] as const) {
+      await page.getByRole('button', { name, exact: true }).click()
+      await expect
+        .element(page.getByRole('heading', { name: heading, exact: true }))
+        .toBeVisible()
+      expect(boxes()).toEqual(before)
+    }
+  }
+  const titleOf = (count: number) =>
+    ({ 0: 'No points yet', 1: '1 point' })[count] ?? `${count} points`
+
   it.each([
     ['the mouse', 1],
     ['the mouse', 2],
@@ -1067,22 +1085,42 @@ describe('the switch of the view on a phone', () => {
     await setTouch(tool === 'a finger')
     await openReady(USUAL_PHONE, manyOf(count))
     await showImage()
-    const boxes = () =>
-      [get('[aria-label="The store shows"]'), stage()].map((one) =>
-        boxOf(one).toJSON(),
-      )
-    const before = boxes()
-    for (const [name, title] of [
-      ['List', 'Shown as a list'],
-      ['Points', count === 1 ? '1 point' : `${count} points`],
-    ] as const) {
-      await page.getByRole('button', { name, exact: true }).click()
-      await expect
-        .element(page.getByRole('heading', { name: title, exact: true }))
-        .toBeVisible()
-      expect(boxes()).toEqual(before)
-    }
+    await isNeverMoved(titleOf(count))
   })
+
+  /** Of the invented products, without the lamp, which is in the points. */
+  const UNPLACED = [
+    ...[4100, 4101, 4102, 4103, 4104, 4105, 4106, 4107],
+    ...[4200, 4201, 4202, 4203],
+  ]
+  it.each(
+    [270, 300, 319, 325].flatMap((width) =>
+      [0, 1, 12].map((count) => [width, count] as const),
+    ),
+  )(
+    'moves nothing in %i px, with %i points and 12 unplaced products',
+    async (width, count) => {
+      await setTouch(true)
+      await openReady([width, 612], {
+        ...manyOf(count),
+        products: [...UNPLACED, ...(count ? [LAMP] : [])].map((id) => ({ id })),
+      })
+      await showImage()
+      await isNeverMoved(titleOf(count))
+      const text = page.getByText(
+        '12 unplaced. Press the image to add a point.',
+      )
+      const line = boxOf(text.element())
+      const header = control().parentElement as HTMLElement
+      if (width < 320) {
+        expect(line.height).toBe(16)
+        expect(line.top).toBeGreaterThanOrEqual(boxOf(control()).bottom)
+        expect(boxOf(header).height).toBe(85)
+      } else {
+        expect(line.right).toBeLessThanOrEqual(boxOf(control()).left)
+      }
+    },
+  )
 })
 
 describe('a product that is ticked in a new point on a phone', () => {

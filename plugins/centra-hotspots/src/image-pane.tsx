@@ -80,13 +80,15 @@ export function ImagePane({
       >
         <div
           ref={header}
-          className="flex min-h-19 shrink-0 items-center gap-3 border-b bg-background px-4 py-2 @3xl:px-6 @3xl:pointer-coarse:min-h-22"
+          // Narrower than 320 px, the text has a line of its own, so that it is
+          // as high in both views.
+          className="flex min-h-19 shrink-0 @max-xs:flex-wrap @max-xs:content-center items-center gap-x-3 gap-y-1 border-b bg-background px-4 py-2 @3xl:px-6 @3xl:pointer-coarse:min-h-22"
         >
-          <div className="min-w-0 flex-1">
-            <h2 className="font-medium text-base">{title}</h2>
+          <div className="@max-xs:contents min-w-0 flex-1">
+            <h2 className="min-w-0 flex-1 font-medium text-base">{title}</h2>
             <p
               className={cn(
-                'text-pretty text-muted-foreground text-xs tabular-nums',
+                'text-pretty text-muted-foreground text-xs tabular-nums @max-xs:order-last @max-xs:basis-full',
                 isWrong && 'text-destructive',
               )}
             >
