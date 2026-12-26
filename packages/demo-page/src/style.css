@@ -87,7 +87,7 @@ a:active {
 
 .about > a {
   display: inline-block;
-  margin-top: 8px;
+  margin-top: 2px;
   padding-block: 10px;
   font-size: 16px;
   font-weight: 500;
@@ -156,6 +156,15 @@ a:active {
   opacity: 1;
 }
 
+/* The plugin draws its own box, which can be smaller than its frame. */
+.field:has(.is-ready)::before {
+  display: none;
+}
+
+.field iframe {
+  border-radius: 0;
+}
+
 .place p {
   position: absolute;
   inset: 0;
@@ -194,8 +203,15 @@ a:active {
   }
 }
 
-.field[data-open] {
+/* Over the frame, to cover the border that the plugin draws. */
+.field[data-open]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   outline: 2px solid var(--sb-primary-ink);
+  outline-offset: -1px;
+  pointer-events: none;
 }
 
 .modal {
@@ -254,7 +270,7 @@ a:active {
     min-height: 0;
     max-width: 1100px;
     max-height: 820px;
-    margin-top: 8px;
+    margin-top: 20px;
   }
 
   .beside .modal {
