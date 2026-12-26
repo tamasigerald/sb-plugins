@@ -10,7 +10,8 @@
     "dev": "vite",
     "typecheck": "tsc",
     "test": "vitest run",
-    "build": "vite build"
+    "build": "vite build",
+    "check:qa": "bun --env-file=../../.env scripts/check-qa.ts"
   },
   "dependencies": {
     "@storyblok/field-plugin": "catalog:",
