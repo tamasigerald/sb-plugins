@@ -30,6 +30,8 @@ export default defineConfig({
         test: {
           name: 'jsdom',
           environment: 'jsdom',
+          // As in the browser: the longest ones take over 5 s in CI.
+          testTimeout: 15_000,
           include: ['test/**/*.test.{ts,tsx}'],
           exclude: ['**/*.browser.test.tsx'],
           setupFiles: ['./test/setup.ts'],
