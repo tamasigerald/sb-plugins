@@ -1,15 +1,22 @@
 {
   "name": "demo-page",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
+  "description": "A page to try the field plugins without an account",
+  "license": "MIT",
+  "author": "Gerald Tamasi (https://tamasigerald.com)",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "typecheck": "tsc",
+    "test": "vitest run --passWithNoTests",
+    "build": "vite build",
     "preview": "vite preview"
   },
   "devDependencies": {
-    "typescript": "~7.1.2",
-    "vite": "^8.4.5"
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }
