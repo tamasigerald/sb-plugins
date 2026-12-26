@@ -279,6 +279,7 @@ Open the Sandbox URL that it prints. The options come from `field-plugin.config.
 | `src/use-orders.ts` | Each change to what the story has, and its undo |
 | `src/list-pane.tsx`, `src/bundle-pane.tsx` | The two panes of the modal. `src/products.tsx` has a product as a row and as a picture |
 | `store/` | What stores copy from this README. A test checks that the code is the same in both, so change both |
+| `scripts/check-qa.ts` | `bun run check:qa`: whether stores and the plugin give the same order, with the bundles of a real QA store |
 | `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
 
 The tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The ones that end in `.browser.test.tsx` need Google Chrome.

@@ -46,6 +46,7 @@
     "test": "vitest run && bun run --filter '*' --if-present test",
     "build": "bun run --filter '*' --if-present build",
     "size": "bun scripts/plugin-size.ts",
+    "check:qa": "bun run --filter '*' --if-present check:qa",
     "ci:local": "bun --no-env-file scripts/ci-local.ts",
     "deploy": "bun --no-env-file scripts/deploy.ts",
     "audit": "bun audit --prod --audit-level=high"
