@@ -93,13 +93,18 @@ const fieldsOf = (type: Type, ids: number[]) => {
   }
 }
 
-/** The ones that only one of them has or, when both have the same, the moved ones. */
+/**
+ * The ones that only one of them has or, when both have the same, the moved and
+ * the repeated ones. Two lists that differ always have one.
+ */
 const differentIds = (some: number[], others: number[]) => {
+  const placesOf = (id: number, ids: number[]) =>
+    ids.flatMap((one, at) => (one === id ? [at] : []))
   const all = [...new Set([...some, ...others])]
   const inOne = all.filter((id) => some.includes(id) !== others.includes(id))
   return inOne.length > 0
     ? inOne
-    : all.filter((id) => some.indexOf(id) !== others.indexOf(id))
+    : all.filter((id) => !isSame(placesOf(id, some), placesOf(id, others)))
 }
 
 /**

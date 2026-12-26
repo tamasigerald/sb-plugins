@@ -117,6 +117,17 @@ describe('a store that doesn’t do as the plugin', () => {
     )
     expect(new Set(problems.map(({ id }) => id))).toEqual(new Set([102]))
   })
+
+  it('repeats an item, and only that one is named', async () => {
+    const problems = await problemsWith((saved, type) => {
+      const picked = right(saved, type)
+      return [...picked, ...picked.slice(-1)]
+    })
+    const repeated = problems.filter(({ problem }) =>
+      problem.endsWith('with missing and repeated items'),
+    )
+    expect(repeated.map(({ id }) => id)).toEqual([101])
+  })
 })
 
 describe.each([storefront, checkout])('a request of %o', (createApi) => {
