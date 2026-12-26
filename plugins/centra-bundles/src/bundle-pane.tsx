@@ -251,8 +251,8 @@ export function BundlePane({
             disabled={!order || (isFlexible && !bundle)}
             onClick={andFocusTitle(() => changes.resetOrder(id))}
           >
-            {/* On a phone the whole text doesn't fit next to the views. Where they
-                fill their line, or there are none, it does. */}
+            {/* From 320 to 399 px the whole text doesn't fit next to the views.
+                Below, they fill their line, and it has one of its own. */}
             <span className="relative">
               Reset{' '}
               <span className={cn(isFlexible && '@xs:@max-[25rem]:sr-only')}>
