@@ -1123,6 +1123,128 @@ describe('the switch of the view on a phone', () => {
   )
 })
 
+describe('a notice over the sheet of a point', () => {
+  /** Enough products to scroll, two of them in the point. */
+  const MANY: Look = {
+    ...lookOf([{ x: 50, y: 50, products: [LAMP, VASE] }]),
+    products: [CHAIR, TABLE, LAMP, VASE, 4108, 4109, 4110, 4111].map((id) => ({
+      id,
+    })),
+  }
+  const sheet = () => get('[data-slot=point-card] .overflow-y-auto')
+  const notice = () => get('[data-sonner-toast]')
+  const add = () =>
+    page.getByRole('button', { name: 'Add from Centra' }).element()
+  const openPoint = async (size: Size) => {
+    await openReady(size, MANY)
+    if (size[0] < 768) await showImage()
+    point(1).click()
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+  }
+  const takeOut = () => get('[data-slot=point-card] [aria-label^="Take "]')
+  const noticeIsThere = async () => {
+    await vi.waitFor(() => expect(notice()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+  }
+
+  it.each<[string, Size]>([
+    ['a finger', SMALL],
+    ['a finger', [270, 612]],
+    ['a finger', USUAL_PHONE],
+    ['a finger', PHONE],
+    ['the mouse', [270, 612]],
+    ['the mouse', PHONE],
+    ['the mouse', TABLET],
+  ])('leaves "Add from Centra" to %s, in %j', async (tool, size) => {
+    const isTouch = tool === 'a finger'
+    await setTouch(isTouch)
+    await openPoint(size)
+    takeOut().click()
+    await noticeIsThere()
+    sheet().scrollTop = sheet().scrollHeight
+    const box = boxOf(add())
+    expect(box.top).toBeGreaterThanOrEqual(boxOf(sheet()).top)
+    expect(box.bottom).toBeLessThanOrEqual(boxOf(notice()).top)
+    // Its lowest part is what a notice covers first.
+    const place = { x: middleOf(add()).x, y: box.bottom - 2 }
+    if (isTouch) {
+      await finger.down(place)
+      await finger.up()
+    } else await press(place)
+    await vi.waitFor(() =>
+      expect(get('main h1').textContent).toBe('Add to point 1'),
+    )
+  })
+
+  it('moves nothing when it goes away', async () => {
+    await setTouch(true)
+    await openPoint(PHONE)
+    takeOut().click()
+    await noticeIsThere()
+    sheet().scrollTop = sheet().scrollHeight
+    const before = boxOf(add()).toJSON()
+    toast.dismiss()
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-sonner-toast]')).toBeNull(),
+    )
+    expect(boxOf(add()).toJSON()).toEqual(before)
+  })
+
+  it.each<[Size]>([[[270, 612]], [USUAL_PHONE], [PHONE], [TABLET]])(
+    'never covers what has the focus of the keyboard, in %j',
+    async (size) => {
+      await openPoint(size)
+      takeOut().focus()
+      await userEvent.keyboard('{Enter}')
+      await noticeIsThere()
+      const seen: string[] = []
+      while (document.activeElement !== add()) {
+        await userEvent.tab()
+        const now = document.activeElement as HTMLElement
+        expect(card().contains(now)).toBe(true)
+        const { bottom } = boxOf(now.closest('label') ?? now)
+        seen.push(now.ariaLabel ?? now.dataset.choice ?? 'the button')
+        expect(bottom, seen.at(-1)).toBeLessThanOrEqual(boxOf(notice()).top)
+      }
+      expect(seen.length).toBeGreaterThan(7)
+    },
+  )
+
+  it.each<[Size]>([[SMALL], [[270, 300]], [FLAT], [[700, 240]], [[700, 191]]])(
+    'keeps in view what has the focus of the keyboard, in %j',
+    async (size) => {
+      await openPoint(size)
+      takeOut().focus()
+      while (document.activeElement !== add()) {
+        await userEvent.tab()
+        const now = document.activeElement as HTMLElement
+        const [box, view] = [boxOf(now), boxOf(sheet())]
+        const name = now.ariaLabel ?? now.dataset.choice ?? 'the button'
+        console.log(
+          JSON.stringify([
+            size,
+            view.top,
+            view.bottom,
+            box.top,
+            box.bottom,
+            name,
+          ]),
+        )
+        const middle = middleOf(now).y
+        expect(middle, name).toBeGreaterThanOrEqual(view.top)
+        expect(middle, name).toBeLessThanOrEqual(view.bottom)
+      }
+    },
+  )
+
+  it('leaves a card next to its point as it is', async () => {
+    await openPoint(WIDE)
+    sheet().scrollTop = sheet().scrollHeight
+    expect(boxOf(sheet()).bottom - boxOf(add()).bottom).toBe(12)
+  })
+})
+
 describe('a product that is ticked in a new point on a phone', () => {
   /** Of the invented products, enough to scroll. */
   const MANY = [CHAIR, TABLE, LAMP, VASE, 4108, 4109, 4110, 4111]
