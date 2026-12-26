@@ -194,6 +194,102 @@ describe.each<[string, Size, boolean]>([
   )
 })
 
+describe('the buttons over the products', () => {
+  const NAME = 'Reset to Centra’s order'
+  const parts = () => {
+    const reset = page.getByRole('button', { name: NAME, exact: true })
+    return {
+      view: boxOf(get('[data-slot=toggle-group]')),
+      reset: boxOf(reset.element()),
+      /** The part of its text that only a screen reader has on a phone. */
+      rest: boxOf(reset.element().querySelector('span span') as Element),
+      header: get('h2').parentElement?.parentElement as HTMLElement,
+    }
+  }
+  afterEach(() => setTouch(false))
+
+  it.each([325, 352, 390])(
+    'are in one line in a modal of %s px, where one says less',
+    async (width) => {
+      await setTouch(true)
+      await openStory([width, 612], { saved: ordered() })
+      await openBundle()
+      // Also before the products are there.
+      const { view, reset, rest, header } = parts()
+      expect(reset.top).toBeLessThan(view.bottom)
+      expect(reset.top + reset.height / 2).toBe(view.top + view.height / 2)
+      expect(reset.height).toBeGreaterThanOrEqual(44)
+      for (const one of document.querySelectorAll(
+        '[data-slot=toggle-group-item]',
+      )) {
+        expect(boxOf(one).height).toBeGreaterThanOrEqual(44)
+      }
+      expect(rest.width).toBeLessThanOrEqual(1)
+      expect(header.scrollWidth).toBe(header.clientWidth)
+    },
+  )
+
+  it.each<[string, number, boolean]>([
+    ['of 270 px, in a line of its own', 270, true],
+    ['of 448 px', 448, true],
+    ['of 780 px', 780, false],
+    ['of 1230 px', 1230, false],
+  ])('say all of it in a modal %s', async (_, width, isTouch) => {
+    await setTouch(isTouch)
+    await openStory([width, 612], { saved: ordered() })
+    await openBundle()
+    const { view, reset, rest, header } = parts()
+    expect(rest.width).toBeGreaterThan(80)
+    expect(reset.right).toBeLessThanOrEqual(width - 16)
+    expect(header.scrollWidth).toBe(header.clientWidth)
+    if (width === 270) expect(reset.top).toBeGreaterThanOrEqual(view.bottom)
+    if (width === 448) expect(reset.top).toBeLessThan(view.bottom)
+  })
+
+  it('say all of it for a bundle that became fixed, which has no views', async () => {
+    await openStory([352, 612], {
+      saved: ordered(),
+      ask: async (path) =>
+        JSON.parse(
+          JSON.stringify(await demoProxy(path)).replaceAll(
+            '"flexible"',
+            '"fixed"',
+          ),
+        ),
+    })
+    await openBundle()
+    const reset = page.getByRole('button', { name: NAME, exact: true })
+    expect(boxOf(reset.element()).width).toBeGreaterThan(150)
+  })
+})
+
+describe.each([
+  ['light', false, 'rgb(221, 227, 238)'],
+  ['light', true, 'rgb(221, 227, 238)'],
+  ['dark', false, 'rgb(255, 255, 255)'],
+  ['dark', true, 'rgb(255, 255, 255)'],
+])('in the %s theme, with touch %s', (theme, isTouch, border) => {
+  beforeEach(() => setTouch(isTouch))
+  afterEach(() => setTouch(false))
+
+  it.each(['Rows', 'Pictures'])(
+    'every number has the border of a form field, as %s',
+    async (view) => {
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+      await openStory([1230, 700], { saved: ordered() })
+      await expect.element(section(3)).toBeVisible()
+      await press(view)
+      await expect.poll(isStill).toBe(true)
+      const numbers = document.querySelectorAll('[aria-label^="Position of"]')
+      expect(numbers).toHaveLength(18)
+      for (const number of numbers) {
+        const { borderTopColor, borderTopWidth } = getComputedStyle(number)
+        expect([borderTopColor, borderTopWidth]).toEqual([border, '1px'])
+      }
+    },
+  )
+})
+
 it('asks for a bundle only when it is opened, where one pane fits', async () => {
   const asked: string[] = []
   await openStory([352, 612], {

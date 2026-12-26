@@ -435,7 +435,7 @@ function SortablePosition({ className }: { className?: string }) {
           event.preventDefault()
           setTyped(null)
         }}
-        className="size-full rounded-lg border border-transparent bg-transparent text-center tabular-nums transition-[border-color] duration-150 hover:border-input focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring pointer-coarse:text-base"
+        className="size-full rounded-lg border border-input bg-transparent text-center tabular-nums focus:text-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring pointer-coarse:text-base"
       />
     </form>
   )

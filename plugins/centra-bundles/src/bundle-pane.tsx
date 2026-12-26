@@ -251,7 +251,14 @@ export function BundlePane({
             disabled={!order || (isFlexible && !bundle)}
             onClick={andFocusTitle(() => changes.resetOrder(id))}
           >
-            Reset to Centra’s order
+            {/* On a phone the whole text doesn't fit next to the views. Where they
+                fill their line, or there are none, it does. */}
+            <span className="relative">
+              Reset{' '}
+              <span className={cn(isFlexible && '@xs:@max-md:sr-only')}>
+                to Centra’s order
+              </span>
+            </span>
           </Button>
         )}
       </div>
