@@ -1283,9 +1283,11 @@ describe('a product that is ticked in a new point on a phone', () => {
   ])('with a finger is seen, %s', async (_, id) => {
     await openNew()
     const row = choice(id).closest('label') as HTMLElement
-    row.scrollIntoView({ block: 'nearest' })
-    if (id === LAMP) expect(sheet().scrollTop).toBe(0)
-    else expect(sheet().scrollTop).toBeGreaterThan(100)
+    if (id !== LAMP) {
+      row.scrollIntoView({ block: 'nearest' })
+      expect(sheet().scrollTop).toBeGreaterThan(100)
+    }
+    isSeen(row)
     const place = middleOf(row)
     await finger.down(place)
     await finger.up()
@@ -1301,7 +1303,8 @@ describe('a product that is ticked in a new point on a phone', () => {
     'with the key "%s" has the next one in view',
     async (key) => {
       await openNew()
-      choice(LAMP).focus()
+      // The focus alone would already scroll it over where a notice goes.
+      choice(LAMP).focus({ preventScroll: true })
       expect(sheet().scrollTop).toBe(0)
       await userEvent.keyboard(key)
       await isAdded(LAMP)
