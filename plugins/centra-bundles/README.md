@@ -12,7 +12,7 @@ It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-cen
 
 ## Install it
 
-1. Set up the proxy, as [its README](../../packages/sb-centra-proxy/README.md) says, with the ID of your Storyblok space. To try the plugin first, skip this step and use its `demo`.
+1. Set up the proxy, as [its README](../../packages/sb-centra-proxy/README.md) says, with the ID of your Storyblok space. To try the plugin first, skip this step.
 2. Download `index.js` and `field-plugin.config.json` from the latest `centra-bundles` [release](https://github.com/tamasigerald/sb-plugins/releases) into an empty folder.
 3. Choose your own name for the plugin, such as `acme-bundles`. [A name is unique across every Storyblok account](https://www.storyblok.com/docs/plugins/field-plugins), so `centra-bundles` works for one account only.
 4. In that folder, deploy it. The command asks for a [personal access token](https://app.storyblok.com/#/me/account?tab=token):
@@ -24,7 +24,7 @@ It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-cen
    When it asks where to deploy the plugin, choose **My Plugins**. The next step is only for that place: with **Partner Portal** or **Organization**, follow [Storyblok's steps for them](https://www.storyblok.com/docs/plugins/field-plugins), which end in an install link for each space.
 
 5. In Storyblok, open **My account → My plugins** and select the plugin. In **Settings & Details → Assigned Spaces**, choose your spaces. Then press **Save**, which stores them, and **Publish**, which [applies the change to those spaces](https://www.storyblok.com/docs/plugins/field-plugins).
-6. Use the plugin as the type of a field in a block's schema, and write the proxy's URL in its option `proxyUrl`.
+6. Use the plugin as the type of a field in a block's schema, and write the proxy's URL in its option `proxyUrl`, or `demo` to try the plugin without a proxy.
 
 ## Options
 
