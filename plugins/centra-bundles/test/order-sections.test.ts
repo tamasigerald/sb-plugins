@@ -108,6 +108,36 @@ describe('Centra’s order', () => {
   ])('stays with %s', (_, content) => {
     expect(order(content, SECTIONS)).toEqual(CENTRAS)
   })
+
+  // The plugin reads nothing of such a field, so the store doesn't either.
+  const RIGHT = { id: 12, products: [103, 102, 101] }
+  it.each([
+    [
+      'a product that is nothing',
+      sections([{ id: 12, products: [103, null] }]),
+    ],
+    ['a product whose ID is a text', sections([{ id: 12, products: ['103'] }])],
+    ['a product whose ID is 0', sections([{ id: 12, products: [103, 0] }])],
+    ['a product with decimals', sections([{ id: 12, products: [103, 1.5] }])],
+    ['another section that is nothing', sections([RIGHT, null])],
+    ['another section without an ID', sections([RIGHT, { products: [201] }])],
+    ['another section without products', sections([RIGHT, { id: 11 }])],
+    [
+      'another bundle that is nothing',
+      bundles([{ id: 501, sections: [RIGHT] }, null]),
+    ],
+    [
+      'another bundle without an ID',
+      bundles([{ id: 501, sections: [RIGHT] }, { sections: [] }]),
+    ],
+    [
+      'another bundle without sections',
+      bundles([{ id: 501, sections: [RIGHT] }, { id: 502 }]),
+    ],
+  ])('stays, as in the plugin, with %s', (_, content) => {
+    expect(readSavedOrders(content)).toBe('unreadable')
+    expect(order(content, SECTIONS)).toEqual(CENTRAS)
+  })
 })
 
 // The names of the fields are the ones of centra.dev: `Bundle` and

@@ -3,14 +3,37 @@ type Section =
   | { id: Id; items: readonly { id: Id }[] } // Storefront API
   | { section: Id; products?: readonly Id[] } // Checkout API
 
-const findById = (list: unknown, id: Id) =>
-  Array.isArray(list)
-    ? list.find((one) => String(one?.id) === String(id))
-    : undefined
+type SectionOrder = { id: number; products: number[] }
+type BundleOrder = { id: number; sections: SectionOrder[] }
+
+const isId = (value: unknown) =>
+  Number.isSafeInteger(value) && Number(value) > 0
+
+const isListOf = (value: unknown, isRight: (item: unknown) => boolean) =>
+  Array.isArray(value) && value.every((item) => isRight(item))
+
+const isSection = (value: unknown) =>
+  isId(Object(value).id) && isListOf(Object(value).products, isId)
+
+const isBundle = (value: unknown) =>
+  isId(Object(value).id) && isListOf(Object(value).sections, isSection)
+
+/** The bundles of the field, or none when anything in it is wrong. */
+function read(saved: unknown): BundleOrder[] {
+  const { format, bundles } = Object(saved)
+  return format === 1 && isListOf(bundles, isBundle) ? bundles : []
+}
+
+const findById = <T extends { id: number }>(list: T[] | undefined, id: Id) =>
+  list?.find((one) => String(one.id) === String(id))
 
 /** The items whose ID isn't saved go to the end, as Centra has them. */
-function sort<T>(items: readonly T[], saved: unknown, idOf: (item: T) => Id) {
-  const ids = Array.isArray(saved) ? saved.map(String) : []
+function sort<T>(
+  items: readonly T[],
+  saved: number[] | undefined,
+  idOf: (item: T) => Id,
+) {
+  const ids = (saved ?? []).map(String)
   const placeOf = (item: T) => {
     const place = ids.indexOf(String(idOf(item)))
     return place === -1 ? ids.length : place
@@ -24,8 +47,7 @@ export function orderSections<S extends Section>(
   bundleId: Id,
   sections: readonly S[],
 ): S[] {
-  const { format, bundles } = Object(saved)
-  const order = format === 1 ? findById(bundles, bundleId) : undefined
+  const order = findById(read(saved), bundleId)
   const savedOf = (id: Id) => findById(order?.sections, id)?.products
   return sections.map((section) =>
     'items' in section
