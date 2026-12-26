@@ -168,7 +168,7 @@ export function BundleSections({ orders, item }: Props) {
 
 ### With the Checkout API
 
-In the answer of [`POST /bundles/{product}`](https://centra.dev/legacy/checkout-api/api-reference), a section has only the IDs of its products. Send `"includeSectionProducts": true` to get the products too, in `sectionProducts`. This puts them in their sections, in order:
+In the answer of [`POST /bundles/{product}`](https://old.centra.dev/swagger/?api=CheckoutAPI), a section has only the IDs of its products. Send `"includeSectionProducts": true` to get the products too, in `sectionProducts`. This puts them in their sections, in order:
 
 ```ts
 import { orderSections } from './order-sections'
