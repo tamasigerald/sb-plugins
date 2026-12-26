@@ -71,7 +71,7 @@ It has what can be picked on one side, and the selection in its order on the oth
 
 In the field and in the picker:
 
-- **Ordering** works with the mouse, a finger or the keyboard: space picks an item up, the arrows move it, and space drops it. Screen readers hear its position.
+- **Ordering** works with the mouse, a finger or the keyboard: space picks an item up, the arrows move it, and space drops it. Screen readers hear its position. In the picker, a new position can also be typed in the number of an item.
 - **Removing** an item can be undone for 6 seconds, also after the modal opens or closes, unless the story has changed since.
 - **An item that Centra doesn't return** keeps its place, marked as missing. It may be inactive, or outside the markets that the proxy allows, and it may come back. Only an editor removes it.
 - **A product that some markets don't sell** says which ones.
@@ -240,6 +240,7 @@ export async function readPicked<T extends Type>(
 - **Centra gives 20 items without `limit`,** and at most [40 in session mode and 100 in no-session mode](https://centra.dev/storefront-api/api-reference/queries/displayItems). It refuses a higher `limit`, so a long selection needs several requests.
 - **[`brands`](https://centra.dev/storefront-api/api-reference/queries/brands) takes no IDs,** so all of them are read, page by page. Remember that list for a while if your store has many. [`displayItems`](https://centra.dev/storefront-api/api-reference/types/DisplayItemFilter), [`categories`](https://centra.dev/storefront-api/api-reference/queries/categories) and [`collections`](https://centra.dev/storefront-api/api-reference/queries/collections) take them.
 - **In [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode), add the argument `market`** with the shopper's market to each query. Without it, Centra gives the items of every market.
+- **Add `languageCode` there too,** with the shopper's language, to the queries of products and categories. Without it, [this mode gives no translations](https://centra.dev/storefront-api/catalog/product-information), so names and URIs aren't in that language. `brands` and `collections` don't have that argument.
 
 In React:
 
