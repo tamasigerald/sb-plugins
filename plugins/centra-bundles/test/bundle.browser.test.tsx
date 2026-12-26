@@ -248,6 +248,27 @@ describe('the buttons over the products', () => {
     if (width === 617) expect(header.offsetHeight).toBeLessThan(80)
   })
 
+  it('leave more of the line to the name where both panes are seen', async () => {
+    await openStory([900, 612], { saved: ordered() })
+    await openBundle()
+    const { view, reset } = parts()
+    expect(reset.top).toBeGreaterThanOrEqual(view.bottom)
+  })
+
+  it('scroll with the hidden part of their text in a low modal', async () => {
+    await setTouch(true)
+    await openStory([352, 300], { saved: ordered() })
+    await openBundle()
+    await expect.element(section(1)).toBeVisible()
+    const { header } = parts()
+    const distance = () => parts().rest.top - parts().reset.top
+    const before = distance()
+    const pane = header.parentElement as HTMLElement
+    pane.scrollTop = 40
+    expect(pane.scrollTop).toBe(40)
+    expect(distance()).toBe(before)
+  })
+
   it('say all of it for a bundle that became fixed, which has no views', async () => {
     await openStory([352, 612], {
       saved: ordered(),
