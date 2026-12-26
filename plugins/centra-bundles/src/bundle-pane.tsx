@@ -212,7 +212,7 @@ export function BundlePane({
         >
           <ArrowLeftIcon />
         </Button>
-        <div className="min-w-32 flex-1 @sm:min-w-48">
+        <div className="min-w-32 flex-1 @sm:min-w-48 @lg:@max-3xl:min-w-32">
           <h2
             ref={titleRef}
             tabIndex={-1}
@@ -251,7 +251,14 @@ export function BundlePane({
             disabled={!order || (isFlexible && !bundle)}
             onClick={andFocusTitle(() => changes.resetOrder(id))}
           >
-            Reset to Centra’s order
+            {/* From 320 to 399 px the whole text doesn't fit next to the views.
+                Below, they fill their line, and it has one of its own. */}
+            <span className="relative">
+              Reset{' '}
+              <span className={cn(isFlexible && '@xs:@max-[25rem]:sr-only')}>
+                to Centra’s order
+              </span>
+            </span>
           </Button>
         )}
       </div>
