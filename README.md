@@ -15,6 +15,7 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 | `sb-centra-proxy` | `packages/` | Read-only API between the plugins and Centra | npm |
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
 | `ui` | `packages/` | Components with Storyblok's look, and the product picker that two plugins share | Not released |
+| `demo-page` | `packages/` | A page to try each plugin without an account | Not released |
 | `proxy-vercel` | `starters/` | The proxy, ready to deploy with one button | Copied by the deploy button |
 
 ## How it fits together
@@ -64,7 +65,7 @@ Each plugin has a README for the developers and agencies that install it. It is 
 
 ## Development
 
-You need the version of [Node](https://nodejs.org) in `.node-version` and the version of [bun](https://bun.com) in `package.json`. The tests that end in `.browser.test.tsx` also need [Google Chrome](https://www.google.com/chrome/) installed. Then, at the root:
+You need the version of [Node](https://nodejs.org) in `.node-version` and the version of [bun](https://bun.com) in `package.json`. The tests that end in `.browser.test.tsx` or `.browser.test.ts` also need [Google Chrome](https://www.google.com/chrome/) installed. Then, at the root:
 
 ```shell
 bun install        # also installs the git hooks
@@ -77,7 +78,7 @@ bun run build      # builds every piece that has a build
 | Piece | Run it | Test it | Build it |
 |---|---|---|---|
 | A plugin, in `plugins/` | `bun run dev`, then open [Storyblok's sandbox](https://plugin-sandbox.storyblok.com/field-plugin/) with the URL it prints | `bun run test` | `bun run build`, which writes one JavaScript file to `dist/` |
-| A package, in `packages/` | It runs inside the plugin or the starter that uses it. `sb-centra-proxy` also has `bun run dev`, and so does `ui`, for its [demo](packages/ui/README.md#the-demo) | `bun run test` | `bun run build`, when it has one |
+| A package, in `packages/` | It runs inside the plugin or the starter that uses it. `sb-centra-proxy` also has `bun run dev`, and so does `ui`, for its [demo](packages/ui/README.md#the-demo). [`demo-page`](packages/demo-page/README.md) is a site of its own | `bun run test` | `bun run build`, when it has one |
 | A starter, in `starters/` | `bun install`, then `bun run dev` | `bun run test` | `bun run build` |
 
 A starter is not part of the workspace. It has its own lock file and plain versions, because the deploy button copies that folder alone.

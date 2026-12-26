@@ -1,6 +1,6 @@
 # Design
 
-How the plugins look and behave. It was decided in [#8](https://github.com/tamasigerald/sb-plugins/issues/8) from three working prototypes of `centra-bundles`. The pictures in [`docs/design/two-panes/`](docs/design/two-panes/) are the visual reference for every screen, with invented products. The editor of a look was decided later, in [#15](https://github.com/tamasigerald/sb-plugins/issues/15), and has its own in [`docs/design/look-editor/`](docs/design/look-editor/).
+How the plugins look and behave. It was decided in [#8](https://github.com/tamasigerald/sb-plugins/issues/8) from three working prototypes of `centra-bundles`. The pictures in [`docs/design/two-panes/`](docs/design/two-panes/) are the visual reference for every screen, with invented products. The editor of a look was decided later, in [#15](https://github.com/tamasigerald/sb-plugins/issues/15), and has its own in [`docs/design/look-editor/`](docs/design/look-editor/). The page to try the plugins has its own too, in [`docs/design/demo-page/`](docs/design/demo-page/).
 
 ## The chosen version: two panes
 
@@ -100,6 +100,35 @@ The modal of `centra-hotspots` has the list of products on the left and the imag
 | Sheet | 62% of the height of the pane |
 | Very wide image | at least 200 px high |
 
+### The demo page
+
+The page of `packages/demo-page`, where anyone can try the plugins without an account. It looks like the form of a story, and does for the plugins what Storyblok's editor does. The colours, the font and the focus are the ones of this document. It was chosen in [#62](https://github.com/tamasigerald/sb-plugins/issues/62) from working prototypes.
+
+| Screen | Pictures |
+|---|---|
+| Computer | [Light](docs/design/demo-page/computer.png), [dark](docs/design/demo-page/computer-dark.png), [error](docs/design/demo-page/error.png) |
+| Phone | [Light](docs/design/demo-page/phone.png), [dark](docs/design/demo-page/phone-dark.png) |
+
+- **The page** has its title, a text and the link to GitHub on the left, and one field under another on the right. Each field has the name of its plugin, a sentence about what an editor does with it, and a link to its README.
+- **A plugin with a modal** is there twice, as its field and as its modal, with one value for both. What changes in one is seen at once in the other.
+- **The modal** is in the page, under the text on the left, and never over the page, so that the change in its field is seen. One is open at a time, and its field has a line of 2 px around it in the primary colour, over its own border. The first one is open from the start, without the focus.
+- **A press on a field** opens its modal, and closes it when it is already open. "Done" and Escape close it too. Opening takes the focus to the modal, and closing takes it back to the field. Both are instant.
+- **Up to 1040 px wide** it is one column, with the modal below its field. The field that is pressed stays where it is when another modal closes over it, and the page scrolls only as much as it needs to show the modal.
+- **"Change image"** answers at once with one of two images, which take turns.
+- **Loading:** the text and the links are there from the start. A field and a modal are an empty box with the size of what comes, and nothing moves when it arrives.
+- **Error:** the place of a plugin that doesn't load keeps its size and says, in red and with an icon, "This plugin didn't load. Reload the page to try again." The others work.
+- **Light and dark** follow the visitor's system, also while the page is open. The values stay, there and when the columns change.
+
+| What | Value |
+|---|---|
+| Column of the form | 446 px, with 24 px at its sides, on the soft background and with a border on its left |
+| Field | at most 398 px wide |
+| Between plugins | 40 px |
+| Modal beside the form | the height that is left in the window, at most 1100 × 820 px, with a radius of 12 px and a border |
+| Modal below its field | 600 px high, or 78% of the window when that is less, and at most 640 px wide |
+| Title | 32 px, or 28 px in one column, with a weight of 500 |
+| Text and link under it | 16 px |
+
 ### Rejected
 
 - **One list**, where the bundle replaces the list. It is the closest to Storyblok, but an editor goes back between bundles, and moving a product far needs a long drag.
@@ -111,6 +140,12 @@ For the editor of a look:
 - **[Carry](docs/design/look-editor/rejected-carry.png)**, where "Place" puts a product in the hand and the next press on the image leaves it there. The chosen version keeps its list and its drag. But a product in the hand is one more mode, the editor can't start from what is seen in the image, and on a phone goes back to the list for each product.
 - **[Press](docs/design/look-editor/rejected-press.png)**, with the image over a tray of products. The chosen version takes from it the press on the image. But its image is the smallest of all, and the tray cuts the names, just when several products have similar ones.
 - **[Outline](docs/design/look-editor/rejected-outline.png)**, with the products in sections, one for each point, and fields to type its place. It is good for a look with many points, but too dense for a usual one, and the order of the whole look can only be changed in the list view.
+
+For the demo page:
+
+- **Window**, with big pictures of the modals on bands of colour, and **Stage**, with one plugin at a time on a dark background. Each has a look of its own that the page doesn't need.
+- **Pictures with a button that opens Storyblok's sandbox.** Nothing in the page could be used, the pictures would get old with each change of a plugin, and the sandbox is a tool for developers.
+- **The modal over the whole page**, as in Storyblok. It hides the field, so the change in its value isn't seen.
 
 ## From Storyblok
 

@@ -20,7 +20,7 @@ Run them at the root. CI runs all of them on every pull request, and a pull requ
 | `bun run lint:workspace` | sherif: the same version of a dependency everywhere, and ordered `package.json` files. `scripts/check-pieces.ts`: every piece has its folder's name, its scripts and strict TypeScript, the released ones are in both release-please files, and an npm package has its `repository` |
 | `bun run lint` | Biome: format, imports, unused code, React hooks, and files that export only components. `bun run lint:fix` fixes what it can. Markdown isn't checked |
 | `bun run typecheck` | TypeScript in the root scripts and in every piece |
-| `bun run test` | Vitest in the root scripts, git hooks included, and in every piece. The files that end in `.browser.test.tsx` need Google Chrome installed |
+| `bun run test` | Vitest in the root scripts, git hooks included, and in every piece. The files that end in `.browser.test.tsx` or `.browser.test.ts` need Google Chrome installed |
 | `bun run build` | Every piece that has a build |
 | `bun run size` | After a build: each compiled plugin is one file, below the size limit in `scripts/plugin-size.ts` |
 | `bun run audit` | Known high or critical vulnerabilities in the dependencies that are shipped, not in the development ones |
