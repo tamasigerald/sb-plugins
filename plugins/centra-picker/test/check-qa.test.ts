@@ -46,6 +46,19 @@ it('the store shows what the plugin shows, in both APIs', async () => {
   expect(await check(ENV)).toEqual([])
 })
 
+it('fails when a type has fewer than two items, because nothing is ordered', async () => {
+  serve(async (request) => {
+    if (request.url === ENV.CENTRA_ENDPOINT) return answerStorefront(request)
+    const answer = await answerCheckout(request)
+    if (!request.url.endsWith('/brands')) return answer
+    const { brands, ...rest } = await answer.json()
+    return Response.json({ ...rest, brands: brands.slice(0, 1) })
+  })
+  await expect(check(ENV)).rejects.toThrow(
+    'The Checkout API has no brands to order',
+  )
+})
+
 describe('the settings', () => {
   it.each<[string, Partial<Record<keyof typeof ENV, string | undefined>>]>([
     ['production', { CENTRA_ENDPOINT: 'https://example.centra.com/graphql' }],

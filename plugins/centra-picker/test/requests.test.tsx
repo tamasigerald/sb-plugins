@@ -124,6 +124,20 @@ it('a request of the Storefront API asks for 40 items at most', async () => {
   ])
 })
 
+it('a request of the Checkout API asks for all the products at once', async () => {
+  const sent: unknown[] = []
+  const ids = Array.from({ length: 250 }, (_, at) => 1001 + at)
+  await checkout.readPicked(
+    saved('product', ids),
+    'product',
+    async <Answer,>(path: string, body?: object) => {
+      sent.push([path, body])
+      return { products: [] } as Answer
+    },
+  )
+  expect(sent).toEqual([['products', { products: ids, limit: 250 }]])
+})
+
 it('the React example shows the products in the editor’s order', async () => {
   const { request } = createStorefront()
   const show = async (selection: unknown) =>
