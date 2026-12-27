@@ -461,6 +461,62 @@ describe('pasting', () => {
       expect(shown()).toEqual(TEXTS)
     })
 
+    it.each([
+      [
+        'where its lines are now',
+        { into: 2, caret: 5, removed: ['Free returns', 'Made x'] },
+        TEXTS.slice(1),
+      ],
+      [
+        'where it was, when its lines were removed too',
+        { into: 1, caret: 4, removed: ['Freex', 'y returns'] },
+        TEXTS,
+      ],
+    ])(
+      'gives back a cut text %s',
+      async (_, { into, caret, removed }, expected) => {
+        const { user } = await paste(into, 'x\ny', caret)
+        const notice = (await screen.findByText('1 text added')).closest('li')
+        for (const text of removed) await user.click(button(`Remove ${text}`))
+        fireEvent.click(within(notice as HTMLElement).getByText('Undo'))
+        expect(shown()).toEqual(expected)
+      },
+    )
+
+    it('gives back no empty row that was removed since', async () => {
+      const { user } = open({ texts: TEXTS })
+      await user.clear(row(2))
+      await user.paste('A\nB')
+      const notice = (await screen.findByText('2 texts added')).closest('li')
+      await user.click(button('Remove A'))
+      await user.click(row(2))
+      fireEvent.click(within(notice as HTMLElement).getByText('Undo'))
+      expect(shown()).toEqual(['Free returns', 'Two-year warranty'])
+      // The row with the focus is gone, and so is the one that was pasted into.
+      expect(row(1)).toHaveFocus()
+    })
+
+    it('gives the focus to nothing when nothing had it', async () => {
+      await paste(1, 'A\nB')
+      const button = await screen.findByRole('button', { name: 'Undo' })
+      act(() => row(2).blur())
+      fireEvent.click(button)
+      expect(shown()).toEqual(TEXTS)
+      expect(document.body).toHaveFocus()
+    })
+
+    it('gives the focus back after a visit to another window', async () => {
+      await paste(1, 'A\nB')
+      const button = await screen.findByRole('button', { name: 'Undo' })
+      act(() => button.focus())
+      const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+      act(() => button.blur())
+      hasFocus.mockRestore()
+      act(() => button.focus())
+      fireEvent.click(button)
+      expect(row(1)).toHaveFocus()
+    })
+
     it('leaves an empty row when every row of the paste was removed', async () => {
       const { user } = await paste(1, 'A\nB', undefined, {})
       const notice = (await screen.findByText('2 texts added')).closest('li')

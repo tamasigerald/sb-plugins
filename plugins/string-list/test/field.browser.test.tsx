@@ -446,15 +446,47 @@ describe('pasting', () => {
   const undoKey = () => userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}')
 
   it.each([
-    ['one line', ' new'],
-    ['one line and its line breaks', ' new\r\n\n'],
-  ])('leaves %s to the browser’s own undo', async (_, text) => {
+    ['one line', ' new', 'Alder new'],
+    ['one line and its line breaks', ' new\n\n', 'Alder new'],
+    ['a space', ' ', 'Alder '],
+  ])('leaves %s to the browser’s own undo', async (_, text, expected) => {
     await showPlugin(['Alder', 'Birch'])
     await paste(text, 0, 5)
-    expect(shown()).toEqual(['Alder new', 'Birch'])
+    expect(shown()).toEqual([expected, 'Birch'])
     await undoKey()
     expect(shown()).toEqual(['Alder', 'Birch'])
     expect(page.getByText('Undo').query()).toBeNull()
+  })
+
+  it.each(['\r\n', '\r'])(
+    'knows the line break %j of another system',
+    async (lineBreak) => {
+      await showPlugin(['Alder', 'Birch'])
+      const row = rows()[0]
+      row?.focus()
+      row?.setSelectionRange(5, 5)
+      // A textarea would copy it as \n.
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', ` new${lineBreak}`)
+      const isLeft = row?.dispatchEvent(
+        new ClipboardEvent('paste', {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+      expect(isLeft).toBe(false)
+      expect(shown()).toEqual(['Alder new', 'Birch'])
+      await undoKey()
+      expect(shown()).toEqual(['Alder', 'Birch'])
+    },
+  )
+
+  it('makes a row for one line after the text, and has a notice', async () => {
+    await showPlugin(['Alder', 'Birch'])
+    await paste('\nnew', 0, 5)
+    expect(shown()).toEqual(['Alder', 'new', 'Birch'])
+    await expect.element(page.getByText('1 text added')).toBeVisible()
   })
 
   it.each([
