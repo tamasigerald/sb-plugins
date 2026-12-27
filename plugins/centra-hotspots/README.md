@@ -488,7 +488,7 @@ export async function StoreLook({ saved, alt, request }: Props) {
 
 Without Server Components, call `readProducts` and `readLook` where the page loads its data, and give the look to the component of its view.
 
-- **A store with only one view** renders `LookList` or `LookPoints` itself, whatever `look.view` says. The option `view` doesn't change the looks that are already saved: each one keeps its view until an editor changes something in it.
+- **A store with only one view** renders `LookList` or `LookPoints` itself, whatever `look.view` says.
 - **`alt` is the store's.** The look doesn't save the alternative text of the image, so give it another field of the block, next to the plugin's.
 - **A point can be smaller than its button.** Draw it inside, and leave the button at 44 px, which is what a finger needs. The button of a point at an edge moves just enough to be whole.
 - **Don't open anything on hover only.** A phone has none.
