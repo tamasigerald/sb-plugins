@@ -116,4 +116,4 @@ Its button "Open every shared component", or `#components` at the end of its URL
 
 ## Tests
 
-The files that end in `.browser.test.tsx` need a real browser, and run in the Google Chrome that is installed: dragging, touch, colours, axe, and the locks between two fields. The others run in jsdom.
+The files that end in `.browser.test.tsx` need a real browser, and run in the Google Chrome that is installed: dragging, touch, colours, axe, and the locks between two fields. `licences.test.ts` builds a small plugin and needs no browser. The others run in jsdom.

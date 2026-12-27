@@ -27,7 +27,7 @@ The page does for the plugins what Storyblok's editor does.
 
 ## Tests
 
-They open the built page in the Google Chrome that is installed, so running them builds the plugins too.
+Running them builds the plugins and the page first. They open the built page in the Google Chrome that is installed, except `licences.test.ts`, which needs no browser: it reads the compiled plugins, and builds each one again to know what it includes.
 
 ## Deployment
 
