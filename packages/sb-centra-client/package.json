@@ -1,6 +1,6 @@
 {
   "name": "sb-centra-client",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Typed, read-only access to Centra's catalogue",
   "license": "MIT",
   "author": "Gerald Tamasi (https://tamasigerald.com)",
