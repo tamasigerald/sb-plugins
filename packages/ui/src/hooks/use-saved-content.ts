@@ -46,7 +46,7 @@ type Notice = {
   /** What a screen reader says after the undo. */
   undone: string
   /** Such as `FIELD_NOTICE`. */
-  classNames?: typeof FIELD_NOTICE
+  classNames?: Partial<typeof FIELD_NOTICE>
 }
 
 type Options<Content, Change extends Content, Removed extends object> = {

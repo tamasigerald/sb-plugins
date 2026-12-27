@@ -86,6 +86,7 @@ export function Editor({
   const ids = useId()
   const width = useWidth(root) ?? Number.POSITIVE_INFINITY
   const isNarrow = width < TWO_PANES
+  const isSheet = width < CARD_BESIDE
   const [tab, setTab] = useState<Tab>('products')
   const [pointedAt, setPointedAt] = useState<number>()
 
@@ -213,6 +214,7 @@ export function Editor({
       products={openPoint?.products ?? []}
       isLoading={isLoading}
       hasPrice={hasPrice}
+      isSheet={isSheet}
       fullText={isAtLimit ? fullText(count, max ?? 0) : undefined}
       outside={index === undefined ? undefined : outsideOf(index)}
       onAdd={(id) => {
@@ -332,7 +334,7 @@ export function Editor({
                   }
             }
             canDrag={!isNarrow}
-            isSheet={width < CARD_BESIDE}
+            isSheet={isSheet}
             imageRef={image}
             dropRef={stage}
             label={`Image of the look, ${fileNameOf(look.image.filename) ?? 'without a name'}`}

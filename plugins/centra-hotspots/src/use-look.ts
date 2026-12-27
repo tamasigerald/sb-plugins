@@ -97,6 +97,12 @@ const resume = (now: Content, before: unknown): Content => {
     : wholeOf(withKeysOf(shownOf(now), shownOf(known).points))
 }
 
+/**
+ * Where the card of a point is a sheet, which is `CARD_BESIDE` in the editor, one
+ * notice is shown at a time, because the sheet has room for one under its button.
+ */
+const MODAL_NOTICE = { toast: 'max-[960px]:data-[front=false]:invisible' }
+
 type Props = {
   /** What the story has. */
   content: unknown
@@ -142,7 +148,7 @@ export const useLook = ({
         id: one.gone ?? one.out[0] ?? 0,
         text,
         undone: isLook(now) ? undone(now) : '',
-        classNames: isInModal ? undefined : FIELD_NOTICE,
+        classNames: isInModal ? MODAL_NOTICE : FIELD_NOTICE,
       }
     },
     putBack: (now, one, removed) =>
