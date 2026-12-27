@@ -10,7 +10,7 @@ bun run dev         # serves the page while you work on it, with the plugins tha
 
 ## Add a plugin
 
-Add an entry to `PLUGINS` in `src/plugins.ts`, and the plugin to the `dependencies` of `package.json`, which makes the workspace build it before the page. The entry has its options, what its field has at the start and how high that is, so that nothing moves when the plugin arrives.
+Add an entry to `PLUGINS` in `src/plugins.ts`, and the plugin to the `dependencies` of `package.json`, which makes the workspace build it before the page. The entry has its options, which come from an import of the plugin's `field-plugin.config.json` at the top of the file, what its field has at the start and how high that is, so that nothing moves when the plugin arrives. Where the first button of the field isn't the one that opens the modal, `opener` says which one is.
 
 ## How it works
 
