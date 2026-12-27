@@ -29,6 +29,7 @@ A store that is still on the Checkout API uses `createCheckoutCatalogue`, which 
 | `token` | The Storefront API's token in no-session mode, or the Checkout API's shared secret | Required |
 | `markets` | The IDs of the markets that can be read | All of them |
 | `language` | Code of the language of the names of products and categories, such as `sv` | Centra's default |
+| `onRequest` | A function that is called before each request to Centra, to count them. If it throws, the request isn't sent and the method fails with that error | Nothing is called |
 
 ## What it returns
 
@@ -123,5 +124,5 @@ The Checkout API has no schema to generate types from. `src/checkout/answers.ts`
 To remove the Checkout API:
 
 - **In this package,** delete `src/checkout` with its lines in `src/index.ts`, `test/checkout-server.ts` with its lines in `src/catalogue.test.ts`, and what this README says of it. Delete what only it uses in `src/send.ts` too: the `filters` that `fail` takes, and requests with GET or without a body. The Storefront API's adapter doesn't change.
-- **In `sb-centra-proxy`,** delete `src/checkout.test.ts`, the API's lines in `src/index.ts`, and what the README and `src/health.ts` say of it. Delete `api` of `Connection` in `src/settings.ts` too, with the line that sets it: only the check in `src/health.ts` reads it.
+- **In `sb-centra-proxy`,** delete `src/checkout.test.ts`, the API's tests in `src/limit.test.ts` with the import of `test/checkout-server.ts`, the API's lines in `src/index.ts`, and what the README and `src/health.ts` say of it. Delete `api` of `Connection` in `src/settings.ts` too, with the line that sets it: only the check in `src/health.ts` and the limit in `src/handler.ts` read it. The API's own limit in `src/limit.ts` goes too.
 - **In the root `README.md`,** take it out of "How it fits together", with its diagram and the proxy's settings, and out of the decisions.

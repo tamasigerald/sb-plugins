@@ -40,6 +40,7 @@ const CODES = {
   qa_not_set_up: 'qa',
   misconfigured: 'settings',
   centra_busy: 'centra',
+  too_many_requests: 'busy',
   storyblok_unavailable: 'storyblok',
   unexpected: 'failed',
   unsupported: 'unsupported',

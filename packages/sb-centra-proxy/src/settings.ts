@@ -24,8 +24,8 @@ export type Problem = {
 export type Connection = {
   /** The value of `CENTRA_API`. Missing when no adapter has it. */
   api?: string
-  /** Only when all its variables are right. */
-  catalogue?: Catalogue
+  /** Only when all its variables are right. `onRequest` is called before each request to Centra. */
+  createCatalogue?: (onRequest?: () => void) => Catalogue
   /** What Centra's API can do. Missing when `CENTRA_API` is. */
   supports?: Catalogue['supports']
   problems: Problem[]
@@ -141,14 +141,16 @@ export const readSettings = (env: Variables, adapters: Adapters): Settings => {
 
     return {
       api: create && api,
-      catalogue:
-        problems.length === 0 && endpoint && token
-          ? create?.({
-              endpoint,
-              token,
-              markets: markets === undefined ? undefined : readIds(markets),
-              language: get('CENTRA_LANGUAGE'),
-            })
+      createCatalogue:
+        create && problems.length === 0 && endpoint && token
+          ? (onRequest) =>
+              create({
+                endpoint,
+                token,
+                markets: markets === undefined ? undefined : readIds(markets),
+                language: get('CENTRA_LANGUAGE'),
+                onRequest,
+              })
           : undefined,
       supports: create?.(RIGHT).supports,
       problems,

@@ -114,6 +114,20 @@ export const start = ({
   }
 }
 
+type Proxy = ReturnType<typeof start>
+
+/** How many requests of a space can reach Centra in a minute, through the Storefront API. */
+export const MOST_REQUESTS = 1000
+
+/** Asks for something else each time, until the space has to wait. */
+export const reachLimit = async ({ get }: Pick<Proxy, 'get'>, prefix = '') => {
+  for (let page = 1; page <= MOST_REQUESTS + 1; page++) {
+    const path = `${prefix}/v1/categories?limit=1&page=${page}`
+    if ((await get(path)).status === 429) return
+  }
+  throw new Error('The space never has to wait')
+}
+
 export const codeOf = async (response: Response) =>
   ((await response.json()) as { error?: { code: string } }).error?.code
 
@@ -130,6 +144,11 @@ export const ERRORS: Record<ErrorCode, () => Promise<Response>> = {
   unknown_route: () => start().get(`/v1/${EDITOR}`),
   bundle_not_found: () => start().get('/v1/bundles/999'),
   method_not_allowed: () => start().get('/v1/products', { method: 'POST' }),
+  too_many_requests: async () => {
+    const proxy = start()
+    await reachLimit(proxy)
+    return proxy.get('/v1/products')
+  },
   misconfigured: () =>
     start({
       env: {

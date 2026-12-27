@@ -17,6 +17,7 @@ export const PROXY_PROBLEMS = {
     'The proxy isn’t set up right. Ask your developer to check its settings.',
   centra:
     'Centra doesn’t answer. Try again in a minute, or tell your developer.',
+  busy: 'Too many requests. Try again in a minute.',
   storyblok: 'Storyblok didn’t confirm your access. Try again in a minute.',
   failed: 'The proxy failed. Try again in a minute, or tell your developer.',
   gone: 'Centra no longer returns it.',
@@ -33,6 +34,7 @@ export const isCommonProblem = (value: unknown): value is CommonProblem =>
 export const STOPPED: Record<ProxyProblem, string> = {
   down: 'The proxy stopped answering.',
   centra: 'Centra stopped answering.',
+  busy: 'Too many requests.',
   storyblok: 'Storyblok stopped answering.',
   denied: 'The proxy refused access.',
   failed: 'The proxy failed.',
@@ -68,6 +70,7 @@ const PROBLEM_OF: Record<ErrorCode, ProxyProblem> = {
   centra_unreachable: 'centra',
   centra_unexpected: 'centra',
   centra_busy: 'centra',
+  too_many_requests: 'busy',
   storyblok_unavailable: 'storyblok',
   unknown_route: 'url',
   unknown_parameter: 'failed',

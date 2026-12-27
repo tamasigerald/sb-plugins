@@ -10,7 +10,14 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { version } from '../package.json'
 import { App } from '../src/app'
-import { type Answer, never, noAnswer, PROXY, serve } from './network'
+import {
+  type Answer,
+  never,
+  noAnswer,
+  PROXY,
+  passMinute,
+  serve,
+} from './network'
 import { openStory, type Story } from './storyblok'
 
 const SAVED = {
@@ -329,6 +336,25 @@ describe('an error', () => {
       expect(announced()).toMatch(/No proxy answers/)
     },
   )
+
+  it('of too many requests goes away when the minute ends', async () => {
+    const network = serve()
+    await network.reachLimit()
+    const { user } = open({ content: SAVED })
+    const says = 'Too many requests. Try again in a minute.'
+    await waitFor(() =>
+      expect(field()).toHaveAccessibleName(`2 custom orders ${says}Try again`),
+    )
+    await heard(/^Too many requests\. Try again in a minute\.$/)
+
+    passMinute()
+    await user.click(field())
+    await waitFor(() =>
+      expect(field()).toHaveAccessibleName(
+        '2 custom orders Open to change them or add more',
+      ),
+    )
+  })
 
   it('is tried again once at a time', async () => {
     const network = serve()

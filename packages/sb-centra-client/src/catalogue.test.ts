@@ -11,15 +11,16 @@ import {
   createStorefrontCatalogue,
   type PageQuery,
   type ProductQuery,
+  type StorefrontOptions,
 } from './index.ts'
+
+type Options = Pick<StorefrontOptions, 'markets' | 'language' | 'onRequest'>
 
 const adapters = [
   {
     api: 'Storefront API',
     answer: answerStorefront,
-    createCatalogue: (
-      options: { markets?: number[]; language?: string } = {},
-    ) =>
+    createCatalogue: (options: Options = {}) =>
       createStorefrontCatalogue({
         endpoint: 'https://centra.example.com/api',
         token: 'invented-token-0001',
@@ -29,9 +30,7 @@ const adapters = [
   {
     api: 'Checkout API',
     answer: answerCheckout,
-    createCatalogue: (
-      options: { markets?: number[]; language?: string } = {},
-    ) =>
+    createCatalogue: (options: Options = {}) =>
       createCheckoutCatalogue({
         endpoint: 'https://centra.example.com/api/checkout',
         token: 'invented-token-0001',
@@ -46,6 +45,39 @@ describe.each(adapters)('$api', ({ answer, createCatalogue }) => {
     requests = serve(answer)
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  describe('onRequest', () => {
+    test('is called once for each request, also for one that is sent again', async () => {
+      vi.useFakeTimers()
+      let isBusy = true
+      requests = serve(async (request) => {
+        if (!isBusy) return answer(request)
+        isBusy = false
+        return new Response('', { status: 429 })
+      })
+      const onRequest = vi.fn()
+
+      const products = createCatalogue({ onRequest }).products()
+      await vi.runAllTimersAsync()
+      await products
+      vi.useRealTimers()
+
+      expect(requests.length).toBeGreaterThan(1)
+      expect(onRequest).toHaveBeenCalledTimes(requests.length)
+    })
+
+    test('stops the request when it throws, with its own error', async () => {
+      const error = new Error('No more')
+      const catalogue = createCatalogue({
+        onRequest: () => {
+          throw error
+        },
+      })
+
+      await expect(catalogue.products()).rejects.toBe(error)
+      expect(requests).toEqual([])
+    })
+  })
 
   describe('the settings that the store does not have', () => {
     test.each([

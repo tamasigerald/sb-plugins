@@ -165,16 +165,81 @@ test('no timer is left after a check, which would keep a process open', async ()
   expect(vi.getTimerCount()).toBe(0)
 })
 
-test('a check that failed is not remembered', async () => {
-  let isEditor = false
-  const { get } = start({
-    storyblok: async (request) =>
-      isEditor ? answerStoryblok(request) : new Response('{}', { status: 401 }),
+describe('a token that Storyblok refuses', () => {
+  test('is remembered for a minute, and then checked again', async () => {
+    vi.useFakeTimers()
+    let isEditor = false
+    const { get, asked } = start({
+      storyblok: async (request) =>
+        isEditor
+          ? answerStoryblok(request)
+          : new Response('{}', { status: 401 }),
+    })
+
+    expect(await codeOf(await get('/v1/products'))).toBe('access_denied')
+    isEditor = true
+    vi.advanceTimersByTime(60_000 - 1)
+    expect(await codeOf(await get('/v1/products'))).toBe('access_denied')
+    expect(asked.storyblok).toHaveLength(1)
+
+    vi.advanceTimersByTime(1)
+    expect((await get('/v1/products')).status).toBe(200)
+    expect(asked.storyblok).toHaveLength(2)
   })
 
-  expect((await get('/v1/products')).status).toBe(401)
-  isEditor = true
-  expect((await get('/v1/products')).status).toBe(200)
+  test('is asked once in each region, also when it is of another space', async () => {
+    const { get, asked } = start({
+      env: { STORYBLOK_SPACE_IDS: '1001,1000001' },
+    })
+    const token = 'other-preview-token'
+
+    await Promise.all([
+      get('/v1/products', { token }),
+      get('/v1/products', { token }),
+    ])
+    await get('/v1/categories', { token })
+
+    expect(asked.storyblok).toHaveLength(2)
+  })
+
+  test('is not another one that is refused', async () => {
+    const { get, asked } = start()
+
+    await get('/v1/products', { token: 'one' })
+    await get('/v1/products', { token: 'other' })
+
+    expect(asked.storyblok).toHaveLength(2)
+  })
+
+  test('takes the place of the oldest one, when 1000 are remembered', async () => {
+    const { get, asked } = start()
+    const refuse = (number: number) =>
+      get('/v1/products', { token: `invented-${number}` })
+
+    for (let number = 1; number <= 1001; number++) await refuse(number)
+    await refuse(2)
+    expect(asked.storyblok).toHaveLength(1001)
+
+    await refuse(1)
+    expect(asked.storyblok).toHaveLength(1002)
+  })
+
+  test('is no longer the oldest one, when it is refused again', async () => {
+    vi.useFakeTimers()
+    const { get, asked } = start()
+    const refuse = (number: number) =>
+      get('/v1/products', { token: `invented-${number}` })
+
+    await refuse(1)
+    await refuse(2)
+    vi.advanceTimersByTime(60_000)
+    await refuse(1)
+    for (let number = 3; number <= 1001; number++) await refuse(number)
+    expect(asked.storyblok).toHaveLength(1002)
+
+    await refuse(1)
+    expect(asked.storyblok).toHaveLength(1002)
+  })
 })
 
 describe('when Storyblok does not answer', () => {
@@ -198,6 +263,21 @@ describe('when Storyblok does not answer', () => {
     },
   )
 
+  test('nothing is remembered, and the next request is checked', async () => {
+    let isDown = true
+    const { get, asked } = start({
+      storyblok: async (request) =>
+        isDown ? new Response('', { status: 500 }) : answerStoryblok(request),
+    })
+
+    expect((await get('/v1/products')).status).toBe(503)
+    expect((await get('/v1/products')).status).toBe(503)
+    expect(asked.storyblok).toHaveLength(2)
+
+    isDown = false
+    expect((await get('/v1/products')).status).toBe(200)
+  })
+
   test('in 10 seconds, the request is refused', async () => {
     vi.useFakeTimers()
     const { get } = start({
@@ -213,18 +293,23 @@ describe('when Storyblok does not answer', () => {
     expect(await codeOf(await response)).toBe('storyblok_unavailable')
   })
 
-  test('in one region, an editor of another one is still accepted', async () => {
+  test('in one region, an editor of another one is accepted, and its own are not remembered as refused', async () => {
+    let isDown = true
     const { get } = start({
       env: { STORYBLOK_SPACE_IDS: '1001,1000001' },
       storyblok: async (request) =>
-        request.url.includes('api-us')
+        isDown && request.url.includes('api-us')
           ? new Response('', { status: 500 })
           : answerStoryblok(request),
     })
+    const token = 'us-preview-token'
 
     expect((await get('/v1/products')).status).toBe(200)
-    // It could be an editor of the region that didn't answer.
-    expect((await get('/v1/products', { token: 'unknown' })).status).toBe(503)
+    // The other region refuses it, and the one that has it didn't answer.
+    expect((await get('/v1/products', { token })).status).toBe(503)
+
+    isDown = false
+    expect((await get('/v1/products', { token })).status).toBe(200)
   })
 })
 

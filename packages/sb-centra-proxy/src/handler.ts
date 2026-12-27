@@ -3,6 +3,7 @@ import { createAccessCheck } from './access.ts'
 import { createCache } from './cache.ts'
 import { type ErrorBody, ProxyError } from './error.ts'
 import { createHealthCheck } from './health.ts'
+import { createLimit } from './limit.ts'
 import { readQuery } from './parameters.ts'
 import { findRoute, type Question } from './routes.ts'
 import {
@@ -83,10 +84,11 @@ const readPath = ({ pathname }: URL, base: string) => {
 }
 
 const getCatalogue = (
-  { catalogue, problems, isEmpty }: Connection,
+  { createCatalogue, problems, isEmpty }: Connection,
   environment: Environment,
+  onRequest: () => void,
 ) => {
-  if (catalogue) return catalogue
+  if (createCatalogue) return createCatalogue(onRequest)
   if (environment === 'qa' && isEmpty) {
     throw new ProxyError(
       501,
@@ -129,6 +131,7 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
   const checkAccess = createAccessCheck(settings.spaces.list)
   const checkHealth = createHealthCheck(settings)
   const remember = createCache<object | null>(MOST_ANSWERS)
+  const countRequest = createLimit()
   const base = basePath
     .split('/')
     .filter(Boolean)
@@ -159,10 +162,13 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
     }
 
     // Nothing below is for someone who isn't an editor.
-    await checkAccess(request)
+    const space = await checkAccess(request)
 
     const connection = settings[environment]
-    const catalogue = getCatalogue(connection, environment)
+    // One read can send many requests to Centra, and each of them counts.
+    const catalogue = getCatalogue(connection, environment, () =>
+      countRequest(`${environment} ${space}`, connection.api),
+    )
     const question = readQuestion(url.searchParams)
     checkSupport(question, connection)
     const { key, seconds, fresh, read } = question
@@ -171,6 +177,8 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
       seconds,
       fresh,
       read: () => read(catalogue),
+      // The limit of their space. Centra's errors are of another class.
+      isOnlyTheirs: (error) => error instanceof ProxyError,
     })
     if (!body) {
       throw new ProxyError(

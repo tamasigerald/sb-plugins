@@ -10,7 +10,14 @@ import { leave, leavePlace } from 'ui/lib/previous-page'
 import { describe, expect, it, vi } from 'vitest'
 import { version } from '../package.json'
 import { App } from '../src/app'
-import { type Answer, never, noAnswer, PROXY, serve } from './network'
+import {
+  type Answer,
+  never,
+  noAnswer,
+  PROXY,
+  passMinute,
+  serve,
+} from './network'
 import {
   button,
   header,
@@ -684,6 +691,19 @@ describe('an error', () => {
     expect(network.asked.at(-1)?.headers.get('Authorization')).toBe(
       'Bearer sb_cpt_editor',
     )
+  })
+
+  it('of too many requests goes away when the minute ends', async () => {
+    const network = serve()
+    await network.reachLimit()
+    const { user } = open({ content: saveOf('product', 101) })
+    await problem(/Too many requests\. Try again in a minute\.Try again$/)
+    await heard(/^Too many requests\. Try again in a minute\.$/)
+
+    passMinute()
+    await user.click(header())
+    await problem(/Open to change/)
+    expect(shown()[0]).toMatch(/^Example shirt/)
   })
 
   it('is still there after the modal, without asking when nothing is picked', async () => {

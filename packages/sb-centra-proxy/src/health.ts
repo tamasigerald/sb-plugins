@@ -68,8 +68,9 @@ const findProblems = (
 
 /** Reads something small, to know whether Centra accepts and has the settings. */
 const tryCatalogue = async (connection: Connection): Promise<Problem[]> => {
-  const { catalogue, optional } = connection
-  if (!catalogue) return []
+  const { createCatalogue, optional } = connection
+  if (!createCatalogue) return []
+  const catalogue = createCatalogue()
   try {
     await catalogue.categories({ limit: 1 })
     // It is read as normal with a market or a language that the store doesn't have.

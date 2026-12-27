@@ -66,6 +66,7 @@ export const createSender = ({
   endpoint,
   token,
   toHeaders,
+  onRequest,
 }: {
   /** Its name, for the errors of its settings. */
   api: string
@@ -73,6 +74,8 @@ export const createSender = ({
   token: string
   /** The API's own headers, one of them with the ID by which Centra finds the request in its logs. */
   toHeaders: (traceId: string) => Record<string, string>
+  /** Called before each request, also when Centra was busy and it is sent again. */
+  onRequest?: () => void
 }) => {
   checkSettings(api, endpoint, token)
 
@@ -96,6 +99,7 @@ export const createSender = ({
       })
 
     const send = async () => {
+      onRequest?.()
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), LONGEST_ANSWER)
       try {
