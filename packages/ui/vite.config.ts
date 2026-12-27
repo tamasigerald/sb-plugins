@@ -25,6 +25,7 @@ export default defineConfig({
   test: {
     globals: true,
     projects: [
+      { test: { name: 'build', include: ['licences.test.ts'] } },
       {
         test: {
           name: 'jsdom',

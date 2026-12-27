@@ -18,7 +18,8 @@ mount(<App />)
 
 - Start the plugin with `mount`. Storyblok's page for a plugin has an old stylesheet that wins over Tailwind, and `mount` removes it. Storyblok's sandbox doesn't have it, so look at every plugin in a real space too.
 - The font is two files that Vite has to put inside the plugin: set `build.assetsInlineLimit` as `vite.config.ts` does here.
-- `src/styles/notices.css` has the licences of the font and of Storyblok's colours. They stay in the compiled file only while it is the first import of `globals.css`.
+- `src/styles/notices.css` has the licence of Storyblok's colours and the notice of the font. They stay in the compiled file only while it is the first import of `globals.css`.
+- Add `licences()`, from `ui/licences`, at the end of the plugins of its `vite.config.ts`. It puts the licence of each package at the start of the compiled file, and stops the build when one has no text or isn't accepted. A package that reaches the plugins only through the CSS, or whose code is copied here, goes in `NOT_LISTED` in `licences.ts`, because Vite doesn't list it.
 - Import everything that is seen from `ui`, and never from the library behind it: Biome refuses that. Icons are in `ui/lib/icons` and notices in `ui/lib/toast`, with `FIELD_NOTICE` for the ones of a field. Add there what is missing.
 
 To add a control, run `bunx shadcn@latest add <name>` in this folder, and then give it the measures of `DESIGN.md`.

@@ -3,11 +3,18 @@ import { plugins as storyblok } from '@storyblok/field-plugin/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
+import { licences } from 'ui/licences'
 import { defineConfig } from 'vite'
 import cssInjectedByJs from 'vite-plugin-css-injected-by-js'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), cssInjectedByJs(), ...storyblok],
+  plugins: [
+    react(),
+    tailwindcss(),
+    cssInjectedByJs(),
+    ...storyblok,
+    licences(),
+  ],
   build: {
     // Storyblok takes one file, so the font is inside it.
     assetsInlineLimit: () => true,
