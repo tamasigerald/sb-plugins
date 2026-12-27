@@ -332,7 +332,7 @@ test('who made the page takes one line at 1280 px, so the modal keeps its height
   const heights = await page
     .locator('.by, .beside .modal[data-open]')
     .evaluateAll((all) => all.map((one) => one.clientHeight))
-  expect(heights).toEqual([21, 559])
+  expect(heights).toEqual([21, 549])
 })
 
 test('on a phone, the link in who made the page doesn’t move its lines apart', async () => {
@@ -357,7 +357,9 @@ test.each([{ width: 320, ...PHONE }, { width: 1000 }, { width: 1280 }])(
           }),
         )
       const [name, link, field] = places
-      expect(link?.middle).toBeCloseTo(name?.middle ?? 0, 0)
+      // They share a baseline, and the name is larger.
+      const apart = Math.abs((link?.middle ?? 0) - (name?.middle ?? 0))
+      expect(apart).toBeLessThanOrEqual(1)
       expect(link?.right).toBeCloseTo(field?.right ?? 0, 0)
     }
   },

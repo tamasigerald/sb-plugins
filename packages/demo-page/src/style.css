@@ -2,6 +2,32 @@
 @import "ui/font.css";
 @import "ui/storyblok.css";
 
+/* The sizes of the page. The colours are the ones of ui/storyblok.css. */
+:root {
+  --text-title: 28px;
+  --text-lead: 16px;
+  --text-name: 16px;
+  --text-body: 14px;
+
+  /* In steps of 4px. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-16: 64px;
+
+  --radius-box: 12px;
+}
+
+@media (min-width: 1041px) {
+  :root {
+    --text-title: 40px;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -9,7 +35,7 @@
 html {
   color-scheme: light;
   font:
-    400 14px / 1.5 "Roboto Variable",
+    400 var(--text-body) / 1.5 "Roboto Variable",
     Roboto,
     system-ui,
     sans-serif;
@@ -70,26 +96,26 @@ a:active {
 
 /* Both widths of the page start from one column. */
 .about {
-  padding: 32px 24px 24px;
+  padding: var(--space-8) var(--space-6) var(--space-6);
 }
 
 .about h1 {
-  font-size: 28px;
+  font-size: var(--text-title);
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
 .about > p {
   max-width: 62ch;
-  margin-top: 12px;
-  font-size: 16px;
+  margin-top: var(--space-3);
+  font-size: var(--text-lead);
 }
 
 .about > a {
   display: inline-block;
   margin-top: 2px;
   padding-block: 10px;
-  font-size: 16px;
+  font-size: var(--text-lead);
   font-weight: 500;
 }
 
@@ -97,7 +123,7 @@ a:active {
 .about > .by {
   max-width: none;
   margin-top: 0;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 
 .by a {
@@ -107,22 +133,22 @@ a:active {
 /* Room for a finger that doesn't move the lines apart. */
 @media (pointer: coarse) {
   .about > .by {
-    margin-block: 12px;
+    margin-block: var(--space-3);
   }
 
   .by a {
     display: inline-block;
     position: relative;
-    margin-block: -12px;
-    padding-block: 12px;
+    margin-block: calc(-1 * var(--space-3));
+    padding-block: var(--space-3);
   }
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 40px;
-  padding: 32px 24px 64px;
+  gap: var(--space-10);
+  padding: var(--space-8) var(--space-6) var(--space-16);
   background: var(--sb-page);
   /* A border would take its width from the fields. */
   box-shadow: 0 -1px var(--sb-grey-200);
@@ -131,14 +157,14 @@ a:active {
 .end {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 8px 24px;
+  gap: var(--space-6);
+  padding: var(--space-2) var(--space-6);
   border-top: 1px solid var(--sb-grey-200);
   color: var(--sb-grey-700);
 }
 
 .end a {
-  padding-block: 12px;
+  padding-block: var(--space-3);
   color: inherit;
 }
 
@@ -150,12 +176,13 @@ a:active {
 /* As wide as the field, so that the link ends where the field does. */
 .name {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   width: var(--width);
 }
 
 .plugin h2 {
-  font-size: 14px;
+  font-size: var(--text-name);
 }
 
 .name a {
@@ -167,15 +194,15 @@ a:active {
 @media (pointer: coarse) {
   .name a {
     position: relative;
-    margin-block: -12px;
-    padding-block: 12px;
+    margin-block: calc(-1 * var(--space-3));
+    padding-block: var(--space-3);
   }
 }
 
 /* What keeps the size of a plugin, before it is there and after. */
 .place {
   position: relative;
-  scroll-margin: 12px;
+  scroll-margin: var(--space-3);
   border-radius: var(--radius);
 }
 
@@ -220,8 +247,8 @@ a:active {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 4px;
-  padding: 8px 12px;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
   color: var(--sb-red);
   text-align: center;
   text-wrap: balance;
@@ -242,7 +269,7 @@ a:active {
   --line: var(--sb-field-border);
   width: var(--width);
   height: var(--said-height, var(--height));
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 @media (pointer: coarse) {
@@ -263,17 +290,18 @@ a:active {
 }
 
 .modal {
-  --radius: 12px;
+  --radius: var(--radius-box);
   --line: var(--sb-grey-200);
   /* The small window, so that a phone's bars don't change it while it scrolls. */
   height: min(600px, 78svh);
   max-width: 640px;
-  margin-top: 12px;
+  margin-top: var(--space-3);
   padding: 1px;
 }
 
 .modal iframe {
-  border-radius: 11px;
+  /* Inside the border. */
+  border-radius: calc(var(--radius-box) - 1px);
 }
 
 .modal:not([data-open]) {
@@ -304,10 +332,6 @@ a:active {
     min-height: 560px;
   }
 
-  .about h1 {
-    font-size: 32px;
-  }
-
   .form {
     box-shadow: -1px 0 var(--sb-grey-200);
   }
@@ -320,7 +344,7 @@ a:active {
     min-height: 0;
     max-width: 1100px;
     max-height: 820px;
-    margin: 20px -1px 0;
+    margin: var(--space-5) -1px 0;
   }
 
   .beside .modal {
@@ -333,7 +357,7 @@ a:active {
   .beside:empty {
     display: block;
     border: 1px solid var(--sb-grey-200);
-    border-radius: 12px;
+    border-radius: var(--radius-box);
     background: var(--sb-white);
   }
 

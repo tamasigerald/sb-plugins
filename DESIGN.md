@@ -131,7 +131,8 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Between plugins | 40 px |
 | Modal beside the form | the height that is left in the window, at most 1100 × 820 px, with a radius of 12 px and a border. At its sides, the border is outside the column, so that the two panes also fit in a window of 1280 px with a scrollbar of 17 px |
 | Modal below its field | 600 px high, or 78% of the window when that is less, and at most 640 px wide |
-| Title | 32 px, or 28 px in one column, with a weight of 500 |
+| Title | 40 px, or 28 px in one column, with a weight of 500 |
+| Name of a plugin | 16 px, with a weight of 500 |
 | Text and link to GitHub under it | 16 px |
 | Who made it, with a link, and that the project is independent | 14 px, in the secondary colour. One line in a window of 1280 px, and as many as it needs where it is narrower |
 | Footer | 14 px, in the secondary colour, with a border over it. The link is 45 px high |
