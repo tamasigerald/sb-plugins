@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import { describe, expect, inject, test } from 'vitest'
-import { PLUGINS } from '../src/plugins.ts'
+import { PLUGINS, REPOSITORY } from '../src/plugins.ts'
 import { openPage, VISITS } from './open-page.ts'
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
@@ -294,9 +294,9 @@ test.each([320, 390, 1041, 1280])(
     const { page, settled } = await openPage({ width })
     await settled()
     const texts = [
-      'Try these Storyblok field plugins',
-      'These are the plugins themselves, with invented products. You need no account, and nothing is saved. Press a field to open it.',
-      'Code and installation on GitHub',
+      'Storyblok field plugins for Centra stores',
+      'Order bundles, pick products and place them on an image, without leaving the story. These are the plugins themselves, with invented products. You need no account, and nothing is saved.',
+      'Install from GitHub',
       'Made by Gerald Tamasi. An independent project, not affiliated with or endorsed by Storyblok or Centra.',
       'Editors choose the order of the products inside a Centra bundle.',
       'Editors pick products, categories, brands or collections from Centra, and put them in order.',
@@ -326,13 +326,19 @@ test.each([320, 390, 1041, 1280])(
   },
 )
 
+test('the main action opens the installation on GitHub', async () => {
+  const { page } = await openPage()
+  const link = page.getByRole('link', { name: 'Install from GitHub' })
+  expect(await link.getAttribute('href')).toBe(`${REPOSITORY}#install`)
+})
+
 test('who made the page takes one line at 1280 px, so the modal keeps its height', async () => {
   const { page, settled } = await openPage()
   await settled()
   const heights = await page
     .locator('.by, .beside .modal[data-open]')
     .evaluateAll((all) => all.map((one) => one.clientHeight))
-  expect(heights).toEqual([21, 549])
+  expect(heights).toEqual([21, 495])
 })
 
 test('on a phone, the link in who made the page doesn’t move its lines apart', async () => {

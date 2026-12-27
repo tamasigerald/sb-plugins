@@ -13,7 +13,7 @@
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
-  --space-5: 20px;
+  --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
@@ -106,23 +106,50 @@ a:active {
 }
 
 .about > p {
-  max-width: 62ch;
+  max-width: 60ch;
   margin-top: var(--space-3);
   font-size: var(--text-lead);
 }
 
-.about > a {
-  display: inline-block;
-  margin-top: 2px;
-  padding-block: 10px;
+/* As the button with a border of packages/ui, and high enough for a finger. */
+.about > .install {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  margin-top: var(--space-3);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sb-grey-200);
+  border-radius: var(--sb-radius);
+  background: var(--sb-white);
+  color: var(--sb-ink);
   font-size: var(--text-lead);
   font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.about > .install:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about > .install:hover {
+    background: var(--sb-grey-50);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about > .install:active {
+    transform: none;
+  }
 }
 
 /* As wide as its column, so that it takes one line beside the form. */
 .about > .by {
   max-width: none;
-  margin-top: 0;
+  margin-top: var(--space-4);
   font-size: var(--text-body);
 }
 
@@ -133,7 +160,7 @@ a:active {
 /* Room for a finger that doesn't move the lines apart. */
 @media (pointer: coarse) {
   .about > .by {
-    margin-block: var(--space-3);
+    margin-bottom: var(--space-3);
   }
 
   .by a {
@@ -344,7 +371,7 @@ a:active {
     min-height: 0;
     max-width: 1100px;
     max-height: 820px;
-    margin: var(--space-5) -1px 0;
+    margin: var(--space-6) -1px 0;
   }
 
   .beside .modal {
