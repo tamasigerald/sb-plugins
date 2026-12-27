@@ -6,7 +6,7 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 **[Try the plugins in your browser](https://sb-plugins.tamasigerald.com)**, with invented products and without an account.
 
-**Status: before the first release.** The four plugins and the proxy work, but there is no release to install yet. `string-list` comes first: see the [plan](#plan).
+**Status: `string-list` can be installed.** [Its README says how](plugins/string-list/README.md#install-it). The other three plugins and the proxy work, but have no release to install yet: see the [plan](#plan).
 
 ## What it contains
 
@@ -133,7 +133,7 @@ Good to know:
 
 ## Plan
 
-Steps 1 to 4 are done.
+Steps 1 to 5 are done.
 
 1. Monorepo, CI and releases.
 2. Two pieces that can be built at the same time: the proxy with both Centra adapters, and the design base in `ui`.
