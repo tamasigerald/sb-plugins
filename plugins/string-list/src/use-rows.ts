@@ -17,6 +17,7 @@ import {
   UNSAVED,
 } from './problems'
 import { type SavedList, toSave } from './saved-texts'
+import { linesOf } from './text-element'
 
 export type Row = { id: number; text: string }
 
@@ -32,8 +33,9 @@ const newRow = (text = ''): Row => {
 /** There is always a row to write in. */
 const orEmpty = (rows: Row[]) => (rows.length > 0 ? rows : [newRow()])
 
-/** A textarea gives every other line break as \n. */
-const LINE_BREAK = /[\n\u2028\u2029]/
+/** The empty row that is there when nothing else is gives its place to it. */
+const putBack = (rows: Row[], at: number, row: Row) =>
+  rows.length === 1 && rows.every(isEmpty) ? [row] : rows.toSpliced(at, 0, row)
 
 const textsOf = (rows: Row[]) => rows.map(({ text }) => text)
 
@@ -261,10 +263,12 @@ export const useRows = ({
 
     /**
      * What is in the row now. Each line that was pasted into it becomes a row.
-     * `after` is how much text there is after the caret.
+     * `after` is how much text there is after the caret. When there are new rows,
+     * it gives how many more texts there are and how to undo it. As with a
+     * removal, that does nothing when the rows are others by then.
      */
     write: (id: number, value: string, after: number, inputType?: string) => {
-      const lines = value.split(LINE_BREAK)
+      const lines = linesOf(value)
       if (lines.length === 1) {
         change(
           latest.current.rows.map((row) =>
@@ -272,17 +276,44 @@ export const useRows = ({
           ),
           { typedIn: id, inputType },
         )
-        return
+        return undefined
       }
       const [first = '', ...others] = lines
         .map((line) => line.trim())
         .filter((line) => line !== '')
-      const written = [{ id, text: first }, ...others.map(newRow)]
-      change(latest.current.rows.toSpliced(indexOf(id), 1, ...written), {
-        typedIn: id,
-      })
+      const { rows: current } = latest.current
+      const index = indexOf(id)
+      const row = current[index]
+      const made = others.map((line) => newRow(line))
+      const written = [{ id, text: first }, ...made]
+      const next = current.toSpliced(index, 1, ...written)
+      change(next, { typedIn: id })
       const last = written.at(-1)
       focus(last, Math.max(0, (last?.text.length ?? 0) - after))
+      if (!row || made.length === 0) return undefined
+
+      const madeIn = generation.current
+      const isMade = ({ id }: Row) => made.some((row) => row.id === id)
+      return {
+        added: countOf(next) - countOf(current),
+        /** Gives how to take the focus to the text that was pasted into. */
+        undo: (said: string) => {
+          if (madeIn !== generation.current) return undefined
+          const { rows: current } = latest.current
+          const others = current.filter((other) => !isMade(other))
+          const place = current.findIndex(isMade)
+          let before = orEmpty(others)
+          if (indexOf(id) >= 0) {
+            before = others.map((other) => (other.id === id ? row : other))
+          } else if (!isEmpty(row)) {
+            // Its row was removed since, and the lines have the rest of its text.
+            before = putBack(before, place >= 0 ? place : index, row)
+          }
+          latestChange.current(before, { said })
+          return () =>
+            focus(before.find((other) => other.id === id) ?? before[0])
+        },
+      }
     },
 
     addBelow: (id: number) => insertAt(indexOf(id) + 1, id),
@@ -324,18 +355,16 @@ export const useRows = ({
         focus(only)
       }
       if (isEmpty(row)) return undefined
-      const made = generation.current
+      const madeIn = generation.current
       return (said: string) => {
-        if (made !== generation.current) return
+        if (madeIn !== generation.current) return
+        // The "Undo" of a paste has already given it back.
+        if (indexOf(id) >= 0) return
         const { rows: current } = latest.current
-        const isOnlyEmpty = current.length === 1 && current.every(isEmpty)
         // Next to the row that it was next to, which may have moved since then.
         const [under, over] = [indexOf(below), indexOf(above)]
         const at = under >= 0 ? under : over >= 0 ? over + 1 : index
-        latestChange.current(
-          isOnlyEmpty ? [row] : current.toSpliced(at, 0, row),
-          { said },
-        )
+        latestChange.current(putBack(current, at, row), { said })
       }
     },
 

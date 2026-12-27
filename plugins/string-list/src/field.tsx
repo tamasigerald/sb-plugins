@@ -1,10 +1,17 @@
-import { useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from 'ui/components/button'
 import { SortableList } from 'ui/components/sortable-list'
 import { PlusIcon } from 'ui/lib/icons'
 import { FIELD_NOTICE, toast } from 'ui/lib/toast'
 import { cn } from 'ui/lib/utils'
-import { charactersOf, countOf, countText, UNSAVED } from './problems'
+import {
+  charactersOf,
+  countOf,
+  countText,
+  textsText,
+  UNSAVED,
+} from './problems'
 import { focusText } from './text-element'
 import { TextRow } from './text-row'
 import { type Row, type RowsProps, useRows } from './use-rows'
@@ -31,18 +38,53 @@ export function Field(props: RowsProps) {
     if (caret) focusText(caret)
   }, [caret])
 
+  /** What has the focus, or had it before a notice, which says nothing here. */
+  const focused = useRef<EventTarget>(undefined)
+  useEffect(() => {
+    const enter = ({ target }: FocusEvent) => {
+      focused.current = target ?? undefined
+    }
+    const leave = ({ relatedTarget }: FocusEvent) => {
+      if (!relatedTarget && document.hasFocus()) focused.current = undefined
+    }
+    document.addEventListener('focusin', enter)
+    document.addEventListener('focusout', leave)
+    return () => {
+      document.removeEventListener('focusin', enter)
+      document.removeEventListener('focusout', leave)
+    }
+  }, [])
+
+  const notify = (text: string, undo: () => void) =>
+    toast(text, {
+      // Low enough to cover the version line and not "Add a text".
+      classNames: FIELD_NOTICE,
+      action: { label: 'Undo', onClick: undo },
+    })
+
+  const write = (...written: Parameters<typeof list.write>) => {
+    const paste = list.write(...written)
+    if (!paste) return
+    const texts = textsText(paste.added)
+    notify(`${texts} added`, () => {
+      const before = focused.current
+      const focusPasted = flushSync(() => paste.undo(`${texts} removed`))
+      // The notice gives the focus back itself, but not to a row that is gone,
+      // or to a button that is disabled now that its row is the only one.
+      if (
+        before instanceof Element &&
+        (!before.isConnected || before.matches(':disabled'))
+      ) {
+        focusPasted?.()
+      }
+    })
+  }
+
   const remove = (row: Row, isKeyboard: boolean) => {
     const undo = list.remove(row.id, isKeyboard)
     if (!undo) return
     const name = `“${labelOf(row, 20)}”`
-    toast(`${name} removed`, {
-      // Low enough to cover the version line and not "Add a text".
-      classNames: FIELD_NOTICE,
-      action: {
-        label: 'Undo',
-        onClick: () => undo(`${name} is back`),
-      },
-    })
+    notify(`${name} removed`, () => undo(`${name} is back`))
   }
 
   const isTooMany = maxRows !== undefined && countOf(rows) > maxRows
@@ -65,7 +107,7 @@ export function Field(props: RowsProps) {
             position={rows.indexOf(row) + 1}
             total={rows.length}
             problem={problems.get(row.id)}
-            onWrite={(...written) => list.write(row.id, ...written)}
+            onWrite={(...written) => write(row.id, ...written)}
             onEnter={() => list.addBelow(row.id)}
             onRemoveEmpty={() => list.removeEmpty(row.id)}
             onRemove={(isKeyboard) => remove(row, isKeyboard)}

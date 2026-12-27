@@ -21,6 +21,9 @@ export const isEmpty = ({ text }: Row) => text.trim() === ''
 export const countOf = (rows: Row[]) =>
   rows.filter((row) => !isEmpty(row)).length
 
+/** "1 text", "3 texts" */
+export const textsText = (count: number) => plural(count, 'text')
+
 /** "2 of 5 texts" */
 export const countText = (rows: Row[], maxRows: number) =>
   `${countOf(rows)} of ${plural(maxRows, 'text')}`

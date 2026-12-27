@@ -428,3 +428,165 @@ it.each([260, 410, 640])(
     await expect.element(page.getByText('“Free returns” removed')).toBeVisible()
   },
 )
+
+describe('pasting', () => {
+  /** Through the clipboard, as an editor does. */
+  const paste = async (text: string, into: number, from: number, to = from) => {
+    const source = document.createElement('textarea')
+    source.value = text
+    document.body.append(source)
+    source.select()
+    await userEvent.copy()
+    source.remove()
+    const row = rows()[into]
+    row?.focus()
+    row?.setSelectionRange(from, to)
+    await userEvent.paste()
+  }
+  const undoKey = () => userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}')
+
+  it.each([
+    ['one line', ' new', 'Alder new'],
+    ['one line and its line breaks', ' new\n\n', 'Alder new'],
+    ['a space', ' ', 'Alder '],
+  ])('leaves %s to the browser’s own undo', async (_, text, expected) => {
+    await showPlugin(['Alder', 'Birch'])
+    await paste(text, 0, 5)
+    expect(shown()).toEqual([expected, 'Birch'])
+    await undoKey()
+    expect(shown()).toEqual(['Alder', 'Birch'])
+    expect(page.getByText('Undo').query()).toBeNull()
+  })
+
+  it.each(['\r\n', '\r'])(
+    'knows the line break %j of another system',
+    async (lineBreak) => {
+      await showPlugin(['Alder', 'Birch'])
+      const row = rows()[0]
+      row?.focus()
+      row?.setSelectionRange(5, 5)
+      // A textarea would copy it as \n.
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', ` new${lineBreak}`)
+      const isLeft = row?.dispatchEvent(
+        new ClipboardEvent('paste', {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+      expect(isLeft).toBe(false)
+      expect(shown()).toEqual(['Alder new', 'Birch'])
+      await undoKey()
+      expect(shown()).toEqual(['Alder', 'Birch'])
+    },
+  )
+
+  it('makes a row for one line after the text, and has a notice', async () => {
+    await showPlugin(['Alder', 'Birch'])
+    await paste('\nnew', 0, 5)
+    expect(shown()).toEqual(['Alder', 'new', 'Birch'])
+    await expect.element(page.getByText('1 text added')).toBeVisible()
+  })
+
+  it.each([
+    ['nothing selected', 6, 'Alders'],
+    ['a selection', 2, 'Al'],
+  ])(
+    'leaves line breaks alone to the browser’s own undo, with %s',
+    async (_, from, expected) => {
+      await showPlugin(['Alder', 'Birch'])
+      rows()[0]?.focus()
+      rows()[0]?.setSelectionRange(5, 5)
+      await userEvent.keyboard('s')
+      await paste('\n\n', 0, from, 6)
+      expect(shown()).toEqual([expected, 'Birch'])
+      await undoKey()
+      expect(shown()[0]).toBe(from === 6 ? 'Alder' : 'Alders')
+    },
+  )
+
+  it.each([
+    [
+      'keeps a new order of the other texts',
+      { name: 'Elm', key: '{ArrowUp}', from: 4, to: 3 },
+      ['AlX', 'Yder', 'Elm', 'Birch'],
+      ['Alder', 'Elm', 'Birch'],
+    ],
+    [
+      'takes a pasted text away from where it was moved',
+      { name: 'Yder', key: '{ArrowDown}', from: 2, to: 3 },
+      ['AlX', 'Birch', 'Yder', 'Elm'],
+      ['Alder', 'Birch', 'Elm'],
+    ],
+  ])('%s', async (_, { name, key, from, to }, moved, undone) => {
+    await showPlugin(['Alder', 'Birch', 'Elm'])
+    await paste('X\nY', 0, 2)
+    await expect.element(handle(name)).toHaveAttribute('aria-describedby')
+    ;(handle(name).element() as HTMLElement).focus()
+    for (const [pressed, said] of [
+      [' ', `${name} picked up, position ${from} of 4.`],
+      [key, `Now position ${to} of 4.`],
+      [' ', `Dropped at position ${to} of 4.`],
+    ] as const) {
+      await userEvent.keyboard(pressed)
+      await expect.element(page.getByText(said)).toBeInTheDocument()
+    }
+    await vi.waitFor(() => expect(shown()).toEqual(moved))
+    await expect.element(handle(name)).toHaveFocus()
+    await page.getByRole('button', { name: 'Undo' }).click()
+    expect(shown()).toEqual(undone)
+    // Where it was before the notice, or else the text that was pasted into.
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        name === 'Elm' ? handle('Elm').element() : rows()[0],
+      ),
+    )
+  })
+
+  it.each([
+    ['the pointer', () => page.getByRole('button', { name: 'Undo' }).click()],
+    [
+      'the keyboard',
+      async () => {
+        const undo = page.getByRole('button', { name: 'Undo' })
+        ;(undo.element() as HTMLElement).focus()
+        await userEvent.keyboard('{Enter}')
+      },
+    ],
+  ])('goes to the text that was pasted into, with %s', async (_, press) => {
+    await showPlugin(['Alder', 'Birch'])
+    await paste('X\nY', 0, 2)
+    await expect.element(page.getByText('1 text added')).toBeVisible()
+    expect(document.activeElement).toBe(rows()[1])
+    await press()
+    expect(shown()).toEqual(['Alder', 'Birch'])
+    expect(document.activeElement).toBe(rows()[0])
+    await expect.element(page.getByText('1 text added')).not.toBeInTheDocument()
+    expect(document.activeElement).toBe(rows()[0])
+  })
+
+  it.each([
+    ['the handle of the only text', ['Alder'], 2, 'Move AlX'],
+    ['the handle of an empty field', [], 0, 'Move X'],
+    ['“Remove” of an empty field', [], 0, 'Remove X'],
+  ])(
+    'goes to the text that was pasted into from %s, which the undo disables',
+    async (_, texts, at, name) => {
+      await showPlugin(texts)
+      await paste('X\nY', 0, at)
+      await expect.element(page.getByText(/texts? added/)).toBeVisible()
+      const button = page.getByRole('button', { name: new RegExp(`^${name}`) })
+      const before = button.element() as HTMLButtonElement
+      before.focus()
+      expect(document.activeElement).toBe(before)
+      await page.getByRole('button', { name: 'Undo' }).click()
+      expect(shown()).toEqual(texts.length > 0 ? texts : [''])
+      expect(before.isConnected && before.disabled).toBe(true)
+      await expect
+        .element(page.getByText(/texts? added/))
+        .not.toBeInTheDocument()
+      expect(document.activeElement).toBe(rows()[0])
+    },
+  )
+})

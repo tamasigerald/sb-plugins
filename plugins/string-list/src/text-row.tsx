@@ -3,7 +3,7 @@ import { SortableHandle } from 'ui/components/sortable-list'
 import { Trash2Icon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
 import type { Problem } from './problems'
-import { elementIdOf } from './text-element'
+import { elementIdOf, pasteLine } from './text-element'
 import type { Row } from './use-rows'
 
 /** The same for the text and for its copy, so that both wrap in the same place. */
@@ -69,6 +69,10 @@ export function TextRow({
             const { inputType } = nativeEvent as InputEvent
             if (inputType === 'insertLineBreak') onEnter()
             else onWrite(value, value.length - selectionEnd, inputType)
+          }}
+          onPaste={(event) => {
+            const pasted = event.clipboardData.getData('text/plain')
+            if (pasteLine(event.currentTarget, pasted)) event.preventDefault()
           }}
           onKeyDown={(event) => {
             // A keyboard that is composing a letter uses these keys too.

@@ -9,7 +9,7 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 - **Enter** adds a row below, and **Backspace** in an empty row removes it.
 - **Pasting several lines** makes one row for each line.
 - **Ordering** works with the mouse, a finger or the keyboard: space picks a row up, the arrows move it, and space drops it.
-- **Removing** a text can be undone for 6 seconds.
+- **Removing** a text can be undone for 6 seconds, and so can a paste of several lines.
 
 It asks no server for its texts, and needs no Centra.
 
