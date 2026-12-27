@@ -4,7 +4,7 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 
 **[Try the plugins in your browser](https://sb-plugins.tamasigerald.com)**, with invented products and without an account.
 
-**Status: planning.** Nothing can be installed yet. The repository stays private until the first plugin is released.
+**Status: planning.** Nothing can be installed yet. The repository becomes public just before the first release.
 
 ## What it will contain
 
@@ -133,11 +133,12 @@ Good to know:
 
 1. Monorepo, CI and releases.
 2. Two pieces that can be built at the same time: the proxy with both Centra adapters, and the design base in `ui`.
-3. `centra-bundles` v0.1. Before its release the repository is checked for private names and becomes public. Then the proxy goes to npm, and the Vercel starter uses it from there.
-4. `centra-picker` v0.2, and an entry in [Storyblok's list of community plugins](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins).
-5. `centra-hotspots` v0.3, which reuses the picker.
-6. `string-list`.
-7. A command that finds products saved in Storyblok that no longer exist in Centra.
+3. The four plugins, and a page to try them without an account.
+4. The plugins are tried on a real phone and with a screen reader. Then the repository is checked for private names and becomes public.
+5. `string-list` is released first, because it needs no proxy.
+6. The proxy goes to npm, and the Vercel starter uses it from there.
+7. `centra-bundles`, `centra-picker` and `centra-hotspots` are released, in any order. Each one starts at 0.1.0. With the release of `centra-picker` comes an entry in [Storyblok's list of community plugins](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins).
+8. A command that finds products saved in Storyblok that no longer exist in Centra.
 
 Out of scope for now:
 
