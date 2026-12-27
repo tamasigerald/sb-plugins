@@ -26,7 +26,7 @@ It asks no server for its texts, and needs no Centra.
    When it asks where to deploy the plugin, choose **My Plugins**. The next step is only for that place: with **Partner Portal** or **Organization**, follow [Storyblok's steps for them](https://www.storyblok.com/docs/plugins/field-plugins), which end in an install link for each space.
 
 4. In Storyblok, open **My account → My plugins** and select the plugin. In **Settings & Details → Assigned Spaces**, choose your spaces. Then press **Save**, which stores them, and **Publish**, which [applies the change to those spaces](https://www.storyblok.com/docs/plugins/field-plugins).
-5. Use the plugin as the type of a field in a block's schema.
+5. In a block's schema, add a field, choose **Plugin** as its type and then your plugin in **Custom Type**.
 
 ## Options
 
