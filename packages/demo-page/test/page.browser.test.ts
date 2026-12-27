@@ -234,6 +234,14 @@ test('the page asks no other site for anything, and keeps nothing', async () => 
   expect(kept).toEqual([0, 0, '', 0, 0])
 })
 
+test('the page links to what happens with the data of its visits', async () => {
+  const { page } = await openPage()
+  const privacy = page.getByRole('link', { name: 'Privacy', exact: true })
+  expect(await privacy.getAttribute('href')).toBe(
+    'https://tamasigerald.com/privacy',
+  )
+})
+
 test('a visit is counted once, by the page and not by its plugins', async () => {
   const askedBy: string[] = []
   const { settled } = await openPage({
@@ -278,7 +286,7 @@ test.each([320, 390, 1041, 1280])(
       'Try these Storyblok field plugins',
       'These are the plugins themselves, with invented products. You need no account, and nothing is saved. Press a field to open it.',
       'Code and installation on GitHub',
-      'Made by Gerald Tamasi. An independent project, not affiliated with or endorsed by Storyblok or Centra.',
+      'Made by Gerald Tamasi. An independent project, not affiliated with or endorsed by Storyblok or Centra. Privacy',
       'Editors choose the order of the products inside a Centra bundle.',
       'Editors pick products, categories, brands or collections from Centra, and put them in order.',
       'Editors link an image to the products that appear in it, as a list or as points on the image.',
@@ -314,10 +322,10 @@ test('who made the page takes one line at 1280 px, so the modal keeps its height
   expect(heights).toEqual([21, 559])
 })
 
-test('on a phone, the link in who made the page doesn’t move its lines apart', async () => {
+test('on a phone, the links in who made the page don’t move its lines apart', async () => {
   const { page } = await openPage({ width: 390, ...PHONE })
   const height = await page.locator('.by').evaluate((one) => one.clientHeight)
-  expect(height).toBe(2 * 21)
+  expect(height).toBe(3 * 21)
 })
 
 test.each([{ width: 320, ...PHONE }, { width: 1000 }, { width: 1280 }])(
@@ -354,6 +362,6 @@ test('each link is high enough for a finger', async () => {
       return isPressed(top + 1) && isPressed(bottom - 1) ? bottom - top : 0
     }),
   )
-  expect(heights).toHaveLength(2 + PLUGINS.length)
+  expect(heights).toHaveLength(3 + PLUGINS.length)
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
 })
