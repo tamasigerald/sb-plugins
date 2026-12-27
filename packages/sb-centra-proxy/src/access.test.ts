@@ -293,18 +293,23 @@ describe('when Storyblok does not answer', () => {
     expect(await codeOf(await response)).toBe('storyblok_unavailable')
   })
 
-  test('in one region, an editor of another one is still accepted', async () => {
+  test('in one region, an editor of another one is accepted, and its own are not remembered as refused', async () => {
+    let isDown = true
     const { get } = start({
       env: { STORYBLOK_SPACE_IDS: '1001,1000001' },
       storyblok: async (request) =>
-        request.url.includes('api-us')
+        isDown && request.url.includes('api-us')
           ? new Response('', { status: 500 })
           : answerStoryblok(request),
     })
+    const token = 'us-preview-token'
 
     expect((await get('/v1/products')).status).toBe(200)
-    // It could be an editor of the region that didn't answer.
-    expect((await get('/v1/products', { token: 'unknown' })).status).toBe(503)
+    // The other region refuses it, and the one that has it didn't answer.
+    expect((await get('/v1/products', { token })).status).toBe(503)
+
+    isDown = false
+    expect((await get('/v1/products', { token })).status).toBe(200)
   })
 })
 
