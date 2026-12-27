@@ -21,6 +21,7 @@ import {
   mix,
   NOT_IN_CENTRA,
   type Problem,
+  readAll,
   readConnections,
   runCheck,
   tryRequest,
@@ -163,15 +164,11 @@ export const findDifferences = (
 }
 
 const readBundles = async ({ name, catalogue }: Api): Promise<Bundle[]> => {
-  const readPage = (page: number) => catalogue.products({ page, limit: 100 })
-  const first = await readPage(1)
-  const others = Array.from({ length: first.lastPage - 1 }, (_, at) => at + 2)
-  const pages = [first, ...(await forEach(others, readPage))]
-  const ids = pages
-    .flatMap(({ items }) => items)
+  const all = await readAll((query) => catalogue.products(query))
+  const ids = all
     .filter(({ bundleType }) => bundleType === 'flexible')
     .map(({ id }) => id)
-  const bundles = await forEach([...new Set(ids)], (id) => catalogue.bundle(id))
+  const bundles = await forEach(ids, (id) => catalogue.bundle(id))
   const found = bundles
     .filter((bundle) => bundle !== null)
     .map(({ id, sections }) => ({

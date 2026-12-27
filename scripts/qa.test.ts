@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readConnection, toLines } from './qa.ts'
+import { readAll, readConnection, toLines } from './qa.ts'
 
 describe('the settings', () => {
   const TOKEN = 'invented-token'
@@ -31,6 +31,20 @@ describe('the settings', () => {
     expect(refused).toThrow(/^API_/)
     expect(refused).not.toThrow(/example\.|invented/)
   })
+})
+
+it.each([
+  ['one page', 1, [1, 2]],
+  // An item can move to the next page between two requests.
+  ['six pages', 6, [1, 2, 3, 4, 5, 6, 7]],
+])('every item of %s is read once', async (_, lastPage, ids) => {
+  const read = async ({ page, limit }: { page: number; limit: number }) => {
+    expect(limit).toBe(100)
+    const items = [{ id: page }, { id: page + 1 }]
+    return { items, page, lastPage, total: 2 * lastPage }
+  }
+  const items = await readAll(read)
+  expect(items.map(({ id }) => id)).toEqual(ids)
 })
 
 it('the output has the IDs only when they are asked for', () => {

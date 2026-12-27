@@ -15,11 +15,12 @@ import { createRequest as createStorefrontRequest } from '../../../packages/sb-c
 import {
   CheckError,
   type Connection,
-  forEach,
+  differentIds,
   isSame,
   mix,
   NOT_IN_CENTRA,
   type Problem,
+  readAll,
   readConnections,
   runCheck,
   tryRequest,
@@ -94,20 +95,6 @@ const fieldsOf = (type: Type, ids: number[]) => {
 }
 
 /**
- * The ones that only one of them has or, when both have the same, the moved and
- * the repeated ones. Two lists that differ always have one.
- */
-const differentIds = (some: number[], others: number[]) => {
-  const placesOf = (id: number, ids: number[]) =>
-    ids.flatMap((one, at) => (one === id ? [at] : []))
-  const all = [...new Set([...some, ...others])]
-  const inOne = all.filter((id) => some.includes(id) !== others.includes(id))
-  return inOne.length > 0
-    ? inOne
-    : all.filter((id) => !isSame(placesOf(id, some), placesOf(id, others)))
-}
-
-/**
  * Compares the store with the plugin when these items are picked. `known` are
  * the ones that the plugin gets from Centra: it marks the others as missing.
  */
@@ -156,14 +143,10 @@ const MOST_PICKED = 250
 
 const checkType = async (api: Api, type: Type): Promise<Problem[]> => {
   const [list, byId] = READERS[type]
-  const readPage = (page: number): Promise<Page<{ id: number }>> =>
-    api.catalogue[list]({ page, limit: 100 })
-  const first = await readPage(1)
-  const others = Array.from({ length: first.lastPage - 1 }, (_, at) => at + 2)
-  const pages = [first, ...(await forEach(others, readPage))]
-  const ids = [
-    ...new Set(pages.flatMap(({ items }) => items.map(({ id }) => id))),
-  ]
+  const all = await readAll(
+    (query): Promise<Page<{ id: number }>> => api.catalogue[list](query),
+  )
+  const ids = all.map(({ id }) => id)
   if (ids.length < 2) {
     throw new CheckError(
       `The ${api.name} has no ${FACTS[type].many} to order, so they weren't checked`,

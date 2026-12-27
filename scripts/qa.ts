@@ -1,5 +1,6 @@
 // What every `check:qa` shares: the settings of a QA store, what is refused, and
 // an output that has nothing of the store. Each piece has its own check.
+import type { Page } from '../packages/sb-centra-client/src/catalogue.ts'
 import { CatalogueError } from '../packages/sb-centra-client/src/error.ts'
 
 export type Connection = { endpoint: string; token: string }
@@ -45,6 +46,20 @@ export const readConnections = (env: Record<string, string | undefined>) => ({
 export const isSame = (one: unknown, other: unknown) =>
   JSON.stringify(one) === JSON.stringify(other)
 
+/**
+ * The ones that only one of them has or, when both have the same, the moved and
+ * the repeated ones. Two lists that differ always have one.
+ */
+export const differentIds = (some: number[], others: number[]) => {
+  const placesOf = (id: number, ids: number[]) =>
+    ids.flatMap((one, at) => (one === id ? [at] : []))
+  const all = [...new Set([...some, ...others])]
+  const inOne = all.filter((id) => some.includes(id) !== others.includes(id))
+  return inOne.length > 0
+    ? inOne
+    : all.filter((id) => !isSame(placesOf(id, some), placesOf(id, others)))
+}
+
 /** An ID that Centra can have and the store doesn't. */
 export const NOT_IN_CENTRA = 999_999_999
 
@@ -62,6 +77,18 @@ export const forEach = async <Item, Result>(
     results.push(...(await Promise.all(items.slice(from, from + 4).map(run))))
   }
   return results
+}
+
+/** The items of every page, each one once. */
+export const readAll = async <Item extends { id: number }>(
+  read: (query: { page: number; limit: number }) => Promise<Page<Item>>,
+): Promise<Item[]> => {
+  const readPage = (page: number) => read({ page, limit: 100 })
+  const first = await readPage(1)
+  const others = Array.from({ length: first.lastPage - 1 }, (_, at) => at + 2)
+  const pages = [first, ...(await forEach(others, readPage))]
+  const items = pages.flatMap((page) => page.items)
+  return [...new Map(items.map((item) => [item.id, item])).values()]
 }
 
 /** What `read` gives, or what to say when a request of the README fails. */
