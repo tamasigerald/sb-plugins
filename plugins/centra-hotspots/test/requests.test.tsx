@@ -102,6 +102,15 @@ describe.each([
   })
 })
 
+it('an answer without products gives none', async () => {
+  const saved = withProducts([101])
+  for (const displayItems of [null, { list: null }]) {
+    const request = async () => ({ displayItems })
+    expect(await storefront.readProducts(saved, request)).toEqual([])
+  }
+  expect(await checkout.readProducts(saved, async () => ({}))).toEqual([])
+})
+
 it('each API is asked for as many products as it can give', async () => {
   const ids = Array.from({ length: 90 }, (_, at) => 1001 + at)
   const inStorefront = createStorefront()

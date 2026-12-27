@@ -144,6 +144,24 @@ describe('a store that doesn’t do as the plugin', () => {
     })
     expect(new Set(problems.map(({ id }) => id))).toEqual(new Set([102]))
   })
+
+  it('loses a product everywhere, and it is named once for each look', async () => {
+    const without = (products: Product[]) =>
+      products.filter(({ id }) => id !== 102)
+    const problems = await problemsWith((saved) => {
+      const look = right(saved)
+      if (!look) return null
+      const points = look.points.map((point) => ({
+        ...point,
+        products: without(point.products),
+      }))
+      return { ...look, products: without(look.products), points }
+    })
+    const named = problems.filter(
+      ({ id, problem }) => id === 102 && problem === differIn('a mixed order'),
+    )
+    expect(named).toHaveLength(1)
+  })
 })
 
 describe.each([storefront, checkout])('a request of %o', (createApi) => {

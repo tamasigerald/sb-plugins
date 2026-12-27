@@ -168,6 +168,7 @@ const REFUSED: [string, unknown][] = [
   ['an image without an ID', { ...LOOK, image: { filename: 'a.jpg' } }],
   ['an image with a wrong ID', { ...LOOK, image: { ...LOOK.image, id: -1 } }],
   ['an image without an address', { ...LOOK, image: { id: 9 } }],
+  ['an address that isn’t a text', { ...LOOK, image: { id: 9, filename: 7 } }],
   ['an image with no text', { ...LOOK, image: { id: 9, filename: '' } }],
   ['no products', { ...LOOK, products: undefined }],
   ['products that aren’t a list', { ...LOOK, products: { 0: { id: 101 } } }],
