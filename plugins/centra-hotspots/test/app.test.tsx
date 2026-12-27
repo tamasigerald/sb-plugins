@@ -633,6 +633,26 @@ describe('a file that can have been replaced in Storyblok', () => {
     expect(loaded()).toBe(`${COPY}1700000001000`)
   })
 
+  it.each([
+    [
+      'again when the browser is refreshed with the modal open',
+      3000,
+      3_603_000,
+    ],
+    ['once when the modal takes a moment to close', 2999, 0],
+  ])('is asked for %s', async (_, reload, later) => {
+    const pass = startClock(1_700_000_000_000)
+    serve()
+    const { user } = open({ content: LOOK })
+    await user.click(button('Edit look'))
+    await screen.findByRole('main')
+    pass(3_600_000)
+    window.dispatchEvent(new Event('pagehide'))
+    pass(reload)
+    open({ content: LOOK })
+    expect(loaded()).toBe(`${COPY}${1_700_000_000_000 + later}`)
+  })
+
   it.each(['yesterday', 0, 1.5, 1_700_000_000_001, null])(
     'is asked for with the time of now when the page before left %j',
     (left) => {
