@@ -2,6 +2,8 @@
 
 A read-only API between Storyblok field plugins and [Centra](https://centra.com). It holds Centra's token, so the plugins don't, and it answers only to the editors of the store's Storyblok spaces.
 
+An independent project, not affiliated with or endorsed by Storyblok or Centra.
+
 It is one function that takes a `Request` and returns a `Response`.
 
 **On Vercel**, in a [function](https://vercel.com/docs/functions/functions-api-reference#fetch-web-standard) that gets every path:

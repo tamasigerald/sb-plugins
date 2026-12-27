@@ -2,6 +2,8 @@
 
 A Storyblok field plugin where editors pick products of a [Centra](https://centra.com) store and put them in order, or do the same with categories, brands or collections. The field shows what is picked, and opens the modal with the picker.
 
+An independent project, not affiliated with or endorsed by Storyblok or Centra.
+
 ![The field, with three picked products in their order](docs/field.png)
 
 ![The picker, with the products of the store on one side and the selection in its order on the other](docs/picker.png)

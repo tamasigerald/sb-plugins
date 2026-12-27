@@ -2,6 +2,8 @@
 
 A Storyblok field plugin where editors write a list of short texts, such as the selling points of a product, and put it in order.
 
+An independent project, not affiliated with or endorsed by Storyblok or Centra.
+
 ![Three texts in the field, each with a handle and a button that removes it](docs/field.png)
 
 - **Enter** adds a row below, and **Backspace** in an empty row removes it.

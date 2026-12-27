@@ -93,7 +93,9 @@ a:active {
   font-weight: 500;
 }
 
+/* As wide as its column, so that it takes one line beside the form. */
 .about > .by {
+  max-width: none;
   margin-top: 0;
   font-size: 14px;
 }
@@ -102,9 +104,16 @@ a:active {
   color: inherit;
 }
 
+/* Room for a finger that doesn't move the lines apart. */
 @media (pointer: coarse) {
+  .about > .by {
+    margin-block: 12px;
+  }
+
   .by a {
     display: inline-block;
+    position: relative;
+    margin-block: -12px;
     padding-block: 12px;
   }
 }

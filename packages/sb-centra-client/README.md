@@ -2,6 +2,8 @@
 
 Reads the catalogue of a store that runs on [Centra](https://centra.com): products, bundles, categories, brands and collections. It never writes. `sb-centra-proxy` uses it, and it can be used alone on a server.
 
+An independent project, not affiliated with or endorsed by Storyblok or Centra.
+
 ```ts
 import { createStorefrontCatalogue } from 'sb-centra-client'
 
