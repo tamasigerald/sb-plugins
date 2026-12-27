@@ -6,7 +6,7 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 **[Try the plugins in your browser](https://sb-plugins.tamasigerald.com)**, with invented products and without an account.
 
-**Status: `string-list` and the proxy can be installed.** `string-list` is [a file to add to your Storyblok account](plugins/string-list/README.md#install-it), and the proxy has [a button that deploys it to Vercel](starters/proxy-vercel/README.md). The three plugins that need the proxy work, but have no release to install yet: see the [plan](#plan).
+**Status: `string-list`, `centra-bundles` and the proxy can be installed.** The plugins are files to add to your Storyblok account: see how to install [`string-list`](plugins/string-list/README.md#install-it) and [`centra-bundles`](plugins/centra-bundles/README.md#install-it). The proxy has [a button that deploys it to Vercel](starters/proxy-vercel/README.md). `centra-picker` and `centra-hotspots` work, but have no release to install yet: see the [plan](#plan).
 
 ## What it contains
 
