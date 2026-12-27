@@ -9,6 +9,7 @@ test.each([
   ...readdirSync(join(ROOT, 'plugins')).map((name) => `plugins/${name}`),
   'packages/sb-centra-client',
   'packages/sb-centra-proxy',
+  ...readdirSync(join(ROOT, 'starters')).map((name) => `starters/${name}`),
 ])(
   'the README of %s says at its top that the project is independent',
   (piece) => {

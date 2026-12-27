@@ -8,13 +8,11 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 ![A bundle in the modal, next to the list of bundles, while one of its products is dragged to the second place](docs/bundle.png)
 
-**In development.** Nothing can be installed yet.
-
 It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token.
 
 ## Install it
 
-1. Set up the proxy, as [its README](../../packages/sb-centra-proxy/README.md) says, with the ID of your Storyblok space. To try the plugin first, skip this step.
+1. Deploy the proxy to Vercel with [its button](../../starters/proxy-vercel/README.md#deploy-it), and give it the ID of your Storyblok space. To run it somewhere else, see [its README](../../packages/sb-centra-proxy/README.md). To try the plugin first, skip this step.
 2. Download `index.js` and `field-plugin.config.json` from the latest `centra-bundles` [release](https://github.com/tamasigerald/sb-plugins/releases) into an empty folder.
 3. Choose your own name for the plugin, such as `acme-bundles`. [A name is unique across every Storyblok account](https://www.storyblok.com/docs/plugins/field-plugins), so `centra-bundles` works for one account only.
 4. In that folder, deploy it. The command asks for a [personal access token](https://app.storyblok.com/#/me/account?tab=token):

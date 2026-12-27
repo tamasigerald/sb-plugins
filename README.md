@@ -6,7 +6,7 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 **[Try the plugins in your browser](https://sb-plugins.tamasigerald.com)**, with invented products and without an account.
 
-**Status: before the first release.** The four plugins and the proxy work, but there is no release to install yet. `string-list` comes first: see the [plan](#plan).
+**Status: `string-list`, `centra-bundles`, `centra-picker` and the proxy can be installed.** The plugins are files to add to your Storyblok account: see how to install [`string-list`](plugins/string-list/README.md#install-it), [`centra-bundles`](plugins/centra-bundles/README.md#install-it) and [`centra-picker`](plugins/centra-picker/README.md#install-it). The proxy has [a button that deploys it to Vercel](starters/proxy-vercel/README.md). `centra-hotspots` works, but has no release to install yet: see the [plan](#plan).
 
 ## What it contains
 
@@ -20,7 +20,7 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
 | `ui` | `packages/` | Components with Storyblok's look, and the product picker that two plugins share | Not released |
 | `demo-page` | `packages/` | [A page](https://sb-plugins.tamasigerald.com) to try each plugin without an account | Not released |
-| `proxy-vercel` | `starters/` | The proxy, ready to deploy with one button. It isn't built yet | Copied by the deploy button |
+| `proxy-vercel` | `starters/` | [The proxy, ready to deploy to Vercel with one button](starters/proxy-vercel/README.md) | Copied by the deploy button |
 
 ## How it fits together
 
@@ -83,7 +83,7 @@ bun run build      # builds every piece that has a build
 |---|---|---|---|
 | A plugin, in `plugins/` | `bun run dev`, then open [Storyblok's sandbox](https://plugin-sandbox.storyblok.com/field-plugin/) with the URL it prints | `bun run test` | `bun run build`, which writes one JavaScript file to `dist/` |
 | A package, in `packages/` | It runs inside the plugin or the starter that uses it. `sb-centra-proxy` also has `bun run dev`, and so does `ui`, for its [demo](packages/ui/README.md#the-demo). [`demo-page`](packages/demo-page/README.md) is a site of its own | `bun run test` | `bun run build`, when it has one |
-| A starter, in `starters/` | `bun install`, then `bun run dev` | `bun run test` | `bun run build` |
+| A starter, in `starters/` | `bun install`, then `bun run dev` | `bun run test` | `bun run check:starters`, at the root, builds it as Vercel does, and runs its other checks too |
 
 A starter is not part of the workspace. It has its own lock file and plain versions, because the deploy button copies that folder alone.
 
@@ -121,19 +121,20 @@ How a release works:
 
 1. release-please keeps one release pull request open for each piece that has something to release. It reads the commits on `main`.
 2. Merging that pull request creates the tag, the changelog and the GitHub release.
-3. For a plugin, CI builds it and attaches the compiled file and its `field-plugin.config.json`. For an npm package, CI packs it with `bun pm pack` and publishes that file with npm's trusted publishing. Publishing is off until the repository variable `NPM_PUBLISH` is `true`.
+3. For a plugin, CI builds it and attaches the compiled file and its `field-plugin.config.json`. For an npm package, CI packs it with `bun pm pack` and publishes that file with npm's trusted publishing. The repository variable `NPM_PUBLISH` is `true`. Any other value turns publishing off.
 
 Good to know:
 
 - **Only commits that change files in a piece's folder release that piece.** After a change in `packages/ui` or in the catalog that a plugin has to ship, add a commit in that plugin's folder too.
 - **Merge the first release of a package before the release of an npm package that depends on it.** CI refuses to pack a package whose dependency was never released.
-- **Keep the release pull request of an npm package open until `NPM_PUBLISH` is `true`.** If you merge it earlier, that version gets its tag but never reaches npm, not even when publishing is turned on later. CI doesn't notice, and would still pack a package that depends on it.
+- **While `NPM_PUBLISH` isn't `true`, keep the release pull requests of the npm packages open.** If you merge one, that version gets its tag but never reaches npm, not even when publishing is turned on again. CI doesn't notice, and would still pack a package that depends on it.
+- **After a release of the proxy, update the starter.** The deploy button copies its lock file, so new proxies get the version that is in it. Run `bun update` in `starters/proxy-vercel`, or `bun update --latest sb-centra-proxy` when the release breaks something.
 - **GitHub doesn't run CI on a release pull request by itself**, because a workflow opened it. Press "Approve workflows to run" in it.
 - **`.release-please-manifest.json` and the `main` branch keep their names after v0.1.** Installed plugins read the latest versions from there.
 
 ## Plan
 
-Steps 1 to 4 are done.
+Steps 1 to 6 are done.
 
 1. Monorepo, CI and releases.
 2. Two pieces that can be built at the same time: the proxy with both Centra adapters, and the design base in `ui`.

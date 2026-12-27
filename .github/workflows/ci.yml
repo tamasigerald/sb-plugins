@@ -86,11 +86,24 @@ jobs:
         working-directory: ${{ matrix.piece }}
         run: bun run test
 
+  # They are outside the workspace, so the other jobs don't see them.
+  starters:
+    name: Starters
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Each starter on its own, with the packages of npm
+        run: bun run check:starters
+
   # `main` requires this one. It runs always, because GitHub counts a skipped job
   # as passed, and a job is skipped when one that it needs fails.
   check:
     name: Check
-    needs: [pieces, code, tests]
+    needs: [pieces, code, tests, starters]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -99,6 +112,7 @@ jobs:
         env:
           PASSED: >-
             ${{ needs.pieces.result == 'success' && needs.code.result == 'success' &&
+            needs.starters.result == 'success' &&
             (needs.tests.result == 'success' ||
             (needs.tests.result == 'skipped' && needs.pieces.outputs.list == '[]')) }}
         run: test "$PASSED" = true
