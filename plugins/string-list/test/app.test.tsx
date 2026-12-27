@@ -282,7 +282,8 @@ describe('removing', () => {
     await user.click(row(1))
     row(1).setSelectionRange(0, 0)
     await user.paste('x\n')
-    await user.click(undo)
+    // It is behind the notice of the paste.
+    fireEvent.click(undo)
     expect(shown()).toEqual(expected)
   })
 
@@ -385,6 +386,112 @@ describe('pasting', () => {
     await user.clear(row(2))
     await user.paste('\nBy hand\n')
     expect(shown()).toEqual(['Free returns', 'By hand', 'Two-year warranty'])
+  })
+
+  describe('can be undone', () => {
+    const undo = async (user: ReturnType<typeof open>['user']) =>
+      user.click(await screen.findByRole('button', { name: 'Undo' }))
+
+    it.each([
+      ['an empty row', [], 1, undefined, 'A\nB\nC', '3 texts added'],
+      ['the middle of a text', TEXTS, 1, 5, 'shipping\nEasy', '1 text added'],
+      ['the start of a text', TEXTS, 2, 0, 'A\nB\n', '2 texts added'],
+    ])(
+      'in %s, with the number of texts',
+      async (_, texts, into, caret, pasted, notice) => {
+        const { user, saved } = await paste(into, pasted, caret, { texts })
+        expect(await screen.findByText(notice)).toBeVisible()
+        await undo(user)
+        expect(shown()).toEqual(texts.length > 0 ? texts : [''])
+        expect(saved.at(-1)).toEqual(saveOf(...texts))
+        expect(row(into)).toHaveFocus()
+        await heard(notice.replace('added', 'removed'))
+      },
+    )
+
+    it('keeps what was written in the other texts, and takes away what was written in the pasted ones', async () => {
+      const { user, saved } = await paste(1, 'shipping\nEasy ', 5)
+      await user.type(row(1), '!')
+      await user.type(row(2), '?')
+      await user.type(row(3), ', by hand')
+      await undo(user)
+      const expected = [
+        'Free returns',
+        'Made in Porto, by hand',
+        TEXTS[2] ?? '',
+      ]
+      expect(shown()).toEqual(expected)
+      expect(saved.at(-1)).toEqual(saveOf(...expected))
+      // The row that had the focus is still there.
+      expect(row(2)).toHaveFocus()
+    })
+
+    it.each([
+      ['off', []],
+      ['on', [{ format: 1, texts: [], unsaved: [...TEXTS, 'D', 'E'] }]],
+    ])(
+      'over the most rows, and saves the list, with blockSaving "%s"',
+      async (blockSaving, blocked) => {
+        const { user, saved } = await paste(3, '\nD\nE', undefined, {
+          texts: TEXTS,
+          options: { maxRows: '3', blockSaving },
+        } as Story)
+        expect(row(5)).toBeInvalid()
+        expect(saved).toEqual(blocked)
+        expect(await screen.findByText('2 texts added')).toBeVisible()
+        await undo(user)
+        expect(shown()).toEqual(TEXTS)
+        for (const text of rows()) expect(text).toBeValid()
+        expect(screen.getByText('3 of 3 texts')).toBeVisible()
+        expect(saved.at(-1)).toEqual(saveOf(...TEXTS))
+        await heard('2 texts removed. The errors are fixed')
+      },
+    )
+
+    it('gives back a cut text whose row was removed since', async () => {
+      const { user } = await paste(2, 'x\ny', 5)
+      const notice = (await screen.findByText('1 text added')).closest('li')
+      await user.click(button('Remove Made x'))
+      // It is behind the notice of the removal.
+      fireEvent.click(within(notice as HTMLElement).getByText('Undo'))
+      expect(shown()).toEqual(TEXTS)
+      // Nothing is there twice.
+      const removal = screen.getByText('“Made x” removed').closest('li')
+      fireEvent.click(within(removal as HTMLElement).getByText('Undo'))
+      expect(shown()).toEqual(TEXTS)
+    })
+
+    it('leaves an empty row when every row of the paste was removed', async () => {
+      const { user } = await paste(1, 'A\nB', undefined, {})
+      const notice = (await screen.findByText('2 texts added')).closest('li')
+      await user.click(button('Remove A'))
+      fireEvent.click(within(notice as HTMLElement).getByText('Undo'))
+      expect(shown()).toEqual([''])
+    })
+
+    it('does nothing over what Storyblok has sent since then', async () => {
+      const { change, saved } = await paste(1, 'A\nB')
+      const button = await screen.findByRole('button', { name: 'Undo' })
+      const count = saved.length
+      act(() => change(saveOf('Livraison')))
+      // Also in the moment that the notice takes to go away.
+      fireEvent.click(button)
+      expect(shown()).toEqual(['Livraison'])
+      expect(saved).toHaveLength(count)
+      await waitFor(() =>
+        expect(screen.queryByText('Undo')).not.toBeInTheDocument(),
+      )
+    })
+
+    it.each([
+      ['one line', ', Portugal'],
+      ['one line and its line break', ', Portugal\n'],
+    ])('but has no notice for %s', async (_, pasted) => {
+      await paste(2, pasted)
+      expect(row(2)).toHaveValue('Made in Porto, Portugal')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(screen.queryByText('Undo')).not.toBeInTheDocument()
+    })
   })
 })
 
@@ -582,7 +689,8 @@ describe.each(['off', 'on'])(
 
       // Undoing it brings the error back.
       const count = saved.length
-      await user.click(await screen.findByRole('button', { name: 'Undo' }))
+      const notice = (await screen.findByText('“A” removed')).closest('li')
+      await user.click(within(notice as HTMLElement).getByText('Undo'))
       expect(shown()).toEqual(['A', 'B', 'C'])
       expect(saved.slice(count)).toEqual(blocked('A', 'B', 'C'))
       expect(isUnsaved()).toBeVisible()
