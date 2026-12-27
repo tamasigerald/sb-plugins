@@ -2,6 +2,8 @@
 
 Storyblok field plugins, most of them for stores that run on [Centra](https://centra.com).
 
+**[Try the plugins in your browser](https://sb-plugins.tamasigerald.com)**, with invented products and without an account.
+
 **Status: planning.** Nothing can be installed yet. The repository stays private until the first plugin is released.
 
 ## What it will contain
@@ -15,7 +17,7 @@ Storyblok field plugins, most of them for stores that run on [Centra](https://ce
 | `sb-centra-proxy` | `packages/` | Read-only API between the plugins and Centra | npm |
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
 | `ui` | `packages/` | Components with Storyblok's look, and the product picker that two plugins share | Not released |
-| `demo-page` | `packages/` | A page to try each plugin without an account | Not released |
+| `demo-page` | `packages/` | [A page](https://sb-plugins.tamasigerald.com) to try each plugin without an account | Not released |
 | `proxy-vercel` | `starters/` | The proxy, ready to deploy with one button | Copied by the deploy button |
 
 ## How it fits together

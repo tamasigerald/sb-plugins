@@ -31,4 +31,4 @@ They open the built page in the Google Chrome that is installed, so running them
 
 ## Deployment
 
-Vercel deploys it from `main`, with this folder as the project's Root Directory. `vercel.json` has the rest. It needs no environment variables.
+Vercel deploys it from `main` to https://sb-plugins.tamasigerald.com, with this folder as the project's Root Directory. `vercel.json` has the rest. It needs no environment variables.
