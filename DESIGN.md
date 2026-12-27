@@ -109,7 +109,7 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Computer | [Light](docs/design/demo-page/computer.png), [dark](docs/design/demo-page/computer-dark.png), [error](docs/design/demo-page/error.png) |
 | Phone | [Light](docs/design/demo-page/phone.png), [dark](docs/design/demo-page/phone-dark.png) |
 
-- **The page** has its title, a text and the link to GitHub on the left, and one field under another on the right. Each field has the name of its plugin, a sentence about what an editor does with it, and a link to its README. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
+- **The page** has its title, a text, the link to GitHub and who made it on the left, and one field under another on the right. Each field has the name of its plugin, a sentence about what an editor does with it, and a link to its README. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
 - **At the start** the fields have content: 3 custom orders, 4 products, a look with 4 products on 2 points, and 4 texts. The look is the one that the demo mode shows when nothing is saved.
 - **A plugin with a modal** is there twice, as its field and as its modal, with one value for both. What changes in one is seen at once in the other.
 - **The modal** is in the page, under the text on the left, and never over the page, so that the change in its field is seen. One is open at a time, and its field has a line of 2 px around it in the primary colour, over its own border. The first one is open from the start, without the focus.
@@ -129,7 +129,8 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Modal beside the form | the height that is left in the window, at most 1100 × 820 px, with a radius of 12 px and a border. At its sides, the border is outside the column, so that the two panes also fit in a window of 1280 px with a scrollbar of 17 px |
 | Modal below its field | 600 px high, or 78% of the window when that is less, and at most 640 px wide |
 | Title | 32 px, or 28 px in one column, with a weight of 500 |
-| Text and link under it | 16 px |
+| Text and link to GitHub under it | 16 px |
+| Who made it, with a link | 14 px, in the secondary colour |
 
 ### Rejected
 

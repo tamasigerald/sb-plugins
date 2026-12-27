@@ -93,6 +93,22 @@ a:active {
   font-weight: 500;
 }
 
+.about > .by {
+  margin-top: 0;
+  font-size: 14px;
+}
+
+.by a {
+  color: inherit;
+}
+
+@media (pointer: coarse) {
+  .by a {
+    display: inline-block;
+    padding-block: 12px;
+  }
+}
+
 .form {
   display: flex;
   flex-direction: column;

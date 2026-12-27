@@ -265,6 +265,7 @@ test.each([320, 390, 1041, 1280])(
       'Try these Storyblok field plugins',
       'These are the plugins themselves, with invented products. You need no account, and nothing is saved. Press a field to open it.',
       'Code and installation on GitHub',
+      'Made by Gerald Tamasi',
       'Editors choose the order of the products inside a Centra bundle.',
       'Editors pick products, categories, brands or collections from Centra, and put them in order.',
       'Editors link an image to the products that appear in it, as a list or as points on the image.',
@@ -298,6 +299,6 @@ test('each link is high enough for a finger', async () => {
     .evaluateAll((links) =>
       links.map((link) => link.getBoundingClientRect().height),
     )
-  expect(heights).toHaveLength(1 + PLUGINS.length)
+  expect(heights).toHaveLength(2 + PLUGINS.length)
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
 })
