@@ -6,7 +6,6 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   type Catalogue,
-  CatalogueError,
   createCheckoutCatalogue,
   createStorefrontCatalogue,
   type Section,
@@ -14,49 +13,29 @@ import {
 import { createRequest as createCheckoutRequest } from '../../../packages/sb-centra-client/src/checkout/request.ts'
 import { TypedDocumentString } from '../../../packages/sb-centra-client/src/storefront/generated/graphql.ts'
 import { createRequest as createStorefrontRequest } from '../../../packages/sb-centra-client/src/storefront/request.ts'
+import {
+  CheckError,
+  type Connection,
+  forEach,
+  isSame,
+  mix,
+  NOT_IN_CENTRA,
+  type Problem,
+  readConnections,
+  runCheck,
+  tryRequest,
+} from '../../../scripts/qa.ts'
 import { itemsOf } from '../src/bundle-items'
 import { readSavedOrders, type SectionOrder } from '../src/saved-orders'
 import { sectionsOf } from '../store/checkout'
 import { orderSections } from '../store/order-sections'
 
 type Bundle = { id: number; sections: Section[] }
-/** What is wrong with a bundle. The text has nothing of the store, so the ID is apart. */
-type Problem = { id: number; problem: string }
 type Api = {
   name: string
   catalogue: Catalogue
   /** Asks for a bundle as the README says. Returns what the store shows with a field. */
   read: (id: number) => Promise<(saved: unknown) => SectionOrder[]>
-}
-type Connection = { endpoint: string; token: string }
-
-/** Its message has nothing of the store, so it can be printed. */
-export class CheckError extends Error {}
-
-/** Refuses what isn't QA, because this must never read from production. */
-export const readConnection = (
-  env: Record<string, string | undefined>,
-  prefix: string,
-): Connection => {
-  const endpoint = env[`${prefix}_ENDPOINT`]
-  const token = env[`${prefix}_TOKEN`]
-  if (!endpoint || !token) {
-    throw new CheckError(
-      `${prefix}_ENDPOINT and ${prefix}_TOKEN have to be in .env. See .env.example`,
-    )
-  }
-  const url = URL.canParse(endpoint) ? new URL(endpoint) : undefined
-  if (url?.protocol !== 'https:') {
-    throw new CheckError(`${prefix}_ENDPOINT must start with https://`)
-  }
-  // Production is at centra.com, whatever the name of the store.
-  const { hostname } = url
-  if (!/qa[.-]/.test(hostname) || /(^|\.)centra\.com$/.test(hostname)) {
-    throw new CheckError(
-      `${prefix}_ENDPOINT isn't an address of QA, such as one at centraqa.com`,
-    )
-  }
-  return { endpoint, token }
 }
 
 const README = join(import.meta.dirname, '../README.md')
@@ -116,15 +95,6 @@ export const checkout = (connection: Connection): Api => {
     },
   }
 }
-
-const isSame = (one: unknown, other: unknown) =>
-  JSON.stringify(one) === JSON.stringify(other)
-
-const NOT_IN_CENTRA = 999_999_999
-
-/** Changes a list always in the same way, so that a failure can be repeated. */
-const mix = (ids: number[]) =>
-  ids.toSorted((a, b) => ((a * 7919) % 101) - ((b * 7919) % 101) || b - a)
 
 /** What a story can have, for every bundle of the store. */
 const fieldsOf = (bundles: Bundle[]) => {
@@ -192,18 +162,6 @@ export const findDifferences = (
   ].map(([name]) => name)
 }
 
-/** Four at a time, so that Centra isn't busy. */
-const forEach = async <Item, Result>(
-  items: Item[],
-  run: (item: Item) => Promise<Result>,
-) => {
-  const results: Result[] = []
-  for (let from = 0; from < items.length; from += 4) {
-    results.push(...(await Promise.all(items.slice(from, from + 4).map(run))))
-  }
-  return results
-}
-
 const readBundles = async ({ name, catalogue }: Api): Promise<Bundle[]> => {
   const readPage = (page: number) => catalogue.products({ page, limit: 100 })
   const first = await readPage(1)
@@ -239,17 +197,12 @@ export const checkApi = async (
   bundles: Bundle[],
 ): Promise<Problem[]> => {
   const problemsOf = async (bundle: Bundle) => {
-    try {
-      const inStore = await api.read(bundle.id)
-      return findDifferences(bundle, bundles, inStore).map(
-        (field) => `the store and the plugin differ with ${field}`,
-      )
-    } catch (error) {
-      if (error instanceof CheckError) return [error.message]
-      // Its message has the trace of the request, which is another one each time.
-      const code = error instanceof CatalogueError ? error.code : 'unknown'
-      return [`the request of the README failed (${code})`]
-    }
+    const read = await tryRequest(() => api.read(bundle.id))
+    return 'problem' in read
+      ? [read.problem]
+      : findDifferences(bundle, bundles, read.result).map(
+          (field) => `the store and the plugin differ with ${field}`,
+        )
   }
   const found = await forEach(bundles, async (bundle) =>
     (await problemsOf(bundle)).map((problem) => ({
@@ -273,18 +226,11 @@ export const compareApis = (some: Bundle[], others: Bundle[]): Problem[] => {
     .map((id) => ({ id, problem: 'The two APIs give different bundles' }))
 }
 
-/** A line for each problem. The IDs are the store's, so they are only there when asked for. */
-export const toLines = (problems: Problem[], withIds: boolean) =>
-  [...new Set(problems.map(({ problem }) => problem))].map((problem) => {
-    if (!withIds) return problem
-    const same = problems.filter((one) => one.problem === problem)
-    return `${problem}: ${same.map(({ id }) => id).join(', ')}`
-  })
-
-const main = async () => {
+const check = async () => {
+  const settings = readConnections(process.env)
   const apis = [
-    storefront(readConnection(process.env, 'CENTRA')),
-    checkout(readConnection(process.env, 'CENTRA_CHECKOUT')),
+    storefront(settings.storefront),
+    checkout(settings.checkout),
   ] as const
   const [some, others] = await Promise.all([
     readBundles(apis[0]),
@@ -294,26 +240,12 @@ const main = async () => {
     checkApi(apis[0], some),
     checkApi(apis[1], others),
   ])
-  const problems = [...found.flat(), ...compareApis(some, others)]
-  for (const line of toLines(problems, process.argv.includes('--ids'))) {
-    console.error(line)
-  }
-  if (problems.length > 0) {
-    process.exitCode = 1
-    return
-  }
-  console.log(
-    'With the bundles of QA, the store has the order of the plugin in the Storefront API and in the Checkout API',
-  )
+  return [...found.flat(), ...compareApis(some, others)]
 }
 
 if (import.meta.main) {
-  try {
-    await main()
-  } catch (error) {
-    const isSafe =
-      error instanceof CheckError || error instanceof CatalogueError
-    console.error(isSafe ? error.message : 'It failed for an unknown reason')
-    process.exitCode = 1
-  }
+  await runCheck(
+    check,
+    'With the bundles of QA, the store has the order of the plugin in the Storefront API and in the Checkout API',
+  )
 }
