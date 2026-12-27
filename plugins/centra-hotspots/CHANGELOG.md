@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 (2026-12-27)
+
+
+### Features
+
+* choose the image of a look in the field ([#14](https://github.com/tamasigerald/sb-plugins/issues/14)) ([2ea8e8d](https://github.com/tamasigerald/sb-plugins/commit/2ea8e8d7a55de08b92165482a98ef7902dce4baf))
+* link products to the image, and place them on it as points ([#15](https://github.com/tamasigerald/sb-plugins/issues/15)) ([7cf75a4](https://github.com/tamasigerald/sb-plugins/commit/7cf75a4be715d43b40a5e5ba7bf992dc54a56ab2))
+* show a look in a store, as a list or as points, with components to copy from the README ([#72](https://github.com/tamasigerald/sb-plugins/issues/72)) ([774f45f](https://github.com/tamasigerald/sb-plugins/commit/774f45fdb34734f0b7c213558cf850c433333e8c))
+* show the new file when the image is replaced in Storyblok ([#86](https://github.com/tamasigerald/sb-plugins/issues/86)) ([62a16f2](https://github.com/tamasigerald/sb-plugins/commit/62a16f2af8ec94bda3219a7af407f0d273331633))
+* ship the licences of what the plugin includes ([#81](https://github.com/tamasigerald/sb-plugins/issues/81)) ([231f21f](https://github.com/tamasigerald/sb-plugins/commit/231f21f34d70fbac9da5a5071a2dfb2bf9356003))

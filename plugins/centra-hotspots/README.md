@@ -8,8 +8,6 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 ![The editor of the look, with its products next to the image and one of its points open](docs/editor.png)
 
-**In development.** Nothing can be installed yet.
-
 It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token.
 
 ## Install it
