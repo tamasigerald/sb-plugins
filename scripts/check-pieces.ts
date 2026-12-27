@@ -1,9 +1,9 @@
 // Checks what sherif can't know: that every piece is strict, and that CI,
 // release-please and npm can handle it.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { PIECE_PATH } from './piece-path.ts'
+import { findPieces, PIECE_PATH } from './piece-path.ts'
 
 const TSC = join(import.meta.dirname, '../node_modules/.bin/tsc')
 const RELEASE_FILES = [
@@ -32,10 +32,7 @@ type PackageJson = {
 
 const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8'))
 
-const pieces = ['packages', 'plugins']
-  .filter((folder) => existsSync(folder))
-  .flatMap((folder) => readdirSync(folder).map((name) => `${folder}/${name}`))
-  .filter((piece) => existsSync(join(piece, 'package.json')))
+const pieces = findPieces()
 
 const released = {
   'release-please-config.json': Object.keys(
