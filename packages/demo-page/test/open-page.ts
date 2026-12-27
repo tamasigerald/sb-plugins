@@ -12,6 +12,9 @@ const FRAMES = PLUGINS.flatMap(({ hasModal }) =>
   hasModal ? ['field', 'modal'] : ['field'],
 ).length
 
+/** The script that counts the visits. */
+export const VISITS = '**/_vercel/insights/script.js'
+
 let browser: Browser
 beforeAll(async () => {
   browser = await chromium.launch({ channel: 'chrome' })
@@ -40,6 +43,10 @@ export const openPage = async ({
   })
   const page = await context.newPage()
   page.setDefaultTimeout(10_000)
+  // Only Vercel has it. What it does isn't tested here.
+  await page.route(VISITS, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: '' }),
+  )
   await prepare?.(page)
   await page.goto(inject('url'), { waitUntil: 'domcontentloaded' })
   const frame = (plugin: string, place: 'field' | 'modal') =>

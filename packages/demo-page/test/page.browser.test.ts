@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import { describe, expect, inject, test } from 'vitest'
 import { PLUGINS } from '../src/plugins.ts'
-import { openPage } from './open-page.ts'
+import { openPage, VISITS } from './open-page.ts'
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 
@@ -232,6 +232,19 @@ test('the page asks no other site for anything, and keeps nothing', async () => 
     (await caches.keys()).length,
   ])
   expect(kept).toEqual([0, 0, '', 0, 0])
+})
+
+test('a visit is counted once, by the page and not by its plugins', async () => {
+  const askedBy: string[] = []
+  const { settled } = await openPage({
+    prepare: (page) =>
+      page.route(VISITS, (route) => {
+        askedBy.push(new URL(route.request().frame().url()).pathname)
+        return route.fallback()
+      }),
+  })
+  await settled()
+  expect(askedBy).toEqual(['/'])
 })
 
 test.each(['light', 'dark'] as const)(

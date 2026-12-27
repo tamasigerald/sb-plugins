@@ -77,6 +77,25 @@ const preloadFont: Plugin = {
   },
 }
 
+/** What Vercel's documentation gives for a page without a framework. */
+const VISITS_QUEUE =
+  'window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };'
+
+/** Only the page has it: a plugin runs in the Storyblok of other people. */
+const countVisits: Plugin = {
+  name: 'demo-page:visits',
+  apply: 'build',
+  transformIndexHtml: (_, { path }) => {
+    // Vercel serves the script, so another server would answer with an error.
+    if (path !== '/index.html' || !process.env.VERCEL) return
+    const src = '/_vercel/insights/script.js'
+    return [
+      { tag: 'script', children: VISITS_QUEUE, injectTo: 'head' },
+      { tag: 'script', attrs: { defer: true, src }, injectTo: 'head' },
+    ]
+  },
+}
+
 const addCompiledFiles: Plugin = {
   name: 'demo-page:files',
   configureServer: ({ middlewares }) => {
@@ -98,5 +117,6 @@ const addCompiledFiles: Plugin = {
 export const demoPlugins = (): Plugin[] => [
   listPlugins,
   preloadFont,
+  countVisits,
   addCompiledFiles,
 ]
