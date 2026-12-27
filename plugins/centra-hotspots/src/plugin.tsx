@@ -21,6 +21,7 @@ import { readOptions } from './options'
 import { BROKEN_IMAGE, NOT_AN_IMAGE } from './summary'
 import { useImageChoice } from './use-image-choice'
 import { useLook } from './use-look'
+import { useOpenedAt } from './use-opened-at'
 
 const PRODUCT: ItemType[] = ['product']
 
@@ -41,6 +42,7 @@ type Props = {
  */
 export function Plugin({ data, actions }: Props) {
   const { isModalOpen, storyLang: language } = data
+  const openedAt = useOpenedAt()
   const { field, openModal, closeModal } = useModal({
     isModalOpen,
     setModalOpen: actions.setModalOpen,
@@ -103,6 +105,7 @@ export function Plugin({ data, actions }: Props) {
           options={options}
           look={look && { ...look, view: options.view ?? look.view }}
           changes={changes}
+          openedAt={openedAt}
           problem={problem}
           isQa={isQa}
           version={version}
@@ -162,6 +165,7 @@ export function Plugin({ data, actions }: Props) {
             if (points === 'keep') announce('Image changed, with its points')
           }}
           onBrokenImage={() => announce(BROKEN_IMAGE)}
+          openedAt={openedAt}
           {...status}
         />
       ) : (

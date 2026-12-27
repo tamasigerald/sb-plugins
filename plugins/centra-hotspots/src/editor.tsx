@@ -49,6 +49,8 @@ type Props = {
   opened: OpenPoint
   rows: ProductRow[]
   changes: LookChanges
+  /** From `useOpenedAt`. */
+  openedAt: number
   /** Whether the installer chose the view. */
   isViewFixed: boolean
   max?: number
@@ -69,6 +71,7 @@ export function Editor({
   opened,
   rows,
   changes,
+  openedAt,
   isViewFixed,
   max,
   hasPrice,
@@ -106,6 +109,7 @@ export function Editor({
   const file = useImageFile(
     look.image.filename,
     () => announce(BROKEN_IMAGE),
+    openedAt,
     WIDEST_EDITOR,
   )
   const nameOf = (id: number) => {

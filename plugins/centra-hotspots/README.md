@@ -50,6 +50,8 @@ Options are part of the block's schema, and everyone who can read the schema can
 - **Opening the field changes nothing** in the story, whatever the options or Centra say. If someone else wrote a point with a product that isn't in the look's list, the field adds it there, and saves it with the next change.
 - **Data that it can't read is never touched.** The field says so.
 - **The image** comes from Storyblok's assets. Another kind of file is refused. The field loads a smaller copy from Storyblok's image service, and saves the address of the file.
+- **Storyblok counts the image as used.** Once the story is saved, the "References" tab of the asset lists it, as with an ordinary asset field.
+- **When the file of the image is replaced in Storyblok,** nothing has to be saved again: the asset keeps its ID and its address. The field and the editor show the new file when the story is opened again, and the points keep their place in percentages. [A store can show the old one for longer](#when-the-file-of-an-image-is-replaced).
 - **Changing the image** keeps the products. When there are points, the field shows them on the new image and asks whether to keep them. Nothing is saved until the editor answers, and removing them can be undone for 6 seconds, also after the modal opens or closes.
 - **The counts** are there at once: the products, how many are unplaced when the store shows the points, and then how many Centra no longer returns. An error doesn't hide any of them. A missing one stays until an editor removes it.
 - **An image that can't be loaded** leaves its place, its points and the counts as they are.
@@ -87,6 +89,15 @@ The modal "Edit look" has the products on the left and the image on the right. O
 - **`products`** has each product once, in the order of the list, with Centra's IDs. The rest is there only with the option `save`, and is a copy: it is written again when an editor changes the field, and not when the field opens.
 - **`points`** are in percentages of the width and the height of the image. Each one has at least one product, in its own order, and the same product can be in several.
 - **Every product of a point is also in `products`,** so a store asks Centra for that list once. One that is in no point is unplaced: only the list shows it.
+
+### When the file of an image is replaced
+
+The address in `image.filename` stays the same, and serves the new file at once. There are two limits:
+
+- **A browser that has already shown the image can keep the old one for up to a year,** because Storyblok sends it with `max-age=31536000`. When everybody has to see the change, upload the new image as another file, and choose it with "Change image".
+- **The address keeps the size of the first file.** When the new one has other proportions, a place that is made from the address, as in [`LookImage`](#in-react), is wrong until the image arrives.
+
+### Ask for the products
 
 The products themselves come from Centra, and these functions say which ones to ask for and put them in the look. Copy them into the store as `look.ts`. They have no dependencies:
 

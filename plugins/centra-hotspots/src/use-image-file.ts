@@ -14,6 +14,8 @@ type State = {
 export const useImageFile = (
   filename: string,
   onBroken: () => void,
+  /** From `useOpenedAt`. */
+  openedAt: number,
   widest?: number,
 ) => {
   const [stored, setStored] = useState<State>()
@@ -21,7 +23,7 @@ export const useImageFile = (
     stored?.filename === filename
       ? stored
       : { filename, attempt: 0, isLoaded: false }
-  const sources = sourcesOf(filename, widest)
+  const sources = sourcesOf(filename, openedAt, widest)
   const src = sources[state.attempt]
   return {
     src,

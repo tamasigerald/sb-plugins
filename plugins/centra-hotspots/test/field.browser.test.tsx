@@ -43,6 +43,7 @@ const showField = (width: number, props: Partial<FieldProps> = {}) =>
         onEdit={NOTHING}
         onAnswer={NOTHING}
         onBrokenImage={NOTHING}
+        openedAt={1}
         {...STATUS}
         {...props}
       />

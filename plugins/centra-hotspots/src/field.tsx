@@ -65,6 +65,8 @@ type Props = Status & {
   onEdit: () => void
   onAnswer: (points: 'keep' | 'remove' | 'cancel') => void
   onBrokenImage: () => void
+  /** From `useOpenedAt`. */
+  openedAt: number
 }
 
 /** The image with its points, over how complete the look is. */
@@ -75,10 +77,11 @@ export function LookField({
   questionRef,
   onAnswer,
   onBrokenImage,
+  openedAt,
   ...status
 }: Props) {
   const { filename } = asked ?? look.image
-  const file = useImageFile(filename, onBrokenImage)
+  const file = useImageFile(filename, onBrokenImage, openedAt)
   const label = asked ? 'New image' : 'Image of the look'
   return (
     <div
@@ -144,7 +147,12 @@ function Description({
 
 type SummaryProps = Omit<
   Props,
-  'asked' | 'labelOf' | 'questionRef' | 'onAnswer' | 'onBrokenImage'
+  | 'asked'
+  | 'labelOf'
+  | 'questionRef'
+  | 'onAnswer'
+  | 'onBrokenImage'
+  | 'openedAt'
 > & { isBroken: boolean }
 
 function Summary({
