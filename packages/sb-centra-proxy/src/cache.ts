@@ -31,9 +31,12 @@ type Read<Value> = {
   seconds: number
   /** Reads it again, even if it is remembered. */
   fresh?: boolean
-  /** Throws when it can't be read now. What was remembered stays. */
-  allow?: () => void
   read: () => Promise<Value>
+  /**
+   * Whether it failed only for who started the read. What was remembered then
+   * stays, and the others who wait for that read ask again.
+   */
+  isOnlyTheirs?: (error: unknown) => boolean
 }
 
 /**
@@ -51,19 +54,23 @@ export const createCache = <Value extends number | object | null>(
     key,
     seconds,
     fresh,
-    allow,
     read,
+    isOnlyTheirs = () => false,
   }: Read<Value>): Promise<Value> => {
-    if (!fresh) {
+    while (!fresh) {
       const current = reads.get(key)
-      if (current) return current
-      const known = memory.get(key)
-      if (known !== undefined) return known
+      if (!current) {
+        const known = memory.get(key)
+        if (known !== undefined) return known
+        break
+      }
+      try {
+        return await current
+      } catch (error) {
+        if (!isOnlyTheirs(error)) throw error
+      }
     }
 
-    allow?.()
-    // It is too old, or someone asked for a newer one.
-    memory.delete(key)
     const expires = Date.now() + seconds * 1000
     const current = read()
     reads.set(key, current)
@@ -73,6 +80,9 @@ export const createCache = <Value extends number | object | null>(
       const value = await current
       if (isLatest()) memory.set(key, value, expires)
       return value
+    } catch (error) {
+      if (isLatest() && !isOnlyTheirs(error)) memory.delete(key)
+      throw error
     } finally {
       if (isLatest()) reads.delete(key)
     }

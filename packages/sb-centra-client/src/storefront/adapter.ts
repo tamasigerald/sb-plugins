@@ -50,6 +50,8 @@ export type StorefrontOptions = {
   markets?: number[]
   /** The code of the language of the names, such as "sv". Centra's default without it. */
   language?: string
+  /** Called before each request to Centra. What it throws stops the reading, and isn't changed. */
+  onRequest?: () => void
 }
 
 // Centra repeats some products and loses others between pages without an order.

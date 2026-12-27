@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { answerCheckout } from '../../sb-centra-client/test/checkout-server.ts'
 import {
   answerCentra,
   codeOf,
@@ -119,6 +120,97 @@ test('what Centra does not answer counts too', async () => {
   expect(await codeOf(await proxy.get('/v1/products'))).toBe(
     'too_many_requests',
   )
+})
+
+describe('with the Checkout API, whose reads send several requests', () => {
+  const env = {
+    CENTRA_API: 'checkout',
+    CENTRA_ENDPOINT: 'https://centra.example.com/api/checkout',
+    CENTRA_MARKETS: '1,2',
+  }
+  const MOST = 4000
+
+  /**
+   * After `change(true)`, the store has so many products that reading them never
+   * ends. Centra answers about them once `held` does.
+   */
+  const startEndless = (held?: Promise<void>) => {
+    let isEndless = false
+    const proxy = start({
+      env,
+      centra: async (request) => {
+        if (!isEndless || !request.url.endsWith('/products')) {
+          return answerCheckout(request)
+        }
+        await held
+        const body = { ...((await request.json()) as object), skipFirst: 0 }
+        const first = await answerCheckout(
+          new Request(request.url, {
+            method: 'POST',
+            body: JSON.stringify(body),
+          }),
+        )
+        const answer = (await first.json()) as object
+        return Response.json({ ...answer, productCount: 10_000_000 })
+      },
+    })
+    const change = (value: boolean) => {
+      isEndless = value
+    }
+    return { ...proxy, change }
+  }
+
+  test('each request counts, and one read stops halfway at the limit', async () => {
+    const proxy = startEndless()
+    // One for each market.
+    await proxy.get('/v1/categories')
+    expect(proxy.asked.centra).toHaveLength(2)
+    expect((await proxy.get('/v1/products')).status).toBe(200)
+    proxy.change(true)
+
+    const response = await proxy.get('/v1/products?fresh=true')
+
+    expect(await codeOf(response)).toBe('too_many_requests')
+    expect(proxy.asked.centra).toHaveLength(MOST)
+    // What was remembered before it still arrives.
+    expect((await proxy.get('/v1/products')).status).toBe(200)
+    expect(await codeOf(await proxy.get('/v1/brands'))).toBe(
+      'too_many_requests',
+    )
+    expect(proxy.asked.centra).toHaveLength(MOST)
+  })
+
+  test('a read that stops halfway fails only for who started it', async () => {
+    let answer = () => {}
+    const proxy = startEndless(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    const search = '/v1/products?search=shirt'
+    const other = { token: 'second-preview-token' }
+    await proxy.get('/v1/products')
+    await proxy.get('/v1/categories', other)
+    const before = proxy.asked.centra.length
+    proxy.change(true)
+
+    const stopped = [proxy.get('/v1/products?fresh=true'), proxy.get(search)]
+    // The markets and the first products of each one.
+    await vi.waitFor(() => expect(proxy.asked.centra).toHaveLength(before + 4))
+    const waiting = [proxy.get('/v1/products'), proxy.get(search, other)]
+    await vi.advanceTimersByTimeAsync(1)
+    // They share the two reads, and ask nothing.
+    expect(proxy.asked.centra).toHaveLength(before + 4)
+    answer()
+
+    for (const response of await Promise.all(stopped)) {
+      expect(await codeOf(response)).toBe('too_many_requests')
+    }
+    proxy.change(false)
+    for (const response of await Promise.all(waiting)) {
+      expect(response.status).toBe(200)
+    }
+  })
 })
 
 test('the health still answers over the limit', async () => {

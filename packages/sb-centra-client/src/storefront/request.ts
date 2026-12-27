@@ -11,14 +11,17 @@ type GraphqlAnswer<Result> =
 export const createRequest = ({
   endpoint,
   token,
+  onRequest,
 }: {
   endpoint: string
   token: string
+  onRequest?: () => void
 }) => {
   const send = createSender({
     api: 'Storefront API',
     endpoint,
     token,
+    onRequest,
     // In the W3C Trace Context format.
     toHeaders: (traceId) => ({
       traceparent: `00-${traceId}-${traceId.slice(0, 16)}-01`,

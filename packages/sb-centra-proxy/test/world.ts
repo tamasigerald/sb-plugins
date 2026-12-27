@@ -116,7 +116,7 @@ export const start = ({
 
 type Proxy = ReturnType<typeof start>
 
-/** How many requests of a space can reach Centra in a minute. */
+/** How many requests of a space can reach Centra in a minute, through the Storefront API. */
 export const MOST_REQUESTS = 1000
 
 /** Asks for something else each time, until the space has to wait. */

@@ -28,14 +28,17 @@ const toFields = (json: unknown): Fields | undefined =>
 export const createRequest = ({
   endpoint,
   token,
+  onRequest,
 }: {
   endpoint: string
   token: string
+  onRequest?: () => void
 }) => {
   const send = createSender({
     api: 'Checkout API',
     endpoint,
     token,
+    onRequest,
     toHeaders: (traceId) => ({
       'X-Correlation-ID': traceId,
       // Without it, Centra creates a shopper's session for each request.

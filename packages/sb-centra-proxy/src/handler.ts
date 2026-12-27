@@ -84,10 +84,11 @@ const readPath = ({ pathname }: URL, base: string) => {
 }
 
 const getCatalogue = (
-  { catalogue, problems, isEmpty }: Connection,
+  { createCatalogue, problems, isEmpty }: Connection,
   environment: Environment,
+  onRequest: () => void,
 ) => {
-  if (catalogue) return catalogue
+  if (createCatalogue) return createCatalogue(onRequest)
   if (environment === 'qa' && isEmpty) {
     throw new ProxyError(
       501,
@@ -164,7 +165,10 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
     const space = await checkAccess(request)
 
     const connection = settings[environment]
-    const catalogue = getCatalogue(connection, environment)
+    // One read can send many requests to Centra, and each of them counts.
+    const catalogue = getCatalogue(connection, environment, () =>
+      countRequest(`${environment} ${space}`, connection.api),
+    )
     const question = readQuestion(url.searchParams)
     checkSupport(question, connection)
     const { key, seconds, fresh, read } = question
@@ -172,9 +176,9 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
       key: `${environment} ${key}`,
       seconds,
       fresh,
-      // Only what the proxy doesn't remember reaches Centra.
-      allow: () => countRequest(`${environment} ${space}`),
       read: () => read(catalogue),
+      // The limit of their space. Centra's errors are of another class.
+      isOnlyTheirs: (error) => error instanceof ProxyError,
     })
     if (!body) {
       throw new ProxyError(
