@@ -813,6 +813,16 @@ describe('the products', () => {
     expect(screen.queryByText(/stopped|can’t/i)).toBeNull()
   })
 
+  it('say when the proxy has none, and ask for a developer', async () => {
+    const network = serve()
+    change(network, isSearch, async () => unsupported())
+    await openPicker()
+    expect(
+      await screen.findByText('The proxy has no products. Ask your developer.'),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
   it('say when the store doesn’t take the filters, and lead back', async () => {
     const network = serve()
     change(

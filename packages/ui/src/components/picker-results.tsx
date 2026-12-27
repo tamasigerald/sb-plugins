@@ -23,6 +23,7 @@ import { LoadingProduct, ProductRow } from '#components/product-row'
 import { EmptyState, ErrorState } from '#components/states'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#components/tabs'
 import { announce } from '#lib/announce'
+import { unsupportedText } from '#lib/item-types'
 import { CHECK_ROW } from '#lib/list-row'
 import { canTryAgain, PROXY_PROBLEMS, STOPPED } from '#lib/proxy'
 
@@ -224,7 +225,7 @@ export function PickerResults({
           role="alert"
           title={`The ${many} can’t be loaded`}
         >
-          {`No ${many} without the Storefront API. Ask your developer.`}
+          {unsupportedText(many)}
         </EmptyState>
       )
     }

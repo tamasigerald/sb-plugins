@@ -2,6 +2,8 @@
 
 A Storyblok field plugin where editors order the products inside a [Centra](https://centra.com) bundle. The field says how many bundles have an order, and opens the modal where they are ordered.
 
+An independent project, not affiliated with or endorsed by Storyblok or Centra.
+
 ![The field, which says "3 custom orders"](docs/field.png)
 
 ![A bundle in the modal, next to the list of bundles, while one of its products is dragged to the second place](docs/bundle.png)

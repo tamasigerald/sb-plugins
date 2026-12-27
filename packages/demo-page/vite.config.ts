@@ -6,8 +6,9 @@ export default defineConfig({
   input: ['index.html', 'plugin.html'],
   plugins: [demoPlugins()],
   test: {
-    // The built page, in the Chrome that is installed, also in CI.
-    include: ['test/**/*.browser.test.ts'],
+    // The built plugins and page, in the Chrome that is installed, also in CI.
+    // licences.test.ts needs no browser: it reads the plugins and builds them.
+    include: ['test/**/*.test.ts'],
     globalSetup: ['./test/built-page.ts'],
     expect: { poll: { timeout: 10_000 } },
     testTimeout: 60_000,

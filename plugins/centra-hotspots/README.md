@@ -2,6 +2,8 @@
 
 A Storyblok field plugin where editors link an image to the products of a [Centra](https://centra.com) store that appear in it: "shop the look". A store can show the products as a list, or as points on the image.
 
+An independent project, not affiliated with or endorsed by Storyblok or Centra.
+
 ![The field, with an image, two points on it and four products](docs/field.png)
 
 ![The editor of the look, with its products next to the image and one of its points open](docs/editor.png)

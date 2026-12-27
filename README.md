@@ -2,6 +2,8 @@
 
 Storyblok field plugins, most of them for stores that run on [Centra](https://centra.com).
 
+An independent project, not affiliated with or endorsed by Storyblok or Centra.
+
 **[Try the plugins in your browser](https://sb-plugins.tamasigerald.com)**, with invented products and without an account.
 
 **Status: planning.** Nothing can be installed yet. The repository becomes public just before the first release.
