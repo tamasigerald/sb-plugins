@@ -62,12 +62,17 @@ describe.each([
   )
 })
 
-test('in a computer’s window the modal of centra-bundles has its two panes', async () => {
-  const { page } = await openPage({ width: 1280 })
-  const modal = page.locator('iframe[title="centra-bundles, modal"]')
-  const { width = 0 } = (await modal.boundingBox()) ?? {}
-  expect(width).toBeGreaterThanOrEqual(768)
-})
+// The second is a window of 1280 px whose scrollbar takes 17 px, as on Windows.
+// Chrome hides it here.
+test.each([1280, 1263])(
+  'the modal of centra-bundles has its two panes in a page of %i px',
+  async (width) => {
+    const { page } = await openPage({ width })
+    const modal = page.locator('iframe[title="centra-bundles, modal"]')
+    const box = await modal.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(768)
+  },
+)
 
 test('Escape outside the plugins closes the modal too, and no other key does', async () => {
   const { page, openModal } = await openPage()
@@ -108,6 +113,51 @@ test('closing gives the focus to what opened the modal, not to what was pressed 
   const isFocused = () =>
     opener.evaluate((one) => one === document.activeElement)
   await expect.poll(isFocused).toBe(true)
+})
+
+test.each(PLUGINS)(
+  'closing the modal of $id gives the focus to what opens it, also after the theme changes',
+  async ({ id, button }) => {
+    const { page, fieldOf, modalOf, openModal, settled } = await openPage()
+    await settled()
+    const opener = fieldOf(id).getByRole('button', { name: button })
+    if (id !== 'centra-bundles') await opener.click()
+    await expect.poll(openModal).toBe(id)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await fieldOf(id).locator('html.dark').waitFor()
+    await settled()
+
+    await modalOf(id).getByRole('button', { name: 'Done' }).click()
+    await expect.poll(openModal).toBe('')
+    const isFocused = () =>
+      opener.evaluate((one) => one === document.activeElement)
+    await expect.poll(isFocused).toBe(true)
+  },
+)
+
+test('closing the modal of centra-hotspots gives the focus to what its field asks, or to "Edit look" after the answer', async () => {
+  const { page, fieldOf, openModal } = await openPage()
+  const field = fieldOf('centra-hotspots')
+  const opener = field.getByRole('button', { name: 'Edit look' })
+  const cancel = field.getByRole('button', { name: 'Cancel' })
+  for (const { answer, focused } of [
+    { answer: undefined, focused: cancel },
+    { answer: 'Keep points', focused: opener },
+  ]) {
+    await opener.click()
+    await expect.poll(openModal).toBe('centra-hotspots')
+    await field.getByRole('button', { name: 'Change image' }).click()
+    await cancel.waitFor()
+    if (answer) await field.getByRole('button', { name: answer }).click()
+    // Escape in the question only cancels it.
+    await page.getByRole('link', { name: /GitHub/ }).focus()
+    await page.keyboard.press('Escape')
+    await expect.poll(openModal).toBe('')
+    const isFocused = () =>
+      focused.evaluate((one) => one === document.activeElement)
+    await expect.poll(isFocused).toBe(true)
+    if (!answer) await cancel.click()
+  }
 })
 
 test('a press beside the form doesn’t scroll the page, also in a low window', async () => {

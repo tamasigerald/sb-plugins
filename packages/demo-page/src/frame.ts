@@ -15,8 +15,16 @@ let first: HTMLElement | undefined
 /** The last button that was pressed. Safari doesn't give it the focus. */
 let pressed: HTMLElement | undefined
 
+const find = (selector: string) => document.querySelector<HTMLElement>(selector)
+
+/** While the field asks something, what opens the modal isn't there. */
+const findOpener = () =>
+  (plugin?.opener ? find(plugin.opener) : null) ?? find('button')
+
 const takeFocus = () => {
-  const usual = document.querySelector<HTMLElement>(isModal ? 'main' : 'button')
+  // What had it is gone when the theme loaded the field again, or when the field
+  // asked something in its place.
+  const usual = isModal ? find('main') : findOpener()
   const target = first?.isConnected ? first : usual
   target?.focus({ preventScroll: true })
 }

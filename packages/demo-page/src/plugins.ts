@@ -17,6 +17,8 @@ export type DemoPlugin = {
   /** What an editor does with it. */
   does: string
   hasModal: boolean
+  /** What opens its modal, as a selector, where it isn't the field's first button. */
+  opener?: string
   options: { name: string; value: string }[]
   /** What its field has when the page opens. Nothing is a field never saved. */
   start?: unknown
@@ -97,6 +99,8 @@ export const PLUGINS: DemoPlugin[] = [
     id: 'centra-hotspots',
     does: 'Editors link an image to the products that appear in it, as a list or as points on the image.',
     hasModal: true,
+    // "Edit look", after "Change image". Its text follows what the look has.
+    opener: 'button[aria-describedby]',
     options: optionsOf(hotspots),
     // An image of 4:3 inside a border, over what the look has. The demo mode has
     // a look of its own until something is saved, so there is no `start`.
