@@ -1,0 +1,6 @@
+.vercel
+node_modules
+
+# The settings of the proxy have a token
+.env
+.env.*

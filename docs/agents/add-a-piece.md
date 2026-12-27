@@ -27,4 +27,9 @@ A piece is a folder in `packages/` or `plugins/`. `bun run lint:workspace` check
 
 ## A starter
 
-A starter, in `starters/`, is outside the workspace, so the root's types, tests, build and audit don't see it. The first one adds a CI job that installs it from its own lock file and runs those four checks in its folder.
+A starter, in `starters/`, is outside the workspace, because the deploy button copies its folder alone. `bun run check:starters` checks it that way, and `scripts/starters.test.ts` checks its versions, its links and its button.
+
+- It has its own `bun.lock`, and plain versions such as `^5.1.2`. The ones that the catalog also has are the same.
+- It has the scripts `typecheck` and `test`, and no `build`, because Vercel would run it.
+- Every link of its README is a full address or a heading of the same file.
+- The rules of the README, the `license` and the `author` in "Every piece" are for it too. It has its own `LICENSE`. It isn't released, so its version stays at `0.0.0`.

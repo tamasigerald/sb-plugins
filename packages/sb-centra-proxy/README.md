@@ -6,7 +6,7 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 It is one function that takes a `Request` and returns a `Response`.
 
-**On Vercel**, in a [function](https://vercel.com/docs/functions/functions-api-reference#fetch-web-standard) that gets every path:
+**On Vercel**, the [starter](../../starters/proxy-vercel/README.md) deploys it with one button, and says where to find each setting. It is a [function](https://vercel.com/docs/functions/functions-api-reference#fetch-web-standard) that gets every path:
 
 ```ts
 import { createProxy } from 'sb-centra-proxy'
