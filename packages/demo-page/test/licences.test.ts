@@ -50,6 +50,10 @@ describe.each(readdirSync(join(ROOT, 'plugins')))('the compiled %s', (id) => {
   const root = join(ROOT, 'plugins', id)
   const compiled = readFileSync(join(root, 'dist/index.js'), 'utf8')
 
+  test('starts with the licences', () => {
+    expect(compiled.slice(0, 22)).toBe('/*!\nThis file includes')
+  })
+
   test('has the licence of every package that the build put in it', async () => {
     const packages = await packagesIn(root)
     expect(packages.length).toBeGreaterThan(15)

@@ -301,6 +301,12 @@ test('who made the page takes one line at 1280 px, so the modal keeps its height
   expect(heights).toEqual([21, 559])
 })
 
+test('on a phone, the link in who made the page doesn’t move its lines apart', async () => {
+  const { page } = await openPage({ width: 390, ...PHONE })
+  const height = await page.locator('.by').evaluate((one) => one.clientHeight)
+  expect(height).toBe(2 * 21)
+})
+
 test.each([{ width: 320, ...PHONE }, { width: 1000 }, { width: 1280 }])(
   'the README of a plugin is on the line of its name, at $width px',
   async (size) => {
