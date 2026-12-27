@@ -8,6 +8,7 @@ import {
   isPluginLoadedMessage,
   isValueChangeMessage,
 } from '@storyblok/field-plugin'
+import { showCard } from './console-card.ts'
 import { type DemoPlugin, FIRST_OPEN, PLUGINS } from './plugins.ts'
 import { IMAGES, STORYBLOK, TAKE_FOCUS } from './protocol.ts'
 
@@ -270,3 +271,4 @@ dark.addEventListener('change', () => {
 
 loadFields()
 loadModals()
+showCard()

@@ -120,6 +120,7 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 - **Empty:** the page has no empty state of its own. A visitor can remove everything from a field, and then the plugin shows its own.
 - **Error:** the place of a plugin that doesn't load keeps its size and says, in red and with an icon, "This plugin didn't load. Reload the page to try again." The link to its README stays, and the others work.
 - **Light and dark** follow the visitor's system, also while the page is open. The values stay, there and when the columns change.
+- **The browser's console** has a card in plain text: the name of who made the page at 16 px, what they do, their site and the link to GitHub. It has no picture made of letters, and the plugins never write one.
 
 | What | Value |
 |---|---|
