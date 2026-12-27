@@ -23,7 +23,7 @@ const takeFocus = () => {
 
 const passMessagesOn = () => {
   const postMessage = (message: unknown) => {
-    if (!isModal && isModalChangeMessage(message) && message.status) {
+    if (isModalChangeMessage(message) && message.status) {
       first = pressed
     }
     page.postMessage(message, location.origin)

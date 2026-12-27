@@ -69,10 +69,12 @@ test('in a computer’s window the modal of centra-bundles has its two panes', a
   expect(width).toBeGreaterThanOrEqual(768)
 })
 
-test('Escape outside the plugins closes the modal too', async () => {
+test('Escape outside the plugins closes the modal too, and no other key does', async () => {
   const { page, openModal } = await openPage()
   await expect.poll(openModal).toBe('centra-bundles')
   await page.getByRole('link', { name: /GitHub/ }).focus()
+  await page.keyboard.press('a')
+  expect(await openModal()).toBe('centra-bundles')
   await page.keyboard.press('Escape')
   await expect.poll(openModal).toBe('')
 })
@@ -85,6 +87,77 @@ test('Escape in a field leaves the modal of another plugin open', async () => {
   await page.waitForTimeout(200)
   expect(await openModal()).toBe('centra-bundles')
   expect(await focused()).toBe('string-list, field')
+})
+
+test('closing gives the focus to what opened the modal, not to what was pressed later', async () => {
+  const { page, fieldOf, openModal } = await openPage()
+  const field = fieldOf('centra-picker')
+  const opener = field.getByRole('button', { name: /^4 products/ })
+  await opener.click()
+  await expect.poll(openModal).toBe('centra-picker')
+  // The buttons that the plugins have there go away when they are pressed.
+  await field.locator('body').evaluate((body) => {
+    const button = document.createElement('button')
+    button.textContent = 'Another'
+    button.style.cssText = 'position: fixed; inset: 0 auto auto 0'
+    body.append(button)
+  })
+  await field.getByRole('button', { name: 'Another' }).click()
+  await page.keyboard.press('Escape')
+  await expect.poll(openModal).toBe('')
+  const isFocused = () =>
+    opener.evaluate((one) => one === document.activeElement)
+  await expect.poll(isFocused).toBe(true)
+})
+
+test('a press beside the form doesn’t scroll the page, also in a low window', async () => {
+  const { page, fieldOf, openModal, settled } = await openPage({ height: 450 })
+  await settled()
+  const button = fieldOf('centra-picker').getByRole('button', {
+    name: /^4 products/,
+  })
+  await button.evaluate((one) => (one as HTMLElement).click())
+  await expect.poll(openModal).toBe('centra-picker')
+  await page.waitForTimeout(200)
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+})
+
+describe('in one column', () => {
+  const openPicker = async (height: number) => {
+    const opened = await openPage({ width: 390, height })
+    const { page, fieldOf, openModal, settled } = opened
+    await settled()
+    // Safari doesn't keep in place what is under something that closes.
+    await page.addStyleTag({ content: 'html { overflow-anchor: none }' })
+    const field = page.locator('.field[data-plugin="centra-picker"]')
+    const top = () => field.evaluate((one) => one.getBoundingClientRect().top)
+    await field.evaluate((one) =>
+      scrollBy(0, one.getBoundingClientRect().top - 100),
+    )
+    expect(await top()).toBeCloseTo(100, 0)
+    await fieldOf('centra-picker')
+      .getByRole('button', { name: /^4 products/ })
+      .click()
+    await expect.poll(openModal).toBe('centra-picker')
+    return { ...opened, top }
+  }
+
+  test('the field that is pressed doesn’t move when the modal over it closes', async () => {
+    // High enough for the field and its modal.
+    const { top } = await openPicker(1200)
+    expect(await top()).toBeCloseTo(100, 0)
+  })
+
+  test('closing the modal shows its field again', async () => {
+    const { page, openModal, top } = await openPicker(844)
+    await page
+      .locator('.modal[data-plugin="centra-picker"]')
+      .evaluate((one) => scrollBy(0, one.getBoundingClientRect().top))
+    expect(await top()).toBeLessThan(0)
+    await page.keyboard.press('Escape')
+    await expect.poll(openModal).toBe('')
+    await expect.poll(top).toBeGreaterThanOrEqual(0)
+  })
 })
 
 test('on a phone, the field that is pressed stays in view with its modal', async () => {

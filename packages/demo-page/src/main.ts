@@ -28,6 +28,9 @@ type Frame = {
 /** After its file is there, or isn't. A plugin says that it is loaded at once. */
 const LATEST_ANSWER = 2000
 
+/** How long a field can be lower than its box before it is shown like that. */
+const LATEST_HEIGHT = 1000
+
 const oneColumn = matchMedia('(max-width: 1040px)')
 const dark = matchMedia('(prefers-color-scheme: dark)')
 const beside = document.querySelector('.beside')
@@ -77,14 +80,25 @@ const drawn = () =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
   )
 
-const showHeight = ({ box, place, height }: Frame) => {
-  if (place === 'field' && height && height > 0) {
+/**
+ * A plugin draws its loading state first, which is lower than what it has. Its
+ * box already has the height of that, so nothing moves if the page waits for it.
+ */
+const arrived = async (frame: Frame) => {
+  const latest = performance.now() + LATEST_HEIGHT
+  const isLow = () =>
+    frame.place === 'field' && (frame.height ?? 0) < frame.box.offsetHeight
+  do await drawn()
+  while (isLow() && performance.now() < latest)
+}
+
+const showHeight = ({ box, height }: Frame) => {
+  if (height && height > 0) {
     box.style.setProperty('--said-height', `${height}px`)
   }
 }
 
-const sayProblem = ({ box, place, element }: Frame) => {
-  element.classList.remove('is-ready')
+const sayProblem = ({ box, place }: Frame) => {
   const problem = document.createElement('p')
   // With the icon that the errors of the plugins have.
   const icon = document.querySelector('template')?.content.cloneNode(true)
@@ -132,17 +146,18 @@ const load = (
 }
 
 const answerLoaded = async (frame: Frame, callbackId?: string) => {
-  const { plugin, place, box, element } = frame
+  const { plugin, box, element } = frame
   frame.isLoaded = true
   tell(frame, 'loaded', { callbackId })
-  await drawn()
+  await arrived(frame)
+  // The theme changed, and another frame has its place.
+  if (!element.isConnected) return
   // It can come after its problem was said. All of it is seen at once.
   box.querySelector('p')?.remove()
   element.classList.add('is-ready')
   showHeight(frame)
-  // It has the same file, so it is there before anyone opens it.
-  const modal = frames.get(uidOf(plugin.id, 'modal'))
-  if (place === 'field' && plugin.hasModal && !modal) load(plugin, 'modal')
+  // Its modal has the same file, so it is there before anyone opens it.
+  if (!frames.has(uidOf(plugin.id, 'modal'))) load(plugin, 'modal')
 }
 
 /**

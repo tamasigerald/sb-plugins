@@ -122,6 +122,11 @@ test('the values stay in another theme and in one column', async () => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.locator('html.dark').waitFor()
   await fieldOf('centra-picker').locator('html.dark').waitFor()
+  // The open modal, and one that is closed.
+  for (const plugin of ['centra-picker', 'centra-hotspots']) {
+    const html = modalOf(plugin).locator('html.dark')
+    await html.waitFor({ state: 'attached' })
+  }
   await fieldOf('centra-picker').getByText('3 products').waitFor()
 
   await page.setViewportSize({ width: 390, height: 844 })

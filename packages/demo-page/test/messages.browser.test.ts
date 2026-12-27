@@ -1,5 +1,9 @@
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import type { Frame, Page } from 'playwright'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, inject, onTestFinished, test } from 'vitest'
+import { STORYBLOK } from '../src/protocol.ts'
 import { openPage } from './open-page.ts'
 
 /** What a real plugin would say, so only who says it is wrong. */
@@ -75,10 +79,10 @@ test('a message from a frame that isn’t a plugin changes nothing', async () =>
   const { page, expectNoChange } = await open()
   await page.evaluate((messages) => {
     // One of the same site, and one of another.
-    for (const src of ['/favicon.svg', undefined]) {
+    for (const isSameSite of [true, false]) {
       const frame = document.createElement('iframe')
       const code = `<script>for (const message of ${JSON.stringify(messages)}) parent.postMessage(message, '*')</script>`
-      if (src) {
+      if (isSameSite) {
         frame.srcdoc = code
       } else {
         frame.src = `data:text/html,${encodeURIComponent(code)}`
@@ -93,7 +97,7 @@ test('a message from a frame that isn’t a plugin changes nothing', async () =>
   await expectNoChange()
 })
 
-test('a message from a window that opened the page changes nothing', async () => {
+test('a message from a window that the page opened changes nothing', async () => {
   const { page, expectNoChange } = await open()
   const popup = page.waitForEvent('popup')
   await page.evaluate(() => {
@@ -107,13 +111,14 @@ test('a message from a window that opened the page changes nothing', async () =>
 
 describe('a message of a plugin that isn’t one of the SDK’s changes nothing', () => {
   const update = RIGHT[0] as object
+  const { model: _, ...withoutModel } = RIGHT[0] as { model: object }
   test.each<[string, unknown]>([
     ['a text', 'update'],
     ['nothing', null],
     ['without an action', { ...update, action: undefined }],
     ['of another action', { ...update, action: 'update' }],
     ['of an unknown event', { ...update, event: 'delete' }],
-    ['without a model', { ...update, model: undefined, event: 'updated' }],
+    ['without a model', withoutModel],
     [
       'with the uid of another plugin',
       { ...update, uid: 'centra-picker/field' },
@@ -142,6 +147,32 @@ describe('a message of a plugin that isn’t one of the SDK’s changes nothing'
   })
 })
 
+test('a message from a plugin’s frame that went to another site changes nothing', async () => {
+  const { page, openModal } = await open()
+  await page.evaluate((messages) => {
+    const code = `<title>left</title><script>for (const message of ${JSON.stringify(messages)}) parent.postMessage(message, '*')</script>`
+    const frame = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="centra-picker, field"]',
+    )
+    if (frame) frame.src = `data:text/html,${encodeURIComponent(code)}`
+  }, RIGHT)
+  await expect
+    .poll(() => page.frames().some((one) => one.url().startsWith('data:')))
+    .toBe(true)
+  await page.waitForTimeout(300)
+  // The message of its own uid opens its modal.
+  expect(await openModal()).toBe('centra-bundles')
+})
+
+test('a modal can’t open itself', async () => {
+  const { page, expectNoChange } = await open()
+  await frameOf(page, 'centra-picker', 'modal').evaluate(
+    (message) => window.parent.postMessage(message, '*'),
+    { ...RIGHT[2], uid: 'centra-picker/modal' },
+  )
+  await expectNoChange()
+})
+
 test('a plugin only hears the page', async () => {
   const { page, expectNoChange } = await open()
   await frameOf(page, 'string-list', 'field').evaluate(() => {
@@ -165,6 +196,35 @@ test('a plugin only hears the page', async () => {
       )
   })
   await expectNoChange()
+})
+
+test('a plugin inside the page of another site doesn’t hear it', async () => {
+  const other = createServer((_, response) => {
+    response.setHeader('Content-Type', 'text/html')
+    response.end(
+      `<iframe src="${inject('url')}plugin.html?plugin=string-list&place=field"></iframe>`,
+    )
+  })
+  other.listen(0, '127.0.0.1')
+  onTestFinished(() => void other.close())
+  await once(other, 'listening')
+  const { port } = other.address() as AddressInfo
+  const { page } = await openPage()
+  await page.goto(`http://127.0.0.1:${port}/`)
+  const plugin = frameOf(page, 'string-list', 'field')
+  await plugin.evaluate(() => {
+    document.title = ''
+    addEventListener('message', ({ origin }) => {
+      document.title += `${origin} `
+    })
+  })
+  await page.evaluate(() => {
+    const frame = document.querySelector('iframe')
+    frame?.contentWindow?.postMessage({ action: 'state-changed' }, '*')
+  })
+  // What the plugin hears comes from Storyblok's address.
+  await expect.poll(() => plugin.title()).toContain('127.0.0.1')
+  expect(await plugin.title()).not.toContain(STORYBLOK)
 })
 
 test('the page of a plugin only loads the plugins of the list, inside the page', async () => {

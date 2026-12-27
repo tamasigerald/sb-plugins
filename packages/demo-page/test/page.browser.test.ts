@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import type { Page } from 'playwright'
 import { describe, expect, inject, test } from 'vitest'
 import { PLUGINS } from '../src/plugins.ts'
 import { openPage } from './open-page.ts'
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
+
+/** What nobody sees is waited for too. */
+const ATTACHED = { state: 'attached' } as const
 
 const PHONE = { hasTouch: true, isMobile: true, height: 844 }
 
@@ -45,9 +49,58 @@ test.each([
     )
   await page.evaluate(() => document.fonts.ready)
   const before = await places()
+  // Each height that a field has on the way, also for one frame.
+  await page.evaluate(() => {
+    const sizes = new ResizeObserver((all) => {
+      for (const { target, contentRect } of all) {
+        const { dataset } = target as HTMLElement
+        dataset.heights = `${dataset.heights ?? ''} ${contentRect.height}`
+      }
+    })
+    for (const one of document.querySelectorAll('.field')) sizes.observe(one)
+  })
   arrive()
   await settled()
   expect(await places()).toEqual(before)
+  const heights = await page
+    .locator('.field')
+    .evaluateAll((all) =>
+      all.map((one) => (one as HTMLElement).dataset.heights?.trim()),
+    )
+  expect(heights).toHaveLength(PLUGINS.length)
+  for (const one of heights) expect(one).toMatch(/^[\d.]+$/)
+})
+
+test('a field that is lower than its box gets its own height, until another frame takes its place', async () => {
+  const LOW = `
+    const uid = new URLSearchParams(location.search).get('uid')
+    const say = (more) => parent.postMessage({ action: 'plugin-changed', uid, ...more }, '*')
+    say({ event: 'loaded' })
+    say({ event: 'heightChange', height: 20 })`
+  const open = () =>
+    openPage({
+      prepare: (page) =>
+        page.route('**/plugins/string-list.js', (route) =>
+          route.fulfill({ contentType: 'text/javascript', body: LOW }),
+        ),
+    })
+  const heightIn = (page: Page) => () =>
+    page
+      .locator('.field[data-plugin="string-list"]')
+      .evaluate((one) => one.clientHeight)
+
+  const { page } = await open()
+  await expect.poll(heightIn(page)).toBe(20)
+
+  const { page: other, fieldOf } = await open()
+  await fieldOf('string-list')
+    .locator('script[src^="/plugins/"]')
+    .waitFor(ATTACHED)
+  await other.unroute('**/plugins/string-list.js')
+  await other.emulateMedia({ colorScheme: 'dark' })
+  await fieldOf('string-list').getByRole('textbox').first().waitFor()
+  await other.waitForTimeout(1500)
+  expect(await heightIn(other)()).toBe(335)
 })
 
 describe('a plugin that doesn’t load', () => {
@@ -74,6 +127,39 @@ describe('a plugin that doesn’t load', () => {
       await expect.poll(openModal).toBe('centra-hotspots')
     },
   )
+
+  test('stops saying so when it arrives late', async () => {
+    const { page, fieldOf } = await openPage({
+      prepare: (page) =>
+        page.route('**/plugins/string-list.js', (route) =>
+          route.fulfill({
+            contentType: 'text/javascript',
+            body: `setTimeout(() => import('/plugins/string-list.js?late'), 3500)`,
+          }),
+        ),
+    })
+    await page.getByText(PROBLEM).waitFor()
+    await fieldOf('string-list').getByRole('textbox').first().waitFor()
+    await expect.poll(() => page.getByText(PROBLEM).count()).toBe(0)
+  })
+
+  test('says so once when the theme changes before it was said', async () => {
+    const { page } = await openPage({
+      prepare: (page) =>
+        page.route('**/plugins/string-list.js', (route) => route.abort()),
+    })
+    // The page writes its problem 2 seconds after this.
+    await page
+      .frameLocator('iframe[title="string-list, field"]')
+      .locator('script[src="/plugins/string-list.js"]')
+      .waitFor({ state: 'attached' })
+    await page.waitForTimeout(700)
+    expect(await page.getByText(PROBLEM).count()).toBe(0)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.getByText(PROBLEM).first().waitFor()
+    await page.waitForTimeout(2500)
+    expect(await page.getByText(PROBLEM).count()).toBe(1)
+  })
 
   test('also when its modal was open', async () => {
     const { page } = await openPage({
@@ -107,6 +193,10 @@ test('every plugin has its compiled file at the path that the page asks for', as
     const served = await fetch(new URL(path, inject('url')))
     expect((await served.text()) === built, id).toBe(true)
   }
+})
+
+test.each(PLUGINS)('$id doesn’t look for new versions', ({ options }) => {
+  expect(options).toContainEqual({ name: 'updates', value: 'off' })
 })
 
 test('the page asks no other site for anything, and keeps nothing', async () => {
