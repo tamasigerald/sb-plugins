@@ -109,7 +109,7 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Computer | [Light](docs/design/demo-page/computer.png), [dark](docs/design/demo-page/computer-dark.png), [error](docs/design/demo-page/error.png) |
 | Phone | [Light](docs/design/demo-page/phone.png), [dark](docs/design/demo-page/phone-dark.png) |
 
-- **The page** has its title, a text, the link to GitHub and who made it on the left, and one field under another on the right. Each field has the name of its plugin, a sentence about what an editor does with it, and a link to its README. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
+- **The page** has its title, a text, the link to GitHub and who made it on the left, and one field under another on the right. Each field has the name of its plugin with a link to its README at the end of the line, and a sentence about what an editor does with it. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
 - **At the start** the fields have content: 3 custom orders, 4 products, a look with 4 products on 2 points, and 4 texts. The look is the one that the demo mode shows when nothing is saved.
 - **A plugin with a modal** is there twice, as its field and as its modal, with one value for both. What changes in one is seen at once in the other.
 - **The modal** is in the page, under the text on the left, and never over the page, so that the change in its field is seen. One is open at a time, and its field has a line of 2 px around it in the primary colour, over its own border. The first one is open from the start, without the focus.

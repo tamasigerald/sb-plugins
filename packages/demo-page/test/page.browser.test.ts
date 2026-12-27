@@ -292,13 +292,40 @@ test.each([320, 390, 1041, 1280])(
   },
 )
 
+test.each([{ width: 320, ...PHONE }, { width: 1000 }, { width: 1280 }])(
+  'the README of a plugin is on the line of its name, at $width px',
+  async (size) => {
+    const { page } = await openPage(size)
+    for (const { id } of PLUGINS) {
+      const places = await page
+        .locator('section', { has: page.getByRole('heading', { name: id }) })
+        .evaluate((section) =>
+          ['h2', 'a', '.field'].map((selector) => {
+            const { top, bottom, right } =
+              section.querySelector(selector)?.getBoundingClientRect() ??
+              new DOMRect()
+            return { middle: (top + bottom) / 2, right }
+          }),
+        )
+      const [name, link, field] = places
+      expect(link?.middle).toBeCloseTo(name?.middle ?? 0, 0)
+      expect(link?.right).toBeCloseTo(field?.right ?? 0, 0)
+    }
+  },
+)
+
 test('each link is high enough for a finger', async () => {
   const { page } = await openPage({ width: 390, ...PHONE })
-  const heights = await page
-    .getByRole('link')
-    .evaluateAll((links) =>
-      links.map((link) => link.getBoundingClientRect().height),
-    )
+  const heights = await page.getByRole('link').evaluateAll((links) =>
+    links.map((link) => {
+      link.scrollIntoView({ block: 'center' })
+      const { left, right, top, bottom } = link.getBoundingClientRect()
+      const isPressed = (y: number) =>
+        document.elementFromPoint((left + right) / 2, y) === link
+      // What is over a part of the link would get the press.
+      return isPressed(top + 1) && isPressed(bottom - 1) ? bottom - top : 0
+    }),
+  )
   expect(heights).toHaveLength(2 + PLUGINS.length)
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
 })

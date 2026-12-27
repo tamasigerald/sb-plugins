@@ -120,21 +120,31 @@ a:active {
 }
 
 .plugin {
+  --width: min(100cqi, 398px);
   container-type: inline-size;
+}
+
+/* As wide as the field, so that the link ends where the field does. */
+.name {
+  display: flex;
+  justify-content: space-between;
+  width: var(--width);
 }
 
 .plugin h2 {
   font-size: 14px;
 }
 
-.plugin a {
-  display: inline-block;
-  padding-block: 8px;
+.name a {
   color: var(--sb-grey-700);
 }
 
+/* Room for a finger that doesn't make the line higher. The text comes later, so
+   it would be over the lower part. */
 @media (pointer: coarse) {
-  .plugin a {
+  .name a {
+    position: relative;
+    margin-block: -12px;
     padding-block: 12px;
   }
 }
@@ -205,7 +215,6 @@ a:active {
 }
 
 .field {
-  --width: min(100cqi, 398px);
   --radius: var(--sb-radius);
   --line: var(--sb-field-border);
   width: var(--width);
