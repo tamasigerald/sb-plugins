@@ -21,7 +21,7 @@ If your store runs on Next.js, you can [mount the proxy in it](#in-an-existing-n
 | Variable | Value | Where to find it |
 |---|---|---|
 | `CENTRA_API` | `storefront`, or `checkout` if your store still uses the [Checkout API](https://centra.dev/legacy/checkout-api/), which is legacy | The button fills in `storefront` |
-| `CENTRA_ENDPOINT` | The URL of that API, with `https://` | In Centra, in the settings of your store, open the plugin "Storefront API" and copy its **API endpoint**. [Centra's guide](https://centra.dev/storefront-api/plugin-setup) shows it, and says how to add the plugin when the store has none |
+| `CENTRA_ENDPOINT` | The URL of that API, with `https://` | In Centra, in the settings of your store, open the plugin "Storefront API" and copy its **API endpoint**. [Centra's guide](https://centra.dev/storefront-api/plugin-setup) shows it, and says how to add the plugin when the store has none. The Checkout API's is like `https://example.centra.com/api/checkout` |
 | `CENTRA_TOKEN` | The token for servers. Nobody else should see it | In the same plugin, **No-session mode token**. For the Checkout API, it is the shared secret of its plugin |
 | `STORYBLOK_SPACE_IDS` | The spaces whose editors may use the proxy, separated by commas | In Storyblok, in each space, **Settings → Space → Space ID** |
 
@@ -37,7 +37,7 @@ The button doesn't ask for them. Add the ones that you need in **Environment Var
 
 ## Limit the requests of each IP address
 
-Anyone can send requests to the proxy, and each one runs a function that your Vercel account pays for. The button can't create this rule, because it is not in `vercel.json`, so add it once:
+Anyone can send requests to the proxy, and each one runs a function that your Vercel account pays for. The button can't create a rule that limits them, because `vercel.json` can't have one, so add it yourself once:
 
 1. In the project, open **Firewall → Configure → + New Rule**. Name it "Requests of each IP address".
 2. **If:** Request Path, Starts with, `/`.
