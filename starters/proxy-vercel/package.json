@@ -1,10 +1,26 @@
 {
-  "name": "generic-node-server",
-  "version": "1.0.0",
+  "name": "proxy-vercel",
+  "version": "0.0.0",
   "private": true,
-  "description": "Standalone Node.js server deployed with Vercel's generic node preset.",
+  "description": "The proxy between Storyblok field plugins and Centra, ready to deploy to Vercel",
+  "type": "module",
+  "license": "MIT",
+  "author": "Gerald Tamasi (https://tamasigerald.com)",
+  "packageManager": "bun@1.5.0",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "bun --watch src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "sb-centra-proxy": "^0.1.0"
+  },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
