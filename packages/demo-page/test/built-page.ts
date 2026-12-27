@@ -11,7 +11,8 @@ export default async function setup({ provide }: TestProject) {
   const { NODE_ENV: _, ...env } = process.env
   const { status, stdout, stderr } = spawnSync('bun', ['run', 'build:all'], {
     cwd: PAGE,
-    env,
+    // As on Vercel, which says so when it builds the page.
+    env: { ...env, VERCEL: '1' },
     encoding: 'utf8',
   })
   if (status !== 0) throw new Error(`The build failed:\n${stdout}${stderr}`)

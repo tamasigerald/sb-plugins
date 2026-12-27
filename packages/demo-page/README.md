@@ -33,3 +33,5 @@ Running them builds the plugins and the page first. They open the built page in 
 ## Deployment
 
 Vercel deploys it from `main` to https://sb-plugins.tamasigerald.com, with this folder as the project's Root Directory. `vercel.json` has the rest. It needs no environment variables.
+
+[Vercel Web Analytics](https://vercel.com/docs/analytics) counts the visits to the page, and where they come from. `src/build.ts` adds its script when Vercel builds the page, so it isn't there in development. It sets no cookies and keeps nothing in the browser. It counts neither what a visitor does in a plugin nor the plugins in a Storyblok space.
