@@ -474,32 +474,42 @@ describe('pasting', () => {
     },
   )
 
-  it('undoes several lines after a new order, and keeps the order', async () => {
-    await showPlugin(['Alder', 'Birch'])
-    await paste('X\nY\nZ', 0, 2)
-    await vi.waitFor(() =>
-      expect(shown()).toEqual(['AlX', 'Y', 'Zder', 'Birch']),
-    )
-    await expect.element(handle('Birch')).toHaveAttribute('aria-describedby')
-    ;(handle('Birch').element() as HTMLElement).focus()
-    for (const [key, said] of [
-      [' ', 'Birch picked up, position 4 of 4.'],
-      ['{ArrowUp}', 'Now position 3 of 4.'],
-      ['{ArrowUp}', 'Now position 2 of 4.'],
-      ['{ArrowUp}', 'Now position 1 of 4.'],
-      [' ', 'Dropped at position 1 of 4.'],
+  it.each([
+    [
+      'keeps a new order of the other texts',
+      { name: 'Elm', key: '{ArrowUp}', from: 4, to: 3 },
+      ['AlX', 'Yder', 'Elm', 'Birch'],
+      ['Alder', 'Elm', 'Birch'],
+    ],
+    [
+      'takes a pasted text away from where it was moved',
+      { name: 'Yder', key: '{ArrowDown}', from: 2, to: 3 },
+      ['AlX', 'Birch', 'Yder', 'Elm'],
+      ['Alder', 'Birch', 'Elm'],
+    ],
+  ])('%s', async (_, { name, key, from, to }, moved, undone) => {
+    await showPlugin(['Alder', 'Birch', 'Elm'])
+    await paste('X\nY', 0, 2)
+    await expect.element(handle(name)).toHaveAttribute('aria-describedby')
+    ;(handle(name).element() as HTMLElement).focus()
+    for (const [pressed, said] of [
+      [' ', `${name} picked up, position ${from} of 4.`],
+      [key, `Now position ${to} of 4.`],
+      [' ', `Dropped at position ${to} of 4.`],
     ] as const) {
-      await userEvent.keyboard(key)
+      await userEvent.keyboard(pressed)
       await expect.element(page.getByText(said)).toBeInTheDocument()
     }
-    await vi.waitFor(() =>
-      expect(shown()).toEqual(['Birch', 'AlX', 'Y', 'Zder']),
-    )
-    await expect.element(page.getByText('2 texts added')).toBeVisible()
+    await vi.waitFor(() => expect(shown()).toEqual(moved))
+    await expect.element(handle(name)).toHaveFocus()
     await page.getByRole('button', { name: 'Undo' }).click()
-    expect(shown()).toEqual(['Birch', 'Alder'])
-    // It is where it was before the notice.
-    await expect.element(handle('Birch')).toHaveFocus()
+    expect(shown()).toEqual(undone)
+    // Where it was before the notice, or else the text that was pasted into.
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(
+        name === 'Elm' ? handle('Elm').element() : rows()[0],
+      ),
+    )
   })
 
   it.each([
