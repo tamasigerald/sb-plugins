@@ -13,8 +13,9 @@ If your store runs on Next.js, you can [mount the proxy in it](#in-an-existing-n
 1. Find the [four values](#the-four-variables).
 2. Press the button. Vercel copies this folder to a new repository of yours, asks for the four variables and deploys it. A store needs Vercel's Pro plan, because [its terms](https://vercel.com/legal/terms) keep the free one, Hobby, for personal or non-commercial use. To try the proxy, Hobby has all that it needs.
 3. Open `/v1/health` in the domain of your new project, such as `https://acme-proxy.vercel.app/v1/health`. When it says `"ok":true`, the proxy can read the store. If not, `problems` names each variable that is missing or wrong. After you change one in Vercel, [redeploy](https://vercel.com/docs/deployments/managing-deployments#redeploy-a-project), because a deployment keeps the values that it started with.
-4. [Limit the requests of each IP address](#limit-the-requests-of-each-ip-address).
-5. In Storyblok, write the domain in the option `proxyUrl` of the plugin's field, without `/v1`, such as `https://acme-proxy.vercel.app`. Take it from **Domains** in the project. The address of one deployment, which is longer, asks for a Vercel account, so a plugin can't use it.
+4. [Make `CENTRA_TOKEN` a Secret](#make-centra_token-a-secret).
+5. [Limit the requests of each IP address](#limit-the-requests-of-each-ip-address).
+6. In Storyblok, write the domain in the option `proxyUrl` of the plugin's field, without `/v1`, such as `https://acme-proxy.vercel.app`. Take it from **Domains** in the project. The address of one deployment, which is longer, asks for a Vercel account, so a plugin can't use it.
 
 ## The four variables
 
@@ -27,13 +28,21 @@ If your store runs on Next.js, you can [mount the proxy in it](#in-an-existing-n
 
 ## The optional variables
 
-The button doesn't ask for them. Add the ones that you need in **Environment Variables**, in the project, and then redeploy.
+The button doesn't ask for them. Add the ones that you need in **Environment Variables**, in the project, and then redeploy. For `QA_CENTRA_TOKEN`, choose the type **Secret**.
 
 | Variable | Value | Without it |
 |---|---|---|
 | `CENTRA_MARKETS` | The IDs of the markets whose products editors may see, separated by commas | All of them |
 | `CENTRA_LANGUAGE` | Code of the language of the names, such as `sv` | Centra's default |
 | `QA_CENTRA_ENDPOINT`, `QA_CENTRA_TOKEN` | The endpoint and the token of Centra's QA. A field reads QA when its option `environment` is `qa` | A field that reads QA says that it isn't set up |
+
+## Make `CENTRA_TOKEN` a Secret
+
+The button saves the four variables as Config, and the people of your Vercel team who have access to the project [can read their values](https://vercel.com/docs/environment-variables/sensitive-environment-variables). The value of a Secret can't be read after it is saved: only the proxy gets it. Change the type with [Vercel's CLI](https://vercel.com/docs/cli/env#type), in the folder of the project, after `vercel link`. It asks for the value, so have the token at hand:
+
+```shell
+vercel env update CENTRA_TOKEN --type secret
+```
 
 ## Limit the requests of each IP address
 
