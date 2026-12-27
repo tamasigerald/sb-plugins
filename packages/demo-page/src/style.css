@@ -1,0 +1,295 @@
+@import "ui/notices.css";
+@import "ui/font.css";
+@import "ui/storyblok.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  font:
+    400 14px / 1.5 "Roboto Variable",
+    Roboto,
+    system-ui,
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--sb-page);
+  color: var(--sb-ink);
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+p {
+  color: var(--sb-grey-700);
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--sb-primary-ink);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+  touch-action: manipulation;
+}
+
+a:active {
+  text-decoration-thickness: 0.16em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-thickness: 0.16em;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--sb-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Both widths of the page start from one column. */
+.about {
+  padding: 32px 24px 24px;
+}
+
+.about h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.about > p {
+  max-width: 62ch;
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+.about > a {
+  display: inline-block;
+  margin-top: 2px;
+  padding-block: 10px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 32px 24px 64px;
+  background: var(--sb-page);
+  /* A border would take its width from the fields. */
+  box-shadow: 0 -1px var(--sb-grey-200);
+}
+
+.plugin {
+  container-type: inline-size;
+}
+
+.plugin h2 {
+  font-size: 14px;
+}
+
+.plugin a {
+  display: inline-block;
+  padding-block: 8px;
+  color: var(--sb-grey-700);
+}
+
+@media (pointer: coarse) {
+  .plugin a {
+    padding-block: 12px;
+  }
+}
+
+/* What keeps the size of a plugin, before it is there and after. */
+.place {
+  position: relative;
+  scroll-margin: 12px;
+  border-radius: var(--radius);
+}
+
+/* As the empty box of what comes, which covers it. */
+.place::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: inherit;
+  background: var(--sb-white);
+}
+
+.place iframe {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  /* A frame is only see-through when its scheme is the one of its page. */
+  color-scheme: light;
+  opacity: 0;
+}
+
+.place .is-ready {
+  opacity: 1;
+}
+
+/* The plugin draws its own box, which can be smaller than its frame. */
+.field:has(.is-ready)::before {
+  display: none;
+}
+
+.field iframe {
+  border-radius: 0;
+}
+
+.place p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  color: var(--sb-red);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.place svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.field {
+  --width: min(100cqi, 398px);
+  --radius: var(--sb-radius);
+  --line: var(--sb-field-border);
+  width: var(--width);
+  height: var(--said-height, var(--height));
+  margin-top: 8px;
+}
+
+@media (pointer: coarse) {
+  .field {
+    height: var(--said-height, var(--touch-height));
+  }
+}
+
+/* Over the frame, to cover the border that the plugin draws. */
+.field[data-open]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: 2px solid var(--sb-primary-ink);
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+.modal {
+  --radius: 12px;
+  --line: var(--sb-grey-200);
+  /* The small window, so that a phone's bars don't change it while it scrolls. */
+  height: min(600px, 78svh);
+  max-width: 640px;
+  margin-top: 12px;
+  padding: 1px;
+}
+
+.modal iframe {
+  border-radius: 11px;
+}
+
+.modal:not([data-open]) {
+  display: none;
+}
+
+/* With a modal in it, it has to be seen until src/main.ts moves that one: what
+   isn't seen loses the focus. */
+.beside:empty {
+  display: none;
+}
+
+@media (min-width: 1041px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 446px;
+    min-height: 100dvh;
+  }
+
+  .about {
+    position: sticky;
+    /* In a low window, its lower part stays in view, with the modal. */
+    top: min(0px, 100dvh - 560px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    height: 100dvh;
+    min-height: 560px;
+  }
+
+  .about h1 {
+    font-size: 32px;
+  }
+
+  .form {
+    box-shadow: -1px 0 var(--sb-grey-200);
+  }
+
+  .beside {
+    flex: 1;
+    /* The border at each side is outside the column, so that the two panes also fit
+       in a window of 1280px with a scrollbar that takes 17px. */
+    width: calc(100% + 2px);
+    min-height: 0;
+    max-width: 1100px;
+    max-height: 820px;
+    margin: 20px -1px 0;
+  }
+
+  .beside .modal {
+    height: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  /* Until src/main.ts puts the modals beside the form. */
+  .beside:empty {
+    display: block;
+    border: 1px solid var(--sb-grey-200);
+    border-radius: 12px;
+    background: var(--sb-white);
+  }
+
+  .plugin .modal:empty {
+    display: none;
+  }
+}

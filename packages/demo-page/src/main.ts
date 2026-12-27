@@ -1,0 +1,272 @@
+// What Storyblok's editor does for a plugin: it keeps its value, and says when
+// its modal is open. Here the field and the modal are two frames with one value.
+import {
+  isAssetModalChangeMessage,
+  isHeightChangeMessage,
+  isMessageToContainer,
+  isModalChangeMessage,
+  isPluginLoadedMessage,
+  isValueChangeMessage,
+} from '@storyblok/field-plugin'
+import { type DemoPlugin, FIRST_OPEN, PLUGINS } from './plugins.ts'
+import { IMAGES, STORYBLOK, TAKE_FOCUS } from './protocol.ts'
+
+type Place = 'field' | 'modal'
+
+type Frame = {
+  plugin: DemoPlugin
+  place: Place
+  uid: string
+  /** What keeps its size, also without the plugin. */
+  box: HTMLElement
+  element: HTMLIFrameElement
+  isLoaded: boolean
+  /** What the plugin said last. */
+  height?: number
+}
+
+/** After its file is there, or isn't. A plugin says that it is loaded at once. */
+const LATEST_ANSWER = 2000
+
+/** How long a field can be lower than its box before it is shown like that. */
+const LATEST_HEIGHT = 1000
+
+const oneColumn = matchMedia('(max-width: 1040px)')
+const dark = matchMedia('(prefers-color-scheme: dark)')
+const beside = document.querySelector('.beside')
+
+const values = new Map(PLUGINS.map(({ id, start }) => [id, start]))
+const frames = new Map<string, Frame>()
+let openId = FIRST_OPEN
+
+const uidOf = (id: string, place: Place) => `${id}/${place}`
+const boxOf = (id: string, place: Place) =>
+  document.querySelector<HTMLElement>(
+    `[data-plugin="${id}"][data-place="${place}"]`,
+  )
+
+const tell = (
+  { plugin, place, uid, element }: Frame,
+  action: string,
+  more: object = {},
+) => {
+  const message = {
+    action,
+    uid,
+    model: values.get(plugin.id),
+    isModalOpen: place === 'modal',
+    schema: {
+      field_type: plugin.id,
+      options: plugin.options,
+      translatable: false,
+    },
+    language: 'default',
+    // Without a number here, the SDK ignores the message.
+    userId: 1,
+    spaceId: 1,
+    storyId: 1,
+    blockId: 'demo',
+    story: { content: {} },
+    token: '',
+    isAIEnabled: false,
+    ...more,
+  }
+  element.contentWindow?.postMessage(message, location.origin)
+}
+
+/** What the plugin draws after a message, it has drawn by then. */
+const drawn = () =>
+  new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  )
+
+/**
+ * A plugin draws its loading state first, which is lower than what it has. Its
+ * box already has the height of that, so nothing moves if the page waits for it.
+ */
+const arrived = async (frame: Frame) => {
+  const latest = performance.now() + LATEST_HEIGHT
+  const isLow = () =>
+    frame.place === 'field' && (frame.height ?? 0) < frame.box.offsetHeight
+  do await drawn()
+  while (isLow() && performance.now() < latest)
+}
+
+const showHeight = ({ box, height }: Frame) => {
+  if (height && height > 0) {
+    box.style.setProperty('--said-height', `${height}px`)
+  }
+}
+
+const sayProblem = ({ box, place }: Frame) => {
+  const problem = document.createElement('p')
+  // With the icon that the errors of the plugins have.
+  const icon = document.querySelector('template')?.content.cloneNode(true)
+  problem.append(
+    icon ?? '',
+    'This plugin didn’t load. Reload the page to try again.',
+  )
+  // The modal says it too, and hearing it once is enough.
+  if (place === 'field') problem.role = 'alert'
+  box.append(problem)
+}
+
+const hasFocus = (id: string, place: Place) =>
+  document.activeElement === frames.get(uidOf(id, place))?.element
+
+/** Puts a plugin in its place, or puts it there again with what it has now. */
+const load = (
+  plugin: DemoPlugin,
+  place: Place,
+  hadFocus = hasFocus(plugin.id, place),
+) => {
+  const box = boxOf(plugin.id, place)
+  if (!box) return
+  const uid = uidOf(plugin.id, place)
+  const element = document.createElement('iframe')
+  element.title = `${plugin.id}, ${place}`
+  // As Storyblok writes it, with what this page needs.
+  element.src = `/plugin.html?${new URLSearchParams({
+    protocol: 'https:',
+    host: new URL(STORYBLOK).host,
+    uid,
+    theme: dark.matches ? 'dark' : 'light',
+    plugin: plugin.id,
+    place,
+  })}`
+  const frame: Frame = { plugin, place, uid, box, element, isLoaded: false }
+  frames.set(uid, frame)
+  element.addEventListener('load', () => {
+    setTimeout(() => {
+      if (!frame.isLoaded && element.isConnected) sayProblem(frame)
+    }, LATEST_ANSWER)
+  })
+  box.replaceChildren(element)
+  if (hadFocus) element.focus({ preventScroll: true })
+}
+
+const answerLoaded = async (frame: Frame, callbackId?: string) => {
+  const { plugin, box, element } = frame
+  frame.isLoaded = true
+  tell(frame, 'loaded', { callbackId })
+  await arrived(frame)
+  // The theme changed, and another frame has its place.
+  if (!element.isConnected) return
+  // It can come after its problem was said. All of it is seen at once.
+  box.querySelector('p')?.remove()
+  element.classList.add('is-ready')
+  showHeight(frame)
+  // Its modal has the same file, so it is there before anyone opens it.
+  if (!frames.has(uidOf(plugin.id, 'modal'))) load(plugin, 'modal')
+}
+
+/**
+ * Shows the modal of a plugin, or none. In one column, the one that closes can be
+ * over the field that was pressed, which stays where it is.
+ */
+const setOpen = (id: string | undefined, pressed: string) => {
+  const field = boxOf(pressed, 'field')
+  const topOf = () => field?.getBoundingClientRect().top ?? 0
+  const top = topOf()
+  openId = id
+  for (const box of document.querySelectorAll<HTMLElement>('.place')) {
+    box.toggleAttribute('data-open', box.dataset.plugin === id)
+  }
+  scrollBy({ top: topOf() - top, behavior: 'instant' })
+}
+
+const showBox = (id: string, place: Place) =>
+  boxOf(id, place)?.scrollIntoView({ block: 'nearest' })
+
+const giveFocus = (id: string, place: Place) => {
+  const frame = frames.get(uidOf(id, place))
+  frame?.element.focus({ preventScroll: true })
+  frame?.element.contentWindow?.postMessage(TAKE_FOCUS, location.origin)
+}
+
+const openModal = (id: string) => {
+  setOpen(id, id)
+  if (oneColumn.matches) showBox(id, 'modal')
+  giveFocus(id, 'modal')
+}
+
+const closeModal = () => {
+  if (!openId) return
+  const id = openId
+  setOpen(undefined, id)
+  showBox(id, 'field')
+  giveFocus(id, 'field')
+}
+
+/** The first one that the value doesn't have yet. */
+const otherImage = (id: string) => {
+  const value = JSON.stringify(values.get(id)) ?? ''
+  const path = IMAGES.find((one) => !value.includes(one)) ?? ''
+  const filename = new URL(path, location.origin).href
+  return {
+    filename,
+    asset: { id: IMAGES.indexOf(path) + 1, fieldtype: 'asset', filename },
+  }
+}
+
+addEventListener('message', ({ source, origin, data }) => {
+  if (!source || origin !== location.origin) return
+  const frame = [...frames.values()].find(
+    ({ element }) => element.contentWindow === source,
+  )
+  if (!frame || !isMessageToContainer(data) || data.uid !== frame.uid) return
+  const { plugin, place } = frame
+  const { id } = plugin
+  const { callbackId } = data
+  if (isPluginLoadedMessage(data)) answerLoaded(frame, callbackId)
+  else if (isHeightChangeMessage(data)) {
+    frame.height = data.height
+    if (frame.element.classList.contains('is-ready')) showHeight(frame)
+  } else if (isValueChangeMessage(data)) {
+    values.set(id, data.model)
+    tell(frame, 'state-changed', { callbackId })
+    for (const other of frames.values()) {
+      if (other !== frame && other.plugin === plugin)
+        tell(other, 'state-changed')
+    }
+  } else if (isModalChangeMessage(data)) {
+    tell(frame, 'state-changed', { callbackId })
+    // Every Escape says it too, also where no modal is open.
+    if (data.status && place === 'field' && openId !== id) openModal(id)
+    else if (openId === id) closeModal()
+  } else if (isAssetModalChangeMessage(data)) {
+    tell(frame, 'asset-selected', { callbackId, ...otherImage(id) })
+  }
+})
+
+document.addEventListener('keydown', ({ key }) => {
+  if (key === 'Escape') closeModal()
+})
+
+/** A frame that goes to another place loads again, so its size can change too. */
+const loadModals = () => {
+  for (const plugin of PLUGINS) {
+    const box = boxOf(plugin.id, 'modal')
+    if (!box) continue
+    const hadFocus = hasFocus(plugin.id, 'modal')
+    if (oneColumn.matches) boxOf(plugin.id, 'field')?.after(box)
+    else beside?.append(box)
+    // A closed one waits for its field, which has the same file.
+    const isThere = frames.has(uidOf(plugin.id, 'modal'))
+    if (isThere || plugin.id === openId) load(plugin, 'modal', hadFocus)
+  }
+}
+
+const loadFields = () => {
+  for (const plugin of PLUGINS) load(plugin, 'field')
+}
+
+oneColumn.addEventListener('change', loadModals)
+dark.addEventListener('change', () => {
+  document.documentElement.classList.toggle('dark', dark.matches)
+  loadFields()
+  loadModals()
+})
+
+loadFields()
+loadModals()
