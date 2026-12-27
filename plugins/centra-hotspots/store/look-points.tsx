@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { Look } from './look'
+import { LookImage } from './look-image'
 import { LookProducts, type Product } from './look-products'
 
 /** In px. A finger needs 44. */
@@ -51,12 +52,10 @@ type Props = { look: Look<Product>; alt: string }
 /** The view "points": each point on the image opens its own products. */
 export function LookPoints({ look, alt }: Props) {
   return (
-    <div style={{ position: 'relative' }}>
-      <img
-        src={look.image.filename}
-        alt={alt}
-        style={{ display: 'block', width: '100%', height: 'auto' }}
-      />
+    <LookImage
+      image={look.image}
+      alt={alt}
+    >
       {look.points.map((point, index) => {
         const number = index + 1
         return (
@@ -67,6 +66,6 @@ export function LookPoints({ look, alt }: Props) {
           />
         )
       })}
-    </div>
+    </LookImage>
   )
 }

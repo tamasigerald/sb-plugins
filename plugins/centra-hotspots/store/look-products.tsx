@@ -2,7 +2,12 @@ export type Product = { id: number | string; name: string; uri: string }
 
 type Props = { id: string; label: string; products: Product[] }
 
-const TOUCH = { display: 'inline-flex', alignItems: 'center', minHeight: 44 }
+const TOUCH = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minWidth: 44,
+  minHeight: 44,
+}
 
 /** What a button with this ID as its `popoverTarget` opens. Put it right after the button. */
 export function LookProducts({ id, label, products }: Props) {

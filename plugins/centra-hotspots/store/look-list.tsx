@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { Look } from './look'
+import { LookImage } from './look-image'
 import { LookProducts, type Product } from './look-products'
 
 type Props = { look: Look<Product>; alt: string }
@@ -8,12 +9,10 @@ type Props = { look: Look<Product>; alt: string }
 export function LookList({ look, alt }: Props) {
   const id = useId()
   return (
-    <div style={{ position: 'relative' }}>
-      <img
-        src={look.image.filename}
-        alt={alt}
-        style={{ display: 'block', width: '100%', height: 'auto' }}
-      />
+    <LookImage
+      image={look.image}
+      alt={alt}
+    >
       {look.products.length > 0 && (
         <>
           <button
@@ -37,6 +36,6 @@ export function LookList({ look, alt }: Props) {
           />
         </>
       )}
-    </div>
+    </LookImage>
   )
 }

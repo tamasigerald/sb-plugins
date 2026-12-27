@@ -8,7 +8,7 @@ import { answerStorefront } from '../../../packages/sb-centra-client/test/storef
 import { readLook } from '../store/look'
 import * as checkout from '../store/look-checkout'
 import * as storefront from '../store/look-storefront'
-import { ShopTheLook } from '../store/shop-the-look'
+import { StoreLook } from '../store/store-look'
 import { LOOK } from './open'
 
 const URL = 'https://example.com/api/checkout'
@@ -134,7 +134,7 @@ describe('the example in React', () => {
     async (view, names) => {
       const { request, sent } = createStorefront()
       const saved = { ...LOOK, view }
-      render(await ShopTheLook({ saved, alt: 'A table', request }))
+      render(await StoreLook({ saved, alt: 'A table', request }))
       expect(screen.getByRole('img', { name: 'A table' })).toHaveAttribute(
         'src',
         LOOK.image.filename,
@@ -149,9 +149,26 @@ describe('the example in React', () => {
     },
   )
 
+  it.each([
+    ['/f/1001/1200x800/abc/table.jpg', '1200', '800'],
+    ['/g/12/600x1200/abc/table.png', '600', '1200'],
+    // An SVG has none.
+    ['/f/1001/x/abc/table.svg', null, null],
+    ['/f/1001/0x0/abc/table.svg', null, null],
+    ['/f/1001/600x0/abc/table.svg', null, null],
+    ['/f/1001/0x600/abc/table.svg', null, null],
+  ])('gives the image the size in %s', async (path, width, height) => {
+    const { request } = createStorefront()
+    const image = { id: 9, filename: `https://a.storyblok.com${path}` }
+    render(await StoreLook({ saved: { ...LOOK, image }, alt: 'A', request }))
+    const shown = screen.getByRole('img')
+    expect(shown.getAttribute('width')).toBe(width)
+    expect(shown.getAttribute('height')).toBe(height)
+  })
+
   it('shows nothing without a look', async () => {
     const { request, sent } = createStorefront()
-    expect(await ShopTheLook({ saved: undefined, alt: '', request })).toBeNull()
+    expect(await StoreLook({ saved: undefined, alt: '', request })).toBeNull()
     expect(sent).toEqual([])
   })
 })

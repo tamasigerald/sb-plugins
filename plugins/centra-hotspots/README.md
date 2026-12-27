@@ -34,7 +34,7 @@ They are written in the field's settings, in the block's schema. The field says 
 |---|---|---|
 | `proxyUrl` | URL of the proxy, with `https://` and without `/v1` or `/qa` at the end. `http://localhost` is accepted too, but [Chrome blocks it inside Storyblok](../../packages/sb-centra-proxy/README.md#development). `demo` shows an invented look, and needs no proxy | The field explains how to set it |
 | `environment` | `production` or `qa` | `production` |
-| `view` | `list` or `points`, for a store that only shows one of them | The editor chooses. A new look starts as a list |
+| `view` | `list` or `points`, for a store that only shows one of them. A look that is already saved [keeps its view](#in-react) until an editor changes something in it | The editor chooses. A new look starts as a list |
 | `show` | Data to add to each product: `brand`, `collection`, `category` or up to 20 names of custom attributes, separated by commas | Picture, name, variant and product number |
 | `save` | Data to save next to each ID: one or more of `uri`, `name` and `productNumber`, separated by commas | Only the ID |
 | `max` | The most products, from 1 to 10000 | No limit |
@@ -256,6 +256,43 @@ A product has its ID in `product`, as a text. `readLook` finds it there too. Whe
 
 There is an example of each view, and both open their products with the browser's own [popover](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API). It works with a mouse, a finger, the keyboard and a screen reader, and needs no JavaScript in the page. The examples need React 19. They have only the styles that make them work, so the rest of the style is yours.
 
+This is the image with what goes on it, `look-image.tsx`. It keeps its place while it loads, and the points stay on it when a grid makes its box higher:
+
+```tsx
+import type { ReactNode } from 'react'
+import type { Look } from './look'
+
+/** Storyblok writes it in the address, as "/f/1001/1200x800/". Not for an SVG. */
+const SIZE = /\/[fg]\/\d+\/([1-9]\d*)x([1-9]\d*)\//
+
+type Props = {
+  image: Look<unknown>['image']
+  alt: string
+  /** What goes on the image. */
+  children: ReactNode
+}
+
+/** The image, which keeps its place while it loads, with what goes on it. */
+export function LookImage({ image, alt, children }: Props) {
+  const [, width, height] = SIZE.exec(image.filename) ?? []
+  // A grid can stretch the outer box. The inner one is always as high as the image.
+  return (
+    <div>
+      <div style={{ position: 'relative' }}>
+        <img
+          src={image.filename}
+          width={width}
+          height={height}
+          alt={alt}
+          style={{ display: 'block', width: '100%', height: 'auto' }}
+        />
+        {children}
+      </div>
+    </div>
+  )
+}
+```
+
 This is what a button opens, `look-products.tsx`:
 
 ```tsx
@@ -263,7 +300,12 @@ export type Product = { id: number | string; name: string; uri: string }
 
 type Props = { id: string; label: string; products: Product[] }
 
-const TOUCH = { display: 'inline-flex', alignItems: 'center', minHeight: 44 }
+const TOUCH = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minWidth: 44,
+  minHeight: 44,
+}
 
 /** What a button with this ID as its `popoverTarget` opens. Put it right after the button. */
 export function LookProducts({ id, label, products }: Props) {
@@ -303,6 +345,7 @@ The view "list" is one button on the image, `look-list.tsx`:
 ```tsx
 import { useId } from 'react'
 import type { Look } from './look'
+import { LookImage } from './look-image'
 import { LookProducts, type Product } from './look-products'
 
 type Props = { look: Look<Product>; alt: string }
@@ -311,12 +354,10 @@ type Props = { look: Look<Product>; alt: string }
 export function LookList({ look, alt }: Props) {
   const id = useId()
   return (
-    <div style={{ position: 'relative' }}>
-      <img
-        src={look.image.filename}
-        alt={alt}
-        style={{ display: 'block', width: '100%', height: 'auto' }}
-      />
+    <LookImage
+      image={look.image}
+      alt={alt}
+    >
       {look.products.length > 0 && (
         <>
           <button
@@ -340,7 +381,7 @@ export function LookList({ look, alt }: Props) {
           />
         </>
       )}
-    </div>
+    </LookImage>
   )
 }
 ```
@@ -350,6 +391,7 @@ The view "points" is a button for each point, `look-points.tsx`:
 ```tsx
 import { useId } from 'react'
 import type { Look } from './look'
+import { LookImage } from './look-image'
 import { LookProducts, type Product } from './look-products'
 
 /** In px. A finger needs 44. */
@@ -401,12 +443,10 @@ type Props = { look: Look<Product>; alt: string }
 /** The view "points": each point on the image opens its own products. */
 export function LookPoints({ look, alt }: Props) {
   return (
-    <div style={{ position: 'relative' }}>
-      <img
-        src={look.image.filename}
-        alt={alt}
-        style={{ display: 'block', width: '100%', height: 'auto' }}
-      />
+    <LookImage
+      image={look.image}
+      alt={alt}
+    >
       {look.points.map((point, index) => {
         const number = index + 1
         return (
@@ -417,12 +457,12 @@ export function LookPoints({ look, alt }: Props) {
           />
         )
       })}
-    </div>
+    </LookImage>
   )
 }
 ```
 
-And this asks for the products once and shows the view that the editor chose, `shop-the-look.tsx`. With the Checkout API, import `look-checkout` in it:
+And this asks for the products once and shows the view that the editor chose, `store-look.tsx`. With the Checkout API, import `look-checkout` in it:
 
 ```tsx
 import { readLook } from './look'
@@ -433,7 +473,7 @@ import { type Request, readProducts } from './look-storefront'
 type Props = { saved: unknown; alt: string; request: Request }
 
 /** A Server Component. `saved` is the field, such as `blok.look`. */
-export async function ShopTheLook({ saved, alt, request }: Props) {
+export async function StoreLook({ saved, alt, request }: Props) {
   const look = readLook(saved, await readProducts(saved, request))
   if (!look) return null
   const View = look.view === 'points' ? LookPoints : LookList
@@ -448,6 +488,7 @@ export async function ShopTheLook({ saved, alt, request }: Props) {
 
 Without Server Components, call `readProducts` and `readLook` where the page loads its data, and give the look to the component of its view.
 
+- **A store with only one view** renders `LookList` or `LookPoints` itself, whatever `look.view` says. The option `view` doesn't change the looks that are already saved: each one keeps its view until an editor changes something in it.
 - **`alt` is the store's.** The look doesn't save the alternative text of the image, so give it another field of the block, next to the plugin's.
 - **A point can be smaller than its button.** Draw it inside, and leave the button at 44 px, which is what a finger needs. The button of a point at an edge moves just enough to be whole.
 - **Don't open anything on hover only.** A phone has none.
@@ -459,7 +500,7 @@ Without Server Components, call `readProducts` and `readLook` where the page loa
 - **Use the points when each product has a clear place,** such as the furniture of a room. A point shows only its own products, so with this view the store never shows an unplaced one, and shows only the image when nothing is placed.
 - **Keep an image to about five points.** Two of them overlap on a phone that is 360 px wide when they are closer than an eighth of the image's width. For things that are close to each other, such as an outfit or all that is on a table, use one point with several products.
 - **Show the whole image, with its proportions.** Points are percentages of all of it, so an image that is cropped, such as with `object-fit: cover`, leaves them in the wrong place.
-- **Load a smaller image, and keep its place.** The field has the address of the original file. [Storyblok's image service](https://www.storyblok.com/docs/api/image-service) makes it smaller with `/m/1200x0` at the end, and [the address has the size of the file](https://www.storyblok.com/faq/image-dimensions-assets-js), such as `1200x800`. With that `width` and `height` in the `img`, nothing moves when it arrives.
+- **Load a smaller image, and keep its place.** The field has the address of the original file. [Storyblok's image service](https://www.storyblok.com/docs/api/image-service) makes an AVIF, JPG, PNG or WebP smaller with `/m/1200x0` at the end. Use the others as they are, as the plugin does: an SVG has no size in pixels, and a GIF can be animated. [The address has the size of the file](https://www.storyblok.com/faq/image-dimensions-assets-js), such as `1200x800`, and `LookImage` puts it in the `img`, so nothing moves when the image arrives. The address of an SVG has no size, so give its proportions to the `img` yourself.
 - **A gallery is a list of Storyblok blocks.** One field holds one image, so make a block with this field and add it once for each look.
 - **Translating the field copies the whole look.** Each language then has its own image, products and points, and a change in one doesn't reach the others. Centra already gives the names in the shopper's language, so make the field translatable only when a language needs another look. The alternative text is in another field, which can be translated alone.
 - **The functions don't use the copies of `save`,** because a store that shows products asks Centra for them. [When a copy is useful, and why it gets old](../centra-picker/README.md#best-practices), is the same as in `centra-picker`.
