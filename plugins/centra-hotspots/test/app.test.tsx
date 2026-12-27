@@ -638,9 +638,11 @@ describe('a file that can have been replaced in Storyblok', () => {
     (left) => {
       startClock(1_700_000_000_000)
       serve()
+      // First, because what is left is under the address that the story gives.
+      openStory({ content: LOOK })
       leavePlace('modal')
       leave('opened-at', left)
-      open({ content: LOOK })
+      render(<App />)
       expect(loaded()).toBe(`${COPY}1700000000000`)
     },
   )
