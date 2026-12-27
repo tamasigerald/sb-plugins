@@ -108,13 +108,15 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 |---|---|
 | Computer | [Light](docs/design/demo-page/computer.png), [dark](docs/design/demo-page/computer-dark.png), [error](docs/design/demo-page/error.png) |
 | Phone | [Light](docs/design/demo-page/phone.png), [dark](docs/design/demo-page/phone-dark.png) |
+| Its end | [Computer](docs/design/demo-page/computer-end.png), [phone](docs/design/demo-page/phone-end.png) |
 
-- **The page** has its title, a text, the link to GitHub, and who made it with "An independent project, not affiliated with or endorsed by Storyblok or Centra." and a link to the privacy page of its site on the left, and one field under another on the right. Each field has the name of its plugin with a link to its README at the end of the line, and a sentence about what an editor does with it. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
+- **The page** has its title, a text, the link to GitHub, and who made it with "An independent project, not affiliated with or endorsed by Storyblok or Centra." on the left, and one field under another on the right. Each field has the name of its plugin with a link to its README at the end of the line, and a sentence about what an editor does with it. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
 - **At the start** the fields have content: 3 custom orders, 4 products, a look with 4 products on 2 points, and 4 texts. The look is the one that the demo mode shows when nothing is saved.
 - **A plugin with a modal** is there twice, as its field and as its modal, with one value for both. What changes in one is seen at once in the other.
 - **The modal** is in the page, under the text on the left, and never over the page, so that the change in its field is seen. One is open at a time, and its field has a line of 2 px around it in the primary colour, over its own border. The first one is open from the start, without the focus.
 - **A press on a field** opens its modal, and closes it when it is already open. "Done" and Escape close it too. Opening takes the focus to the modal, and closing takes it back to the field. Both are instant.
 - **Up to 1040 px wide** it is one column, with the modal below its field. The field that is pressed stays where it is when another modal closes over it, and the page scrolls only as much as it needs to show the modal.
+- **At its end** the page has a footer as wide as the window, with "© 2026 Gerald Tamasi" and the link to the privacy page of that site.
 - **"Change image"** answers at once with one of two images, which take turns.
 - **Loading:** the text and the links are there from the start. A field and a modal are an empty box with the size of what comes, and nothing moves when it arrives.
 - **Empty:** the page has no empty state of its own. A visitor can remove everything from a field, and then the plugin shows its own.
@@ -131,7 +133,8 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Modal below its field | 600 px high, or 78% of the window when that is less, and at most 640 px wide |
 | Title | 32 px, or 28 px in one column, with a weight of 500 |
 | Text and link to GitHub under it | 16 px |
-| Who made it, with a link, that the project is independent, and the link to the privacy page | 14 px, in the secondary colour. One line in a window of 1280 px, and as many as it needs where it is narrower |
+| Who made it, with a link, and that the project is independent | 14 px, in the secondary colour. One line in a window of 1280 px, and as many as it needs where it is narrower |
+| Footer | 14 px, in the secondary colour, with a border over it. The link is 45 px high |
 
 ### Rejected
 

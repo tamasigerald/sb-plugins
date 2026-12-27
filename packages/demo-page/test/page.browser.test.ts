@@ -234,13 +234,24 @@ test('the page asks no other site for anything, and keeps nothing', async () => 
   expect(kept).toEqual([0, 0, '', 0, 0])
 })
 
-test('the page links to what happens with the data of its visits', async () => {
-  const { page } = await openPage()
-  const privacy = page.getByRole('link', { name: 'Privacy', exact: true })
-  expect(await privacy.getAttribute('href')).toBe(
-    'https://tamasigerald.com/privacy',
-  )
-})
+test.each([390, 1280])(
+  'the page ends with its copyright and what happens with the data of its visits, at %i px',
+  async (width) => {
+    const { page, settled } = await openPage({ width })
+    await settled()
+    const footer = page.getByRole('contentinfo')
+    expect(await footer.innerText()).toMatch(/^© 2026 Gerald Tamasi\s+Privacy$/)
+    expect(await footer.getByRole('link').getAttribute('href')).toBe(
+      'https://tamasigerald.com/privacy',
+    )
+    const below = await footer.evaluate(
+      (one) =>
+        document.documentElement.scrollHeight -
+        (one.getBoundingClientRect().bottom + scrollY),
+    )
+    expect(below).toBeCloseTo(0, 0)
+  },
+)
 
 test('a visit is counted once, by the page and not by its plugins', async () => {
   const askedBy: string[] = []
@@ -286,11 +297,13 @@ test.each([320, 390, 1041, 1280])(
       'Try these Storyblok field plugins',
       'These are the plugins themselves, with invented products. You need no account, and nothing is saved. Press a field to open it.',
       'Code and installation on GitHub',
-      'Made by Gerald Tamasi. An independent project, not affiliated with or endorsed by Storyblok or Centra. Privacy',
+      'Made by Gerald Tamasi. An independent project, not affiliated with or endorsed by Storyblok or Centra.',
       'Editors choose the order of the products inside a Centra bundle.',
       'Editors pick products, categories, brands or collections from Centra, and put them in order.',
       'Editors link an image to the products that appear in it, as a list or as points on the image.',
       'Editors write a list of short texts, such as the selling points of a product, and put it in order.',
+      '© 2026 Gerald Tamasi',
+      'Privacy',
     ]
     for (const text of texts) {
       const one = page.getByText(text, { exact: true }).last()
@@ -322,10 +335,10 @@ test('who made the page takes one line at 1280 px, so the modal keeps its height
   expect(heights).toEqual([21, 559])
 })
 
-test('on a phone, the links in who made the page don’t move its lines apart', async () => {
+test('on a phone, the link in who made the page doesn’t move its lines apart', async () => {
   const { page } = await openPage({ width: 390, ...PHONE })
   const height = await page.locator('.by').evaluate((one) => one.clientHeight)
-  expect(height).toBe(3 * 21)
+  expect(height).toBe(2 * 21)
 })
 
 test.each([{ width: 320, ...PHONE }, { width: 1000 }, { width: 1280 }])(
