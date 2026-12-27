@@ -13,7 +13,7 @@ The pull request links the pages that were read, and gives the reason for each v
 
 ## Commands
 
-Run them at the root. CI runs all of them on every pull request, and a pull request is ready when they all pass.
+Run them at the root. CI runs all of them on every pull request, and a pull request is ready when they all pass. When only the documentation in `docs/` and in the root's Markdown files changes, CI leaves out the tests of the pieces: see `scripts/ci-pieces.ts`.
 
 | Command | What it covers |
 |---|---|
