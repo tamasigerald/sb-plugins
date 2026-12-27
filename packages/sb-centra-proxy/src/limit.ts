@@ -4,7 +4,7 @@ import { ProxyError } from './error.ts'
  * How many answers a space can ask Centra for in a minute, in each environment.
  * `centra-bundles` reads every product, 100 at a time, and reads them again for
  * fresh data. Three editors who open, search and refresh every plugin in the same
- * minute need 540 in a store of 10,000 products.
+ * minute need about 540 in a store of 10,000 products.
  */
 const MOST_REQUESTS = 1000
 

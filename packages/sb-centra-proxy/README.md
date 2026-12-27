@@ -90,7 +90,7 @@ Answers are remembered in the proxy's memory, 500 at most, so two instances of t
 
 Each space can ask Centra for 1,000 answers a minute, and for as many in QA. All its editors share them, because a token isn't one person. After that the proxy answers `too_many_requests` until the minute ends, and asks Centra nothing.
 
-- **What counts** is each request for which the proxy has to ask Centra: also with `fresh=true`, and also when Centra fails. An answer that is remembered doesn't count and still arrives over the limit, and requests that arrive together for the same thing count once. For a few of them the proxy asks Centra more than once, such as for the brands of `ids`.
+- **What counts** is each request for which the proxy has to ask Centra: also with `fresh=true`, and also when Centra fails. An answer that is remembered doesn't count and still arrives over the limit, and requests that arrive together for the same thing count once, unless they ask for fresh data. For a few of them the proxy asks Centra more than once, such as for the brands of `ids`.
 - **It is approximate.** Each instance of the proxy has its own count in its memory, so with several instances a space can ask for more. It isn't a setting.
 - **It isn't for tokens that the proxy doesn't know.** It checks each new one with Storyblok, and a limit on them would be shared by everyone, so an attacker could keep the editors out. Put a limit for each IP address in front of the proxy, in its hosting. In a Next.js store, that is the work of the store's hosting.
 

@@ -223,6 +223,23 @@ describe('a token that Storyblok refuses', () => {
     await refuse(1)
     expect(asked.storyblok).toHaveLength(1002)
   })
+
+  test('is no longer the oldest one, when it is refused again', async () => {
+    vi.useFakeTimers()
+    const { get, asked } = start()
+    const refuse = (number: number) =>
+      get('/v1/products', { token: `invented-${number}` })
+
+    await refuse(1)
+    await refuse(2)
+    vi.advanceTimersByTime(60_000)
+    await refuse(1)
+    for (let number = 3; number <= 1001; number++) await refuse(number)
+    expect(asked.storyblok).toHaveLength(1002)
+
+    await refuse(1)
+    expect(asked.storyblok).toHaveLength(1002)
+  })
 })
 
 describe('when Storyblok does not answer', () => {
