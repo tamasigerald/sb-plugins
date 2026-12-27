@@ -13,10 +13,30 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    name: Check
+  pieces:
+    name: What to test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.pieces.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A pull request is checked merged with its base, the first parent.
+          fetch-depth: 2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Choose the pieces
+        id: pieces
+        env:
+          # Empty after a push to main, where every test runs.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: bun scripts/ci-pieces.ts "$BASE" >> "$GITHUB_OUTPUT"
+
+  code:
+    name: Code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,9 +54,9 @@ jobs:
       - name: Types
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run typecheck
-      - name: Tests
+      - name: Tests of the scripts
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: bun run test
+        run: bun run test:scripts
       - name: Build
         id: build
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
@@ -44,6 +64,44 @@ jobs:
       - name: Size of the compiled plugins
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: bun run size
+
+  # Each piece has a machine of its own, because the tests open Chrome and
+  # measure time.
+  tests:
+    name: Tests of ${{ matrix.piece }}
+    needs: pieces
+    if: needs.pieces.outputs.list != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        piece: ${{ fromJSON(needs.pieces.outputs.list) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Tests
+        working-directory: ${{ matrix.piece }}
+        run: bun run test
+
+  # `main` requires this one. It runs always, because GitHub counts a skipped job
+  # as passed, and a job is skipped when one that it needs fails.
+  check:
+    name: Check
+    needs: [pieces, code, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          PASSED: >-
+            ${{ needs.pieces.result == 'success' && needs.code.result == 'success' &&
+            (needs.tests.result == 'success' ||
+            (needs.tests.result == 'skipped' && needs.pieces.outputs.list == '[]')) }}
+        run: test "$PASSED" = true
 
   vulnerabilities:
     name: Vulnerabilities
