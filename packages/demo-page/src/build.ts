@@ -9,6 +9,7 @@ import {
   fileOf,
   PLUGINS,
   REPOSITORY,
+  SITE,
 } from './plugins.ts'
 
 const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
@@ -18,7 +19,7 @@ const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
       <section class="plugin" aria-labelledby="${id}">
         <div class="name">
           <h2 id="${id}">${id}</h2>
-          <a href="${REPOSITORY}/tree/main/plugins/${id}#readme" aria-label="README of ${id}">README</a>
+          <a href="${REPOSITORY}/blob/main/plugins/${id}/README.md#install-it" aria-label="Install ${id}">Install</a>
         </div>
         <p>${does}</p>
         <div
@@ -49,6 +50,10 @@ const compiled = (id: string) => {
 /** The letters of the page. Its CSS would ask for them later. */
 const FONT = /roboto-latin-wght-normal.*\.woff2$/
 
+/** What a search and a shared link say of the page. */
+const DESCRIPTION =
+  'Order bundles, pick products and place them on an image, without leaving the story. Try the plugins here, with invented products and without an account.'
+
 const listPlugins: Plugin = {
   name: 'demo-page:list',
   transformIndexHtml: {
@@ -56,6 +61,8 @@ const listPlugins: Plugin = {
     handler: (html) =>
       html
         .replaceAll('%REPOSITORY%', REPOSITORY)
+        .replaceAll('%SITE%', SITE)
+        .replaceAll('%DESCRIPTION%', DESCRIPTION)
         .replace('<!-- plugins -->', () => PLUGINS.map(htmlOf).join('')),
   },
 }

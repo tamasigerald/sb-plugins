@@ -4,13 +4,13 @@ import { openPage } from './open-page.ts'
 test('a change in the modal of centra-bundles is seen in its field', async () => {
   const { fieldOf, modalOf } = await openPage()
   const field = fieldOf('centra-bundles').getByRole('button')
-  await expect.poll(() => field.innerText()).toContain('3 custom orders')
+  await expect.poll(() => field.innerText()).toContain('4 custom orders')
 
   const modal = modalOf('centra-bundles')
   await modal.getByRole('button', { name: /^Breakfast for two/ }).click()
   await modal.getByRole('button', { name: 'Reset to Centra’s order' }).click()
 
-  await expect.poll(() => field.innerText()).toContain('2 custom orders')
+  await expect.poll(() => field.innerText()).toContain('3 custom orders')
 })
 
 test('a change in the field of centra-bundles is seen in its modal', async () => {

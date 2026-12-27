@@ -13,6 +13,9 @@ import stringList from '../../../plugins/string-list/field-plugin.config.json' w
 
 export const REPOSITORY = 'https://github.com/tamasigerald/sb-plugins'
 
+/** Where the page is. A shared link needs whole addresses. */
+export const SITE = 'https://sb-plugins.tamasigerald.com'
+
 export type DemoPlugin = {
   /** Its folder in `plugins/`. */
   id: string
@@ -45,7 +48,7 @@ const optionsOf = (
 
 /**
  * The plugins of the page, in its order. The first one with a modal has it open
- * from the start. One entry adds a plugin, which also has to be in the
+ * from the start, where it fits next to the fields. One entry adds a plugin, which also has to be in the
  * `dependencies` of `package.json`, so that it is built before the page.
  */
 export const PLUGINS: DemoPlugin[] = [
@@ -58,6 +61,18 @@ export const PLUGINS: DemoPlugin[] = [
     start: {
       format: 1,
       bundles: [
+        // The one that its modal opens first.
+        {
+          id: 501,
+          sections: [
+            { id: 5010, products: [4203, 4201, 4200, 4202, 4204] },
+            {
+              id: 5011,
+              products: [4100, 4101, 4102, 4103, 4104, 4105, 4106, 4107, 4108],
+            },
+            { id: 5012, products: [4300, 4301, 4302, 4303] },
+          ],
+        },
         {
           id: 502,
           sections: [
@@ -129,7 +144,7 @@ export const PLUGINS: DemoPlugin[] = [
   },
 ]
 
-/** The one whose modal is open when the page opens. */
+/** The one whose modal is open when the page opens, except in one column. */
 export const FIRST_OPEN = PLUGINS.find(({ hasModal }) => hasModal)?.id
 
 /** Where the page has the compiled file of a plugin. */

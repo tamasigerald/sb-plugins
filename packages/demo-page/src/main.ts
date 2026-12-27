@@ -9,8 +9,8 @@ import {
   isValueChangeMessage,
 } from '@storyblok/field-plugin'
 import { showCard } from './console-card.ts'
-import { type DemoPlugin, FIRST_OPEN, PLUGINS } from './plugins.ts'
-import { IMAGES, STORYBLOK, TAKE_FOCUS } from './protocol.ts'
+import { type DemoPlugin, PLUGINS } from './plugins.ts'
+import { IMAGES, STORYBLOK, TAKE_FOCUS, TAKE_FOCUS_UNSEEN } from './protocol.ts'
 
 type Place = 'field' | 'modal'
 
@@ -38,7 +38,19 @@ const beside = document.querySelector('.beside')
 
 const values = new Map(PLUGINS.map(({ id, start }) => [id, start]))
 const frames = new Map<string, Frame>()
-let openId = FIRST_OPEN
+
+/** What a visitor used last, in the page or in a plugin. */
+let isKeyboard = false
+const watchInput = (target: Window) => {
+  const note = ({ type }: Event) => {
+    isKeyboard = type === 'keydown'
+  }
+  target.addEventListener('keydown', note, true)
+  target.addEventListener('pointerdown', note, true)
+}
+/** The page's HTML says which one is open at the start, or that none is. */
+let openId =
+  document.querySelector<HTMLElement>('.field[data-open]')?.dataset.plugin
 
 const uidOf = (id: string, place: Place) => `${id}/${place}`
 const boxOf = (id: string, place: Place) =>
@@ -138,6 +150,10 @@ const load = (
   const frame: Frame = { plugin, place, uid, box, element, isLoaded: false }
   frames.set(uid, frame)
   element.addEventListener('load', () => {
+    // A plugin that didn't load has a page of the browser, which isn't ours.
+    if (element.contentDocument && element.contentWindow) {
+      watchInput(element.contentWindow)
+    }
     setTimeout(() => {
       if (!frame.isLoaded && element.isConnected) sayProblem(frame)
     }, LATEST_ANSWER)
@@ -179,10 +195,10 @@ const setOpen = (id: string | undefined, pressed: string) => {
 const showBox = (id: string, place: Place) =>
   boxOf(id, place)?.scrollIntoView({ block: 'nearest' })
 
-const giveFocus = (id: string, place: Place) => {
+const giveFocus = (id: string, place: Place, message = TAKE_FOCUS) => {
   const frame = frames.get(uidOf(id, place))
   frame?.element.focus({ preventScroll: true })
-  frame?.element.contentWindow?.postMessage(TAKE_FOCUS, location.origin)
+  frame?.element.contentWindow?.postMessage(message, location.origin)
 }
 
 const openModal = (id: string) => {
@@ -196,7 +212,8 @@ const closeModal = () => {
   const id = openId
   setOpen(undefined, id)
   showBox(id, 'field')
-  giveFocus(id, 'field')
+  // Its outline looks like the one of the open field, which has just closed.
+  giveFocus(id, 'field', isKeyboard ? TAKE_FOCUS : TAKE_FOCUS_UNSEEN)
 }
 
 /** The first one that the value doesn't have yet. */
@@ -240,6 +257,7 @@ addEventListener('message', ({ source, origin, data }) => {
   }
 })
 
+watchInput(window)
 document.addEventListener('keydown', ({ key }) => {
   if (key === 'Escape') closeModal()
 })

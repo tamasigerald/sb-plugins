@@ -52,7 +52,7 @@ const open = async () => {
   })
   const before = await state()
   expect(before.open).toBe('centra-bundles')
-  expect(before.bundles).toContain('3 custom orders')
+  expect(before.bundles).toContain('4 custom orders')
   return {
     ...opened,
     expectNoChange: async () => {
