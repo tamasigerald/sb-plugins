@@ -992,8 +992,8 @@ describe('what the connection doesn’t support', () => {
   it('is explained when it is the only type', async () => {
     without({ brands: false })
     open({ options: { types: 'brand' } })
-    await problem(/^No brands No brands without the Storefront API\. Ask your/)
-    await heard(/No brands/)
+    await problem(/^No brands The proxy has no brands\. Ask your/)
+    await heard(/The proxy has no brands/)
   })
 
   describe('and is picked, while other types are offered', () => {
@@ -1179,7 +1179,7 @@ describe('what the connection doesn’t support', () => {
   it('is said again by a try whose health fails', async () => {
     const network = without({ brands: false })
     const { user } = open({ options: { types: 'brand' } })
-    await problem(/^No brands No brands without.*Try again$/)
+    await problem(/^No brands The proxy has no brands.*Try again$/)
     const { answer } = network
     network.answer = async (request) =>
       request.url.endsWith('/health')
@@ -1187,8 +1187,8 @@ describe('what the connection doesn’t support', () => {
         : answer(request)
     await user.click(header())
     await heard('Trying…')
-    await heard(/^No brands without the Storefront API/)
-    await problem(/^No brands No brands without.*Try again$/)
+    await heard(/^The proxy has no brands\./)
+    await problem(/^No brands The proxy has no brands.*Try again$/)
   })
 
   it('works again once the brands are read, also when the health fails', async () => {
@@ -1206,7 +1206,7 @@ describe('what the connection doesn’t support', () => {
       content: saveOf('brand', 5),
       options: { types: 'brand' },
     })
-    await problem(/^1 brand No brands without.*Try again$/)
+    await problem(/^1 brand The proxy has no brands.*Try again$/)
     hasBrands = true
     await user.click(header())
     await heard('It works again')
@@ -1221,13 +1221,13 @@ describe('what the connection doesn’t support', () => {
       content: saveOf('brand', 5, 6),
       options: { types: 'brand', min: '2' },
     })
-    await heard(/^No brands without/)
+    await heard(/^The proxy has no brands/)
     await user.click(button('Remove Brand 5'))
     await wait()
-    await heard(/^No brands without/)
+    await heard(/^The proxy has no brands/)
     await user.click(button('Remove Brand 6'))
     await wait()
-    await heard(/^No brands without/)
+    await heard(/^The proxy has no brands/)
     // The button already has it when it is read again.
     network.answer = answer
     await user.click(header())
@@ -1243,7 +1243,7 @@ describe('what the connection doesn’t support', () => {
       content: saveOf('brand', 5, 6),
       options: { types: 'brand' },
     })
-    await problem(/^2 brands No brands without/)
+    await problem(/^2 brands The proxy has no brands/)
     await user.click(button('Remove Brand 5'))
     const more = Promise.withResolvers<void>()
     network.answer = async (request) => {
@@ -1266,7 +1266,7 @@ describe('what the connection doesn’t support', () => {
       content: saveOf('brand', 5),
       options: { types: 'brand,collection' },
     })
-    await problem(/^1 brand No brands or collections without the Storefront/)
+    await problem(/^1 brand The proxy has no brands or collections\./)
     expect(shown()).toEqual(['Brand 5'])
   })
 
