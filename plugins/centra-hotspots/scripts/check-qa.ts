@@ -14,11 +14,11 @@ import {
   CheckError,
   type Connection,
   differentIds,
-  forEach,
   isSame,
   mix,
   NOT_IN_CENTRA,
   type Problem,
+  readAll,
   readConnections,
   runCheck,
   tryRequest,
@@ -167,14 +167,8 @@ export const checkLook = async (
 const MOST_IN_A_LOOK = 250
 
 const checkApi = async (api: Api): Promise<Problem[]> => {
-  const readPage = (page: number) =>
-    api.catalogue.products({ page, limit: 100 })
-  const first = await readPage(1)
-  const others = Array.from({ length: first.lastPage - 1 }, (_, at) => at + 2)
-  const pages = [first, ...(await forEach(others, readPage))]
-  const ids = [
-    ...new Set(pages.flatMap(({ items }) => items.map(({ id }) => id))),
-  ]
+  const all = await readAll((query) => api.catalogue.products(query))
+  const ids = all.map(({ id }) => id)
   // One is unplaced, and a point needs two to have an order.
   if (ids.length < 3) {
     throw new CheckError(

@@ -16,11 +16,11 @@ import {
   CheckError,
   type Connection,
   differentIds,
-  forEach,
   isSame,
   mix,
   NOT_IN_CENTRA,
   type Problem,
+  readAll,
   readConnections,
   runCheck,
   tryRequest,
@@ -143,14 +143,10 @@ const MOST_PICKED = 250
 
 const checkType = async (api: Api, type: Type): Promise<Problem[]> => {
   const [list, byId] = READERS[type]
-  const readPage = (page: number): Promise<Page<{ id: number }>> =>
-    api.catalogue[list]({ page, limit: 100 })
-  const first = await readPage(1)
-  const others = Array.from({ length: first.lastPage - 1 }, (_, at) => at + 2)
-  const pages = [first, ...(await forEach(others, readPage))]
-  const ids = [
-    ...new Set(pages.flatMap(({ items }) => items.map(({ id }) => id))),
-  ]
+  const all = await readAll(
+    (query): Promise<Page<{ id: number }>> => api.catalogue[list](query),
+  )
+  const ids = all.map(({ id }) => id)
   if (ids.length < 2) {
     throw new CheckError(
       `The ${api.name} has no ${FACTS[type].many} to order, so they weren't checked`,

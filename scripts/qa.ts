@@ -1,5 +1,6 @@
 // What every `check:qa` shares: the settings of a QA store, what is refused, and
 // an output that has nothing of the store. Each piece has its own check.
+import type { Page } from '../packages/sb-centra-client/src/catalogue.ts'
 import { CatalogueError } from '../packages/sb-centra-client/src/error.ts'
 
 export type Connection = { endpoint: string; token: string }
@@ -76,6 +77,18 @@ export const forEach = async <Item, Result>(
     results.push(...(await Promise.all(items.slice(from, from + 4).map(run))))
   }
   return results
+}
+
+/** The items of every page, each one once. */
+export const readAll = async <Item extends { id: number }>(
+  read: (query: { page: number; limit: number }) => Promise<Page<Item>>,
+): Promise<Item[]> => {
+  const readPage = (page: number) => read({ page, limit: 100 })
+  const first = await readPage(1)
+  const others = Array.from({ length: first.lastPage - 1 }, (_, at) => at + 2)
+  const pages = [first, ...(await forEach(others, readPage))]
+  const items = pages.flatMap((page) => page.items)
+  return [...new Map(items.map((item) => [item.id, item])).values()]
 }
 
 /** What `read` gives, or what to say when a request of the README fails. */
