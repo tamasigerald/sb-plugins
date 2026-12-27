@@ -56,7 +56,7 @@ const response = await fetch(`${proxyUrl}/v1/products?search=shirt`, {
 })
 ```
 
-The proxy asks Storyblok which space the token is of, and remembers a right one for 5 minutes. The space's public token is refused, because stores show it in their pages. The preview token is accepted, so don't show it in a page.
+The proxy asks Storyblok which space the token is of, and remembers a right one for 5 minutes and a refused one for 1 minute. The space's public token is refused, because stores show it in their pages. The preview token is accepted, so don't show it in a page.
 
 ## Routes
 
@@ -86,6 +86,14 @@ Lists of values are separated by commas. Any other parameter or value is an erro
 
 Answers are remembered in the proxy's memory, 500 at most, so two instances of the proxy can have different ones. No browser or CDN may store them.
 
+## Limit
+
+Each space can ask Centra for 1,000 answers a minute, and for as many in QA. All its editors share them, because a token isn't one person. After that the proxy answers `too_many_requests` until the minute ends, and asks Centra nothing.
+
+- **What counts** is each request for which the proxy has to ask Centra: also with `fresh=true`, and also when Centra fails. An answer that is remembered doesn't count and still arrives over the limit, and requests that arrive together for the same thing count once. For a few of them the proxy asks Centra more than once, such as for the brands of `ids`.
+- **It is approximate.** Each instance of the proxy has its own count in its memory, so with several instances a space can ask for more. It isn't a setting.
+- **It doesn't limit who has no token.** The proxy checks each token that it doesn't know with Storyblok, and a limit on those in the proxy would keep the editors out too. Put a limit for each IP address in front of the proxy, in its hosting. In a Next.js store, that is the work of the store's hosting.
+
 ## Errors
 
 The body is `{ "error": { "code", "message" } }`, with the type `ErrorBody`. The message is in English and is for developers.
@@ -99,6 +107,7 @@ The body is `{ "error": { "code", "message" } }`, with the type `ErrorBody`. The
 | 404 | `unknown_route` | There is no such path |
 | 404 | `bundle_not_found` | Centra doesn't return it, or it isn't a bundle |
 | 405 | `method_not_allowed` | It wasn't a `GET` |
+| 429 | `too_many_requests` | The space reached its [limit](#limit). It can ask again in `retryAfter` seconds, which are also in the header `Retry-After` |
 | 500 | `misconfigured` | A variable is missing or wrong. See `/v1/health` |
 | 500 | `unexpected` | The proxy failed |
 | 501 | `qa_not_set_up` | The proxy has no variables for QA |

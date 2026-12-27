@@ -3,6 +3,7 @@ import { createAccessCheck } from './access.ts'
 import { createCache } from './cache.ts'
 import { type ErrorBody, ProxyError } from './error.ts'
 import { createHealthCheck } from './health.ts'
+import { createLimit } from './limit.ts'
 import { readQuery } from './parameters.ts'
 import { findRoute, type Question } from './routes.ts'
 import {
@@ -129,6 +130,7 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
   const checkAccess = createAccessCheck(settings.spaces.list)
   const checkHealth = createHealthCheck(settings)
   const remember = createCache<object | null>(MOST_ANSWERS)
+  const countRequest = createLimit()
   const base = basePath
     .split('/')
     .filter(Boolean)
@@ -159,7 +161,7 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
     }
 
     // Nothing below is for someone who isn't an editor.
-    await checkAccess(request)
+    const space = await checkAccess(request)
 
     const connection = settings[environment]
     const catalogue = getCatalogue(connection, environment)
@@ -170,6 +172,8 @@ export const createHandler = ({ env, basePath, adapters }: HandlerOptions) => {
       key: `${environment} ${key}`,
       seconds,
       fresh,
+      // Only what the proxy doesn't remember reaches Centra.
+      allow: () => countRequest(`${environment} ${space}`),
       read: () => read(catalogue),
     })
     if (!body) {

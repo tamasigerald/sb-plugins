@@ -15,6 +15,8 @@ export type ErrorCode =
   | 'bundle_not_found'
   /** 405. Everything is read with GET. */
   | 'method_not_allowed'
+  /** 429. The space asked Centra too many times. It can ask again in `retryAfter` seconds. */
+  | 'too_many_requests'
   /**
    * 500. `variables` are missing or wrong. `/v1/health` says why. It has no
    * `variables` when the list of spaces is missing or wrong, because no token can be checked.
