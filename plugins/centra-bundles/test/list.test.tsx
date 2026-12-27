@@ -4,7 +4,7 @@ import type { UserEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { answerCentra } from '../../../packages/sb-centra-proxy/test/world'
 import { PROXY_PROBLEMS } from '../src/proxy'
-import { never, noAnswer, PROXY, serve } from './network'
+import { never, noAnswer, PROXY, passMinute, serve } from './network'
 import { openModal } from './open-modal'
 
 const order = (id: number) => ({ id, sections: [{ id: 12, products: [102] }] })
@@ -518,6 +518,29 @@ describe('an error', () => {
     // It isn't fresh, so it isn't said to be.
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(announced()).not.toBe('The list is up to date')
+  })
+
+  it('of too many requests says so without a list and over it, until the minute ends', async () => {
+    const network = serve()
+    await network.reachLimit()
+    // With an error in the field, the modal wouldn't open.
+    const release = hold(network)
+    const { user } = await openModal({ ...real, content: saved(501) })
+    release()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Too many requests. Try again in a minute.')
+    passMinute()
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(await list()).toBeVisible()
+    await says('2 bundles')
+
+    await network.reachLimit()
+    await user.click(freshButton())
+    await says('Too many requests.Try again')
+    expect(rows()).toHaveLength(2)
+    passMinute()
+    await user.click(row(/^Try again$/))
+    await says('2 bundles')
   })
 
   it('of an address that isn’t a proxy says so', async () => {

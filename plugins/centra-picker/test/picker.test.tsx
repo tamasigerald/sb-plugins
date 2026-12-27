@@ -3,7 +3,14 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { PROXY_PROBLEMS, STOPPED } from 'ui/lib/proxy'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { type Answer, never, noAnswer, PROXY, serve } from './network'
+import {
+  type Answer,
+  never,
+  noAnswer,
+  PROXY,
+  passMinute,
+  serve,
+} from './network'
 import { button, header, heard, open, saveOf, shown, wait } from './open'
 import type { Story } from './storyblok'
 
@@ -1010,6 +1017,28 @@ describe('results that can’t be loaded', () => {
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(results().length).toBeGreaterThan(0))
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('because of too many requests say so, until the minute ends', async () => {
+    const network = serve()
+    await network.reachLimit()
+    // With an error in the field, the modal wouldn't open.
+    const release = hold(network, () => true)
+    const { user } = await openPicker()
+    release()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Too many requests. Try again in a minute.')
+    passMinute()
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }))
+    await says(/^254 products$/)
+
+    await network.reachLimit()
+    await user.click(button(/^Get fresh data from Centra/))
+    await says(/^Too many requests\.Try again$/)
+    expect(results()).toHaveLength(25)
+    passMinute()
+    await user.click(button('Try again'))
+    await says(/^254 products$/)
   })
 
   it('are the ones of a new search, and not the ones of before', async () => {

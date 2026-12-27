@@ -4,7 +4,14 @@ import { FIELD_NOTICE } from 'ui/lib/toast'
 import { describe, expect, it, vi } from 'vitest'
 import { version } from '../package.json'
 import { App } from '../src/app'
-import { type Answer, never, noAnswer, PROXY, serve } from './network'
+import {
+  type Answer,
+  never,
+  noAnswer,
+  PROXY,
+  passMinute,
+  serve,
+} from './network'
 import {
   assetOf,
   button,
@@ -860,6 +867,18 @@ describe('an error of the proxy', () => {
       )
     },
   )
+
+  it('of too many requests goes away when the minute ends', async () => {
+    const network = serve()
+    await network.reachLimit()
+    const { user } = open({ content: LOOK })
+    await says('Too many requests. Try again in a minute.')
+    await heard(/^Too many requests\. Try again in a minute\.$/)
+
+    passMinute()
+    await user.click(button('Try again'))
+    await waitFor(() => expect(button('Edit look')).toBeVisible())
+  })
 
   it('goes away when trying again works, and the focus stays', async () => {
     const network = serve()

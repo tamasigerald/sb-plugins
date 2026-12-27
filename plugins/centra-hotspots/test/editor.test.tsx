@@ -5,7 +5,7 @@ import { leavePlace } from 'ui/lib/previous-page'
 import { STOPPED } from 'ui/lib/proxy'
 import { describe, expect, it, vi } from 'vitest'
 import type { Look } from '../src/look'
-import { never, noAnswer, PROXY, serve } from './network'
+import { never, noAnswer, PROXY, passMinute, serve } from './network'
 import { button, heard, LOOK, noButton, open, wait } from './open'
 import type { Story } from './storyblok'
 
@@ -1092,6 +1092,33 @@ describe('an error', () => {
     await isLoaded()
     await says('3 products')
     expect(screen.getByRole('heading', { name: 'Products' })).toHaveFocus()
+  })
+
+  it('of too many requests says so, until the minute ends', async () => {
+    const network = serve()
+    await network.reachLimit()
+    // With an error in the field, the modal wouldn't open.
+    const { answer } = network
+    const { promise, resolve } = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      await promise
+      return answer(request)
+    }
+    const { user } = await openModal()
+    resolve()
+    await says('Too many requests.')
+    passMinute()
+    await user.click(button('Try again'))
+    await isLoaded()
+    await says('3 products, 1 unplaced')
+
+    await network.reachLimit()
+    await user.click(button('Add products'))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Too many requests. Try again in a minute.')
+    passMinute()
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('254 products')).toBeVisible()
   })
 
   it('has the limit under the list, which it takes the place of', async () => {
