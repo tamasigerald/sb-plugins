@@ -26,6 +26,8 @@ type LookProps = {
   options: Pick<Options, 'show' | 'priceList' | 'max' | 'view'>
   look: KeyedLook
   changes: LookChanges
+  /** From `useOpenedAt`. */
+  openedAt: number
 }
 
 type Props = Omit<LookProps, 'ask' | 'look'> & {
@@ -103,6 +105,7 @@ function LookEditor({
   catalogue,
   options,
   changes,
+  openedAt,
   onPicking,
 }: LookProps & {
   onPicking: (now?: { title: string; close: () => void }) => void
@@ -151,6 +154,7 @@ function LookEditor({
         opened={opened}
         rows={rows}
         changes={changes}
+        openedAt={openedAt}
         isViewFixed={options.view !== undefined}
         max={options.max}
         hasPrice={options.priceList !== undefined}

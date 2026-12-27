@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { leaveFieldHeight, leavePlace } from 'ui/lib/previous-page'
+import { leave, leaveFieldHeight, leavePlace } from 'ui/lib/previous-page'
 import { FIELD_NOTICE } from 'ui/lib/toast'
 import { describe, expect, it, vi } from 'vitest'
 import { version } from '../package.json'
@@ -589,16 +589,92 @@ it('shows an image only once all of it is there', () => {
   expect(image()).not.toHaveClass('opacity-0')
 })
 
+describe('a file that can have been replaced in Storyblok', () => {
+  const COPY = `${TABLE.filename}/m/900x0/filters:no_upscale()?v=`
+  const EDITOR_COPY = `${TABLE.filename}/m/2400x0/filters:no_upscale()?v=`
+  const loaded = () =>
+    document
+      .querySelector('[data-slot=look-image] img, [data-slot=image-stage] img')
+      ?.getAttribute('src')
+  /** The clock of the browser, which goes on while the editor works. */
+  const startClock = (start: number) => {
+    let now = start
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
+    return (time: number) => {
+      now += time
+    }
+  }
+
+  it('is asked for once in each visit, also by the modal', async () => {
+    const pass = startClock(1_700_000_000_000)
+    serve()
+    const { user, change } = open({ content: LOOK })
+    expect(loaded()).toBe(`${COPY}1700000000000`)
+    pass(60_000)
+    change({ content: { ...LOOK, points: [] } })
+    await says('3 products, 3 unplaced')
+    expect(loaded()).toBe(`${COPY}1700000000000`)
+    await user.click(button('Edit look'))
+    await screen.findByRole('main')
+    expect(loaded()).toBe(`${EDITOR_COPY}1700000000000`)
+    pass(60_000)
+    await user.click(button('Done'))
+    await waitFor(() => expect(button('Edit look')).toBeVisible())
+    expect(loaded()).toBe(`${COPY}1700000000000`)
+  })
+
+  it('is asked for again when the story is opened again', () => {
+    const pass = startClock(1_700_000_000_000)
+    serve()
+    open({ content: LOOK })
+    window.dispatchEvent(new Event('pagehide'))
+    pass(1000)
+    open({ content: LOOK })
+    expect(loaded()).toBe(`${COPY}1700000001000`)
+  })
+
+  it.each(['yesterday', 0, 1.5, 1_700_000_000_001, null])(
+    'is asked for with the time of now when the page before left %j',
+    (left) => {
+      startClock(1_700_000_000_000)
+      serve()
+      leavePlace('modal')
+      leave('opened-at', left)
+      open({ content: LOOK })
+      expect(loaded()).toBe(`${COPY}1700000000000`)
+    },
+  )
+
+  it('is saved with the address that Storyblok gave', async () => {
+    serve()
+    const { user, choose, saved } = open({ content: LOOK })
+    await user.click(button('Change image'))
+    await choose(assetOf(CHAIR))
+    await user.click(button('Keep points'))
+    expect(saved).toEqual([{ ...LOOK, image: CHAIR }])
+    await user.click(button('Edit look'))
+    await screen.findByRole('main')
+    screen.getByRole('button', { name: /^Point 2, / }).focus()
+    await user.keyboard('{ArrowRight}')
+    await waitFor(() => expect(saved).toHaveLength(2))
+    expect(saved[1]).toMatchObject({
+      image: CHAIR,
+      points: [{ x: 24.5 }, { x: 71 }],
+    })
+  })
+})
+
 describe('an image that can’t be loaded', () => {
   it('tries the file itself, and then keeps the points and the counts', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000)
     serve()
     const { user, choose, saved } = open({ content: LOOK })
     expect(image()).toHaveAttribute(
       'src',
-      `${TABLE.filename}/m/900x0/filters:no_upscale()`,
+      `${TABLE.filename}/m/900x0/filters:no_upscale()?v=1700000000000`,
     )
     fireEvent.error(image())
-    expect(image()).toHaveAttribute('src', TABLE.filename)
+    expect(image()).toHaveAttribute('src', `${TABLE.filename}?v=1700000000000`)
     // Not said to a screen reader either, which hears it a moment later.
     await wait()
     expect(screen.queryByText(/can’t be loaded/)).toBeNull()

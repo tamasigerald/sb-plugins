@@ -22,16 +22,25 @@ const WIDEST = 900
 /** The widest modal, on the same screen. */
 export const WIDEST_EDITOR = 2400
 
-/** What to load, in this order: the next one is for when one can't be loaded. */
-export const sourcesOf = (filename: string, widest = WIDEST) => {
+/**
+ * What to load, in this order: the next one is for when one can't be loaded.
+ *
+ * Storyblok keeps the address of a file that is replaced, and a browser keeps the
+ * old file for a year. With the time when the field was opened, it asks again.
+ * This is only for loading, and never what is saved.
+ */
+export const sourcesOf = (
+  filename: string,
+  openedAt: number,
+  widest = WIDEST,
+) => {
   const url = urlOf(filename)
-  const canShrink =
-    url && ASSETS.test(url.hostname) && !url.search && !url.hash
-      ? CAN_SHRINK.test(url.pathname)
-      : false
+  if (!url || !ASSETS.test(url.hostname)) return [filename]
+  const canShrink = !url.search && !url.hash && CAN_SHRINK.test(url.pathname)
+  url.searchParams.set('v', String(openedAt))
   return canShrink
-    ? [`${filename}/m/${widest}x0/filters:no_upscale()`, filename]
-    : [filename]
+    ? [`${filename}/m/${widest}x0/filters:no_upscale()?v=${openedAt}`, url.href]
+    : [url.href]
 }
 
 /** "table.jpg" */

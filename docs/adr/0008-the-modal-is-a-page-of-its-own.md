@@ -2,7 +2,7 @@
 
 A plugin with a modal asks Storyblok's SDK for `enablePortalModal`. Storyblok then opens the modal above its whole interface. Without it, the modal opens inside the area of the editor that scrolls, and on an iPhone Storyblok's header hides its top, with "Done".
 
-The portal has a price: Storyblok puts the modal in another `iframe`, so it loads the plugin again when the modal opens and when it closes. Nothing in memory survives. What the next page needs is left in the tab's `sessionStorage` instead, through `lib/previous-page.ts` and `hooks/use-modal.ts` in `packages/ui`: the height of the field, the answer of the proxy, the new version, and whether the modal has just closed, so that the field takes the focus back.
+The portal has a price: Storyblok puts the modal in another `iframe`, so it loads the plugin again when the modal opens and when it closes. Nothing in memory survives. What the next page needs is left in the tab's `sessionStorage` instead, through `lib/previous-page.ts` and `hooks/use-modal.ts` in `packages/ui`: the height of the field, the answer of the proxy, the new version, when the field was opened, which is in the address that the image of a look loads, and whether the modal has just closed, so that the field takes the focus back.
 
 ## Considered options
 
