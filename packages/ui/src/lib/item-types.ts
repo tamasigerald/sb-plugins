@@ -68,9 +68,12 @@ export const manyOf = (types: ItemType[]) =>
     types.map((type) => FACTS[type].many),
   )
 
-/** When there is nothing else to pick, so only a developer can help. */
-export const nothingText = (types: ItemType[]) =>
-  `No ${manyOf(types)} without the Storefront API. Ask your developer.`
+/** When the proxy doesn’t have them, so only a developer can help. */
+export const unsupportedText = (many: string) =>
+  `The proxy has no ${many}. Ask your developer.`
+
+/** When there is nothing else to pick. */
+export const nothingText = (types: ItemType[]) => unsupportedText(manyOf(types))
 
 /** When what is picked can’t be read, and the field offers other types. */
 export const otherTypeText = (type: ItemType) =>
