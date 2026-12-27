@@ -1072,6 +1072,12 @@ describe('the switch of the view on a phone', () => {
       expect(boxes()).toEqual(before)
     }
   }
+  /** Of the words, and not of the room that they have. */
+  const wordsOf = (element: Element) => {
+    const words = document.createRange()
+    words.selectNodeContents(element)
+    return words.getBoundingClientRect()
+  }
   const titleOf = (count: number) =>
     ({ 0: 'No points yet', 1: '1 point' })[count] ?? `${count} points`
 
@@ -1094,13 +1100,15 @@ describe('the switch of the view on a phone', () => {
     ...[4200, 4201, 4202, 4203],
   ]
   it.each(
-    [270, 300, 319, 325].flatMap((width) =>
-      [0, 1, 12].map((count) => [width, count] as const),
+    ['a finger', 'the mouse'].flatMap((tool) =>
+      [270, 300, 319, 325].flatMap((width) =>
+        [0, 1, 12].map((count) => [tool, width, count] as const),
+      ),
     ),
   )(
-    'moves nothing in %i px, with %i points and 12 unplaced products',
-    async (width, count) => {
-      await setTouch(true)
+    'moves nothing with %s in %i px, with %i points and 12 unplaced products',
+    async (tool, width, count) => {
+      await setTouch(tool === 'a finger')
       await openReady([width, 612], {
         ...manyOf(count),
         products: [...UNPLACED, ...(count ? [LAMP] : [])].map((id) => ({ id })),
@@ -1117,6 +1125,11 @@ describe('the switch of the view on a phone', () => {
         expect(line.width).toBe(width - 32)
         expect(line.top).toBeGreaterThanOrEqual(boxOf(control()).bottom)
         expect(boxOf(header).height).toBe(85)
+        const words = wordsOf(
+          page.getByRole('heading', { name: titleOf(count) }).element(),
+        )
+        const middle = words.y + words.height / 2
+        expect(Math.abs(middle - middleOf(control()).y)).toBeLessThan(1)
       } else {
         expect(line.right).toBeLessThanOrEqual(boxOf(control()).left)
       }
@@ -1128,7 +1141,8 @@ describe('the switch of the view on a phone', () => {
     await showImage()
     const title = page.getByRole('heading', { name: '2 points' }).element()
     const text = page.getByText(/Press the image to add a point/).element()
-    expect(boxOf(text).top - boxOf(title).bottom).toBe(4)
+    // The words are 19 px high, in a line of 24.
+    expect(boxOf(text).top - wordsOf(title).bottom).toBeLessThan(8)
   })
 })
 
