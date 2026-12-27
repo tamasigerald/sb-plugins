@@ -11,6 +11,8 @@ import stringList from '../../../plugins/string-list/field-plugin.config.json' w
   type: 'json',
 }
 
+export const REPOSITORY = 'https://github.com/tamasigerald/sb-plugins'
+
 export type DemoPlugin = {
   /** Its folder in `plugins/`. */
   id: string

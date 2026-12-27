@@ -5,6 +5,9 @@ import { isModalChangeMessage } from '@storyblok/field-plugin'
 import { fileOf, PLUGINS } from './plugins.ts'
 import { STORYBLOK, TAKE_FOCUS } from './protocol.ts'
 
+/** What every plugin throws at its end. Its `main.tsx` says why. */
+const USUAL_ERROR = 'This error can be safely ignored. Storyblok causes it.'
+
 const query = new URLSearchParams(location.search)
 const isModal = query.get('place') === 'modal'
 const plugin = PLUGINS.find(({ id }) => id === query.get('plugin'))
@@ -77,7 +80,15 @@ const waitForFocus = () => {
   }
 }
 
+/** Nobody has to ignore it here, where the older API of Storyblok isn't there. */
+const hideUsualError = () => {
+  addEventListener('error', (event) => {
+    if (event.error?.message === USUAL_ERROR) event.preventDefault()
+  })
+}
+
 if (plugin && page !== window) {
+  hideUsualError()
   passMessagesOn()
   denyStorage()
   waitForFocus()

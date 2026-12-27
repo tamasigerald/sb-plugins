@@ -3,9 +3,13 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
-import { type DemoPlugin, FIRST_OPEN, fileOf, PLUGINS } from './plugins.ts'
-
-const REPOSITORY = 'https://github.com/tamasigerald/sb-plugins'
+import {
+  type DemoPlugin,
+  FIRST_OPEN,
+  fileOf,
+  PLUGINS,
+  REPOSITORY,
+} from './plugins.ts'
 
 const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
   const open = id === FIRST_OPEN ? ' data-open' : ''
