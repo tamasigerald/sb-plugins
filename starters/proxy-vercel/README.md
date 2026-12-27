@@ -32,7 +32,7 @@ The button doesn't ask for them. Add the ones that you need in **Environment Var
 
 | Variable | Value | Without it |
 |---|---|---|
-| `CENTRA_MARKETS` | The IDs of the markets whose products editors may see, separated by commas | All of them |
+| `CENTRA_MARKETS` | The IDs of the markets whose products editors may see, separated by commas. Centra shows them in its list of markets | All of them |
 | `CENTRA_LANGUAGE` | Code of the language of the names, such as `sv` | Centra's default |
 | `QA_CENTRA_ENDPOINT`, `QA_CENTRA_TOKEN` | The endpoint and the token of Centra's QA. A field reads QA when its option `environment` is `qa` | A field that reads QA says that it isn't set up |
 

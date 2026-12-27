@@ -15,13 +15,15 @@ It asks no server for its texts, and needs no Centra.
 
 ## Install it
 
-1. Download `index.js` and `field-plugin.config.json` from the latest `string-list` [release](https://github.com/tamasigerald/sb-plugins/releases) into an empty folder.
+1. Download `index.js` and `field-plugin.config.json` from the latest `string-list` [release](https://github.com/tamasigerald/sb-plugins/releases?q=string-list) into an empty folder.
 2. Choose your own name for the plugin, such as `acme-string-list`. [A name is unique across every Storyblok account](https://www.storyblok.com/docs/plugins/field-plugins), so `string-list` works for one account only.
-3. In that folder, deploy it. The command asks for a [personal access token](https://app.storyblok.com/#/me/account?tab=token):
+3. In that folder, deploy it:
 
    ```shell
    npx @storyblok/field-plugin-cli@latest deploy --name acme-string-list --output index.js
    ```
+
+   The command asks for a [personal access token](https://app.storyblok.com/#/me/account?tab=token). When you create it, choose **Full user permission**, because [none of Storyblok's scopes](https://www.storyblok.com/docs/concepts/access-tokens#personal-access-token) is for field plugins. It opens every space that you own, so give it an expiration date.
 
    When it asks where to deploy the plugin, choose **My Plugins**. The next step is only for that place: with **Partner Portal** or **Organization**, follow [Storyblok's steps for them](https://www.storyblok.com/docs/plugins/field-plugins), which end in an install link for each space.
 
