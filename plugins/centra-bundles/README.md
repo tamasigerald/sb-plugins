@@ -8,8 +8,6 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 ![A bundle in the modal, next to the list of bundles, while one of its products is dragged to the second place](docs/bundle.png)
 
-**In development.** Nothing can be installed yet.
-
 It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token.
 
 ## Install it
