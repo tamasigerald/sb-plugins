@@ -5,7 +5,8 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { join } from 'node:path'
+import { cleanEnv } from './clean-env.ts'
 
 // Written as in .github/workflows, and ci-local.test.ts compares them.
 const INSTALL = 'bun ci'
@@ -16,6 +17,7 @@ const TOGETHER = [
   'bunx biome ci',
   'bun run typecheck',
   'bun run audit',
+  'bun run check:starters',
 ]
 // The tests open Chrome and measure time, so nothing else runs beside them.
 const ONE_BY_ONE = ['bun run test', 'bun run build', 'bun run size']
@@ -74,16 +76,7 @@ const merge = git(
 )
 if (!merge.ok) stop(`It can't be merged with main:\n${merge.output}`)
 
-// Only what a job on GitHub also has: no token or setting of this shell, and no
-// program of this checkout, which `bun run` puts in PATH.
-const { PATH = '', HOME, USER, TMPDIR, LANG } = process.env
-const env = {
-  ...{ HOME, USER, TMPDIR, LANG, CI: 'true' },
-  ...{ TITLE: title, BASE: base, HEAD: head },
-  PATH: PATH.split(delimiter)
-    .filter((folder) => !folder.includes('node_modules'))
-    .join(delimiter),
-}
+const env = { ...cleanEnv(), TITLE: title, BASE: base, HEAD: head }
 
 const failed: string[] = []
 
