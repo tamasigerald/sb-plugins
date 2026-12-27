@@ -1,5 +1,5 @@
 {
-  "packages/sb-centra-client": "0.0.0",
+  "packages/sb-centra-client": "0.1.0",
   "packages/sb-centra-proxy": "0.0.0",
   "plugins/centra-bundles": "0.0.0",
   "plugins/centra-hotspots": "0.0.0",
