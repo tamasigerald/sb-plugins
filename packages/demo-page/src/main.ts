@@ -39,11 +39,13 @@ const beside = document.querySelector('.beside')
 const values = new Map(PLUGINS.map(({ id, start }) => [id, start]))
 const frames = new Map<string, Frame>()
 
-/** What a visitor used last, in the page or in a plugin. */
+/** What a visitor used last, and if it was in the page or in a plugin. */
 let isKeyboard = false
+let used: Window = window
 const watchInput = (target: Window) => {
   const note = ({ type }: Event) => {
     isKeyboard = type === 'keydown'
+    used = target
   }
   target.addEventListener('keydown', note, true)
   target.addEventListener('pointerdown', note, true)
@@ -177,19 +179,37 @@ const answerLoaded = async (frame: Frame, callbackId?: string) => {
   if (!frames.has(uidOf(plugin.id, 'modal'))) load(plugin, 'modal')
 }
 
+/** Changes what is over a box, which stays where a visitor sees it. */
+const keepInPlace = (box: HTMLElement | null, change: () => void) => {
+  const topOf = () => box?.getBoundingClientRect().top ?? 0
+  const top = topOf()
+  change()
+  scrollBy({ top: topOf() - top, behavior: 'instant' })
+}
+
 /**
  * Shows the modal of a plugin, or none. In one column, the one that closes can be
- * over the field that was pressed, which stays where it is.
+ * over the field that was pressed.
  */
 const setOpen = (id: string | undefined, pressed: string) => {
-  const field = boxOf(pressed, 'field')
-  const topOf = () => field?.getBoundingClientRect().top ?? 0
-  const top = topOf()
   openId = id
-  for (const box of document.querySelectorAll<HTMLElement>('.place')) {
-    box.toggleAttribute('data-open', box.dataset.plugin === id)
-  }
-  scrollBy({ top: topOf() - top, behavior: 'instant' })
+  keepInPlace(boxOf(pressed, 'field'), () => {
+    for (const box of document.querySelectorAll<HTMLElement>('.place')) {
+      box.toggleAttribute('data-open', box.dataset.plugin === id)
+    }
+  })
+}
+
+/**
+ * In one column, a field is over its modal, and what is picked there makes it
+ * higher or lower. The focus doesn't say where the visitor is: for the page it stays
+ * in the modal after a press in the field.
+ */
+const changeHeight = (frame: Frame) => {
+  const modal = frames.get(uidOf(frame.plugin.id, 'modal'))
+  if (modal && oneColumn.matches && used === modal.element.contentWindow) {
+    keepInPlace(modal.box, () => showHeight(frame))
+  } else showHeight(frame)
 }
 
 const showBox = (id: string, place: Place) =>
@@ -239,7 +259,7 @@ addEventListener('message', ({ source, origin, data }) => {
   if (isPluginLoadedMessage(data)) answerLoaded(frame, callbackId)
   else if (isHeightChangeMessage(data)) {
     frame.height = data.height
-    if (frame.element.classList.contains('is-ready')) showHeight(frame)
+    if (frame.element.classList.contains('is-ready')) changeHeight(frame)
   } else if (isValueChangeMessage(data)) {
     values.set(id, data.model)
     tell(frame, 'state-changed', { callbackId })
