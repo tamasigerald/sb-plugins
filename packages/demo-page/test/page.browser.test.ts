@@ -355,6 +355,17 @@ test.each(PLUGINS)(
   },
 )
 
+test('a phone has an icon for its home screen', async () => {
+  const { page } = await openPage()
+  const icon = page.locator('link[rel="apple-touch-icon"]')
+  const path = (await icon.getAttribute('href')) ?? ''
+  const served = await fetch(new URL(path, inject('url')))
+  expect(served.headers.get('content-type')).toBe('image/png')
+  // A PNG has its width and its height at these places.
+  const bytes = new DataView(await served.arrayBuffer())
+  expect([bytes.getUint32(16), bytes.getUint32(20)]).toEqual([180, 180])
+})
+
 test('a shared link has the address, the text and the picture of the page', async () => {
   const { page } = await openPage()
   const contentOf = (name: string) =>
