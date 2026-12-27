@@ -263,20 +263,74 @@ describe('in one column', () => {
     await page.addStyleTag({ content: 'html { overflow-anchor: none }' })
     const field = page.locator('.field[data-plugin="centra-picker"]')
     const top = () => field.evaluate((one) => one.getBoundingClientRect().top)
-    await field.evaluate((one) =>
-      scrollBy(0, one.getBoundingClientRect().top - 100),
-    )
-    expect(await top()).toBeCloseTo(100, 0)
+    const heightOfField = () =>
+      field.evaluate((one) => one.getBoundingClientRect().height)
+    const showField = async () => {
+      await field.evaluate((one) =>
+        scrollBy(0, one.getBoundingClientRect().top - 100),
+      )
+      expect(await top()).toBeCloseTo(100, 0)
+    }
+    await showField()
     await fieldOf('centra-picker')
       .getByRole('button', { name: /^4 products/ })
       .click()
     await expect.poll(openModal).toBe('centra-picker')
-    return { ...opened, top }
+    return { ...opened, top, heightOfField, showField }
   }
 
   test('the field that is pressed doesn’t move when the modal over it closes', async () => {
     // High enough for the field and its modal.
     const { top } = await openPicker(1200)
+    expect(await top()).toBeCloseTo(100, 0)
+  })
+
+  const pickOneMore = async ({
+    fieldOf,
+    modalOf,
+  }: Awaited<ReturnType<typeof openPicker>>) => {
+    await modalOf('centra-picker')
+      .getByRole('checkbox', { name: /^Dining room for six/ })
+      .click()
+    await fieldOf('centra-picker').getByText('5 products').waitFor()
+  }
+
+  test.each([844, 1200])(
+    'the modal doesn’t move when what is picked in it makes its field higher or lower, in a window %i px high',
+    async (height) => {
+      const opened = await openPicker(height)
+      const { page, modalOf, heightOfField } = opened
+      const topOfModal = () =>
+        page
+          .locator('.modal[data-plugin="centra-picker"]')
+          .evaluate((one) => one.getBoundingClientRect().top)
+      const top = await topOfModal()
+      const high = await heightOfField()
+
+      await pickOneMore(opened)
+      await expect.poll(heightOfField).toBeGreaterThan(high)
+      expect(await topOfModal()).toBeCloseTo(top, 0)
+
+      // A selection has one type, so this one is empty.
+      await modalOf('centra-picker')
+        .getByRole('tab', { name: 'Categories' })
+        .click()
+      await expect.poll(heightOfField).toBeLessThan(high)
+      expect(await topOfModal()).toBeCloseTo(top, 0)
+    },
+  )
+
+  test('the field doesn’t move when a row is removed in it', async () => {
+    const opened = await openPicker(844)
+    const { fieldOf, top, heightOfField, showField } = opened
+    await pickOneMore(opened)
+    await showField()
+    const high = await heightOfField()
+    await fieldOf('centra-picker')
+      .getByRole('button', { name: /^Remove/ })
+      .first()
+      .click()
+    await expect.poll(heightOfField).toBeLessThan(high)
     expect(await top()).toBeCloseTo(100, 0)
   })
 
