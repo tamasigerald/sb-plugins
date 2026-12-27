@@ -6,9 +6,9 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 **[Try the plugins in your browser](https://sb-plugins.tamasigerald.com)**, with invented products and without an account.
 
-**Status: planning.** Nothing can be installed yet. The repository becomes public just before the first release.
+**Status: before the first release.** The four plugins and the proxy work, but there is no release to install yet. `string-list` comes first: see the [plan](#plan).
 
-## What it will contain
+## What it contains
 
 | Piece | Path | What it does | Released as |
 |---|---|---|---|
@@ -20,7 +20,7 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 | `sb-centra-client` | `packages/` | Typed access to Centra's catalogue, used by the proxy | npm |
 | `ui` | `packages/` | Components with Storyblok's look, and the product picker that two plugins share | Not released |
 | `demo-page` | `packages/` | [A page](https://sb-plugins.tamasigerald.com) to try each plugin without an account | Not released |
-| `proxy-vercel` | `starters/` | The proxy, ready to deploy with one button | Copied by the deploy button |
+| `proxy-vercel` | `starters/` | The proxy, ready to deploy with one button. It isn't built yet | Copied by the deploy button |
 
 ## How it fits together
 
@@ -133,10 +133,12 @@ Good to know:
 
 ## Plan
 
+Steps 1 to 4 are done.
+
 1. Monorepo, CI and releases.
 2. Two pieces that can be built at the same time: the proxy with both Centra adapters, and the design base in `ui`.
 3. The four plugins, and a page to try them without an account.
-4. The plugins are tried on a real phone and with a screen reader. Then the repository is checked for private names and becomes public.
+4. The plugins are tried on a real phone. Then the repository is checked for private names and becomes public. A person still has to [try them with a screen reader](https://github.com/tamasigerald/sb-plugins/issues/87).
 5. `string-list` is released first, because it needs no proxy.
 6. The proxy goes to npm, and the Vercel starter uses it from there.
 7. `centra-bundles`, `centra-picker` and `centra-hotspots` are released, in any order. Each one starts at 0.1.0. With the release of `centra-picker` comes an entry in [Storyblok's list of community plugins](https://github.com/storyblok/pluginsblok/tree/main/apps/field-plugins).
