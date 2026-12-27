@@ -47,6 +47,7 @@
     "test:scripts": "vitest run",
     "build": "bun run --filter '*' --if-present build",
     "size": "bun scripts/plugin-size.ts",
+    "check:starters": "bun --no-env-file scripts/check-starters.ts",
     "check:qa": "bun run --filter '*' --if-present check:qa",
     "ci:local": "bun --no-env-file scripts/ci-local.ts",
     "deploy": "bun --no-env-file scripts/deploy.ts",
