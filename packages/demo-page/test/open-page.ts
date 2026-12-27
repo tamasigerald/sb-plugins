@@ -5,13 +5,19 @@ import {
   type Page,
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, inject } from 'vitest'
+import { PLUGINS } from '../src/plugins.ts'
+
+/** One for each field, and one for each modal. */
+const FRAMES = PLUGINS.flatMap(({ hasModal }) =>
+  hasModal ? ['field', 'modal'] : ['field'],
+).length
 
 let browser: Browser
 beforeAll(async () => {
   browser = await chromium.launch({ channel: 'chrome' })
 })
 afterAll(() => browser.close())
-// Each page has seven plugins, so many of them are slow.
+// Each page loads every plugin, most of them twice, so many pages are slow.
 afterEach(() => Promise.all(browser.contexts().map((one) => one.close())))
 
 type Options = BrowserContextOptions & {
@@ -53,10 +59,11 @@ export const openPage = async ({
         )
       return titles.join()
     },
-    /** Once every plugin is there: four fields and three modals. */
+    /** Once every plugin is there, in its field and in its modal. */
     settled: () =>
       page.waitForFunction(
-        () => document.querySelectorAll('.is-ready').length === 7,
+        (count) => document.querySelectorAll('.is-ready').length === count,
+        FRAMES,
       ),
     /** Which frame has the focus, by its title. */
     focused: () =>
