@@ -58,7 +58,6 @@ const write = ({ name, version, identifier, text }: Licence) => {
 export const licences = (): Plugin => ({
   name: 'ui:licences',
   apply: 'build',
-  enforce: 'post',
   config: () => ({ build: { license: { fileName: LIST } } }),
   generateBundle: {
     // After Vite writes its list, which it does later than the plugins.
@@ -76,7 +75,7 @@ export const licences = (): Plugin => ({
         // It would end the comment.
         .replaceAll('*/', '* /')
       for (const output of Object.values(bundle)) {
-        if (output.type !== 'chunk' || !output.isEntry) continue
+        if (output.type !== 'chunk') continue
         output.code = `/*!\nThis file includes these packages, with their licences.\n\n${text}*/\n${output.code}`
       }
     },
