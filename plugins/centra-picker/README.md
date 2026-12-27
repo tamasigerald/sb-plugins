@@ -8,8 +8,6 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 ![The picker, with the products of the store on one side and the selection in its order on the other](docs/picker.png)
 
-**In development.** Nothing can be installed yet.
-
 It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-centra-proxy/README.md), so the plugin never has Centra's token. Storyblok has a Centra app too: see [which one to choose](#this-plugin-or-storybloks-centra-app).
 
 ## Install it
