@@ -3,7 +3,7 @@
 // place of `window.parent` and passes the messages on, both ways.
 import { isModalChangeMessage } from '@storyblok/field-plugin'
 import { fileOf, PLUGINS } from './plugins.ts'
-import { STORYBLOK, TAKE_FOCUS } from './protocol.ts'
+import { STORYBLOK, TAKE_FOCUS, TAKE_FOCUS_UNSEEN } from './protocol.ts'
 
 /** What every plugin throws at its end. Its `main.tsx` says why. */
 const USUAL_ERROR = 'This error can be safely ignored. Storyblok causes it.'
@@ -24,12 +24,12 @@ const find = (selector: string) => document.querySelector<HTMLElement>(selector)
 const findOpener = () =>
   (plugin?.opener ? find(plugin.opener) : null) ?? find('button')
 
-const takeFocus = () => {
+const takeFocus = (options: FocusOptions = {}) => {
   // What had it is gone when the theme loaded the field again, or when the field
   // asked something in its place.
   const usual = isModal ? find('main') : findOpener()
   const target = first?.isConnected ? first : usual
-  target?.focus({ preventScroll: true })
+  target?.focus({ ...options, preventScroll: true })
 }
 
 const passMessagesOn = () => {
@@ -43,6 +43,7 @@ const passMessagesOn = () => {
   addEventListener('message', ({ source, origin, data }) => {
     if (source !== page || origin !== location.origin) return
     if (data === TAKE_FOCUS) takeFocus()
+    else if (data === TAKE_FOCUS_UNSEEN) takeFocus({ focusVisible: false })
     else dispatchEvent(new MessageEvent('message', { data, origin: STORYBLOK }))
   })
   document.addEventListener(

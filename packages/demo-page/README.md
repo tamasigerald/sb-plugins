@@ -23,8 +23,12 @@ The page does for the plugins what Storyblok's editor does.
 | `plugin.html`, `src/frame.ts` | The page of one plugin. The SDK only talks to `app.storyblok.com`, so it takes the place of `window.parent` and passes the messages on |
 
 - **The field and the modal are two frames with one value.** In a story, Storyblok loads the plugin again for its modal. Here both are there at the same time, so they get no storage: what [ADR 8](../../docs/adr/0008-the-modal-is-a-page-of-its-own.md) leaves in it for the next page would go to the wrong one.
-- **A plugin only takes the focus when a visitor is in it,** because the first modal is open from the start.
+- **A plugin only takes the focus when a visitor is in it,** because the first modal is open from the start where it fits next to the fields.
 - **The console only has a card,** which `src/console-card.ts` writes: who made the page, and where its code is. Every plugin throws an error at its end, for an older API of Storyblok, and `src/frame.ts` hides that one. Any other error is still there.
+
+## The picture of a shared link
+
+`public/share.png` is a screenshot of the page in light, in a window of 1280 × 672 px, at 1200 × 630 px. Take it again when the top of the page or the look of the plugins changes.
 
 ## Tests
 

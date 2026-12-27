@@ -7,9 +7,85 @@ const PLUGINS = [
   { id: 'centra-hotspots', button: 'Edit look' },
 ]
 
-test('the modal of centra-bundles is open from the start', async () => {
-  const { openModal } = await openPage()
+const EMPTY_PLACE = 'Press a field to open it here.'
+
+test('beside the form, the modal of centra-bundles is open from the start', async () => {
+  const { page, modalOf, openModal } = await openPage()
   await expect.poll(openModal).toBe('centra-bundles')
+  expect(await page.getByText(EMPTY_PLACE).isVisible()).toBe(false)
+  // Its first bundle shows what the plugin does.
+  const reset = modalOf('centra-bundles').getByRole('button', {
+    name: 'Reset to Centra’s order',
+  })
+  await expect.poll(() => reset.isEnabled()).toBe(true)
+})
+
+test.each([
+  { name: 'with the page’s script', isBlocked: false },
+  { name: 'before the page’s script', isBlocked: true },
+])(
+  'in one column, no modal is open at the start, $name',
+  async ({ isBlocked }) => {
+    const { page, openModal, settled } = await openPage({
+      width: 390,
+      height: 844,
+      prepare: async (page) => {
+        if (isBlocked)
+          await page.route('**/assets/*.js', (route) => route.abort())
+      },
+    })
+    if (!isBlocked) await settled()
+    expect(await page.locator('[data-open]').count()).toBe(0)
+    expect(await openModal()).toBe('')
+    expect(await page.getByText(EMPTY_PLACE).isVisible()).toBe(false)
+  },
+)
+
+test('the place of the modal keeps its size when nothing is open, and says what to do', async () => {
+  const { page, modalOf, openModal, settled } = await openPage()
+  await settled()
+  const place = page.locator('.beside')
+  const before = await place.boundingBox()
+  await modalOf('centra-bundles').getByRole('button', { name: 'Done' }).click()
+  await expect.poll(openModal).toBe('')
+  expect(await page.getByText(EMPTY_PLACE).isVisible()).toBe(true)
+  expect(await place.boundingBox()).toEqual(before)
+})
+
+test('after closing, only the keyboard sees where the focus is', async () => {
+  const { fieldOf, modalOf, openModal, settled } = await openPage()
+  await settled()
+  const field = fieldOf('centra-bundles').getByRole('button')
+  const done = modalOf('centra-bundles').getByRole('button', { name: 'Done' })
+  const focus = () =>
+    field.evaluate((one) => ({
+      isThere: one === document.activeElement,
+      isSeen: one.matches(':focus-visible'),
+    }))
+
+  await done.click()
+  await expect.poll(openModal).toBe('')
+  await expect.poll(focus).toEqual({ isThere: true, isSeen: false })
+  await field.press('Enter')
+  await expect.poll(openModal).toBe('centra-bundles')
+  await done.press('Enter')
+  await expect.poll(openModal).toBe('')
+  await expect.poll(focus).toEqual({ isThere: true, isSeen: true })
+})
+
+test('the place of the modal says nothing before the first one arrives', async () => {
+  const { page } = await openPage({
+    prepare: (page) => page.route('**/assets/*.js', (route) => route.abort()),
+  })
+  await page.locator('.beside').waitFor()
+  expect(await page.getByText(EMPTY_PLACE).isVisible()).toBe(false)
+})
+
+test('with nothing open, the page says so when it gets wide enough', async () => {
+  const { page, settled } = await openPage({ width: 390 })
+  await settled()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.getByText(EMPTY_PLACE).waitFor()
 })
 
 describe.each([
@@ -19,9 +95,11 @@ describe.each([
   test.each(PLUGINS)(
     'a press on the field of $id opens its modal and closes the other one',
     async ({ id, button }) => {
-      const { fieldOf, modalOf, openModal, focused } = await openPage(size)
+      const { fieldOf, modalOf, openModal, focused, settled } =
+        await openPage(size)
+      await settled()
       const field = fieldOf(id).getByRole('button', { name: button })
-      if (id === 'centra-bundles') {
+      if ((await openModal()) === id) {
         await modalOf(id).getByRole('button', { name: 'Done' }).click()
         await expect.poll(openModal).toBe('')
       }
@@ -38,10 +116,11 @@ describe.each([
   test.each(PLUGINS)(
     '"Done", Escape and a second press close the modal of $id',
     async ({ id, button }) => {
-      const { page, fieldOf, modalOf, openModal, focused } =
+      const { page, fieldOf, modalOf, openModal, focused, settled } =
         await openPage(size)
+      await settled()
       const field = fieldOf(id).getByRole('button', { name: button })
-      if (id !== 'centra-bundles') await field.click()
+      if ((await openModal()) !== id) await field.click()
 
       const closings = [
         () => modalOf(id).getByRole('button', { name: 'Done' }).click(),
@@ -177,6 +256,9 @@ describe('in one column', () => {
     const opened = await openPage({ width: 390, height })
     const { page, fieldOf, openModal, settled } = opened
     await settled()
+    // The one over it, which closes.
+    await fieldOf('centra-bundles').getByRole('button').click()
+    await expect.poll(openModal).toBe('centra-bundles')
     // Safari doesn't keep in place what is under something that closes.
     await page.addStyleTag({ content: 'html { overflow-anchor: none }' })
     const field = page.locator('.field[data-plugin="centra-picker"]')

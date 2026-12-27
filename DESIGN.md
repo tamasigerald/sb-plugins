@@ -106,22 +106,24 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 
 | Screen | Pictures |
 |---|---|
-| Computer | [Light](docs/design/demo-page/computer.png), [dark](docs/design/demo-page/computer-dark.png), [error](docs/design/demo-page/error.png) |
+| Computer | [Light](docs/design/demo-page/computer.png), [dark](docs/design/demo-page/computer-dark.png), [nothing open](docs/design/demo-page/computer-closed.png), [error](docs/design/demo-page/error.png) |
 | Phone | [Light](docs/design/demo-page/phone.png), [dark](docs/design/demo-page/phone-dark.png) |
 | Its end | [Computer](docs/design/demo-page/computer-end.png), [phone](docs/design/demo-page/phone-end.png) |
 
-- **The page** has its title, a text, the link to GitHub, and who made it with "An independent project, not affiliated with or endorsed by Storyblok or Centra." on the left, and one field under another on the right. Each field has the name of its plugin with a link to its README at the end of the line, and a sentence about what an editor does with it. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
-- **At the start** the fields have content: 3 custom orders, 4 products, a look with 4 products on 2 points, and 4 texts. The look is the one that the demo mode shows when nothing is saved.
+- **The page** has its title, a text, the button "Install from GitHub", and who made it with "An independent project, not affiliated with or endorsed by Storyblok or Centra." on the left, and one field under another on the right. Each field has the name of its plugin with the link "Install" at the end of the line, which opens the steps in its README, and a sentence about what an editor does with it. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
+- **At the start** the fields have content: 4 custom orders, 4 products, a look with 4 products on 2 points, and 4 texts. The look is the one that the demo mode shows when nothing is saved. The first bundle has a custom order, so its mark and "Reset to Centra's order" are seen at once.
 - **A plugin with a modal** is there twice, as its field and as its modal, with one value for both. What changes in one is seen at once in the other.
 - **The modal** is in the page, under the text on the left, and never over the page, so that the change in its field is seen. One is open at a time, and its field has a line of 2 px around it in the primary colour, over its own border. The first one is open from the start, without the focus.
-- **A press on a field** opens its modal, and closes it when it is already open. "Done" and Escape close it too. Opening takes the focus to the modal, and closing takes it back to the field. Both are instant.
-- **Up to 1040 px wide** it is one column, with the modal below its field. The field that is pressed stays where it is when another modal closes over it, and the page scrolls only as much as it needs to show the modal.
+- **With nothing open,** the place of the modal is a box of the same size, on the soft background, which says "Press a field to open it here."
+- **A press on a field** opens its modal, and closes it when it is already open. "Done" and Escape close it too. Opening takes the focus to the modal, and closing takes it back to the field. Both are instant. After a press, the field has it without its outline, which looks like the line of an open field.
+- **Up to 1040 px wide** it is one column, with the modal below its field. None is open at the start, so that the four fields come sooner. The field that is pressed stays where it is when another modal closes over it, and the page scrolls only as much as it needs to show the modal.
 - **At its end** the page has a footer as wide as the window, with "© 2026 Gerald Tamasi" and the link to the privacy page of that site.
 - **"Change image"** answers at once with one of two images, which take turns.
 - **Loading:** the text and the links are there from the start. A field and a modal are an empty box with the size of what comes, and nothing moves when it arrives.
 - **Empty:** the page has no empty state of its own. A visitor can remove everything from a field, and then the plugin shows its own.
-- **Error:** the place of a plugin that doesn't load keeps its size and says, in red and with an icon, "This plugin didn't load. Reload the page to try again." The link to its README stays, and the others work.
+- **Error:** the place of a plugin that doesn't load keeps its size and says, in red and with an icon, "This plugin didn't load. Reload the page to try again." Its "Install" link stays, and the others work.
 - **Light and dark** follow the visitor's system, also while the page is open. The values stay, there and when the columns change.
+- **A shared link** has the title, one sentence and a picture of the page, `packages/demo-page/public/share.png`, of 1200 × 630 px.
 - **The browser's console** has a card in plain text: the name of who made the page at 16 px, what they do, their site and the link to GitHub. It has no picture made of letters, and the plugins never write one.
 
 | What | Value |
@@ -131,8 +133,11 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Between plugins | 40 px |
 | Modal beside the form | the height that is left in the window, at most 1100 × 820 px, with a radius of 12 px and a border. At its sides, the border is outside the column, so that the two panes also fit in a window of 1280 px with a scrollbar of 17 px |
 | Modal below its field | 600 px high, or 78% of the window when that is less, and at most 640 px wide |
-| Title | 32 px, or 28 px in one column, with a weight of 500 |
-| Text and link to GitHub under it | 16 px |
+| Title | 40 px, or 28 px in one column, with a weight of 500 |
+| Name of a plugin | 16 px, with a weight of 500 |
+| "Install" of a plugin | 14 px, in the primary colour |
+| Text under the title, and in the place of the modal | 16 px |
+| "Install from GitHub" | 44 px high, with its text at 16 px and a weight of 500. Its border is `#8f93a2` in both themes, which has 3:1, because the usual one is too light for the main action. It isn't filled, because the primary button is the "Done" of the plugin |
 | Who made it, with a link, and that the project is independent | 14 px, in the secondary colour. One line in a window of 1280 px, and as many as it needs where it is narrower |
 | Footer | 14 px, in the secondary colour, with a border over it. The link is 45 px high |
 

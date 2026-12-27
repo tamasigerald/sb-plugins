@@ -3,11 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Try these Storyblok field plugins</title>
+    <title>Storyblok field plugins for Centra stores</title>
     <meta
       name="description"
-      content="Storyblok field plugins that work in this page, with invented products. You need no account, and nothing is saved."
+      content="%DESCRIPTION%"
     />
+    <link rel="canonical" href="%SITE%/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="%SITE%/" />
+    <meta
+      property="og:title"
+      content="Storyblok field plugins for Centra stores"
+    />
+    <meta property="og:description" content="%DESCRIPTION%" />
+    <meta property="og:image" content="%SITE%/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The page, with the modal of centra-bundles open next to the fields of the plugins"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- So that a dark system has no white page before the CSS is there. -->
+    <meta name="color-scheme" content="light dark" />
     <!-- What is at the top of the page: --sb-page in ui/storyblok.css. -->
     <meta
       name="theme-color"
@@ -20,6 +38,7 @@
       content="#242429"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/style.css" />
     <script>
       // Before anything is seen. src/main.ts follows each later change.
@@ -32,21 +51,34 @@
   <body>
     <main>
       <header class="about">
-        <h1>Try these Storyblok field plugins</h1>
+        <h1>Storyblok field plugins for Centra stores</h1>
         <p>
-          These are the plugins themselves, with invented products. You need no
-          account, and nothing is saved. Press a field to open it.
+          Order bundles, pick products and place them on an image, without
+          leaving the story. These are the plugins themselves, with invented
+          products. You need no account, and nothing is saved.
         </p>
-        <a href="%REPOSITORY%">Code and installation on GitHub</a>
+        <a class="install" href="%REPOSITORY%#install">Install from GitHub</a>
         <p class="by">
           Made by <a href="https://tamasigerald.com">Gerald Tamasi</a>. An
           independent project, not affiliated with or endorsed by Storyblok or
           Centra.
         </p>
         <!-- The modals, where they fit next to the fields. -->
-        <div class="beside"></div>
+        <div class="beside">
+          <p class="nothing-open">Press a field to open it here.</p>
+        </div>
       </header>
       <div class="form in-field"><!-- plugins --></div>
+      <script>
+        // In one column none is open at the start, so the fields come sooner. It is
+        // here so that the open one is never seen. The width is the one of
+        // src/style.css.
+        if (matchMedia('(max-width: 1040px)').matches) {
+          for (const box of document.querySelectorAll('[data-open]')) {
+            box.removeAttribute('data-open')
+          }
+        }
+      </script>
     </main>
     <footer class="end">
       <p>© 2026 Gerald Tamasi</p>

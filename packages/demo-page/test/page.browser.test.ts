@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import { describe, expect, inject, test } from 'vitest'
-import { PLUGINS } from '../src/plugins.ts'
+import { PLUGINS, REPOSITORY, SITE } from '../src/plugins.ts'
 import { openPage, VISITS } from './open-page.ts'
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
@@ -117,7 +117,7 @@ describe('a plugin that doesn’t load', () => {
       const place = await section.locator('.field').boundingBox()
       expect(place?.height).toBe(363)
       expect(
-        await section.getByRole('link', { name: /README/ }).isVisible(),
+        await section.getByRole('link', { name: /^Install/ }).isVisible(),
       ).toBe(true)
 
       expect(await page.getByText(PROBLEM).count()).toBe(1)
@@ -294,9 +294,9 @@ test.each([320, 390, 1041, 1280])(
     const { page, settled } = await openPage({ width })
     await settled()
     const texts = [
-      'Try these Storyblok field plugins',
-      'These are the plugins themselves, with invented products. You need no account, and nothing is saved. Press a field to open it.',
-      'Code and installation on GitHub',
+      'Storyblok field plugins for Centra stores',
+      'Order bundles, pick products and place them on an image, without leaving the story. These are the plugins themselves, with invented products. You need no account, and nothing is saved.',
+      'Install from GitHub',
       'Made by Gerald Tamasi. An independent project, not affiliated with or endorsed by Storyblok or Centra.',
       'Editors choose the order of the products inside a Centra bundle.',
       'Editors pick products, categories, brands or collections from Centra, and put them in order.',
@@ -326,13 +326,104 @@ test.each([320, 390, 1041, 1280])(
   },
 )
 
+test('the main action opens the installation on GitHub', async () => {
+  const { page } = await openPage()
+  const link = page.getByRole('link', { name: 'Install from GitHub' })
+  expect(await link.getAttribute('href')).toBe(`${REPOSITORY}#install`)
+  const readme = readFileSync(
+    new URL('../../../README.md', import.meta.url),
+    'utf8',
+  )
+  expect(readme).toMatch(/^## Install$/m)
+})
+
+test.each(PLUGINS)(
+  'the link of $id opens its own installation',
+  async ({ id }) => {
+    const { page } = await openPage()
+    const link = page.getByRole('link', { name: `Install ${id}`, exact: true })
+    expect(await link.innerText()).toBe('Install')
+    const path = `plugins/${id}/README.md`
+    expect(await link.getAttribute('href')).toBe(
+      `${REPOSITORY}/blob/main/${path}#install-it`,
+    )
+    const readme = readFileSync(
+      new URL(`../../../${path}`, import.meta.url),
+      'utf8',
+    )
+    expect(readme).toMatch(/^## Install it$/m)
+  },
+)
+
+test('a phone has an icon for its home screen', async () => {
+  const { page } = await openPage()
+  const icon = page.locator('link[rel="apple-touch-icon"]')
+  const path = (await icon.getAttribute('href')) ?? ''
+  const served = await fetch(new URL(path, inject('url')))
+  expect(served.headers.get('content-type')).toBe('image/png')
+  // A PNG has its width and its height at these places.
+  const bytes = new DataView(await served.arrayBuffer())
+  expect([bytes.getUint32(16), bytes.getUint32(20)]).toEqual([180, 180])
+})
+
+test('a shared link has the address, the text and the picture of the page', async () => {
+  const { page } = await openPage()
+  const contentOf = (name: string) =>
+    page
+      .locator(`meta[property="${name}"], meta[name="${name}"]`)
+      .getAttribute('content')
+  const canonical = page.locator('link[rel="canonical"]')
+  expect(await canonical.getAttribute('href')).toBe(`${SITE}/`)
+  expect(await contentOf('og:url')).toBe(`${SITE}/`)
+  expect(await contentOf('og:title')).toBe(await page.title())
+  expect(await contentOf('og:description')).toBe(await contentOf('description'))
+  expect(await contentOf('description')).toMatch(/^Order bundles/)
+  expect(await contentOf('twitter:card')).toBe('summary_large_image')
+
+  const picture = (await contentOf('og:image')) ?? ''
+  expect(picture.startsWith(`${SITE}/`)).toBe(true)
+  const served = await fetch(new URL(new URL(picture).pathname, inject('url')))
+  expect(served.headers.get('content-type')).toBe('image/png')
+  // A PNG has its width and its height at these places.
+  const bytes = new DataView(await served.arrayBuffer())
+  expect([bytes.getUint32(16), bytes.getUint32(20)]).toEqual([1200, 630])
+  expect([
+    await contentOf('og:image:width'),
+    await contentOf('og:image:height'),
+  ]).toEqual(['1200', '630'])
+})
+
+test.each(['light', 'dark'] as const)(
+  'the main action has a border of 3:1, in %s',
+  async (colorScheme) => {
+    const { page } = await openPage({ colorScheme })
+    const [border = 0, behind = 0] = await page
+      .getByRole('link', { name: 'Install from GitHub' })
+      .evaluate((link) => {
+        const { borderTopColor, backgroundColor } = getComputedStyle(link)
+        // WCAG's relative luminance.
+        return [borderTopColor, backgroundColor].map((colour) => {
+          const [r = 0, g = 0, b = 0] = (colour.match(/[\d.]+/g) ?? [])
+            .map((one) => Number(one) / 255)
+            .map((one) =>
+              one <= 0.04045 ? one / 12.92 : ((one + 0.055) / 1.055) ** 2.4,
+            )
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        })
+      })
+    const contrast =
+      (Math.max(border, behind) + 0.05) / (Math.min(border, behind) + 0.05)
+    expect(contrast).toBeGreaterThanOrEqual(3)
+  },
+)
+
 test('who made the page takes one line at 1280 px, so the modal keeps its height', async () => {
   const { page, settled } = await openPage()
   await settled()
   const heights = await page
     .locator('.by, .beside .modal[data-open]')
     .evaluateAll((all) => all.map((one) => one.clientHeight))
-  expect(heights).toEqual([21, 559])
+  expect(heights).toEqual([21, 495])
 })
 
 test('on a phone, the link in who made the page doesn’t move its lines apart', async () => {
@@ -342,7 +433,7 @@ test('on a phone, the link in who made the page doesn’t move its lines apart',
 })
 
 test.each([{ width: 320, ...PHONE }, { width: 1000 }, { width: 1280 }])(
-  'the README of a plugin is on the line of its name, at $width px',
+  'the installation of a plugin is on the line of its name, at $width px',
   async (size) => {
     const { page } = await openPage(size)
     for (const { id } of PLUGINS) {
@@ -357,24 +448,27 @@ test.each([{ width: 320, ...PHONE }, { width: 1000 }, { width: 1280 }])(
           }),
         )
       const [name, link, field] = places
-      expect(link?.middle).toBeCloseTo(name?.middle ?? 0, 0)
+      // They share a baseline, and the name is larger.
+      const apart = Math.abs((link?.middle ?? 0) - (name?.middle ?? 0))
+      expect(apart).toBeLessThanOrEqual(1)
       expect(link?.right).toBeCloseTo(field?.right ?? 0, 0)
     }
   },
 )
 
-test('each link is high enough for a finger', async () => {
+test('each link has room for a finger', async () => {
   const { page } = await openPage({ width: 390, ...PHONE })
-  const heights = await page.getByRole('link').evaluateAll((links) =>
+  const sizes = await page.getByRole('link').evaluateAll((links) =>
     links.map((link) => {
       link.scrollIntoView({ block: 'center' })
       const { left, right, top, bottom } = link.getBoundingClientRect()
       const isPressed = (y: number) =>
         document.elementFromPoint((left + right) / 2, y) === link
       // What is over a part of the link would get the press.
-      return isPressed(top + 1) && isPressed(bottom - 1) ? bottom - top : 0
+      const isWhole = isPressed(top + 1) && isPressed(bottom - 1)
+      return isWhole ? Math.min(bottom - top, right - left) : 0
     }),
   )
-  expect(heights).toHaveLength(3 + PLUGINS.length)
-  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+  expect(sizes).toHaveLength(3 + PLUGINS.length)
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44)
 })
