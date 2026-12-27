@@ -265,7 +265,7 @@ test.each([320, 390, 1041, 1280])(
       'Try these Storyblok field plugins',
       'These are the plugins themselves, with invented products. You need no account, and nothing is saved. Press a field to open it.',
       'Code and installation on GitHub',
-      'Made by Gerald Tamasi',
+      'Made by Gerald Tamasi. An independent project, not affiliated with or endorsed by Storyblok or Centra.',
       'Editors choose the order of the products inside a Centra bundle.',
       'Editors pick products, categories, brands or collections from Centra, and put them in order.',
       'Editors link an image to the products that appear in it, as a list or as points on the image.',
@@ -291,6 +291,15 @@ test.each([320, 390, 1041, 1280])(
     expect(scrollWidth).toBe(clientWidth)
   },
 )
+
+test('who made the page takes one line at 1280 px, so the modal keeps its height', async () => {
+  const { page, settled } = await openPage()
+  await settled()
+  const heights = await page
+    .locator('.by, .beside .modal[data-open]')
+    .evaluateAll((all) => all.map((one) => one.clientHeight))
+  expect(heights).toEqual([21, 559])
+})
 
 test.each([{ width: 320, ...PHONE }, { width: 1000 }, { width: 1280 }])(
   'the README of a plugin is on the line of its name, at $width px',
