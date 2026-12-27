@@ -1158,8 +1158,8 @@ describe('a notice over the sheet of a point', () => {
   const notice = () => get('[data-sonner-toast]')
   const add = () =>
     page.getByRole('button', { name: 'Add from Centra' }).element()
-  const openPoint = async (size: Size) => {
-    await openReady(size, MANY)
+  const openPoint = async (size: Size, look = MANY) => {
+    await openReady(size, look)
     if (size[0] < 768) await showImage()
     point(1).click()
     await vi.waitFor(() => expect(card()).toBeVisible())
@@ -1199,6 +1199,62 @@ describe('a notice over the sheet of a point', () => {
     await vi.waitFor(() =>
       expect(get('main h1').textContent).toBe('Add to point 1'),
     )
+  })
+
+  /** Takes three products out of a point that has four. */
+  const takeOutThree = async (size: Size) => {
+    const products = [LAMP, VASE, CHAIR, TABLE]
+    await openPoint(size, {
+      ...MANY,
+      points: [{ x: 50, y: 50, products }],
+    })
+    for (const left of [3, 2, 1]) {
+      takeOut().click()
+      await vi.waitFor(() =>
+        expect(lastPoints()?.[0]?.products).toHaveLength(left),
+      )
+    }
+    await vi.waitFor(() => expect(all('[data-sonner-toast]')).toHaveLength(3))
+    await noticeIsThere()
+  }
+  const seenNotices = () =>
+    all('[data-sonner-toast]').filter((one) =>
+      one.checkVisibility({ visibilityProperty: true }),
+    )
+
+  it.each<[string, Size]>([
+    ['a finger', [270, 612]],
+    ['a finger', USUAL_PHONE],
+    ['a finger', PHONE],
+    ['the mouse', TABLET],
+    ['the mouse', [959, 700]],
+  ])(
+    'leaves "Add from Centra" to %s after three products are taken out, in %j',
+    async (tool, size) => {
+      await setTouch(tool === 'a finger')
+      await takeOutThree(size)
+      expect(seenNotices()).toEqual([notice()])
+      sheet().scrollTop = sheet().scrollHeight
+      const { bottom } = boxOf(add())
+      expect(bottom).toBeLessThanOrEqual(boxOf(notice()).top)
+      const { x } = middleOf(add())
+      const onTop = document.elementFromPoint(x, bottom - 2)
+      expect(add().contains(onTop)).toBe(true)
+    },
+  )
+
+  it('gives back the "Undo" of an older notice when the newest goes away', async () => {
+    await takeOutThree(PHONE)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await vi.waitFor(() => expect(all('[data-sonner-toast]')).toHaveLength(2))
+    expect(seenNotices()).toEqual([notice()])
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await vi.waitFor(() => expect(lastPoints()?.[0]?.products).toHaveLength(3))
+  })
+
+  it('keeps all the notices where the card is next to its point', async () => {
+    await takeOutThree([960, 700])
+    expect(seenNotices()).toHaveLength(3)
   })
 
   it('moves nothing when it goes away', async () => {
