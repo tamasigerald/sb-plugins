@@ -69,8 +69,14 @@ export function Field(props: RowsProps) {
     notify(`${texts} added`, () => {
       const before = focused.current
       const focusPasted = flushSync(() => paste.undo(`${texts} removed`))
-      // The notice gives the focus back itself, but not to a row that is gone.
-      if (before instanceof Element && !before.isConnected) focusPasted?.()
+      // The notice gives the focus back itself, but not to a row that is gone,
+      // or to a button that is disabled now that its row is the only one.
+      if (
+        before instanceof Element &&
+        (!before.isConnected || before.matches(':disabled'))
+      ) {
+        focusPasted?.()
+      }
     })
   }
 

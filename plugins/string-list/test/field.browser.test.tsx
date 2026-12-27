@@ -565,4 +565,28 @@ describe('pasting', () => {
     await expect.element(page.getByText('1 text added')).not.toBeInTheDocument()
     expect(document.activeElement).toBe(rows()[0])
   })
+
+  it.each([
+    ['the handle of the only text', ['Alder'], 2, 'Move AlX'],
+    ['the handle of an empty field', [], 0, 'Move X'],
+    ['“Remove” of an empty field', [], 0, 'Remove X'],
+  ])(
+    'goes to the text that was pasted into from %s, which the undo disables',
+    async (_, texts, at, name) => {
+      await showPlugin(texts)
+      await paste('X\nY', 0, at)
+      await expect.element(page.getByText(/texts? added/)).toBeVisible()
+      const button = page.getByRole('button', { name: new RegExp(`^${name}`) })
+      const before = button.element() as HTMLButtonElement
+      before.focus()
+      expect(document.activeElement).toBe(before)
+      await page.getByRole('button', { name: 'Undo' }).click()
+      expect(shown()).toEqual(texts.length > 0 ? texts : [''])
+      expect(before.isConnected && before.disabled).toBe(true)
+      await expect
+        .element(page.getByText(/texts? added/))
+        .not.toBeInTheDocument()
+      expect(document.activeElement).toBe(rows()[0])
+    },
+  )
 })
