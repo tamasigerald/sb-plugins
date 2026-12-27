@@ -223,21 +223,29 @@ test('an old request that ends first does not stop a newer answer', async () => 
   const ends: (() => void)[] = []
   const { get, asked } = start({
     centra: async (request) => {
+      const name = asked.centra.length === 1 ? 'Old' : 'New'
       await new Promise<void>((resolve) => ends.push(resolve))
-      return answerCentra(request)
+      const answer = await (await answerCentra(request)).text()
+      return new Response(answer.replaceAll('Example', name))
     },
   })
+  const path = '/v1/products?ids=101'
 
-  const old = get('/v1/products')
+  const old = get(path)
   await vi.waitFor(() => expect(ends).toHaveLength(1))
-  const fresh = get('/v1/products?fresh=true')
+  const fresh = get(`${path}&fresh=true`)
   await vi.waitFor(() => expect(ends).toHaveLength(2))
+  // Of the two that are under way, it shares the newer one.
+  const waiting = get(path)
+  await vi.advanceTimersByTimeAsync(1)
   ends[0]?.()
-  await old
+  expect(await (await old).text()).toContain('Old shirt')
   ends[1]?.()
-  await fresh
 
-  expect((await get('/v1/products')).status).toBe(200)
+  for (const answer of [fresh, waiting, get(path)]) {
+    expect(await (await answer).text()).toContain('New shirt')
+  }
+  expect(await (await get(path)).text()).toContain('New shirt')
   expect(asked.centra).toHaveLength(2)
 })
 

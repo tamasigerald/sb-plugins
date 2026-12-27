@@ -79,6 +79,74 @@ test('over the limit, a remembered answer still arrives, and fresh data does not
   expect(proxy.asked.centra).toHaveLength(MOST_REQUESTS)
 })
 
+describe('a space that is refused does not change what another one reads', () => {
+  const path = '/v1/products?ids=101'
+  const other = { token: 'second-preview-token' }
+
+  /**
+   * An answer is remembered, and another space asks for fresh data, which arrives
+   * after `answer()`. Then the first space asks for it too. Centra is busy, and
+   * the limit doesn't let it ask again 5 seconds later.
+   */
+  const startBoth = async () => {
+    let centra = answerCentra
+    const proxy = start({ centra: (request) => centra(request) })
+    await proxy.get(path, other)
+    for (let count = 1; count < MOST_REQUESTS; count++) {
+      await proxy.get('/v1/categories?fresh=true')
+    }
+
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    centra = async (request) => {
+      await held
+      const text = await (await answerCentra(request)).text()
+      return new Response(text.replaceAll('Example', 'New'))
+    }
+    const fresh = proxy.get(`${path}&fresh=true`, other)
+    const isAsked = (times: number) =>
+      vi.waitFor(() => expect(proxy.asked.centra).toHaveLength(times))
+    await isAsked(MOST_REQUESTS + 1)
+
+    centra = async () =>
+      new Response('', { status: 429, headers: { 'Retry-After': '5' } })
+    const refused = proxy.get(`${path}&fresh=true`)
+    await isAsked(MOST_REQUESTS + 2)
+
+    return { ...proxy, answer, fresh, refused }
+  }
+
+  test('when it is refused first', async () => {
+    const { get, asked, answer, fresh, refused } = await startBoth()
+
+    await vi.advanceTimersByTimeAsync(5 * SECOND)
+    expect(await codeOf(await refused)).toBe('too_many_requests')
+    // It shares the one that is still under way.
+    const waiting = get(path, other)
+    await vi.advanceTimersByTimeAsync(1)
+    answer()
+
+    expect(await (await fresh).text()).toContain('New shirt')
+    expect(await (await waiting).text()).toContain('New shirt')
+    expect(await (await get(path, other)).text()).toContain('New shirt')
+    expect(asked.centra).toHaveLength(MOST_REQUESTS + 2)
+  })
+
+  test('when it is refused last', async () => {
+    const { get, asked, answer, fresh, refused } = await startBoth()
+
+    answer()
+    expect(await (await fresh).text()).toContain('New shirt')
+    await vi.advanceTimersByTimeAsync(5 * SECOND)
+    expect(await codeOf(await refused)).toBe('too_many_requests')
+
+    expect(await (await get(path, other)).text()).toContain('New shirt')
+    expect(asked.centra).toHaveLength(MOST_REQUESTS + 2)
+  })
+})
+
 test('fresh data counts each time', async () => {
   const proxy = start()
 

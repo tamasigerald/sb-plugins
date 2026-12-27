@@ -33,8 +33,8 @@ type Read<Value> = {
   fresh?: boolean
   read: () => Promise<Value>
   /**
-   * Whether it failed only for who started the read. What was remembered then
-   * stays, and the others who wait for that read ask again.
+   * Whether it failed only for who started the read. For everyone else it is as
+   * if that read had never started, and those who wait for it ask again.
    */
   isOnlyTheirs?: (error: unknown) => boolean
 }
@@ -48,7 +48,13 @@ export const createCache = <Value extends number | object | null>(
   mostEntries: number,
 ) => {
   const memory = createMemory<Value>(mostEntries)
-  const reads = new Map<string, Promise<Value>>()
+  /** The reads under way, in the order in which they started. */
+  const reads = new Map<string, Promise<Value>[]>()
+  const readsOf = (key: string) => reads.get(key) ?? []
+  const setReads = (key: string, underWay: Promise<Value>[]) => {
+    if (underWay.length > 0) reads.set(key, underWay)
+    else reads.delete(key)
+  }
 
   return async ({
     key,
@@ -58,7 +64,7 @@ export const createCache = <Value extends number | object | null>(
     isOnlyTheirs = () => false,
   }: Read<Value>): Promise<Value> => {
     while (!fresh) {
-      const current = reads.get(key)
+      const current = readsOf(key).at(-1)
       if (!current) {
         const known = memory.get(key)
         if (known !== undefined) return known
@@ -73,18 +79,29 @@ export const createCache = <Value extends number | object | null>(
 
     const expires = Date.now() + seconds * 1000
     const current = read()
-    reads.set(key, current)
-    // Another request can ask for fresh data meanwhile, and its answer is newer.
-    const isLatest = () => reads.get(key) === current
+    setReads(key, [...readsOf(key), current])
+    /**
+     * Ends this read and those that started before it, whose answers are older.
+     * `false` when a later one already ended it.
+     */
+    const end = () => {
+      const place = readsOf(key).indexOf(current)
+      if (place === -1) return false
+      setReads(key, readsOf(key).slice(place + 1))
+      return true
+    }
     try {
       const value = await current
-      if (isLatest()) memory.set(key, value, expires)
+      if (end()) memory.set(key, value, expires)
       return value
     } catch (error) {
-      if (isLatest() && !isOnlyTheirs(error)) memory.delete(key)
+      if (isOnlyTheirs(error)) {
+        const others = readsOf(key).filter((other) => other !== current)
+        setReads(key, others)
+      } else if (end()) {
+        memory.delete(key)
+      }
       throw error
-    } finally {
-      if (isLatest()) reads.delete(key)
     }
   }
 }
