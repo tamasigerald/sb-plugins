@@ -45,6 +45,20 @@ export const readConnections = (env: Record<string, string | undefined>) => ({
 export const isSame = (one: unknown, other: unknown) =>
   JSON.stringify(one) === JSON.stringify(other)
 
+/**
+ * The ones that only one of them has or, when both have the same, the moved and
+ * the repeated ones. Two lists that differ always have one.
+ */
+export const differentIds = (some: number[], others: number[]) => {
+  const placesOf = (id: number, ids: number[]) =>
+    ids.flatMap((one, at) => (one === id ? [at] : []))
+  const all = [...new Set([...some, ...others])]
+  const inOne = all.filter((id) => some.includes(id) !== others.includes(id))
+  return inOne.length > 0
+    ? inOne
+    : all.filter((id) => !isSame(placesOf(id, some), placesOf(id, others)))
+}
+
 /** An ID that Centra can have and the store doesn't. */
 export const NOT_IN_CENTRA = 999_999_999
 

@@ -15,6 +15,7 @@ import { createRequest as createStorefrontRequest } from '../../../packages/sb-c
 import {
   CheckError,
   type Connection,
+  differentIds,
   forEach,
   isSame,
   mix,
@@ -91,20 +92,6 @@ const fieldsOf = (type: Type, ids: number[]) => {
     'another type': { ...mixed, type: TYPES.find((one) => one !== type) },
     'a newer format': { ...mixed, format: 2 },
   }
-}
-
-/**
- * The ones that only one of them has or, when both have the same, the moved and
- * the repeated ones. Two lists that differ always have one.
- */
-const differentIds = (some: number[], others: number[]) => {
-  const placesOf = (id: number, ids: number[]) =>
-    ids.flatMap((one, at) => (one === id ? [at] : []))
-  const all = [...new Set([...some, ...others])]
-  const inOne = all.filter((id) => some.includes(id) !== others.includes(id))
-  return inOne.length > 0
-    ? inOne
-    : all.filter((id) => !isSame(placesOf(id, some), placesOf(id, others)))
 }
 
 /**
