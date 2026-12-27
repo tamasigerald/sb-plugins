@@ -12,7 +12,10 @@ const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
   const modal = `<div class="place modal" data-plugin="${id}" data-place="modal"${open}></div>`
   return `
       <section class="plugin" aria-labelledby="${id}">
-        <h2 id="${id}">${id}</h2>
+        <div class="name">
+          <h2 id="${id}">${id}</h2>
+          <a href="${REPOSITORY}/tree/main/plugins/${id}#readme" aria-label="README of ${id}">README</a>
+        </div>
         <p>${does}</p>
         <div
           class="place field"
@@ -21,7 +24,6 @@ const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
           style="--height: ${height}; --touch-height: ${touchHeight ?? height}"
         ></div>
         ${hasModal ? modal : ''}
-        <a href="${REPOSITORY}/tree/main/plugins/${id}#readme" aria-label="README of ${id}">README</a>
       </section>`
 }
 
