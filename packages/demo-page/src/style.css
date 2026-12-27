@@ -128,6 +128,20 @@ a:active {
   box-shadow: 0 -1px var(--sb-grey-200);
 }
 
+.end {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 8px 24px;
+  border-top: 1px solid var(--sb-grey-200);
+  color: var(--sb-grey-700);
+}
+
+.end a {
+  padding-block: 12px;
+  color: inherit;
+}
+
 .plugin {
   --width: min(100cqi, 398px);
   container-type: inline-size;

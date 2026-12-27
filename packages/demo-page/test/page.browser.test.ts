@@ -234,6 +234,25 @@ test('the page asks no other site for anything, and keeps nothing', async () => 
   expect(kept).toEqual([0, 0, '', 0, 0])
 })
 
+test.each([390, 1280])(
+  'the page ends with its copyright and what happens with the data of its visits, at %i px',
+  async (width) => {
+    const { page, settled } = await openPage({ width })
+    await settled()
+    const footer = page.getByRole('contentinfo')
+    expect(await footer.innerText()).toMatch(/^© 2026 Gerald Tamasi\s+Privacy$/)
+    expect(await footer.getByRole('link').getAttribute('href')).toBe(
+      'https://tamasigerald.com/privacy',
+    )
+    const below = await footer.evaluate(
+      (one) =>
+        document.documentElement.scrollHeight -
+        (one.getBoundingClientRect().bottom + scrollY),
+    )
+    expect(below).toBeCloseTo(0, 0)
+  },
+)
+
 test('a visit is counted once, by the page and not by its plugins', async () => {
   const askedBy: string[] = []
   const { settled } = await openPage({
@@ -283,6 +302,8 @@ test.each([320, 390, 1041, 1280])(
       'Editors pick products, categories, brands or collections from Centra, and put them in order.',
       'Editors link an image to the products that appear in it, as a list or as points on the image.',
       'Editors write a list of short texts, such as the selling points of a product, and put it in order.',
+      '© 2026 Gerald Tamasi',
+      'Privacy',
     ]
     for (const text of texts) {
       const one = page.getByText(text, { exact: true }).last()
@@ -354,6 +375,6 @@ test('each link is high enough for a finger', async () => {
       return isPressed(top + 1) && isPressed(bottom - 1) ? bottom - top : 0
     }),
   )
-  expect(heights).toHaveLength(2 + PLUGINS.length)
+  expect(heights).toHaveLength(3 + PLUGINS.length)
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
 })
