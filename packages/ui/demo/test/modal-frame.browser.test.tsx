@@ -30,8 +30,10 @@ const inPage = (x: number, y: number) => {
 describe.each([
   { phone: 'a phone of 320 px', width: 270, height: 466 },
   { phone: 'a phone of 402 px', width: 352, height: 612 },
-  { phone: 'a phone on its side', width: 700, height: 238 },
+  { phone: 'a phone on its side', width: 700, height: 240 },
+  { phone: 'a phone on its side with toolbars', width: 700, height: 239 },
 ])('the modal on $phone', ({ width, height }) => {
+  const hasVersion = height >= 240
   const close = vi.fn()
   const setTouch = (enabled: boolean) =>
     cdp().send('Emulation.setTouchEmulationEnabled', {
@@ -56,7 +58,12 @@ describe.each([
         title="The order of the products of every bundle in the shop"
         mark={<QaMark />}
         onClose={close}
-        footer={<VersionLine version="0.1.0" />}
+        footer={
+          <VersionLine
+            version="0.1.0"
+            newVersion={{ version: '0.2.0', link: '#', mayNeedChanges: true }}
+          />
+        }
       >
         <p>Inside</p>
       </ModalFrame>,
@@ -64,10 +71,14 @@ describe.each([
   })
   afterEach(() => setTouch(false))
 
-  it('has its title, the QA mark, "Done" and the version in view', () => {
+  it(`has its title, the QA mark and "Done" in view, ${hasVersion ? 'with' : 'without'} the version`, () => {
     const mark = page.getByText('QA', { exact: true }).element()
-    const version = page.getByText('v0.1.0').element()
-    for (const part of [title(), mark, done(), version]) {
+    const version = document.querySelector('[data-slot=version-line]')
+    const link = page.getByRole('link', { name: /^New version/ })
+    expect(version?.checkVisibility()).toBe(hasVersion)
+    expect(link.elements()).toHaveLength(hasVersion ? 1 : 0)
+    const lines = hasVersion && version ? [version] : []
+    for (const part of [title(), mark, done(), ...lines]) {
       const { top, bottom, left, right } = boxOf(part)
       expect(top).toBeGreaterThanOrEqual(0)
       expect(left).toBeGreaterThanOrEqual(0)
@@ -75,7 +86,7 @@ describe.each([
       expect(bottom).toBeLessThanOrEqual(height)
     }
     // Only the title is cut, and nothing is over another.
-    for (const part of [mark, done(), version]) {
+    for (const part of [mark, done(), ...lines]) {
       expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth)
     }
     expect(boxOf(title()).width).toBeGreaterThan(100)

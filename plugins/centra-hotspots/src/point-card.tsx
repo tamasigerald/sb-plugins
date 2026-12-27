@@ -10,6 +10,7 @@ import {
 } from 'ui/components/sortable-list'
 import { PlusIcon, Trash2Icon, XIcon } from 'ui/lib/icons'
 import { countText } from 'ui/lib/item-types'
+import { cn } from 'ui/lib/utils'
 import { nameOfRow, type ProductRow, placedText } from './look-rows'
 import { ProductLine } from './product-line'
 
@@ -23,6 +24,8 @@ type Props = {
   products: number[]
   isLoading: boolean
   hasPrice: boolean
+  /** Over the lower part of the image, where the notices are too. */
+  isSheet: boolean
   /** Why no other product can be added to the look. */
   fullText?: string
   /** Where a product can also be dropped: the image. */
@@ -43,6 +46,7 @@ export function PointCard({
   products,
   isLoading,
   hasPrice,
+  isSheet,
   fullText,
   outside,
   onAdd,
@@ -133,7 +137,13 @@ export function PointCard({
       </div>
       <div
         ref={scroller}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+          // Nor does the focus stop under a notice, with all of its row, which is
+          // higher than its box. Where there is little height, it stays in view.
+          isSheet &&
+            'scroll-pb-[min(--spacing(16),100%-(--spacing(16)))] [&_[data-choice]]:scroll-mb-10',
+        )}
       >
         {here.length > 0 && (
           <SortableList
@@ -225,7 +235,9 @@ export function PointCard({
               to it.
             </p>
           )}
-          <div className="p-3">
+          {/* A notice covers the end of a sheet, so the button can be scrolled over
+              it. The room is always there, so that nothing moves. */}
+          <div className={cn('p-3', isSheet && 'pb-18 pointer-coarse:pb-16')}>
             <Button
               variant="outline"
               className="w-full"

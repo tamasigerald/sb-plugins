@@ -139,6 +139,15 @@ describe('a phone on its side', () => {
   )
 })
 
+it.each([
+  [239, false],
+  [240, true],
+])('in a modal %i px high, shows the version: %s', async (height, isShown) => {
+  await open([700, height])
+  await loaded()
+  expect(get('[data-slot=version-line]').checkVisibility()).toBe(isShown)
+})
+
 describe.each<[string, Size]>([
   ['tall', [352, 612]],
   ['low', [352, 400]],

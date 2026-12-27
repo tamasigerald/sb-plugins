@@ -989,6 +989,26 @@ describe('the sizes', () => {
   })
 
   it.each([
+    [239, false],
+    [240, true],
+  ])('in %i px of height, shows the version: %s', async (height, isShown) => {
+    await openReady([700, height], LOOK)
+    expect(get('[data-slot=version-line]').checkVisibility()).toBe(isShown)
+  })
+
+  it('has all of "Add products" in view on a phone on its side', async () => {
+    await setTouch(true)
+    // With the toolbars of Safari.
+    await openReady([700, 191], LOOK)
+    const add = page.getByRole('button', { name: 'Add products' }).element()
+    const { top, bottom } = boxOf(add)
+    expect(top).toBeGreaterThanOrEqual(boxOf(get('[role=tablist]')).bottom)
+    expect(bottom).toBeLessThanOrEqual(191)
+    const { x } = middleOf(add)
+    expect(add.contains(document.elementFromPoint(x, bottom - 1))).toBe(true)
+  })
+
+  it.each([
     ['of the list', WIDE, false],
     ['on a phone', PHONE, false],
     ['of the image', PHONE, true],
@@ -1037,6 +1057,30 @@ describe('the switch of the view on a phone', () => {
       })),
     )
 
+  const control = () => get('[aria-label="The store shows"]')
+  const isNeverMoved = async (title: string) => {
+    const boxes = () => [control(), stage()].map((one) => boxOf(one).toJSON())
+    const before = boxes()
+    for (const [name, heading] of [
+      ['List', 'Shown as a list'],
+      ['Points', title],
+    ] as const) {
+      await page.getByRole('button', { name, exact: true }).click()
+      await expect
+        .element(page.getByRole('heading', { name: heading, exact: true }))
+        .toBeVisible()
+      expect(boxes()).toEqual(before)
+    }
+  }
+  /** Of the words, and not of the room that they have. */
+  const wordsOf = (element: Element) => {
+    const words = document.createRange()
+    words.selectNodeContents(element)
+    return words.getBoundingClientRect()
+  }
+  const titleOf = (count: number) =>
+    ({ 0: 'No points yet', 1: '1 point' })[count] ?? `${count} points`
+
   it.each([
     ['the mouse', 1],
     ['the mouse', 2],
@@ -1047,21 +1091,227 @@ describe('the switch of the view on a phone', () => {
     await setTouch(tool === 'a finger')
     await openReady(USUAL_PHONE, manyOf(count))
     await showImage()
-    const boxes = () =>
-      [get('[aria-label="The store shows"]'), stage()].map((one) =>
-        boxOf(one).toJSON(),
+    await isNeverMoved(titleOf(count))
+  })
+
+  /** Of the invented products, without the lamp, which is in the points. */
+  const UNPLACED = [
+    ...[4100, 4101, 4102, 4103, 4104, 4105, 4106, 4107],
+    ...[4200, 4201, 4202, 4203],
+  ]
+  it.each(
+    ['a finger', 'the mouse'].flatMap((tool) =>
+      [270, 300, 319, 325].flatMap((width) =>
+        [0, 1, 12].map((count) => [tool, width, count] as const),
+      ),
+    ),
+  )(
+    'moves nothing with %s in %i px, with %i points and 12 unplaced products',
+    async (tool, width, count) => {
+      await setTouch(tool === 'a finger')
+      await openReady([width, 612], {
+        ...manyOf(count),
+        products: [...UNPLACED, ...(count ? [LAMP] : [])].map((id) => ({ id })),
+      })
+      await showImage()
+      await isNeverMoved(titleOf(count))
+      const text = page.getByText(
+        '12 unplaced. Press the image to add a point.',
       )
-    const before = boxes()
-    for (const [name, title] of [
-      ['List', 'Shown as a list'],
-      ['Points', count === 1 ? '1 point' : `${count} points`],
-    ] as const) {
-      await page.getByRole('button', { name, exact: true }).click()
-      await expect
-        .element(page.getByRole('heading', { name: title, exact: true }))
-        .toBeVisible()
-      expect(boxes()).toEqual(before)
+      const line = boxOf(text.element())
+      const header = control().parentElement as HTMLElement
+      if (width < 320) {
+        expect(line.height).toBe(16)
+        expect(line.width).toBe(width - 32)
+        expect(line.top).toBeGreaterThanOrEqual(boxOf(control()).bottom)
+        expect(boxOf(header).height).toBe(85)
+        const words = wordsOf(
+          page.getByRole('heading', { name: titleOf(count) }).element(),
+        )
+        const middle = words.y + words.height / 2
+        expect(Math.abs(middle - middleOf(control()).y)).toBeLessThan(1)
+      } else {
+        expect(line.right).toBeLessThanOrEqual(boxOf(control()).left)
+      }
+    },
+  )
+
+  it('keeps the text next to the title in 270 px, also without the switch', async () => {
+    await openReady([270, 612], manyOf(2), { options: { view: 'points' } })
+    await showImage()
+    const title = page.getByRole('heading', { name: '2 points' }).element()
+    const text = page.getByText(/Press the image to add a point/).element()
+    // The words are 19 px high, in a line of 24.
+    expect(boxOf(text).top - wordsOf(title).bottom).toBeLessThan(8)
+  })
+})
+
+describe('a notice over the sheet of a point', () => {
+  /** Enough products to scroll, two of them in the point. */
+  const MANY: Look = {
+    ...lookOf([{ x: 50, y: 50, products: [LAMP, VASE] }]),
+    products: [CHAIR, TABLE, LAMP, VASE, 4108, 4109, 4110, 4111].map((id) => ({
+      id,
+    })),
+  }
+  const sheet = () => get('[data-slot=point-card] .overflow-y-auto')
+  const notice = () => get('[data-sonner-toast]')
+  const add = () =>
+    page.getByRole('button', { name: 'Add from Centra' }).element()
+  const openPoint = async (size: Size, look = MANY) => {
+    await openReady(size, look)
+    if (size[0] < 768) await showImage()
+    point(1).click()
+    await vi.waitFor(() => expect(card()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+  }
+  const takeOut = () => get('[data-slot=point-card] [aria-label^="Take "]')
+  const noticeIsThere = async () => {
+    await vi.waitFor(() => expect(notice()).toBeVisible())
+    await expect.poll(isStill).toBe(true)
+  }
+
+  it.each<[string, Size]>([
+    ['a finger', SMALL],
+    ['a finger', [270, 612]],
+    ['a finger', USUAL_PHONE],
+    ['a finger', PHONE],
+    ['the mouse', [270, 612]],
+    ['the mouse', PHONE],
+    ['the mouse', TABLET],
+  ])('leaves "Add from Centra" to %s, in %j', async (tool, size) => {
+    const isTouch = tool === 'a finger'
+    await setTouch(isTouch)
+    await openPoint(size)
+    takeOut().click()
+    await noticeIsThere()
+    sheet().scrollTop = sheet().scrollHeight
+    const box = boxOf(add())
+    expect(box.top).toBeGreaterThanOrEqual(boxOf(sheet()).top)
+    expect(box.bottom).toBeLessThanOrEqual(boxOf(notice()).top)
+    expect(boxOf(sheet()).bottom - box.bottom).toBeCloseTo(isTouch ? 64 : 72, 0)
+    // Its lowest part is what a notice covers first.
+    const place = { x: middleOf(add()).x, y: box.bottom - 2 }
+    if (isTouch) {
+      await finger.down(place)
+      await finger.up()
+    } else await press(place)
+    await vi.waitFor(() =>
+      expect(get('main h1').textContent).toBe('Add to point 1'),
+    )
+  })
+
+  /** Takes three products out of a point that has four. */
+  const takeOutThree = async (size: Size) => {
+    const products = [LAMP, VASE, CHAIR, TABLE]
+    await openPoint(size, {
+      ...MANY,
+      points: [{ x: 50, y: 50, products }],
+    })
+    for (const left of [3, 2, 1]) {
+      takeOut().click()
+      await vi.waitFor(() =>
+        expect(lastPoints()?.[0]?.products).toHaveLength(left),
+      )
     }
+    await vi.waitFor(() => expect(all('[data-sonner-toast]')).toHaveLength(3))
+    await noticeIsThere()
+  }
+  const seenNotices = () =>
+    all('[data-sonner-toast]').filter((one) =>
+      one.checkVisibility({ visibilityProperty: true }),
+    )
+
+  it.each<[string, Size]>([
+    ['a finger', [270, 612]],
+    ['a finger', USUAL_PHONE],
+    ['a finger', PHONE],
+    ['the mouse', TABLET],
+    ['the mouse', [959, 700]],
+  ])(
+    'leaves "Add from Centra" to %s after three products are taken out, in %j',
+    async (tool, size) => {
+      await setTouch(tool === 'a finger')
+      await takeOutThree(size)
+      expect(seenNotices()).toEqual([notice()])
+      sheet().scrollTop = sheet().scrollHeight
+      const { bottom } = boxOf(add())
+      expect(bottom).toBeLessThanOrEqual(boxOf(notice()).top)
+      const { x } = middleOf(add())
+      const onTop = document.elementFromPoint(x, bottom - 2)
+      expect(add().contains(onTop)).toBe(true)
+    },
+  )
+
+  it('gives back the "Undo" of an older notice when the newest goes away', async () => {
+    await takeOutThree(PHONE)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await vi.waitFor(() => expect(all('[data-sonner-toast]')).toHaveLength(2))
+    expect(seenNotices()).toEqual([notice()])
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await vi.waitFor(() => expect(lastPoints()?.[0]?.products).toHaveLength(3))
+  })
+
+  it('keeps all the notices where the card is next to its point', async () => {
+    await takeOutThree([960, 700])
+    expect(seenNotices()).toHaveLength(3)
+  })
+
+  it('moves nothing when it goes away', async () => {
+    await setTouch(true)
+    await openPoint(PHONE)
+    takeOut().click()
+    await noticeIsThere()
+    sheet().scrollTop = sheet().scrollHeight
+    const before = boxOf(add()).toJSON()
+    toast.dismiss()
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-sonner-toast]')).toBeNull(),
+    )
+    expect(boxOf(add()).toJSON()).toEqual(before)
+  })
+
+  it.each<[Size]>([[[270, 612]], [USUAL_PHONE], [PHONE], [TABLET]])(
+    'never covers what has the focus of the keyboard, in %j',
+    async (size) => {
+      await openPoint(size)
+      takeOut().focus()
+      await userEvent.keyboard('{Enter}')
+      await noticeIsThere()
+      const seen: string[] = []
+      while (document.activeElement !== add()) {
+        await userEvent.tab()
+        const now = document.activeElement as HTMLElement
+        expect(card().contains(now)).toBe(true)
+        const { bottom } = boxOf(now.closest('label') ?? now)
+        seen.push(now.ariaLabel ?? now.dataset.choice ?? 'the button')
+        expect(bottom, seen.at(-1)).toBeLessThanOrEqual(boxOf(notice()).top)
+      }
+      expect(seen.length).toBeGreaterThan(7)
+    },
+  )
+
+  it.each<[Size]>([[SMALL], [[270, 300]], [FLAT], [[700, 240]], [[700, 191]]])(
+    'keeps in view what has the focus of the keyboard, in %j',
+    async (size) => {
+      await openPoint(size)
+      takeOut().focus()
+      while (document.activeElement !== add()) {
+        await userEvent.tab()
+        const now = document.activeElement as HTMLElement
+        const view = boxOf(sheet())
+        const name = now.ariaLabel ?? now.dataset.choice ?? 'the button'
+        const middle = middleOf(now).y
+        expect(middle, name).toBeGreaterThanOrEqual(view.top)
+        expect(middle, name).toBeLessThanOrEqual(view.bottom)
+      }
+    },
+  )
+
+  it('leaves a card next to its point as it is', async () => {
+    await openPoint(WIDE)
+    sheet().scrollTop = sheet().scrollHeight
+    expect(boxOf(sheet()).bottom - boxOf(add()).bottom).toBe(12)
   })
 })
 
@@ -1103,9 +1353,11 @@ describe('a product that is ticked in a new point on a phone', () => {
   ])('with a finger is seen, %s', async (_, id) => {
     await openNew()
     const row = choice(id).closest('label') as HTMLElement
-    row.scrollIntoView({ block: 'nearest' })
-    if (id === LAMP) expect(sheet().scrollTop).toBe(0)
-    else expect(sheet().scrollTop).toBeGreaterThan(100)
+    if (id !== LAMP) {
+      row.scrollIntoView({ block: 'nearest' })
+      expect(sheet().scrollTop).toBeGreaterThan(100)
+    }
+    isSeen(row)
     const place = middleOf(row)
     await finger.down(place)
     await finger.up()
@@ -1121,7 +1373,8 @@ describe('a product that is ticked in a new point on a phone', () => {
     'with the key "%s" has the next one in view',
     async (key) => {
       await openNew()
-      choice(LAMP).focus()
+      // The focus alone would already scroll it over where a notice goes.
+      choice(LAMP).focus({ preventScroll: true })
       expect(sheet().scrollTop).toBe(0)
       await userEvent.keyboard(key)
       await isAdded(LAMP)

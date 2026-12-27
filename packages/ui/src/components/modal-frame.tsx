@@ -7,7 +7,7 @@ type Props = Omit<React.ComponentProps<'main'>, 'title' | 'ref'> & {
   title: string
   /** Next to the title, such as `QaMark`. */
   mark?: React.ReactNode
-  /** The last line: a `VersionLine`. */
+  /** The last line: a `VersionLine`. A modal lower than 240 px doesn't show it. */
   footer: React.ReactNode
   /** "Done" and Escape. */
   onClose: () => void
@@ -77,7 +77,7 @@ function ModalFrame({
         </Button>
       </header>
       <div className="flex min-h-0 flex-1">{children}</div>
-      <footer className="shrink-0 border-t px-4">{footer}</footer>
+      <footer className="low:hidden shrink-0 border-t px-4">{footer}</footer>
     </main>
   )
 }
