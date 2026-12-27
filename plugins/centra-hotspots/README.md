@@ -13,18 +13,20 @@ It reads the store's catalogue through [`sb-centra-proxy`](../../packages/sb-cen
 ## Install it
 
 1. Deploy the proxy to Vercel with [its button](../../starters/proxy-vercel/README.md#deploy-it), and give it the ID of your Storyblok space. To run it somewhere else, see [its README](../../packages/sb-centra-proxy/README.md). To try the plugin first, skip this step.
-2. Download `index.js` and `field-plugin.config.json` from the latest `centra-hotspots` [release](https://github.com/tamasigerald/sb-plugins/releases) into an empty folder.
+2. Download `index.js` and `field-plugin.config.json` from the latest `centra-hotspots` [release](https://github.com/tamasigerald/sb-plugins/releases?q=centra-hotspots) into an empty folder.
 3. Choose your own name for the plugin, such as `acme-hotspots`. [A name is unique across every Storyblok account](https://www.storyblok.com/docs/plugins/field-plugins), so `centra-hotspots` works for one account only.
-4. In that folder, deploy it. The command asks for a [personal access token](https://app.storyblok.com/#/me/account?tab=token):
+4. In that folder, deploy it:
 
    ```shell
    npx @storyblok/field-plugin-cli@latest deploy --name acme-hotspots --output index.js
    ```
 
+   The command asks for a [personal access token](https://app.storyblok.com/#/me/account?tab=token). When you create it, choose **Full user permission**, because [none of Storyblok's scopes](https://www.storyblok.com/docs/concepts/access-tokens#personal-access-token) is for field plugins. It opens every space that you own, so give it an expiration date.
+
    When it asks where to deploy the plugin, choose **My Plugins**. The next step is only for that place: with **Partner Portal** or **Organization**, follow [Storyblok's steps for them](https://www.storyblok.com/docs/plugins/field-plugins), which end in an install link for each space.
 
 5. In Storyblok, open **My account → My plugins** and select the plugin. In **Settings & Details → Assigned Spaces**, choose your spaces. Then press **Save**, which stores them, and **Publish**, which [applies the change to those spaces](https://www.storyblok.com/docs/plugins/field-plugins).
-6. Use the plugin as the type of a field in a block's schema, and write the proxy's URL in its option `proxyUrl`, or `demo` to try the plugin without a proxy.
+6. In a block's schema, add a field, choose **Plugin** as its type and then your plugin in **Custom Type**. Write the proxy's URL in the option `proxyUrl`, or `demo` to try the plugin without a proxy.
 
 ## Options
 
@@ -33,7 +35,7 @@ They are written in the field's settings, in the block's schema. The field says 
 | Option | Value | Without it |
 |---|---|---|
 | `proxyUrl` | URL of the proxy, with `https://` and without `/v1` or `/qa` at the end. `http://localhost` is accepted too, but [Chrome blocks it inside Storyblok](../../packages/sb-centra-proxy/README.md#development). `demo` shows an invented look, and needs no proxy | The field explains how to set it |
-| `environment` | `production` or `qa` | `production` |
+| `environment` | `production`, the store in the proxy's `CENTRA_ENDPOINT`, or `qa`, the one in its `QA_CENTRA_ENDPOINT` | `production` |
 | `view` | `list` or `points`, for a store that only shows one of them. A look that is already saved [keeps its view](#in-react) until an editor changes something in it | The editor chooses. A new look starts as a list |
 | `show` | Data to add to each product: `brand`, `collection`, `category` or up to 20 names of custom attributes, separated by commas | Picture, name, variant and product number |
 | `save` | Data to save next to each ID: one or more of `uri`, `name` and `productNumber`, separated by commas | Only the ID |

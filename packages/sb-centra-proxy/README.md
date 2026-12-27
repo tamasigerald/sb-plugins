@@ -36,7 +36,7 @@ They are environment variables. `createProxy({ env })` takes them from another o
 | `CENTRA_ENDPOINT` | URL of the Centra API, with `https://` | Required |
 | `CENTRA_TOKEN` | Server token of that API. For the Storefront API, one in [no-session mode](https://centra.dev/storefront-api/session/authorization#no-session-mode). For the Checkout API, its shared secret | Required |
 | `STORYBLOK_SPACE_IDS` | The spaces whose editors may use the proxy, separated by commas | Required |
-| `CENTRA_MARKETS` | The IDs of the markets whose products editors may see, separated by commas | All of them |
+| `CENTRA_MARKETS` | The IDs of the markets whose products editors may see, separated by commas. Centra shows them in its list of markets | All of them |
 | `CENTRA_LANGUAGE` | Code of the language of the names, such as `sv` | Centra's default |
 | `QA_CENTRA_ENDPOINT`, `QA_CENTRA_TOKEN` | The same two values, for Centra's QA. The other variables are shared | `/qa/v1` answers `qa_not_set_up` |
 
