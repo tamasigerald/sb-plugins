@@ -332,6 +332,30 @@ test('the main action opens the installation on GitHub', async () => {
   expect(await link.getAttribute('href')).toBe(`${REPOSITORY}#install`)
 })
 
+test.each(['light', 'dark'] as const)(
+  'the main action has a border of 3:1, in %s',
+  async (colorScheme) => {
+    const { page } = await openPage({ colorScheme })
+    const [border = 0, behind = 0] = await page
+      .getByRole('link', { name: 'Install from GitHub' })
+      .evaluate((link) => {
+        const { borderTopColor, backgroundColor } = getComputedStyle(link)
+        // WCAG's relative luminance.
+        return [borderTopColor, backgroundColor].map((colour) => {
+          const [r = 0, g = 0, b = 0] = (colour.match(/[\d.]+/g) ?? [])
+            .map((one) => Number(one) / 255)
+            .map((one) =>
+              one <= 0.04045 ? one / 12.92 : ((one + 0.055) / 1.055) ** 2.4,
+            )
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        })
+      })
+    const contrast =
+      (Math.max(border, behind) + 0.05) / (Math.min(border, behind) + 0.05)
+    expect(contrast).toBeGreaterThanOrEqual(3)
+  },
+)
+
 test('who made the page takes one line at 1280 px, so the modal keeps its height', async () => {
   const { page, settled } = await openPage()
   await settled()

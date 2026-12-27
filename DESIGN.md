@@ -134,7 +134,7 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Title | 40 px, or 28 px in one column, with a weight of 500 |
 | Name of a plugin | 16 px, with a weight of 500 |
 | Text under it | 16 px |
-| "Install from GitHub" | 44 px high, with a border and its text at 16 px, with a weight of 500. It isn't filled, because the primary button is the "Done" of the plugin |
+| "Install from GitHub" | 44 px high, with its text at 16 px and a weight of 500. Its border is `#8f93a2` in both themes, which has 3:1, because the usual one is too light for the main action. It isn't filled, because the primary button is the "Done" of the plugin |
 | Who made it, with a link, and that the project is independent | 14 px, in the secondary colour. One line in a window of 1280 px, and as many as it needs where it is narrower |
 | Footer | 14 px, in the secondary colour, with a border over it. The link is 45 px high |
 

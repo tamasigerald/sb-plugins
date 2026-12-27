@@ -66,3 +66,7 @@ A centred hero, gradients, cards with three icons, badges, customer logos, claim
 ## Accessibility target
 
 WCAG 2.2 AA, with the exception for the border of a form field in `DESIGN.md`.
+
+## Corrections
+
+- **Top of the page, 2026-12-27:** "Yes, darker border", for the button "Install from GitHub" in light.
