@@ -6,7 +6,19 @@ An independent project, not affiliated with or endorsed by Storyblok or Centra.
 
 **[Try the plugins in your browser](https://sb-plugins.tamasigerald.com)**, with invented products and without an account.
 
-**Status: the four plugins and the proxy can be installed.** The plugins are files to add to your Storyblok account: see how to install [`string-list`](plugins/string-list/README.md#install-it), [`centra-bundles`](plugins/centra-bundles/README.md#install-it), [`centra-picker`](plugins/centra-picker/README.md#install-it) and [`centra-hotspots`](plugins/centra-hotspots/README.md#install-it). The proxy has [a button that deploys it to Vercel](starters/proxy-vercel/README.md).
+## Install
+
+A plugin is a file that you add to your own Storyblok account. The three that read products from Centra also need the proxy, which keeps your Centra token on a server. You can try them first without it, with invented products.
+
+| To install | Follow | Needs the proxy |
+|---|---|---|
+| `centra-bundles` | [Its steps](plugins/centra-bundles/README.md#install-it) | Yes |
+| `centra-picker` | [Its steps](plugins/centra-picker/README.md#install-it) | Yes |
+| `centra-hotspots` | [Its steps](plugins/centra-hotspots/README.md#install-it) | Yes |
+| `string-list` | [Its steps](plugins/string-list/README.md#install-it) | No |
+| The proxy | [The button that deploys it to Vercel](starters/proxy-vercel/README.md#deploy-it) | |
+
+One proxy is enough for all the plugins of a store.
 
 ## What it contains
 
