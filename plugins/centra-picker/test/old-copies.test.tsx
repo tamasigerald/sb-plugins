@@ -487,13 +487,27 @@ describe('what changes while the copies are updated', () => {
     const { user, saved, go } = await press(101, 102)
     await user.click(button(/^Remove Example trousers/))
     expect(saved).toEqual([saveOf('product', A)])
+    // It still works, and the removal has written the copies that were known.
+    expect(header()).toHaveAccessibleName(/Open to change them or add more$/)
+    expect(button('Updating…')).toBeVisible()
     go()
     await says(`1 product ${UPDATED}`)
+    expect(updateButton()).toBeNull()
     expect(saved).toEqual([
       saveOf('product', A),
       saveOf('product', { id: 101, uri: 'newest' }),
     ])
     expect(rows()).toHaveLength(1)
+  })
+
+  it('says nothing more when nothing is picked any more', async () => {
+    const { user, saved, go } = await press(101)
+    await user.click(button(/^Remove Example shirt/))
+    await says(/^Pick the first/)
+    expect(updateButton()).toBeNull()
+    go()
+    await wait(600)
+    expect(saved).toEqual([saveOf('product')])
   })
 
   it('stays picked, and where it was moved', async () => {

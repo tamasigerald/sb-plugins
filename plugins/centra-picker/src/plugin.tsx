@@ -157,7 +157,10 @@ export function Plugin({ data, actions }: Props) {
         typeProblem={catalogue.typeProblem}
         limit={limit}
         copiesText={copies.text}
-        onUpdate={copies.areOld ? update : undefined}
+        // While it works it stays, also when a change has just written the copies.
+        onUpdate={
+          copies.areOld || (isUpdating && count > 0) ? update : undefined
+        }
         isUpdating={isUpdating}
         hasPrice={options.priceList !== undefined}
         isLoading={catalogue.isLoading}
