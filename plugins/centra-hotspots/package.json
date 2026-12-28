@@ -1,6 +1,6 @@
 {
   "name": "centra-hotspots",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Storyblok field plugin where editors link an image to the Centra products that appear in it, as a list or as points on the image",
   "license": "MIT",

@@ -2,7 +2,7 @@
   "packages/sb-centra-client": "0.1.0",
   "packages/sb-centra-proxy": "0.1.0",
   "plugins/centra-bundles": "0.1.0",
-  "plugins/centra-hotspots": "0.1.0",
+  "plugins/centra-hotspots": "0.1.1",
   "plugins/centra-picker": "0.1.0",
   "plugins/string-list": "0.1.0"
 }
