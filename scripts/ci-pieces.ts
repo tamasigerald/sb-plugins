@@ -6,7 +6,7 @@ import { findPieces } from './piece-path.ts'
 
 // Not the README of a piece, because its tests read it.
 const DOCUMENTATION =
-  /^(docs\/.+|(AGENTS|CLAUDE|DESIGN|GLOSSARY|README|SECURITY)\.md)$/
+  /^(docs\/.+|(AGENTS|CLAUDE|CONTRIBUTING|DESIGN|GLOSSARY|README|SECURITY)\.md)$/
 
 const [base] = process.argv.slice(2)
 

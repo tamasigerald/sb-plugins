@@ -50,7 +50,7 @@ A script in a piece's `package.json` reads it with `node --env-file=../../.env <
 
 ## Publishing a plugin to Storyblok
 
-`bun run deploy <plugin>` is the only way to publish a plugin of `plugins/` to the maintainer's account, and "Try a plugin in a space" in `README.md` has its options. Run it only when the user asks for it, because it changes a real Storyblok account.
+`bun run deploy <plugin>` is the only way to publish a plugin of `plugins/` to the maintainer's account, and "Try a plugin in a space" in `CONTRIBUTING.md` has its options. Run it only when the user asks for it, because it changes a real Storyblok account.
 
 Its settings are in `.env.storyblok`, at the root of the main checkout, and `.env.storyblok.example` has their names. The command finds that file from every worktree, so don't link or copy it. Its token opens the whole Storyblok account: like `.env`, the file is loaded and never opened, printed or copied, and only this command loads it.
 
@@ -58,7 +58,7 @@ Its settings are in `.env.storyblok`, at the root of the main checkout, and `.en
 
 Name a branch `<type>/<issue>-<words>`, such as `feat/9-bundles-field`: a commit type, the number of the issue when there is one, and lowercase words with hyphens. A hook checks it on the first push.
 
-Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org), and release-please reads them to choose each version. A commit releases only the pieces whose folders it changes: see "Versions and releases" in `README.md` before you make a breaking change or change something that several pieces share.
+Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org), and release-please reads them to choose each version. A commit releases only the pieces whose folders it changes: see "Versions and releases" in `CONTRIBUTING.md` before you make a breaking change or change something that several pieces share.
 
 ## Tests
 

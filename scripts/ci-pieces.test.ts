@@ -64,7 +64,8 @@ test('tests every piece when there is nothing to compare with', () => {
 })
 
 test('tests no piece when only documentation changes', () => {
-  for (const file of ['AGENTS.md', 'README.md', 'docs/adr/1.md']) write(file)
+  const files = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md', 'docs/adr/1.md']
+  for (const file of files) write(file)
   commit()
   expect(run('bun', SCRIPT, 'HEAD^1').output).toBe(NO_PIECE)
 })
