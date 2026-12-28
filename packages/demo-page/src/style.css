@@ -363,8 +363,6 @@ a:active {
   margin: 0;
   padding: var(--space-3);
   overflow-y: auto;
-  /* Its scroll stays where it was when the data changes. */
-  overflow-anchor: none;
   border: 1px solid var(--sb-field-border);
   border-radius: var(--sb-radius);
   background: var(--sb-white);

@@ -9,6 +9,6 @@ const LIST_OF_IDS = new RegExp(
 
 /** The data of a plugin as the READMEs write it: each list of IDs in one line. */
 export const writeData = (value: unknown) =>
-  (JSON.stringify(value, null, 2) ?? '').replace(LIST_OF_IDS, (list) =>
+  JSON.stringify(value, null, 2).replace(LIST_OF_IDS, (list) =>
     list.replace(/\s+/g, ' ').replace(/^\[ | \]$/g, (end) => end.trim()),
   )

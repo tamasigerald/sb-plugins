@@ -56,6 +56,27 @@ test('the data at the start is what the plugins show', async () => {
   expect((await dataOf(page, 'string-list')).texts).toEqual(texts)
 })
 
+test('what a visitor selects before the plugins arrive stays selected', async () => {
+  const { page, settled } = await openPage({
+    prepare: (page) =>
+      page.addInitScript(() => {
+        // The HTML is there, and the script of the page hasn't run yet.
+        document.addEventListener(
+          'readystatechange',
+          () => {
+            const box = document.querySelector('[data-of="centra-picker"]')
+            box?.closest('details')?.setAttribute('open', '')
+            if (box) getSelection()?.selectAllChildren(box)
+          },
+          { once: true },
+        )
+      }),
+  })
+  await settled()
+  const selected = await page.evaluate(() => getSelection()?.toString())
+  expect(selected).toBe(await textOf(page, 'centra-picker'))
+})
+
 test('the address of the first image is of the page that is open', async () => {
   const { page, fieldOf, settled } = await openPage()
   await settled()
@@ -269,6 +290,13 @@ describe.each([
     const second = async () => (await dataOf(page, 'string-list')).texts[1]
     await expect.poll(second).toBe(text)
     expect(await list.evaluate((one) => one.scrollTop)).toBe(60)
+    // Also when what changes is above what is seen.
+    await list.evaluate((one) => {
+      one.scrollTop = 140
+    })
+    await fieldOf('string-list').getByRole('textbox').first().fill('short')
+    await expect.poll(first).toBe('short')
+    expect(await list.evaluate((one) => one.scrollTop)).toBe(140)
     expect((await list.boundingBox())?.height).toBe(240)
     expect(await scrollsSideways(page)).toBe(false)
   })
