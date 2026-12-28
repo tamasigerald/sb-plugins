@@ -12,7 +12,9 @@ body:
     id: piece
     attributes:
       label: Where is it?
+      # GitHub starts on the first option, so it is the one that says nothing false.
       options:
+        - I'm not sure
         - centra-bundles
         - centra-picker
         - centra-hotspots
@@ -51,9 +53,9 @@ body:
       label: Does it also happen in the demo?
       description: The demo is at [sb-plugins.tamasigerald.com](https://sb-plugins.tamasigerald.com). A problem that happens there is the quickest to repeat.
       options:
+        - I haven't tried, or it can't be tried there
         - It happens there too
         - It only happens in my space
-        - I haven't tried, or it can't be tried there
     validations:
       required: true
   - type: input
