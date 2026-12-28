@@ -5,14 +5,12 @@
 
 ### Features
 
-* **centra-hotspots:** tell when the saved copies are old, and update them ([1cb3c24](https://github.com/tamasigerald/sb-plugins/commit/1cb3c2493c931c0c11efe16e8daac52ff7ed8b29))
-* **centra-hotspots:** tell when the saved copies are old, and update them ([#105](https://github.com/tamasigerald/sb-plugins/issues/105)) ([a1a0cd5](https://github.com/tamasigerald/sb-plugins/commit/a1a0cd55377c020d6aedadd7ff0cf128656f26e8))
-* **centra-picker:** tell when the saved copies are old, and update them ([92253a9](https://github.com/tamasigerald/sb-plugins/commit/92253a94c63d4b516b863543e2eeb42abdda1f39))
+* tell when the data of `save` is old, and write it again with "Update" in the field ([#105](https://github.com/tamasigerald/sb-plugins/issues/105)) ([a1a0cd5](https://github.com/tamasigerald/sb-plugins/commit/a1a0cd55377c020d6aedadd7ff0cf128656f26e8))
 
 
 ### Bug Fixes
 
-* **centra-hotspots:** keep the counts of 100 products in one line in QA ([#105](https://github.com/tamasigerald/sb-plugins/issues/105)) ([607882e](https://github.com/tamasigerald/sb-plugins/commit/607882e585d75ece6af5b6aa5bf00adea9dc3ae3))
+* keep the counts of 100 products or more in one line of a narrow field, next to the mark of QA ([#105](https://github.com/tamasigerald/sb-plugins/issues/105)) ([607882e](https://github.com/tamasigerald/sb-plugins/commit/607882e585d75ece6af5b6aa5bf00adea9dc3ae3))
 
 ## 0.1.0 (2026-12-27)
 
