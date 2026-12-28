@@ -66,6 +66,8 @@ const open = async (
     change: (bundle: Bundle): Bundle => bundle,
     failing: new Set(failing),
     held: new Map<number, Promise<void>>(),
+    /** What the answers with the list itself wait for. */
+    list: Promise.resolve(),
     /** The bundles that were asked for, in order. */
     asked: [] as number[],
     fresh: [] as number[],
@@ -85,7 +87,10 @@ const open = async (
   network.answer = async ({ url }) => {
     const path = url.slice(`${PROXY}/v1/`.length)
     const [, bundle] = /^bundles\/(\d+)/.exec(path) ?? []
-    if (!bundle) return Response.json(await demoProxy(path))
+    if (!bundle) {
+      await store.list
+      return Response.json(await demoProxy(path))
+    }
     const id = Number(bundle)
     store.asked.push(id)
     if (path.includes('fresh=true')) store.fresh.push(id)
@@ -113,6 +118,7 @@ const changesOf = (name: string) =>
     ?.trim()
 const says = (name: string, text: string) =>
   waitFor(() => expect(changesOf(name)).toBe(text))
+const announced = () => document.querySelector('#announcements')?.textContent
 const status = () => document.querySelector('[data-slot=status]')?.textContent
 const headers = async () => {
   await screen.findByRole('region', { name: 'Section 1' })
@@ -127,6 +133,16 @@ const search = async (user: UserEvent, text: string, count: string) => {
   if (text) await user.paste(text)
   await waitFor(() => expect(status()).toBe(count))
 }
+/** The same products without the first of each section. */
+const withoutFirst = (bundle: Bundle): Bundle => ({
+  ...bundle,
+  sections: bundle.sections.map((one) => ({
+    ...one,
+    products: one.products.slice(1),
+  })),
+})
+/** Longer than the shortest time that fresh data is said to be on its way. */
+const afterShortest = () => new Promise((resolve) => setTimeout(resolve, 600))
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 50))
 
 beforeEach(() => {
@@ -226,6 +242,31 @@ describe('the count of a row', () => {
     await waitFor(() => expect(status()).toBe('32 bundles'))
     expect(changesOf('Dining room for six')).toBe('')
   })
+
+  it('has nothing new after a move that is made while fresh data arrives', async () => {
+    const { user, store } = await open(saved(DINING, BREAKFAST))
+    await says('Breakfast for two', '2 new, 1 missing')
+    // Centra has one more table, and the answer of 502 is late.
+    store.change = (bundle) => ({
+      ...bundle,
+      sections: bundle.sections.map((one) => ({
+        ...one,
+        products: one.products.flatMap((product) =>
+          product.id === 4200 ? [product, { ...product, id: 4299 }] : [product],
+        ),
+      })),
+    })
+    const release = store.hold(502)
+    await user.click(button(/^Get fresh data from Centra$/))
+    expect(await screen.findByText('6 products, 1 new')).toBeVisible()
+    const [field] = screen.getAllByRole('textbox', { name: /^Position of/ })
+    await user.clear(field as HTMLElement)
+    await user.type(field as HTMLElement, '2{Enter}')
+    expect(status()).toBe('Getting fresh data…')
+    expect(changesOf('Dining room for six')).toBe('')
+    release()
+    await waitFor(() => expect(status()).toBe('32 bundles'))
+  })
 })
 
 describe('the bundles that are read', () => {
@@ -302,6 +343,18 @@ describe('the bundles that are read', () => {
     expect(store.asked[0]).toBe(520)
     expect(store.most).toBe(5)
   })
+
+  it('are no more once the modal closes', async () => {
+    const { user, store, release } = await open(saved(...unordered(501, 520)), {
+      held: [501, 502, 503, 504, 505],
+    })
+    await waitFor(() => expect(store.running).toBe(5))
+    await user.click(button(/^Done$/))
+    release()
+    await waitFor(() => expect(store.running).toBe(0))
+    await nextFrame()
+    expect(store.asked).toHaveLength(5)
+  })
 })
 
 describe('fresh data', () => {
@@ -309,17 +362,10 @@ describe('fresh data', () => {
     const { user, store } = await open(saved(DINING, BREAKFAST, SOFA))
     await says('Breakfast for two', '2 new, 1 missing')
     store.forget()
-    store.change = (bundle) => ({
-      ...bundle,
-      sections: bundle.sections.map((one) => ({
-        ...one,
-        products: one.products.slice(1),
-      })),
-    })
+    store.change = withoutFirst
     const release = store.hold(502)
     await user.click(button(/^Get fresh data from Centra$/))
-    // Longer than the shortest time that it is shown.
-    await new Promise((resolve) => setTimeout(resolve, 600))
+    await afterShortest()
     expect(status()).toBe('Getting fresh data…')
     expect(changesOf('Breakfast for two')).toBe('2 new, 1 missing')
     release()
@@ -329,6 +375,49 @@ describe('fresh data', () => {
     expect(store.fresh).toEqual([501, 502, 503])
     expect(store.asked).toEqual(store.fresh)
     expect(status()).toBe('32 bundles')
+  })
+
+  it('replaces them once the list is there too', async () => {
+    const { user, store } = await open(saved(BREAKFAST))
+    await says('Breakfast for two', '2 new, 1 missing')
+    store.change = withoutFirst
+    const held = Promise.withResolvers<void>()
+    store.list = held.promise
+    await user.click(button(/^Get fresh data from Centra$/))
+    await afterShortest()
+    expect(store.running).toBe(0)
+    expect(changesOf('Breakfast for two')).toBe('2 new, 1 missing')
+    held.resolve()
+    await says('Breakfast for two', '2 new, 3 missing')
+  })
+
+  it('leaves the old count of a row that a search hid, until the new one is there', async () => {
+    const { user, store } = await open(saved(BREAKFAST, SOFA))
+    await says('Sofa refresh', '3 missing')
+    await search(user, 'breakfast', '2 bundles')
+    store.change = withoutFirst
+    await user.click(button(/^Get fresh data from Centra$/))
+    await waitFor(() => expect(status()).toBe('2 bundles'))
+    const release = store.hold(503)
+    await search(user, '', '32 bundles')
+    await nextFrame()
+    expect(changesOf('Sofa refresh')).toBe('3 missing')
+    release()
+    await says('Sofa refresh', '5 missing')
+  })
+
+  it('is asked for once the old questions leave room', async () => {
+    const { user, store, release } = await open(saved(...unordered(501, 510)), {
+      held: [501, 502, 503, 504, 505],
+    })
+    await waitFor(() => expect(store.running).toBe(5))
+    await user.click(button(/^Get fresh data from Centra$/))
+    // The list has arrived by then, and nothing else renders.
+    await afterShortest()
+    expect(store.fresh).toEqual([])
+    release()
+    await says('Breakfast for two', '13 new')
+    expect(store.most).toBe(5)
   })
 })
 
@@ -352,6 +441,22 @@ describe('a bundle that can’t be read', () => {
     await says('Sofa refresh', '3 missing')
     expect(status()).toBe('32 bundles')
     expect(store.asked).toEqual([503])
+    // Only what failed is new, and not the list.
+    await nextFrame()
+    expect(announced()).toBeFalsy()
+  })
+
+  it('is said once the counts of the others are there', async () => {
+    const { store, release } = await open(saved(BREAKFAST, SOFA), {
+      failing: [502],
+      held: [503],
+    })
+    await waitFor(() => expect(store.running).toBe(1))
+    await nextFrame()
+    expect(status()).toBe('32 bundles')
+    release()
+    await waitFor(() => expect(status()).toMatch(/stopped answering/))
+    expect(changesOf('Sofa refresh')).toBe('3 missing')
   })
 
   it('keeps the count that it had when fresh data fails', async () => {

@@ -40,7 +40,7 @@ export function useBundle(
   const [all, setAll] = useState<AllKnown>({})
   /** What the list counts with: the answers of its rows arrive there together. */
   const [inList, setInList] = useState<AllKnown>({})
-  const needed = [...new Set(open === undefined ? counted : [open, ...counted])]
+  const needed = open === undefined ? counted : [open, ...counted]
   const latestNeeded = useRef(needed)
   /** The number of the latest question of each one: an older answer isn't used. */
   const latest = useRef<Record<string, number>>({})
@@ -152,9 +152,7 @@ export function useBundle(
     },
     /** Something that is needed isn't there yet. */
     isAsking: needed.some(isOnItsWay),
-    isRefreshing: needed.some(
-      (path) => all[path]?.isAsking && all[path].isRefreshing,
-    ),
+    isRefreshing: needed.some((path) => all[path]?.isRefreshing),
     hasFailed: failed.length > 0,
     /** For the line over the list. An open bundle without data says its own. */
     problem: failed

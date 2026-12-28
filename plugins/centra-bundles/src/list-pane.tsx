@@ -148,7 +148,7 @@ function BundleRow(props: RowProps) {
             {changes && (
               <>
                 {' '}
-                <span className="-mb-4 block whitespace-nowrap text-muted-foreground tabular-nums">
+                <span className="-mb-4 block text-muted-foreground tabular-nums">
                   {changes}
                 </span>
               </>
