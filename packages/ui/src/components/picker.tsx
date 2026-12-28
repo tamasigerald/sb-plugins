@@ -101,7 +101,7 @@ export type PickerFull = {
 /** What the plugin says of all that is picked, in a line over it. */
 export type PickerNotice = {
   text: string
-  /** Nothing, when there is nothing to do about it. */
+  /** Without it, the text is grey. */
   look?: 'warning' | 'error' | 'success'
   /**
    * What there is to do, in two or three words: "2 to update". Where only the
