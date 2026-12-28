@@ -510,6 +510,16 @@ describe('what changes while the copies are updated', () => {
     expect(saved).toEqual([saveOf('product')])
   })
 
+  it('writes nothing in a story that has no selection any more', async () => {
+    const { change, saved, go } = await press(101)
+    change({ content: '' })
+    await says(/^Pick the first/)
+    go()
+    await wait(600)
+    expect(announced()).toBe('Updating…')
+    expect(saved).toEqual([])
+  })
+
   it('stays picked, and where it was moved', async () => {
     const { change, saved, go } = await press(101)
     // As when another editor saves. Its copy can be newer than the proxy's answer.
