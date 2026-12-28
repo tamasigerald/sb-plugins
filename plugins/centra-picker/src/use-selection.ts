@@ -158,12 +158,8 @@ export const useSelection = ({
         { item, type: now.type, name, before },
       )
     },
-    /** The same items with the copies of now. Gives what is then saved. */
-    writeCopies: () => {
-      const now = changeable(story.latest())
-      if (now) story.save(now)
-      return story.latest()
-    },
+    /** The same items with the copies that they are given, and no others. */
+    writeCopies: story.saveAsIs,
     /** What the story has by now, when it can be changed. */
     latest: () => changeable(story.latest()),
     /** At the end. One of another type takes the place of all that was picked. */

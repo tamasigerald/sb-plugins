@@ -293,6 +293,26 @@ describe('updating the copies', () => {
     expect(saved).toEqual([])
   })
 
+  it('doesn’t say that all is up to date when the old item is now missing', async () => {
+    const network = serve()
+    const { answer } = network
+    const { user, saved } = open({
+      content: saveOf('product', { id: 101, uri: 'old' }),
+      options: { save: 'uri' },
+    })
+    await says(/has new data/)
+    network.answer = async (request) =>
+      request.url.includes('/products?')
+        ? Response.json({ items: [] })
+        : answer(request)
+    await user.click(button('Update'))
+    await says(/^1 product 1 missing, maybe inactive/)
+    await wait()
+    expect(announced()).not.toContain('up to date')
+    expect(header()).toHaveFocus()
+    expect(saved).toEqual([])
+  })
+
   it('says it until the selection changes', async () => {
     serve()
     const { user } = open({
@@ -478,16 +498,41 @@ describe('what changes while the copies are updated', () => {
 
   it('stays picked, and where it was moved', async () => {
     const { change, saved, go } = await press(101)
-    // As when another editor saves, or the picker did.
-    change({ content: saveOf('product', { id: 501, uri: 'mine' }, 101) })
+    // As when another editor saves. Its copy can be newer than the proxy's answer.
+    const picked = { id: 501, uri: 'mine', name: 'Mine' }
+    change({ content: saveOf('product', picked, 101) })
     await waitFor(() => expect(rows()).toHaveLength(2))
     await waitFor(() => expect(shown()[0]).toMatch(/^Example outfit/))
     go()
     await waitFor(() => expect(saved).toHaveLength(1))
-    expect(saved[0]).toMatchObject({
-      items: [{ id: 501 }, { id: 101, uri: 'newest' }],
-    })
+    expect(saved).toEqual([
+      saveOf('product', picked, { id: 101, uri: 'newest' }),
+    ])
     expect(row(1)).toHaveTextContent('Example outfit')
+    // Another update asks for it too.
+    await says('2 products 1 product has new data in Centra.')
+    expect(button('Update')).toBeEnabled()
+  })
+
+  it.each<[string, object[]]>([
+    ['nothing is picked any more', []],
+    [
+      'an item arrived that wasn’t asked for',
+      [
+        { id: 101, uri: 'newest' },
+        { id: 501, uri: 'mine' },
+      ],
+    ],
+  ])('doesn’t say that all is up to date when %s', async (_, items) => {
+    const { change, saved, go } = await press(101)
+    change({ content: saveOf('product', ...items) })
+    await waitFor(() => expect(rows()).toHaveLength(items.length))
+    go()
+    await wait(600)
+    // It ended.
+    expect(screen.queryByRole('button', { name: 'Updating…' })).toBeNull()
+    expect(announced()).not.toContain('up to date')
+    expect(saved).toEqual([])
   })
 
   it('is the option save, and the new one is used', async () => {
@@ -499,6 +544,24 @@ describe('what changes while the copies are updated', () => {
       saveOf('product', { id: 101, uri: 'newest', name: 'Example shirt' }),
     ])
   })
+
+  it.each<[string, Record<string, string>]>([
+    ['gone', {}],
+    ['wrong', { save: 'price' }],
+  ])(
+    'is the option save, and nothing is compared when it is %s',
+    async (_, save) => {
+      const { change, saved, go } = await press({ id: 101, uri: 'newest' })
+      change({ options: { proxyUrl: PROXY, updates: 'off', ...save } })
+      await waitFor(() =>
+        expect(document.body.textContent).not.toContain('new data'),
+      )
+      go()
+      await wait(600)
+      expect(announced()).not.toContain('up to date')
+      expect(saved).toEqual([])
+    },
+  )
 
   it('is an item that can’t be loaded, and nothing is written', async () => {
     const { change, saved, go, network } = await press(101)

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { useCatalogue } from 'ui/hooks/use-catalogue'
 import { announce } from 'ui/lib/announce'
-import { countOldCopies } from 'ui/lib/catalogue'
+import { countOldCopies, keyOf, withCopies } from 'ui/lib/catalogue'
 import type { CopyName } from 'ui/lib/item-types'
 import { oldCopiesText, UPDATED_COPIES } from 'ui/lib/limits'
 import type { useSelection } from './use-selection'
@@ -16,7 +16,7 @@ type Props = {
   save: CopyName[] | undefined
   catalogue: Pick<
     ReturnType<typeof useCatalogue>,
-    'find' | 'findNow' | 'renew' | 'isRenewing'
+    'find' | 'renew' | 'isRenewing'
   >
   /** The field has an error to say instead, or the modal is there. */
   isHidden: boolean
@@ -63,19 +63,32 @@ export const useCopies = ({
 
   const update = async () => {
     announce('Updating…')
-    const isFresh = await catalogue.renew()
-    if (!isFresh || latest.current.language !== language) return
+    const fresh = await catalogue.renew()
+    if (!fresh || latest.current.language !== language) return
     const now = story.latest()
-    if (!now) return
-    const count = countOldCopies(now, latest.current.save, (id) =>
-      catalogue.findNow(now.type, id),
-    )
+    const { save } = latest.current
+    if (!now || !save?.length) return
+    const { type, items } = now
+    // Nothing of an item that arrived meanwhile, because it wasn't asked for.
+    const findFresh = (id: number) => fresh[keyOf(type, id)]
     // The proxy can remember something older than the copies.
-    if (count === 0) {
-      announce('The saved data is up to date')
+    if (countOldCopies(now, save, findFresh) === 0) {
+      const areCompared = items.every(({ id }) => findFresh(id))
+      if (items.length > 0 && areCompared) {
+        announce('The saved data is up to date')
+      }
       return
     }
-    setUpdated(story.writeCopies())
+    const next = {
+      type,
+      items: items.flatMap((item) =>
+        findFresh(item.id) === undefined
+          ? item
+          : withCopies({ type, items: [item] }, save, findFresh),
+      ),
+    }
+    story.writeCopies(next)
+    setUpdated(next)
     announce(UPDATED_COPIES)
   }
 

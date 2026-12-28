@@ -240,10 +240,10 @@ export const useCatalogue = (
   const isRenewing = renewed === source
   /**
    * The same for an editor who waits for it in the field, which says why it
-   * failed. Gives whether there is fresh data, of the address of now.
+   * failed. Gives only what it read, unless it failed or the address changed.
    */
   const renew = async () => {
-    if (!proxy) return false
+    if (!proxy) return undefined
     setRenewed(source)
     const [answer] = await Promise.all([
       readFresh(proxy),
@@ -252,7 +252,8 @@ export const useCatalogue = (
     setRenewed((now) => (now === source ? undefined : now))
     const before = latestStored.current
     // The address can also have changed and come back, without an answer yet.
-    if (now.current.source !== source || before.source !== source) return false
+    if (now.current.source !== source || before.source !== source)
+      return undefined
     const supports = { ...before.supports, ...answer.supports }
     // Another question can have failed meanwhile, and this one doesn't correct it.
     const problem = answer.problem ?? before.problem
@@ -265,8 +266,9 @@ export const useCatalogue = (
     setStored(latestStored.current)
     const said = explain(latestStored.current, types, now.current)
     const text = said.problem ?? said.typeProblem
-    if (text) announce(text)
-    return text === undefined
+    if (text === undefined) return answer.items
+    announce(text)
+    return undefined
   }
 
   const { offered, canBeRead, problem, typeProblem } = explain(known, types, {
