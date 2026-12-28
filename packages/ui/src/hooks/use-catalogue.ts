@@ -253,8 +253,9 @@ export const useCatalogue = (
       return undefined
     const supports = { ...before.supports, ...answer.supports }
     // It corrects what failed before it, and not a question that came meanwhile.
-    const isLatest = asked === latest.current
-    const problem = answer.problem ?? (isLatest ? undefined : before.problem)
+    // Until that one is answered, the problem is still of an older one.
+    const isNewer = asked !== latest.current && latest.current.isAnswered
+    const problem = answer.problem ?? (isNewer ? before.problem : undefined)
     latestStored.current = {
       ...before,
       items: { ...before.items, ...answer.items },

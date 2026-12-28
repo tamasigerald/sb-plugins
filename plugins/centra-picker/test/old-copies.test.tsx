@@ -56,15 +56,15 @@ const openLine = async (
   return page
 }
 
-/** What is asked again waits for `go`. */
+/** What is asked again waits for `go`, which can give it another answer. */
 const holdFresh = (network: ReturnType<typeof serve>) => {
-  const held = Promise.withResolvers<void>()
+  const held = Promise.withResolvers<Answer>()
   const { answer } = network
   network.answer = async (request) => {
-    if (request.url.includes('fresh=true')) await held.promise
-    return answer(request)
+    const isFresh = request.url.includes('fresh=true')
+    return (isFresh ? await held.promise : answer)(request)
   }
-  return { go: () => held.resolve() }
+  return { go: (then = answer) => held.resolve(then) }
 }
 
 /** A Centra where some texts can be changed, as someone does while the proxy remembers. */
@@ -346,7 +346,7 @@ describe('the line of the modal', () => {
     expect(saved).toHaveLength(1)
   })
 
-  it('stays when a change has written the copies, and goes with the last item', async () => {
+  it('stays when a change has written the copies, goes with the last item, and is back with a new one', async () => {
     serve()
     const { user, saved } = await openLine({
       content: saveOf('product', 101, 102),
@@ -360,6 +360,8 @@ describe('the line of the modal', () => {
     ])
     await user.click(button(/^Remove Example shirt/))
     expect(line()).toBeNull()
+    await user.click(await screen.findByRole('checkbox', { name: /outfit/ }))
+    await lineSays('No new data in Centra.')
   })
 
   it('comes with fresh data', async () => {
@@ -562,6 +564,24 @@ describe('updating the copies', () => {
     ])
   })
 
+  it('works after a failure when the modal had already asked for an item', async () => {
+    const network = serve()
+    const { answer } = network
+    const { user, change, saved } = await openLine({
+      content: saveOf('product', 101),
+      options: { save: 'uri' },
+    })
+    change({ content: saveOf('product', 101, 102) })
+    await lineSays('2 products have new data in Centra.')
+    network.answer = noAnswer
+    await user.click(button('Update'))
+    await lineSays('The proxy stopped answering.')
+    network.answer = answer
+    await user.click(button('Try again'))
+    await lineSays(UPDATED)
+    expect(saved).toHaveLength(1)
+  })
+
   it('that fails is said in the field too, and leaves the notice', async () => {
     const network = serve()
     const { answer } = network
@@ -696,10 +716,15 @@ describe('what changes while the copies are updated', () => {
       content: saveOf('product', ...items),
       options: { save: 'uri' },
     })
+    const { answer } = network
     const { go } = holdFresh(network)
     change('example-shirt-blue', 'newest')
     await page.user.click(button('Update'))
-    return { ...page, go, network }
+    /** Centra answers again, after `go(noAnswer)`. */
+    const comeBack = () => {
+      network.answer = answer
+    }
+    return { ...page, go, comeBack, network }
   }
 
   it('stays removed', async () => {
@@ -717,6 +742,22 @@ describe('what changes while the copies are updated', () => {
       saveOf('product', { id: 101, uri: 'newest' }),
     ])
     expect(rows()).toHaveLength(1)
+  })
+
+  it('stays removed when the update fails, and "Try again" updates', async () => {
+    const { user, saved, go, comeBack } = await press(101, 102)
+    await user.click(button(/^Remove Example trousers/))
+    go(noAnswer)
+    await lineSays('The proxy stopped answering.')
+    // The removal has written the copies that were known.
+    expect(saved).toEqual([saveOf('product', A)])
+    comeBack()
+    await user.click(button('Try again'))
+    await lineSays(UPDATED)
+    expect(saved).toEqual([
+      saveOf('product', A),
+      saveOf('product', { id: 101, uri: 'newest' }),
+    ])
   })
 
   it('stays picked, with the copies that were known', async () => {
@@ -768,6 +809,32 @@ describe('what changes while the copies are updated', () => {
     // Another update asks for it too.
     await lineSays('1 product has new data in Centra.')
     expect(button('Update')).toBeEnabled()
+  })
+
+  it('arrives after a failure, and "Try again" updates before it is loaded', async () => {
+    const { user, change, saved, go, comeBack, network } = await press(101)
+    go(noAnswer)
+    await lineSays('The proxy stopped answering.')
+    comeBack()
+    const again = holdFresh(network)
+    const { answer } = network
+    const loaded = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      if (request.url.includes('ids=501')) await loaded.promise
+      return answer(request)
+    }
+    await user.click(button('Try again'))
+    const picked = { id: 501, uri: 'mine' }
+    change({ content: saveOf('product', picked, 101) })
+    await waitFor(() => expect(network.asked.at(-1)?.url).toContain('ids=501'))
+    again.go()
+    await lineSays('Checking for new data…')
+    await heard(UPDATED)
+    expect(saved).toEqual([
+      saveOf('product', picked, { id: 101, uri: 'newest' }),
+    ])
+    loaded.resolve()
+    await lineSays('1 product has new data in Centra.')
   })
 
   it.each<[string, object[]]>([

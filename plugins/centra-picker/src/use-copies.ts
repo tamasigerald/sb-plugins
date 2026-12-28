@@ -121,6 +121,8 @@ export const useCopies = ({
     text: oldText,
     /** How many are old. */
     old,
+    /** Whether every item was read, or is missing. */
+    areAnswered,
     /** Whether there is anything to compare. */
     hasCopies,
     /** Nobody knows yet whether some are old. */
@@ -142,12 +144,20 @@ type NoticeProps = {
 
 /**
  * The line of the modal with "Update". It is there from the first render when
- * something is old, or nobody knows it yet, and then stays until the modal
- * closes: what comes and goes is only what it says, so the list under it keeps
+ * something is old, or nobody knows it yet, and then stays while something is
+ * picked: what comes and goes is only what it says, so the list under it keeps
  * its place.
  */
 export const useCopiesNotice = ({
-  copies: { old, hasCopies, isChecking, isUpdating, isUpdated, update },
+  copies: {
+    old,
+    areAnswered,
+    hasCopies,
+    isChecking,
+    isUpdating,
+    isUpdated,
+    update,
+  },
   catalogue: { failure, isTrying, problem, retry, typeProblem },
   type = 'product',
 }: NoticeProps): PickerNotice | undefined => {
@@ -173,7 +183,7 @@ export const useCopiesNotice = ({
       label: isTrying ? 'Trying…' : 'Try again',
       isBusy: isTrying,
       // What failed is the update, unless something was never read.
-      onPress: old > 0 ? update : retry,
+      onPress: areAnswered ? update : retry,
     }
     return {
       text: STOPPED[failure],
