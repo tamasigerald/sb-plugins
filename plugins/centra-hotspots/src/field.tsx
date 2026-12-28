@@ -1,7 +1,9 @@
-import { type ReactNode, type Ref, useId } from 'react'
+import { type ReactNode, type Ref, useId, useRef } from 'react'
 import { Button } from 'ui/components/button'
 import { FieldButton } from 'ui/components/field-button'
 import { QaMark } from 'ui/components/marks'
+import { useGoneFocus } from 'ui/hooks/use-gone-focus'
+import { useArrivingText, type useSavedCopies } from 'ui/hooks/use-saved-copies'
 import { ImageIcon, TriangleAlertIcon } from 'ui/lib/icons'
 import { cn } from 'ui/lib/utils'
 import { nameOf } from './image-file'
@@ -56,6 +58,13 @@ type Props = Status & {
   asked?: Image
   /** How many products Centra no longer returns. */
   missing: number
+  /** The ones of the option `save`, compared with Centra. */
+  copies: Pick<
+    ReturnType<typeof useSavedCopies>,
+    'hasCopies' | 'isUpdated' | 'isUpdating' | 'old' | 'update'
+  >
+  /** "Update" went away with the focus. */
+  onUpdateGone: () => void
   max?: number
   labelOf: (id: number) => string
   /** What opens the modal, or tries again. */
@@ -78,10 +87,28 @@ export function LookField({
   onAnswer,
   onBrokenImage,
   openedAt,
+  missing,
+  max,
+  copies,
   ...status
 }: Props) {
   const { filename } = asked ?? look.image
   const file = useImageFile(filename, onBrokenImage, openedAt)
+  const { problem, proxyProblem, isRefused } = status
+  const error =
+    (isRefused ? NOT_AN_IMAGE : undefined) ??
+    problem ??
+    proxyProblem ??
+    (file.isBroken ? BROKEN_IMAGE : undefined)
+  const summary = summaryOf(look, {
+    missing,
+    max,
+    old: copies.old,
+    isUpdated: copies.isUpdated,
+    hasError: (problem ?? proxyProblem) !== undefined,
+    isCovered: error !== undefined,
+  })
+  useArrivingText(summary.notice, asked !== undefined)
   const label = asked ? 'New image' : 'Image of the look'
   return (
     <div
@@ -104,8 +131,9 @@ export function LookField({
           />
         ) : (
           <Summary
-            look={look}
-            isBroken={file.isBroken}
+            summary={summary}
+            error={error}
+            copies={copies}
             {...status}
           />
         )}
@@ -145,43 +173,73 @@ function Description({
   )
 }
 
-type SummaryProps = Omit<
-  Props,
-  | 'asked'
-  | 'labelOf'
-  | 'questionRef'
-  | 'onAnswer'
-  | 'onBrokenImage'
-  | 'openedAt'
-> & { isBroken: boolean }
+function Update({
+  about,
+  isUpdating,
+  onUpdate,
+  onGone,
+}: {
+  /** The ID of the text that says why. */
+  about: string
+  isUpdating: boolean
+  onUpdate: () => void
+  onGone: () => void
+}) {
+  const ref = useRef<HTMLButtonElement>(null)
+  useGoneFocus(ref, onGone)
+  return (
+    <Button
+      ref={ref}
+      variant="link"
+      size="sm"
+      aria-describedby={about}
+      // It keeps the focus while it works.
+      aria-disabled={isUpdating}
+      onClick={isUpdating ? undefined : onUpdate}
+      className={cn(
+        // Both texts fit, so what is next to it never moves. For a finger it is
+        // also over the text under it.
+        '-my-1 relative pointer-coarse:-my-3 ml-auto min-w-14.75 justify-end px-0',
+        isUpdating &&
+          'cursor-default text-muted-foreground not-disabled:hover:no-underline active:scale-100',
+      )}
+    >
+      {isUpdating ? 'Updating…' : 'Update'}
+    </Button>
+  )
+}
+
+type SummaryProps = Status &
+  Pick<
+    Props,
+    'copies' | 'editRef' | 'changeRef' | 'onEdit' | 'onUpdateGone'
+  > & {
+    summary: ReturnType<typeof summaryOf>
+    /** What is wrong, unless it is the look itself. */
+    error?: string
+  }
 
 function Summary({
-  look,
-  missing,
-  max,
+  summary,
+  error: otherError,
+  copies: { hasCopies, isUpdating, update },
   isQa,
   problem,
   proxyProblem,
   isTrying,
-  isRefused,
-  isBroken,
   editRef,
   changeRef,
   onRetry,
   onChoose,
   onEdit,
+  onUpdateGone,
 }: SummaryProps) {
   const id = useId()
-  const hasError = (problem ?? proxyProblem) !== undefined
-  const otherError =
-    (isRefused ? NOT_AN_IMAGE : undefined) ??
-    problem ??
-    proxyProblem ??
-    (isBroken ? BROKEN_IMAGE : undefined)
-  const isCovered = otherError !== undefined
-  const summary = summaryOf(look, { missing, max, hasError, isCovered })
   const error = otherError ?? summary.problem
   const canRetry = !problem && proxyProblem !== undefined
+  // It stays while it works, also when a change has just written the copies.
+  const hasUpdate =
+    summary.notice !== undefined || (isUpdating && hasCopies && !error)
   const retry = isTrying ? 'Trying…' : 'Try again'
   return (
     <div className="p-3">
@@ -190,15 +248,23 @@ function Summary({
           id={`${id}-title`}
           className={cn(
             'font-medium tabular-nums',
-            // Three counts have to fit in one line of a narrow column, so that nothing moves.
-            isCovered &&
-              missing > 0 &&
+            // Three counts, or two next to "Update", have to fit in one line of a
+            // narrow column, so that nothing moves.
+            (summary.hasMissing || (hasUpdate && summary.isLong)) &&
               'text-xs/5 tracking-tight @min-[305px]:text-sm/5 @min-[305px]:tracking-normal',
           )}
         >
           {summary.title}
         </p>
         {isQa && <QaMark />}
+        {hasUpdate && (
+          <Update
+            about={`${id}-text`}
+            isUpdating={isUpdating}
+            onUpdate={update}
+            onGone={onUpdateGone}
+          />
+        )}
       </div>
       <Description
         id={`${id}-text`}

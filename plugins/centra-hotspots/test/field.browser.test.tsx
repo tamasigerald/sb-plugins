@@ -33,12 +33,21 @@ const STATUS = {
   onRetry: NOTHING,
   onChoose: NOTHING,
 }
+const NO_COPIES: FieldProps['copies'] = {
+  hasCopies: false,
+  isUpdated: false,
+  isUpdating: false,
+  old: 0,
+  update: async () => {},
+}
 const showField = (width: number, props: Partial<FieldProps> = {}) =>
   render(
     <div style={{ width }}>
       <LookField
         look={DEMO_LOOK}
         missing={0}
+        copies={NO_COPIES}
+        onUpdateGone={NOTHING}
         labelOf={(id) => `Product ${id}`}
         onEdit={NOTHING}
         onAnswer={NOTHING}

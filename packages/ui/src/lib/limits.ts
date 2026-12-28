@@ -42,9 +42,14 @@ export const missingText = (count: number, limit?: Limit) =>
 const haveNewData = (count: number) =>
   `${count === 1 ? 'has' : 'have'} new data`
 
-/** What the modal says of the copies of `save`, next to "Update". */
-export const oldCopiesText = (count: number, type: ItemType) =>
-  `${countText(count, type)} ${haveNewData(count)} in Centra.`
+/**
+ * What is said of the copies of `save`, next to "Update". With the missing ones
+ * where nothing else counts them.
+ */
+export const oldCopiesText = (count: number, type: ItemType, missing = 0) =>
+  missing > 0
+    ? `${missing} missing. ${count} ${haveNewData(count)} in Centra.`
+    : `${countText(count, type)} ${haveNewData(count)} in Centra.`
 
 /**
  * The same in the field, which can only be opened. With the missing ones it is

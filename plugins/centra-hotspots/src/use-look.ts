@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useSavedContent } from 'ui/hooks/use-saved-content'
 import { leavePlace } from 'ui/lib/previous-page'
-import type { SavedItem, SavedProblem } from 'ui/lib/saved-items'
+import type { SavedItem, SavedProblem, Selection } from 'ui/lib/saved-items'
 import { FIELD_NOTICE } from 'ui/lib/toast'
 import { DEMO_LOOK } from './demo/look'
 import {
@@ -76,6 +76,11 @@ type Content = Whole | SavedProblem | null
 
 const isLook = (content: Content): content is Whole =>
   content !== null && typeof content === 'object'
+/** The products that the editor sees, without what an undo can bring back. */
+const selectionOf = (content: Content): Required<Selection> | undefined =>
+  isLook(content)
+    ? { type: 'product', items: shownOf(content).products }
+    : undefined
 const toWhole = (content: ReturnType<typeof readLook>): Content =>
   content && typeof content === 'object' ? wholeOf(content) : content
 const read = (content: unknown) => toWhole(readLook(content))
@@ -180,9 +185,24 @@ export const useLook = ({
     [story.saved],
   )
 
+  const selection = useMemo(() => selectionOf(story.saved), [story.saved])
+  /** The IDs that it is given are the ones of the look. */
+  const writeCopies = (products: SavedItem[]) => {
+    const now = story.latest()
+    if (!isLook(now)) return undefined
+    return story.saveAsIs(withChange(now, (look) => ({ ...look, products })))
+  }
+
   return {
     /** `null` before the first image. */
     saved,
+    /** For `useSavedCopies`. */
+    copies: {
+      content: story.saved,
+      selection,
+      latest: () => selectionOf(story.latest()),
+      writeCopies: ({ items }: Required<Selection>) => writeCopies(items),
+    },
     hasNotices: story.hasNotices,
     /** The first image makes the look. Removing its points can be undone. */
     setImage: (image: LookImage, points: 'keep' | 'remove') => {

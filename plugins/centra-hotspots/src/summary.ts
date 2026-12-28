@@ -1,5 +1,10 @@
 import { countText } from 'ui/lib/item-types'
-import { limitOf, missingText } from 'ui/lib/limits'
+import {
+  limitOf,
+  missingText,
+  oldCopiesText,
+  UPDATED_COPIES,
+} from 'ui/lib/limits'
 import { type Look, unplacedOf } from './look'
 
 export const NOT_AN_IMAGE =
@@ -106,9 +111,15 @@ export const summaryOf = (
     max,
     hasError,
     isCovered,
+    old,
+    isUpdated,
   }: {
     missing: number
     max?: number
+    /** How many copies of the option `save` are old. */
+    old: number
+    /** Whether they were just updated. */
+    isUpdated: boolean
     hasError: boolean
     /** Whether another error takes the place of the text that has the missing ones. */
     isCovered: boolean
@@ -120,20 +131,34 @@ export const summaryOf = (
       title: hasError ? 'No products' : 'No products yet',
       description: 'Pick the ones that appear in the image',
       action: 'Pick products',
+      isLong: false,
+      hasMissing: false,
     }
   }
   const unplaced = look.view === 'points' ? unplacedOf(look).length : 0
   const counted = countText(count, 'product')
   const limit = limitOf(count, 'product', { max })
   const missed = missing > 0 ? missingText(missing, limit) : undefined
+  // Neither is said next to an error.
+  const canTell = !isCovered && !limit
+  const notice =
+    canTell && old > 0 ? oldCopiesText(old, 'product', missing) : undefined
+  const updated = canTell && isUpdated ? UPDATED_COPIES : undefined
+  const hasMissing = missing > 0 && (isCovered || updated !== undefined)
   const counts = [
     counted,
     unplaced > 0 && `${unplaced} unplaced`,
-    isCovered && missing > 0 && `${missing} missing`,
-  ]
+    hasMissing && `${missing} missing`,
+  ].filter(Boolean)
   return {
-    title: counts.filter(Boolean).join(', '),
-    description: missed ?? viewText(look, unplaced),
+    title: counts.join(', '),
+    /** Whether something is counted next to the products. */
+    isLong: counts.length > 1,
+    /** Whether the missing ones are, because the text says something else. */
+    hasMissing,
+    /** That some copies are old, which "Update" corrects. */
+    notice,
+    description: notice ?? updated ?? missed ?? viewText(look, unplaced),
     problem: limit && (missed ?? limit.text),
     action: 'Edit look',
   }
