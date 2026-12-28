@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/tamasigerald/sb-plugins/compare/centra-picker-v0.1.0...centra-picker-v0.1.1) (2026-12-28)
+
+
+### Features
+
+* tell when the data of `save` is old, and write it again with "Update" in the modal ([#104](https://github.com/tamasigerald/sb-plugins/issues/104)) ([d143a60](https://github.com/tamasigerald/sb-plugins/commit/d143a60d8349209f6d4e6dede6d0959e0a7ddb1a))
+
 ## 0.1.0 (2026-12-27)
 
 
