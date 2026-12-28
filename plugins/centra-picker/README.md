@@ -80,6 +80,7 @@ In the field and in the picker:
 - **Fewer items than `min` or more than `max`** are explained in the field, and the selection is saved all the same. Missing items count.
 - **A wrong option** keeps the picker closed, and what is picked can still be ordered and removed. A wrong `save` leaves every copy as it was, and a wrong `min` or `max` sets no limit.
 - **A selection of a type that is no longer in `types`** is still shown. Picking an item of another type replaces it, which can be undone.
+- **Data of `save` that is old** is told in the field: "2 products have new data in Centra." An item counts when Centra gives it and its copy in the story is different or isn't there. "Update" asks Centra again and writes the copies, in one change. Then the story has to be published. A missing item keeps the copy that it has.
 - **Opening the field changes nothing** in the story, whatever the options or Centra say.
 - **Data that it can't read is never touched.** The field says so.
 
@@ -318,7 +319,7 @@ export async function readPicked<T extends Type>(
 ## Best practices
 
 - **Use `save` only for what the store shows without asking Centra.** A page that asks for the items gets everything there, so it needs only the IDs. The links of a menu are the good case: with `save` set to `uri,name`, the story has all that they need, and no request is sent. The code is below.
-- **What `save` adds is a copy, and it gets old.** The plugin writes it again when an editor changes the field, and not when Centra changes or when the field opens. If someone changes a URI in Centra, the saved link is broken until then. A missing item keeps its copy, and so does one that couldn't be loaded. The copy is in one language, the one of the proxy, so a store with translated URIs asks Centra for them.
+- **What `save` adds is a copy, and it gets old.** The plugin writes it again when an editor changes the field or presses "Update" in it, and not when Centra changes or when the field opens. If someone changes a URI in Centra, the saved link is broken until then. The field tells when a copy is old, but only to an editor who opens it: **a story that nobody opens keeps its old copies**. A missing item keeps its copy, and so does one that couldn't be loaded. The copy is in one language, the one of the proxy, so a store with translated URIs asks Centra for them.
 - **Use two fields for two types.** A selection has one type, so a page with products and categories has a field for each one, with its own `types`.
 
 The links of such a menu, made with the saved `uri`:
@@ -378,6 +379,7 @@ To read a real store, use the plugin in a space: [publish it](../../CONTRIBUTING
 |---|---|
 | `src/options.ts`, `src/saved-selection.ts` | What the installer writes and what the story has, both checked |
 | `src/use-selection.ts` | Each change to what the story has, and its undo |
+| `src/use-copies.ts` | Whether the copies of `save` are old, and their update |
 | `src/field.tsx`, `src/item-row.tsx` | The button that opens the picker, and the list under it |
 | `src/modal.tsx` | The modal: what the `picker` of `packages/ui` shows, and which type is open |
 | `store/` | What stores copy from this README. A test checks that the code is the same in both, so change both |
