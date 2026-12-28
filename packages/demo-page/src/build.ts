@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
+import { writeData } from './data.ts'
 import {
   type DemoPlugin,
   FIRST_OPEN,
@@ -12,14 +13,29 @@ import {
   SITE,
 } from './plugins.ts'
 
-const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
+const escapeHtml = (text: string) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+
+// lucide's chevron-right, ISC License
+const ARROW =
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>'
+
+const htmlOf = ({
+  id,
+  does,
+  hasModal,
+  height,
+  touchHeight,
+  start,
+}: DemoPlugin) => {
+  const readme = `${REPOSITORY}/blob/main/plugins/${id}/README.md`
   const open = id === FIRST_OPEN ? ' data-open' : ''
   const modal = `<div class="place modal" data-plugin="${id}" data-place="modal"${open}></div>`
   return `
       <section class="plugin" aria-labelledby="${id}">
         <div class="name">
           <h2 id="${id}">${id}</h2>
-          <a href="${REPOSITORY}/blob/main/plugins/${id}/README.md#install-it" aria-label="Install ${id}">Install</a>
+          <a href="${readme}#install-it" aria-label="Install ${id}">Install</a>
         </div>
         <p>${does}</p>
         <div
@@ -29,6 +45,11 @@ const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
           style="--height: ${height}; --touch-height: ${touchHeight ?? height}"
         ></div>
         ${hasModal ? modal : ''}
+        <details class="data">
+          <summary>${ARROW}Data in the story<span class="unseen">, ${id}</span></summary>
+          <pre data-of="${id}" role="group" aria-label="Data of ${id} in the story" tabindex="0">${escapeHtml(writeData(start))}</pre>
+          <a href="${readme}#read-it-in-a-store" aria-label="How a store reads it, ${id}">How a store reads it</a>
+        </details>
       </section>`
 }
 

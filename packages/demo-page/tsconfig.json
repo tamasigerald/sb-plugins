@@ -2,7 +2,11 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    // A test reads the look of centra-hotspots, whose types don't need a build.
+    "paths": {
+      "sb-centra-client": ["../sb-centra-client/src/index.ts"]
+    }
   },
   "include": ["src", "test", "*.config.ts"]
 }

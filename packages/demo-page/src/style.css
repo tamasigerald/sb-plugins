@@ -283,7 +283,8 @@ a:active {
   text-wrap: balance;
 }
 
-.place svg {
+.place svg,
+.data svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -316,6 +317,76 @@ a:active {
   outline: 2px solid var(--sb-primary-ink);
   outline-offset: -1px;
   pointer-events: none;
+}
+
+/* Under the field, or under its modal where that is there too. */
+.data {
+  width: var(--width);
+  margin-top: var(--space-1);
+}
+
+.data summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  min-height: 32px;
+  /* The arrow has a space of its own on its left. */
+  margin-left: calc(-1 * var(--space-1));
+  color: var(--sb-grey-700);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Safari's own arrow. */
+.data summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Which plugin it is of, for a screen reader. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.data[open] svg {
+  transform: rotate(90deg);
+}
+
+.data pre {
+  height: 240px;
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  /* Its scroll stays where it was when the data changes. */
+  overflow-anchor: none;
+  border: 1px solid var(--sb-field-border);
+  border-radius: var(--sb-radius);
+  background: var(--sb-white);
+  font:
+    13px / 20px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.data a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .data summary:hover {
+    color: var(--sb-ink);
+  }
 }
 
 .modal {

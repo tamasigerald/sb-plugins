@@ -9,7 +9,8 @@ import {
   isValueChangeMessage,
 } from '@storyblok/field-plugin'
 import { showCard } from './console-card.ts'
-import { type DemoPlugin, PLUGINS } from './plugins.ts'
+import { writeData } from './data.ts'
+import { type DemoPlugin, PLUGINS, SITE } from './plugins.ts'
 import { IMAGES, STORYBLOK, TAKE_FOCUS, TAKE_FOCUS_UNSEEN } from './protocol.ts'
 
 type Place = 'field' | 'modal'
@@ -36,7 +37,11 @@ const oneColumn = matchMedia('(max-width: 1040px)')
 const dark = matchMedia('(prefers-color-scheme: dark)')
 const beside = document.querySelector('.beside')
 
-const values = new Map(PLUGINS.map(({ id, start }) => [id, start]))
+/** With the files of the page where it is open, such as a preview of it. */
+const startOf = ({ start }: DemoPlugin): unknown =>
+  JSON.parse(JSON.stringify(start).replaceAll(SITE, location.origin))
+
+const values = new Map(PLUGINS.map((plugin) => [plugin.id, startOf(plugin)]))
 const frames = new Map<string, Frame>()
 
 /** What a visitor used last, and if it was in the page or in a plugin. */
@@ -59,6 +64,14 @@ const boxOf = (id: string, place: Place) =>
   document.querySelector<HTMLElement>(
     `[data-plugin="${id}"][data-place="${place}"]`,
   )
+
+/** What the story of a plugin has now, as text and never as HTML. */
+const showData = (id: string) => {
+  const box = document.querySelector(`[data-of="${id}"]`)
+  const text = writeData(values.get(id))
+  // What a visitor has selected in it stays while nothing changes.
+  if (box && box.textContent !== text) box.textContent = text
+}
 
 const tell = (
   { plugin, place, uid, element }: Frame,
@@ -262,6 +275,7 @@ addEventListener('message', ({ source, origin, data }) => {
     if (frame.element.classList.contains('is-ready')) changeHeight(frame)
   } else if (isValueChangeMessage(data)) {
     values.set(id, data.model)
+    showData(id)
     tell(frame, 'state-changed', { callbackId })
     for (const other of frames.values()) {
       if (other !== frame && other.plugin === plugin)
@@ -307,6 +321,7 @@ dark.addEventListener('change', () => {
   loadModals()
 })
 
+for (const { id } of PLUGINS) showData(id)
 loadFields()
 loadModals()
 showCard()
