@@ -212,7 +212,7 @@ function TwoTexts({
 
 /**
  * Over the button that opens the modal, because one can't be inside the other. It
- * ends where the text of that one does, in the line where "Try again" would be.
+ * ends just before the arrow, in the line where "Try again" would be.
  */
 function Update({
   isQa,
