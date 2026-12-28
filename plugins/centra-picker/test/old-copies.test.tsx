@@ -580,6 +580,7 @@ describe('what changes while the copies are updated', () => {
       await waitFor(() =>
         expect(document.body.textContent).not.toContain('new data'),
       )
+      expect(updateButton()).toBeNull()
       go()
       await wait(600)
       expect(announced()).not.toContain('up to date')
@@ -605,11 +606,55 @@ describe('what changes while the copies are updated', () => {
       language: 'sv',
       content: saveOf('product', { id: 101, uri: 'sv' }, 102),
     })
-    await waitFor(() => expect(rows()).toHaveLength(2))
+    await says('2 products 2 products have new data in Centra.')
+    // Nothing of this language is being updated.
+    expect(button('Update')).toBeEnabled()
     go()
-    await screen.findByRole('button', { name: 'Update' })
+    await wait(600)
     await says('2 products 2 products have new data in Centra.')
     expect(saved).toEqual([])
+  })
+
+  it('has no "Updating…" in another language with the right copies', async () => {
+    const { change, saved, go } = await press(101)
+    change({ language: 'sv', content: saveOf('product', A) })
+    await says('1 product Open to change them or add more')
+    expect(updateButton()).toBeNull()
+    // Back in the language where it was pressed, it still works.
+    change({ language: 'default', content: saveOf('product', 101) })
+    expect(
+      await screen.findByRole('button', { name: 'Updating…' }),
+    ).toBeVisible()
+    go()
+    await says(`1 product ${UPDATED}`)
+    expect(saved).toEqual([saveOf('product', { id: 101, uri: 'newest' })])
+  })
+
+  it('leaves the update of the other language', async () => {
+    const { user, change, saved, go, network } = await press(101)
+    change({
+      language: 'sv',
+      content: saveOf('product', { id: 101, uri: 'sv' }),
+    })
+    await waitFor(() => expect(button('Update')).toBeEnabled())
+    const other = holdFresh(network)
+    await user.click(button('Update'))
+    // Both wait, each one in its language.
+    change({ language: 'default', content: saveOf('product', 101, 102) })
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    expect(button('Updating…')).toBeVisible()
+    change({
+      language: 'sv',
+      content: saveOf('product', { id: 101, uri: 'sv' }),
+    })
+    await waitFor(() => expect(rows()).toHaveLength(1))
+    go()
+    await wait(600)
+    expect(button('Updating…')).toBeVisible()
+    expect(saved).toEqual([])
+    other.go()
+    await says(`1 product ${UPDATED}`)
+    expect(saved).toEqual([saveOf('product', { id: 101, uri: 'newest' })])
   })
 
   it('writes nothing with the options of another store', async () => {

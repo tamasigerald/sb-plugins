@@ -14,10 +14,7 @@ type Props = {
   /** Each language of a story can have its own selection. */
   language: string
   save: CopyName[] | undefined
-  catalogue: Pick<
-    ReturnType<typeof useCatalogue>,
-    'find' | 'renew' | 'isRenewing'
-  >
+  catalogue: Pick<ReturnType<typeof useCatalogue>, 'find' | 'renew' | 'source'>
   /** The field has an error to say instead, or the modal is there. */
   isHidden: boolean
 }
@@ -61,9 +58,15 @@ export const useCopies = ({
     latest.current = { language, save }
   }, [language, save])
 
+  /** The updates that wait for Centra, each one of a store and a language. */
+  const [running, setRunning] = useState<string[]>([])
+  const place = JSON.stringify([catalogue.source, language])
+
   const update = async () => {
     announce('Updating…')
+    setRunning((now) => [...now, place])
     const fresh = await catalogue.renew()
+    setRunning((now) => now.filter((one) => one !== place))
     if (!fresh || latest.current.language !== language) return
     const now = story.latest()
     const { save } = latest.current
@@ -95,7 +98,8 @@ export const useCopies = ({
   return {
     areOld: oldText !== undefined,
     text: oldText ?? (updated === saved ? UPDATED_COPIES : undefined),
-    isUpdating: catalogue.isRenewing,
+    // Without `save` it writes nothing.
+    isUpdating: Boolean(save?.length) && running.includes(place),
     update,
   }
 }

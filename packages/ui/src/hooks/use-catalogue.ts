@@ -236,20 +236,16 @@ export const useCatalogue = (
     return undefined
   }
 
-  const [renewed, setRenewed] = useState<string>()
-  const isRenewing = renewed === source
   /**
    * The same for an editor who waits for it in the field, which says why it
    * failed. Gives only what it read, unless it failed or the address changed.
    */
   const renew = async () => {
     if (!proxy) return undefined
-    setRenewed(source)
     const [answer] = await Promise.all([
       readFresh(proxy),
       new Promise((resolve) => setTimeout(resolve, SHORTEST_TRY)),
     ])
-    setRenewed((now) => (now === source ? undefined : now))
     const before = latestStored.current
     // The address can also have changed and come back, without an answer yet.
     if (now.current.source !== source || before.source !== source)
@@ -292,7 +288,6 @@ export const useCatalogue = (
       add({ [keyOf(type, id)]: item }),
     refresh,
     renew,
-    isRenewing,
     /** What the connection can't do is only known after an answer. */
     isAnswered: known.isAnswered,
     supports: known.supports,
