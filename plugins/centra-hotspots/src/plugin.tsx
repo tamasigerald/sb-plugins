@@ -8,6 +8,7 @@ import { demoProxy } from 'ui/demo/proxy'
 import { useCatalogue } from 'ui/hooks/use-catalogue'
 import { useModal } from 'ui/hooks/use-modal'
 import { useNewVersion } from 'ui/hooks/use-new-version'
+import { useSavedCopies } from 'ui/hooks/use-saved-copies'
 import { announce } from 'ui/lib/announce'
 import { withCopies } from 'ui/lib/catalogue'
 import { DEMO } from 'ui/lib/centra-options'
@@ -48,7 +49,13 @@ export function Plugin({ data, actions }: Props) {
     setModalOpen: actions.setModalOpen,
   })
   const { options, problem: wrongOption } = readOptions(data.options)
-  const { saved, hasNotices, setImage, ...changes } = useLook({
+  const {
+    saved,
+    copies: savedCopies,
+    hasNotices,
+    setImage,
+    ...changes
+  } = useLook({
     content: data.content,
     language,
     view: options.view,
@@ -79,6 +86,12 @@ export function Plugin({ data, actions }: Props) {
     data.token,
     demoProxy,
   )
+  const copies = useSavedCopies({
+    story: savedCopies,
+    language,
+    save: options.save,
+    catalogue,
+  })
   const { asked, isRefused, choose, answer } = useImageChoice({
     selectAsset: actions.selectAsset,
     look: saved,
@@ -132,8 +145,12 @@ export function Plugin({ data, actions }: Props) {
     isQa,
     problem,
     proxyProblem: catalogue.problem,
-    isTrying: catalogue.isTrying,
-    onRetry: catalogue.retry,
+    // After an error, the update has no other button.
+    isTrying: catalogue.isTrying || copies.isUpdating,
+    onRetry:
+      copies.isUpdating || (copies.hasFailed && copies.areAnswered)
+        ? copies.update
+        : catalogue.retry,
     isRefused,
     onChoose: chooseImage,
   }
@@ -146,6 +163,8 @@ export function Plugin({ data, actions }: Props) {
           missing={
             products.filter(({ id }) => catalogue.find(id) === null).length
           }
+          copies={copies}
+          onUpdateGone={() => field.current?.focus()}
           max={options.max}
           labelOf={(id) =>
             labelOf('product', {

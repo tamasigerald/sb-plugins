@@ -33,12 +33,21 @@ const STATUS = {
   onRetry: NOTHING,
   onChoose: NOTHING,
 }
+const NO_COPIES: FieldProps['copies'] = {
+  hasCopies: false,
+  isUpdated: false,
+  isUpdating: false,
+  old: 0,
+  update: async () => {},
+}
 const showField = (width: number, props: Partial<FieldProps> = {}) =>
   render(
     <div style={{ width }}>
       <LookField
         look={DEMO_LOOK}
         missing={0}
+        copies={NO_COPIES}
+        onUpdateGone={NOTHING}
         labelOf={(id) => `Product ${id}`}
         onEdit={NOTHING}
         onAnswer={NOTHING}
@@ -152,8 +161,7 @@ describe.each([260, 289, 335, 410])('in %i px', (width) => {
         { missing: 20, look: many, max: 100 },
         { isRefused: true },
         { isRefused: true, missing: 20, look: twenty },
-        // With the mark of QA next to it, only up to 99 of each fit.
-        ...(isQa ? [] : [{ isRefused: true, missing: 120, look: many }]),
+        { isRefused: true, missing: 120, look: many },
         { asked: DEMO_LOOK.image },
         ...Object.values(PROXY_PROBLEMS).map((proxyProblem) => ({
           proxyProblem,
@@ -201,6 +209,19 @@ it.each<[string, number, Partial<FieldProps>, string]>([
   await showField(width, props)
   const counts = page.getByText(/^4 products, 1 unplaced/).element()
   expect(getComputedStyle(counts).fontSize).toBe(size)
+})
+
+it('keeps the usual counts of a list, which has no unplaced ones', async () => {
+  const products = Array.from({ length: 120 }, (_, id) => ({ id: id + 1 }))
+  await showField(260, {
+    isQa: true,
+    isRefused: true,
+    missing: 20,
+    look: { ...DEMO_LOOK, view: 'list', products },
+  })
+  await expect
+    .element(page.getByText('120 products, 20 missing', { exact: true }))
+    .toBeVisible()
 })
 
 describe('the place of the image', () => {

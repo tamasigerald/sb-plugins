@@ -78,6 +78,7 @@ These files are for the plugins that read a store through [`sb-centra-proxy`](..
 | `lib/item-options`, `lib/limits` | The options `save`, `min` and `max`: how each one is read, and what to say of a limit that is broken, of the missing items and of old copies |
 | `lib/saved-items` | The items that a story has, checked, and what to say when they can’t be read |
 | `lib/catalogue`, `hooks/use-catalogue` | Reading the items of a selection, what the connection supports, and the copies of `save`: `withCopies` makes them, `countOldCopies` compares them with the story, and `renew` asks Centra again for an editor who updates them |
+| `hooks/use-saved-copies` | How many copies of `save` are old in the story, and their update, which only the editor starts. Each plugin has its own notice, and says it with `useArrivingText` |
 | `hooks/use-results`, `lib/results` | What can be picked of a type, with its search, its filters and its pages. `hooks/use-products` asks Centra for the products of a search, and `hooks/use-names` reads every name of the other types. Both only use the latest answer |
 | `lib/item-rows` | The name of an item, and how it is shown in a row, also when it is missing |
 

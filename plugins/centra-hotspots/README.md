@@ -54,6 +54,7 @@ Options are part of the block's schema, and everyone who can read the schema can
 - **When the file of the image is replaced in Storyblok,** nothing has to be saved again: the asset keeps its ID and its address. The field and the editor show the new file when the story is opened again, and the points keep their place in percentages. [A store can show the old one for longer](#when-the-file-of-an-image-is-replaced).
 - **Changing the image** keeps the products. When there are points, the field shows them on the new image and asks whether to keep them. Nothing is saved until the editor answers, and removing them can be undone for 6 seconds, also after the modal opens or closes.
 - **The counts** are there at once: the products, how many are unplaced when the store shows the points, and then how many Centra no longer returns. An error doesn't hide any of them. A missing one stays until an editor removes it.
+- **Data of `save` that is old** is told in the field: "2 products have new data in Centra." A product counts when Centra gives it and its copy in the story is different or isn't there. "Update", next to the counts, asks Centra again and writes the copies, in one change, and nothing else of the look changes. Then the story has to be published. A missing product keeps the copy that it has.
 - **An image that can't be loaded** leaves its place, its points and the counts as they are.
 - **An error of the proxy or a wrong option** keeps the modal from opening, and the image can still be changed.
 
@@ -86,7 +87,7 @@ The modal "Edit look" has the products on the left and the image on the right. O
 }
 ```
 
-- **`products`** has each product once, in the order of the list, with Centra's IDs. The rest is there only with the option `save`, and is a copy: it is written again when an editor changes the field, and not when the field opens.
+- **`products`** has each product once, in the order of the list, with Centra's IDs. The rest is there only with the option `save`, and is a copy: it is written again when an editor changes the field or presses "Update" in it, and not when the field opens. The field tells when a copy is old.
 - **`points`** are in percentages of the width and the height of the image. Each one has at least one product, in its own order, and the same product can be in several.
 - **Every product of a point is also in `products`,** so a store asks Centra for that list once. One that is in no point is unplaced: only the list shows it.
 
@@ -516,7 +517,7 @@ Without Server Components, call `readProducts` and `readLook` where the page loa
 - **Load a smaller image, and keep its place.** The field has the address of the original file. [Storyblok's image service](https://www.storyblok.com/docs/api/image-service) makes an AVIF, JPG, PNG or WebP smaller with `/m/1200x0` at the end. Use the others as they are, as the plugin does: an SVG has no size in pixels, and a GIF can be animated. [The address has the size of the file](https://www.storyblok.com/faq/image-dimensions-assets-js), such as `1200x800`, and `LookImage` puts it in the `img`, so nothing moves when the image arrives. The address of an SVG has no size, so give its proportions to the `img` yourself.
 - **A gallery is a list of Storyblok blocks.** One field holds one image, so make a block with this field and add it once for each look.
 - **Translating the field copies the whole look.** Each language then has its own image, products and points, and a change in one doesn't reach the others. Centra already gives the names in the shopper's language, so make the field translatable only when a language needs another look. The alternative text is in another field, which can be translated alone.
-- **The functions don't use the copies of `save`,** because a store that shows products asks Centra for them. [When a copy is useful, and why it gets old](../centra-picker/README.md#best-practices), is the same as in `centra-picker`, but this field doesn't tell when a copy is old.
+- **The functions don't use the copies of `save`,** because a store that shows products asks Centra for them. [When a copy is useful, and why it gets old](../centra-picker/README.md#best-practices), is the same as in `centra-picker`. This field also tells when a copy is old, but only to an editor who opens it: a story that nobody opens keeps its old copies.
 
 ## Update it
 

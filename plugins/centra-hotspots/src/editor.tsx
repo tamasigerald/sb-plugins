@@ -35,7 +35,7 @@ type Tab = 'products' | 'image'
 
 export type LookChanges = Omit<
   ReturnType<typeof useLook>,
-  'saved' | 'hasNotices' | 'setImage'
+  'saved' | 'copies' | 'hasNotices' | 'setImage'
 >
 
 export type EditorHandle = {

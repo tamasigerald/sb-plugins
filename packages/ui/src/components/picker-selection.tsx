@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { ArrowLeftIcon, Trash2Icon } from 'lucide-react'
-import { type Ref, useEffectEvent, useId, useLayoutEffect, useRef } from 'react'
+import { type Ref, useId, useRef } from 'react'
 import { Button } from '#components/button'
 import type { PickedItem, PickerKind, PickerNotice } from '#components/picker'
 import { LoadingProduct, ProductRow } from '#components/product-row'
@@ -10,6 +10,7 @@ import {
   SortablePosition,
 } from '#components/sortable-list'
 import { EmptyState } from '#components/states'
+import { useGoneFocus } from '#hooks/use-gone-focus'
 
 const LOOKS = {
   usual: 'text-muted-foreground',
@@ -27,13 +28,7 @@ type ActionProps = Required<PickerNotice>['action'] & {
 
 function NoticeAction({ label, isBusy, about, onPress, onGone }: ActionProps) {
   const ref = useRef<HTMLButtonElement>(null)
-  const giveFocus = useEffectEvent(onGone)
-  useLayoutEffect(() => {
-    const button = ref.current
-    return () => {
-      if (document.hasFocus() && document.activeElement === button) giveFocus()
-    }
-  }, [])
+  useGoneFocus(ref, onGone)
   return (
     <Button
       ref={ref}
