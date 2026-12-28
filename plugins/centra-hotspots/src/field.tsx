@@ -240,6 +240,10 @@ function Summary({
   // It stays while it works, also when a change has just written the copies.
   const hasUpdate =
     summary.notice !== undefined || (isUpdating && hasCopies && !error)
+  // Three counts, or two next to "Update", have to fit in one line of a narrow
+  // column, so that nothing moves.
+  const isTight = summary.hasMissing || (hasUpdate && summary.isLong)
+  const shortTitle = isQa && isTight ? summary.shortTitle : undefined
   const retry = isTrying ? 'Trying…' : 'Try again'
   return (
     <div className="p-3">
@@ -248,13 +252,18 @@ function Summary({
           id={`${id}-title`}
           className={cn(
             'font-medium tabular-nums',
-            // Three counts, or two next to "Update", have to fit in one line of a
-            // narrow column, so that nothing moves.
-            (summary.hasMissing || (hasUpdate && summary.isLong)) &&
+            isTight &&
               'text-xs/5 tracking-tight @min-[305px]:text-sm/5 @min-[305px]:tracking-normal',
           )}
         >
-          {summary.title}
+          {shortTitle ? (
+            <>
+              <span className="@min-[350px]:hidden">{shortTitle}</span>
+              <span className="@max-[350px]:hidden">{summary.title}</span>
+            </>
+          ) : (
+            summary.title
+          )}
         </p>
         {isQa && <QaMark />}
         {hasUpdate && (

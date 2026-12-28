@@ -131,6 +131,7 @@ export const summaryOf = (
       title: hasError ? 'No products' : 'No products yet',
       description: 'Pick the ones that appear in the image',
       action: 'Pick products',
+      shortTitle: undefined,
       isLong: false,
       hasMissing: false,
     }
@@ -145,13 +146,21 @@ export const summaryOf = (
     canTell && old > 0 ? oldCopiesText(old, 'product', missing) : undefined
   const updated = canTell && isUpdated ? UPDATED_COPIES : undefined
   const hasMissing = missing > 0 && (isCovered || updated !== undefined)
+  const missingCount = hasMissing && `${missing} missing`
   const counts = [
     counted,
     unplaced > 0 && `${unplaced} unplaced`,
-    hasMissing && `${missing} missing`,
+    missingCount,
   ].filter(Boolean)
   return {
     title: counts.join(', '),
+    /** The same counts, where numbers of three digits don't fit. */
+    shortTitle:
+      count > 99 && unplaced > 0
+        ? [`${unplaced} of ${count} unplaced`, missingCount]
+            .filter(Boolean)
+            .join(', ')
+        : undefined,
     /** Whether something is counted next to the products. */
     isLong: counts.length > 1,
     /** Whether the missing ones are, because the text says something else. */

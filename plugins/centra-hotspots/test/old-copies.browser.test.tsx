@@ -25,7 +25,7 @@ const COUNTS = '5 products, 2 unplaced'
 const NOTICE = '1 missing. 4 have new data in Centra.'
 
 /** Storyblok's column of 300 and 450 px has 20 px at each side. */
-const WIDTHS = [260, 289, 304, 305, 410]
+const WIDTHS = [260, 289, 304, 305, 349, 350, 410]
 const EACH = WIDTHS.flatMap((width) => [
   { width, isQa: false },
   { width, isQa: true },
@@ -122,6 +122,12 @@ const textAt = (index: number) => {
   return text
 }
 const counts = () => textAt(0)
+/** Without what the width hides. */
+const shownCounts = () =>
+  [...counts().childNodes]
+    .filter((node) => !(node instanceof Element) || node.checkVisibility())
+    .map(({ textContent }) => textContent)
+    .join('')
 const said = () => textAt(1)
 const areOver = (one: DOMRect, other: DOMRect) =>
   one.left < other.right &&
@@ -207,17 +213,38 @@ describe.each(EACH)('in $width px, in QA: $isQa', ({ width, isQa }) => {
     { count: 1, missing: 0 },
     { count: 99, missing: 0 },
     { count: 99, missing: 98 },
-    // With the mark of QA next to them, only up to 99 of each fit.
-    ...(isQa ? [] : [{ count: 120, missing: 119 }]),
+    { count: 100, missing: 0 },
+    { count: 120, missing: 119 },
+    { count: 1000, missing: 999 },
   ])(
-    'fits with $count products, $missing missing',
+    'fits in the same height with $count products, $missing missing',
     async ({ count, missing }) => {
       const products = Array.from({ length: count }, (_, id) => ({
         id: id + 1,
       }))
       const [first = { id: 1 }] = products
       const old = Math.max(1, count - missing)
-      for (const isUpdating of [false, true]) {
+      const unplaced = count - 1
+      const usual =
+        unplaced > 0 ? `${count} products, ${unplaced} unplaced` : '1 product'
+      const short =
+        isQa && width < 350 && count > 99
+          ? `${unplaced} of ${count} unplaced`
+          : usual
+      const notice = oldCopiesText(old, 'product', missing)
+      const states = [
+        { old: 0, title: usual },
+        { old, title: short, text: notice },
+        { old, isUpdating: true, title: short, text: notice },
+        {
+          old: 0,
+          isUpdated: true,
+          title: missing > 0 ? `${short}, ${missing} missing` : usual,
+          text: UPDATED_COPIES,
+        },
+      ]
+      const heights = new Set<number>()
+      for (const { title, text, ...state } of states) {
         const { container, unmount } = await render(
           <div style={{ width }}>
             <LookField
@@ -230,8 +257,8 @@ describe.each(EACH)('in $width px, in QA: $isQa', ({ width, isQa }) => {
               copies={{
                 hasCopies: true,
                 isUpdated: false,
-                isUpdating,
-                old,
+                isUpdating: false,
+                ...state,
                 update: async () => {},
               }}
               onUpdateGone={NOTHING}
@@ -248,11 +275,14 @@ describe.each(EACH)('in $width px, in QA: $isQa', ({ width, isQa }) => {
             />
           </div>,
         )
-        expect(said().textContent).toBe(oldCopiesText(old, 'product', missing))
+        expect(shownCounts()).toBe(title)
+        if (text) expect(said().textContent).toBe(text)
         checkFit(isQa)
         expect(container.firstElementChild?.scrollWidth).toBe(width)
+        heights.add(container.getBoundingClientRect().height)
         await unmount()
       }
+      expect(heights.size).toBe(1)
     },
   )
 
