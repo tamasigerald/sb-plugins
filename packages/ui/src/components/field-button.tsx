@@ -241,7 +241,7 @@ function Update({
       aria-disabled={isUpdating}
       onClick={isUpdating ? undefined : onUpdate}
       className={cn(
-        'group absolute right-5.25 flex pl-1 outline-none @min-[290px]:right-6.25',
+        'group absolute right-5.25 flex pl-1 outline-none pointer-coarse:min-h-11 @min-[290px]:right-6.25',
         isQa
           ? 'bottom-0 items-end pb-3.25 @min-[305px]:top-0 @min-[305px]:bottom-auto @min-[305px]:items-start @min-[305px]:pt-5.25 @min-[305px]:pb-0'
           : 'top-0 items-start pt-4.25 @min-[290px]:pt-5.25',
