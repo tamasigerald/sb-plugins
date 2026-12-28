@@ -1,0 +1,23 @@
+name: Idea or question
+description: Something is missing, could be better or isn't clear
+labels: [enhancement, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some things are [not included on purpose](https://github.com/tamasigerald/sb-plugins#not-included). Everyone can read this, so leave out tokens and the names of stores and customers.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+      description: What an editor, a developer or a store needs. If it is a question, ask it here.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+  - type: textarea
+    id: solution
+    attributes:
+      label: How would you solve it?

@@ -269,7 +269,7 @@ The last line of the modal has the version. To tell a space admin about a new on
 bun run dev
 ```
 
-Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. To read a real store, use the plugin in a space: [publish it](../../README.md#try-a-plugin-in-a-space) with `bun run deploy centra-bundles` at the root, and then write the URL of a proxy with `https://` in the option of the field.
+Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. To read a real store, use the plugin in a space: [publish it](../../CONTRIBUTING.md#try-a-plugin-in-a-space) with `bun run deploy centra-bundles` at the root, and then write the URL of a proxy with `https://` in the option of the field.
 
 | Where | What is there |
 |---|---|

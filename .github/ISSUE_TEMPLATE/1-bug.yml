@@ -1,0 +1,63 @@
+name: Bug
+description: Something doesn't work as its README says
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everyone can read this. Leave out tokens, the names of stores and customers, and the address of your proxy. Pictures of a real store show them too.
+
+        If it is a security problem, [report it in private](https://github.com/tamasigerald/sb-plugins/blob/main/SECURITY.md) instead.
+  - type: dropdown
+    id: piece
+    attributes:
+      label: Where is it?
+      options:
+        - centra-bundles
+        - centra-picker
+        - centra-hotspots
+        - string-list
+        - sb-centra-proxy, or the proxy on Vercel
+        - sb-centra-client
+        - The demo page
+        - The documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: A plugin shows it at the bottom of its modal, and `string-list` under its list. For a package, it is the one in your lock file.
+      placeholder: 0.1.0
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      description: The steps, from opening the story or from the first request. For a plugin, add its options without the proxy's address.
+      placeholder: |
+        1. Open a story with…
+        2. Press…
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: demo
+    attributes:
+      label: Does it also happen in the demo?
+      description: The demo is at [sb-plugins.tamasigerald.com](https://sb-plugins.tamasigerald.com). A problem that happens there is the quickest to repeat.
+      options:
+        - It happens there too
+        - It only happens in my space
+        - I haven't tried, or it can't be tried there
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Safari on an iPhone with iOS 27

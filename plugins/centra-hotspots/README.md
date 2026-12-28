@@ -536,7 +536,7 @@ Open the Sandbox URL that it prints. The options come from `field-plugin.config.
 
 `http://localhost:8080/demo.html` has the modal in a dialog like Storyblok's, with invented products, and a link for each of its states. A phone in the same network opens it with the address of the computer. It is only for development: a build doesn't have it.
 
-To read a real store, use the plugin in a space: [publish it](../../README.md#try-a-plugin-in-a-space) with `bun run deploy centra-hotspots` at the root, and then write the URL of a proxy with `https://` in the option of the field.
+To read a real store, use the plugin in a space: [publish it](../../CONTRIBUTING.md#try-a-plugin-in-a-space) with `bun run deploy centra-hotspots` at the root, and then write the URL of a proxy with `https://` in the option of the field.
 
 | Where | What is there |
 |---|---|

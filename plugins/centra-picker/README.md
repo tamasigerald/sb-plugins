@@ -372,7 +372,7 @@ bun run dev
 
 Open the Sandbox URL that it prints. The options come from `field-plugin.config.json`, where `proxyUrl` is `demo`. The Sandbox gives the plugin no token, so there it can only show the demo and the errors. Write `product,category,brand,collection` in `types` to see every type.
 
-To read a real store, use the plugin in a space: [publish it](../../README.md#try-a-plugin-in-a-space) with `bun run deploy centra-picker` at the root, and then write the URL of a proxy with `https://` in the option of the field.
+To read a real store, use the plugin in a space: [publish it](../../CONTRIBUTING.md#try-a-plugin-in-a-space) with `bun run deploy centra-picker` at the root, and then write the URL of a proxy with `https://` in the option of the field.
 
 | Where | What is there |
 |---|---|
