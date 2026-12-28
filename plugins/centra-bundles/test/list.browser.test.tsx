@@ -551,8 +551,13 @@ describe.each([270, 352, 780])('in %i px', (width) => {
 })
 
 describe.each([270, 352, 1280])('the counts, in %i px', (width) => {
-  // A name of one line, one of two and one that some markets don't sell.
-  const ROWS = [502, 507, 504]
+  /** The lines of each name. Some markets don't sell the last one. */
+  const LINES = new Map([
+    [515, 1],
+    [507, 2],
+    [504, width === 270 ? 2 : 1],
+  ])
+  const ROWS = [...LINES.keys()]
   /** So many are new or missing that a row has the longest text it has room for. */
   const LONG = ROWS.map((id) => ({
     id,
@@ -604,8 +609,19 @@ describe.each([270, 352, 1280])('the counts, in %i px', (width) => {
       expect(right).toBeLessThanOrEqual(boxOf(row).right - 12)
       expect(top).toBeGreaterThanOrEqual(boxOf(mark).bottom - 1)
       expect(bottom).toBeLessThanOrEqual(boxOf(row).bottom)
-      expect(boxOf(name).height).toBeLessThanOrEqual(40)
+      const { lineHeight } = getComputedStyle(name)
+      const lines = boxOf(name).height / Number.parseFloat(lineHeight)
+      expect(Math.round(lines), name.textContent ?? '').toBe(LINES.get(id))
     }
+  })
+
+  it('take no room from a fixed bundle, which never has one', async () => {
+    await open([width, 700], demoProxy, [{ id: 506, sections: [] }])
+    await loaded()
+    const mark = rowOf(506).querySelector('.text-success') as Element
+    const text = document.createRange()
+    text.selectNodeContents(mark)
+    expect(boxOf(mark).width).toBeCloseTo(text.getBoundingClientRect().width, 0)
   })
 })
 

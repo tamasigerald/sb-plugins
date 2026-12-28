@@ -16,6 +16,7 @@ import { Picture } from 'ui/components/picture'
 import { EmptyState, ErrorState } from 'ui/components/states'
 import { listRow } from 'ui/lib/list-row'
 import { canTryAgain, type ProxyProblem, STOPPED } from 'ui/lib/proxy'
+import { cn } from 'ui/lib/utils'
 import { PROXY_PROBLEMS } from './proxy'
 import {
   ALL_CATEGORIES,
@@ -143,7 +144,13 @@ function BundleRow(props: RowProps) {
         {row.hasOrder && (
           // As wide as "99 new, 99 missing" from the start, and as high without
           // the count as with it, so that nothing moves when the count arrives.
-          <span className="min-w-26 shrink-0 text-right text-xs">
+          // A fixed bundle never has a count.
+          <span
+            className={cn(
+              'shrink-0 text-right text-xs',
+              bundle.bundleType === 'flexible' && 'min-w-26',
+            )}
+          >
             <span className="block font-medium text-success">Custom order</span>
             {changes && (
               <>
