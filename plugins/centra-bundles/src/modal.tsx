@@ -178,9 +178,9 @@ function Bundles({
       list.refresh()
     },
   }
-  /** Only what failed, when the list itself is there. */
+  /** Only what failed, unless the list is what has to be read again. */
   const tryAgain = () => {
-    if (list.problem) return both.refresh()
+    if (list.problem || products.hasGone) return both.refresh()
     isAwaited.current = hasAskedFresh.current
     products.tryAgain()
   }

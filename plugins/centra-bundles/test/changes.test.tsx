@@ -2,7 +2,7 @@
 // ordered: "3 new, 1 missing".
 import { screen, waitFor } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
-import type { Bundle } from 'sb-centra-client'
+import type { Bundle, Page, Product } from 'sb-centra-client'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { demoProxy } from '../src/demo/proxy'
 import type { BundleOrder } from '../src/saved-orders'
@@ -65,6 +65,8 @@ const open = async (
   const store = {
     change: (bundle: Bundle): Bundle => bundle,
     failing: new Set(failing),
+    /** Centra no longer has these. */
+    gone: new Set<number>(),
     held: new Map<number, Promise<void>>(),
     /** What the answers with the list itself wait for. */
     list: Promise.resolve(),
@@ -89,7 +91,9 @@ const open = async (
     const [, bundle] = /^bundles\/(\d+)/.exec(path) ?? []
     if (!bundle) {
       await store.list
-      return Response.json(await demoProxy(path))
+      const answer = (await demoProxy(path)) as Page<Product>
+      const items = answer.items.filter(({ id }) => !store.gone.has(id))
+      return Response.json({ ...answer, items })
     }
     const id = Number(bundle)
     store.asked.push(id)
@@ -101,6 +105,10 @@ const open = async (
     if (store.failing.has(id)) {
       const error = { code: 'centra_busy' }
       return Response.json({ error }, { status: 503 })
+    }
+    if (store.gone.has(id)) {
+      const error = { code: 'bundle_not_found' }
+      return Response.json({ error }, { status: 404 })
     }
     return Response.json(store.change((await demoProxy(path)) as Bundle))
   }
@@ -444,6 +452,27 @@ describe('a bundle that can’t be read', () => {
     // Only what failed is new, and not the list.
     await nextFrame()
     expect(announced()).toBeFalsy()
+  })
+
+  it('becomes a missing one with "Try again" when Centra no longer has it', async () => {
+    const { user, store, release } = await open(saved(BREAKFAST, SOFA), {
+      held: [503],
+    })
+    // The list still had it.
+    store.gone.add(503)
+    release()
+    await waitFor(() =>
+      expect(status()).toBe('Centra has no such bundle.Try again'),
+    )
+    expect(button(/^Sofa refresh/)).toBeVisible()
+
+    await user.click(button(/^Try again$/))
+    expect(
+      await screen.findByRole('button', { name: /^Bundle 503/ }),
+    ).toBeVisible()
+    await waitFor(() => expect(status()).toBe('32 bundles'))
+    expect(changesOf('Breakfast for two')).toBe('2 new, 1 missing')
+    await waitFor(() => expect(announced()).toBe('The list is up to date'))
   })
 
   it('is said once the counts of the others are there', async () => {

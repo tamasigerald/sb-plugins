@@ -57,7 +57,7 @@ Options are part of the block's schema, and everyone who can read the schema can
 - **The order of a section that Centra no longer has** isn't shown and stays in the story, so it is there if the section comes back. Going back to Centra's order removes it.
 - **A section that Centra replaces with a new one loses its order,** even with the same products, because the order is saved by the section's ID. An editor has to order the new one.
 - **What `show` adds** is after the product number. Of a custom attribute, the plugin shows its name and its texts, and not the address of an image or a file. Nothing is cut, so an attribute with a long text makes every product higher. The Checkout API has no custom attributes, and the plugin leaves them out there.
-- **A bundle is read when it is opened,** or before, when it has an order and its row is shown, because the list counts what changed in it. Then it opens at once. At most 5 are read at a time. The button for fresh data reads again the open bundle and the ones that the list counts. When some can't be read, the line over the list says why, and its "Try again" asks only for those.
+- **A bundle is read when it is opened,** or before, when it has an order and its row is shown, because the list counts what changed in it. Then it opens at once. At most 5 are read at a time. The button for fresh data reads again the open bundle and the ones that the list counts. When some can't be read, the line over the list says why, and its "Try again" asks only for those. When Centra no longer has one of them, it reads the list again too, and that bundle is then marked as missing.
 
 ## Read it in a store
 

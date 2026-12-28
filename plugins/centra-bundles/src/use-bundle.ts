@@ -154,6 +154,8 @@ export function useBundle(
     isAsking: needed.some(isOnItsWay),
     isRefreshing: needed.some((path) => all[path]?.isRefreshing),
     hasFailed: failed.length > 0,
+    /** Centra no longer has one that the list still shows. */
+    hasGone: failed.some((path) => all[path]?.problem === 'gone'),
     /** For the line over the list. An open bundle without data says its own. */
     problem: failed
       .filter((path) =>
