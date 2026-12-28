@@ -105,7 +105,7 @@ export const useSavedCopies = ({ story, language, save, catalogue }: Props) => {
     isChecking: hasCopies && !areAnswered && catalogue.isLoading,
     isUpdating: running.includes(place),
     /** Until something changes. */
-    isUpdated: updated !== undefined && updated === story.content,
+    isUpdated: updated === story.content,
     /** What `catalogue.failure` stopped was the update. */
     hasFailed: failedIn === place,
     update,

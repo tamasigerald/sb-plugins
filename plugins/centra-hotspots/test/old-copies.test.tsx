@@ -275,6 +275,50 @@ describe('updating the copies', () => {
     saysNot(UPDATED)
   })
 
+  it('says a limit that breaks after it, with the missing ones once', async () => {
+    serve()
+    const { user, change } = open({
+      content: lookOf(101, 104),
+      options: { save: 'uri', view: 'list' },
+    })
+    await says('1 missing. 1 has new data in Centra.')
+    await user.click(button('Update'))
+    await says('2 products, 1 missing')
+    change({
+      options: {
+        proxyUrl: PROXY,
+        updates: 'off',
+        save: 'uri',
+        view: 'list',
+        max: '1',
+      },
+    })
+    await says('2 products')
+    saysNot(UPDATED)
+  })
+
+  it('leaves out what was removed and can still come back', async () => {
+    serve()
+    const { user, saved, change } = open({
+      content: lookOf(101, 102),
+      options: { save: 'uri' },
+    })
+    await says(TWO)
+    await user.click(button('Edit look'))
+    await user.click(
+      await screen.findByRole('button', { name: /^Remove Example trousers/ }),
+    )
+    await user.click(button('Done'))
+    await waitFor(() => expect(saved.at(-1)).toEqual(lookOf(SHIRT)))
+    change({
+      options: { proxyUrl: PROXY, updates: 'off', save: 'uri,name' },
+    })
+    await says(ONE)
+    await user.click(button('Update'))
+    await says(UPDATED)
+    expect(saved.at(-1)).toEqual(lookOf({ ...SHIRT, name: 'Example shirt' }))
+  })
+
   it('writes nothing when what the proxy remembered was older', async () => {
     const { centra, change } = changingCentra()
     serve({ centra })
@@ -338,6 +382,7 @@ describe('updating the copies', () => {
     await user.keyboard('{Enter}')
     const trying = button('Trying…')
     expect(trying).toHaveFocus()
+    noButton(/^Updat/)
     expect(screen.getByText(/^No proxy answers/)).toBeVisible()
     await waitFor(() =>
       expect(network.asked.at(-1)?.url).toContain('fresh=true'),
@@ -351,6 +396,66 @@ describe('updating the copies', () => {
     await says(UPDATED)
     expect(button('Edit look')).toHaveFocus()
     expect(saved).toEqual([lookOf(SHIRT)])
+  })
+
+  describe('isn’t what "Try again" does', () => {
+    /** An update that failed, and a proxy that answers when a test says so. */
+    const fail = async () => {
+      const network = serve()
+      const { answer } = network
+      const page = open({ content: lookOf(101), options: { save: 'uri' } })
+      await says(ONE)
+      network.answer = noAnswer
+      await page.user.click(button('Update'))
+      await says(/^No proxy answers/)
+      const stop = () => {
+        network.answer = noAnswer
+      }
+      const start = () => {
+        network.answer = answer
+      }
+      return { ...page, network, stop, start }
+    }
+
+    it('when a product that arrived later wasn’t read', async () => {
+      const { user, change, saved, network, start } = await fail()
+      const before = network.asked.length
+      change({ content: lookOf(101, 102) })
+      await waitFor(() => expect(network.asked.length).toBeGreaterThan(before))
+      await wait()
+      start()
+      await user.click(button('Try again'))
+      await says(TWO)
+      await wait(600)
+      expect(saved).toEqual([])
+    })
+
+    it('in another language of the story', async () => {
+      const { user, change, saved, start } = await fail()
+      change({ language: 'sv', content: lookOf({ id: 101, uri: 'sv' }) })
+      start()
+      await user.click(button('Try again'))
+      await says(ONE)
+      expect(saved).toEqual([])
+    })
+
+    it('when something was answered since, and another question failed', async () => {
+      const { user, change, saved, network, stop, start } = await fail()
+      start()
+      change({ content: lookOf(101, 102) })
+      await says(TWO)
+      stop()
+      const before = network.asked.length
+      change({ content: lookOf(101, 102, 501) })
+      await waitFor(() => expect(network.asked.length).toBeGreaterThan(before))
+      await says(/^No proxy answers/)
+      change({ content: lookOf(101, 102) })
+      await says('2 products, 1 unplaced')
+      start()
+      await user.click(button('Try again'))
+      await says(TWO)
+      expect(saved).toEqual([])
+    })
   })
 
   it('isn’t what "Try again" does when nothing was read', async () => {
@@ -413,6 +518,43 @@ describe('what changes while the copies are updated', () => {
     expect(screen.getByRole('group')).toHaveFocus()
     await user.click(button('Keep points'))
     expect(saved.at(-1)).toEqual({ ...lookOf(NEWEST), image: CHAIR })
+  })
+
+  it('is the option save, and nothing is updated without it', async () => {
+    const { change, saved, go } = await press()
+    change({ options: { proxyUrl: PROXY, updates: 'off' } })
+    await waitFor(() => noButton(/^Updat/))
+    go()
+    await wait(600)
+    expect(saved).toEqual([])
+  })
+
+  it('is a product that can’t be read, and "Trying…" does nothing', async () => {
+    const { centra } = changingCentra()
+    const network = serve({ centra })
+    const { answer } = network
+    const { user, change, saved } = open({
+      content: lookOf(101),
+      options: { save: 'uri' },
+    })
+    await says(ONE)
+    const held = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      if (!request.url.includes('fresh=true')) return noAnswer(request)
+      await held.promise
+      return answer(request)
+    }
+    await user.click(button('Update'))
+    change({ content: lookOf(101, 102) })
+    await says(/^No proxy answers/)
+    noButton(/^Updat/)
+    const before = network.asked.length
+    await user.click(button('Trying…'))
+    await wait()
+    expect(network.asked).toHaveLength(before)
+    held.resolve()
+    await waitFor(() => expect(button('Try again')).toBeEnabled())
+    expect(saved).toEqual([])
   })
 
   it('stays as another editor left it, with the products that weren’t asked for', async () => {

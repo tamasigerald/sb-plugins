@@ -282,6 +282,14 @@ describe.each(EACH)('in $width px, in QA: $isQa', ({ width, isQa }) => {
   })
 })
 
+it('leaves one count in its usual size in a narrow column', async () => {
+  serve()
+  await showPlugin(260, false, { ...CONTENT, view: 'list' })
+  await expect.element(button('Update')).toBeVisible()
+  expect(counts().textContent).toBe('5 products')
+  expect(getComputedStyle(counts()).fontSize).toBe('14px')
+})
+
 it('works with the keyboard, one button after the other', async () => {
   serve()
   await showPlugin(410, false)

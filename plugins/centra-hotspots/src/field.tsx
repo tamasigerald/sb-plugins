@@ -193,9 +193,9 @@ function Update({
       variant="link"
       size="sm"
       aria-describedby={about}
-      // It keeps the focus while it works.
+      // It keeps the focus while it works, and a press then does nothing.
       aria-disabled={isUpdating}
-      onClick={isUpdating ? undefined : onUpdate}
+      onClick={onUpdate}
       className={cn(
         // Both texts fit, so what is next to it never moves. For a finger it is
         // also over the text under it.
