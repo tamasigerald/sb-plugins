@@ -1,4 +1,4 @@
-import type { Product, Section } from 'sb-centra-client'
+import type { Bundle, Product, Section } from 'sb-centra-client'
 import type { BundleOrder } from './saved-orders'
 
 /** A product where the editor sees it. ADR 2 says why a missing one is there. */
@@ -41,15 +41,23 @@ export const labelOf = ({ id, product }: Item) =>
     ? `${product.name}, ${product.variant || product.productNumber}`
     : `Product ${id}`
 
-/** "10 products, 3 new, 1 missing", without what there is none of. */
-export const summaryOf = (items: Item[]) => {
+/** "3 new" and "1 missing", without what there is none of. */
+const changesIn = (items: Item[]) => {
   const added = items.filter(({ isNew }) => isNew).length
   const missing = items.filter(({ product }) => !product).length
   return [
-    `${items.length} product${items.length === 1 ? '' : 's'}`,
     added > 0 && `${added} new`,
     missing > 0 && `${missing} missing`,
-  ]
-    .filter(Boolean)
-    .join(', ')
+  ].filter((text) => text !== false)
 }
+
+/** "10 products, 3 new, 1 missing". */
+export const summaryOf = (items: Item[]) =>
+  [
+    `${items.length} product${items.length === 1 ? '' : 's'}`,
+    ...changesIn(items),
+  ].join(', ')
+
+/** The sum of its sections: "3 new, 1 missing", or nothing. */
+export const changesOf = ({ sections }: Bundle, order: BundleOrder) =>
+  changesIn(sections.flatMap((section) => itemsOf(section, order))).join(', ')
