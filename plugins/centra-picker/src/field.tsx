@@ -17,6 +17,8 @@ type Props = Pick<
   | 'isTrying'
   | 'onRetry'
   | 'onOpen'
+  | 'onUpdate'
+  | 'isUpdating'
 > & {
   /** Nothing, when what the story has can't be read. */
   rows?: Row[]
@@ -27,6 +29,8 @@ type Props = Pick<
   /** What is picked is of a type that can't be read, and others are offered. */
   typeProblem?: string
   limit?: Limit
+  /** Of the copies in the story. It also says how many are missing. */
+  copiesText?: string
   /** Whether the products have a price, which can have its own line. */
   hasPrice: boolean
   isLoading: boolean
@@ -43,8 +47,12 @@ const summaryOf = ({
   offered,
   typeProblem,
   limit,
+  copiesText,
   hasError,
-}: Pick<Props, 'rows' | 'type' | 'offered' | 'typeProblem' | 'limit'> & {
+}: Pick<
+  Props,
+  'rows' | 'type' | 'offered' | 'typeProblem' | 'limit' | 'copiesText'
+> & {
   hasError: boolean
 }) => {
   if (!rows) return { title: 'Selection', description: '' }
@@ -74,7 +82,8 @@ const summaryOf = ({
   return {
     title: countText(rows.length, type),
     description:
-      missing > 0 ? missingText(missing) : 'Open to change them or add more',
+      copiesText ??
+      (missing > 0 ? missingText(missing) : 'Open to change them or add more'),
     contentProblem:
       typeProblem ??
       (limit && missing > 0 ? missingText(missing, limit) : limit?.text),
@@ -89,6 +98,7 @@ export function Field({
   offered,
   typeProblem,
   limit,
+  copiesText,
   hasPrice,
   isLoading,
   hasNotices,
@@ -103,6 +113,7 @@ export function Field({
     offered,
     typeProblem,
     limit,
+    copiesText,
     hasError,
   })
   const hasRows = rows !== undefined && rows.length > 0

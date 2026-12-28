@@ -278,6 +278,16 @@ export function ComponentsPage() {
             <FieldButtonCase />
             <FieldButtonCase contentProblem="Pick 2 more. 1 missing, maybe inactive or not sold here." />
             <FieldButtonCase
+              description="1 missing. 2 have new data in Centra."
+              onUpdate={noServer}
+            />
+            <FieldButtonCase
+              isQa
+              description="12 categories have new data in Centra."
+              onUpdate={noServer}
+              isUpdating
+            />
+            <FieldButtonCase
               isDark
               proxyProblem={PROXY_PROBLEMS.down}
             />

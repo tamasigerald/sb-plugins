@@ -236,6 +236,22 @@ export const withCopies = (
   })
 }
 
+/**
+ * How many items have an old copy in the story: Centra gave the item, and one of
+ * the copies that `withCopies` would save isn't the same there, or isn't there.
+ */
+export const countOldCopies = (
+  { type, items }: Required<Selection>,
+  save: CopyName[] | undefined,
+  find: (id: number) => Shown | null | undefined,
+) => {
+  const names = FACTS[type].copies.filter((name) => save?.includes(name))
+  return items.filter((item) => {
+    const copies = find(item.id)?.copies
+    return copies && names.some((name) => copies[name] !== item[name])
+  }).length
+}
+
 /** The types that an editor can be offered, as far as anyone knows. */
 export const offeredOf = <Type extends ItemType>(
   types: readonly Type[],

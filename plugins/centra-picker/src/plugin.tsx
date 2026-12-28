@@ -17,6 +17,7 @@ import { version } from '../package.json'
 import { Field } from './field'
 import { Modal } from './modal'
 import { readOptions } from './options'
+import { useCopies } from './use-copies'
 import { useSelection } from './use-selection'
 
 const NOTHING: Selection = { items: [] }
@@ -43,7 +44,7 @@ export function Plugin({ data, actions }: Props) {
     setModalOpen: actions.setModalOpen,
   })
   const { options, problem: wrongOption } = readOptions(data.options)
-  const { saved, hasNotices, reorder, remove, add, changeType } = useSelection({
+  const story = useSelection({
     content: data.content,
     language: data.storyLang,
     isInModal: isModalOpen,
@@ -54,6 +55,7 @@ export function Plugin({ data, actions }: Props) {
         catalogue.findNow(selection.type, id),
       ),
   })
+  const { saved, hasNotices, reorder, remove, add, changeType } = story
   const isReadable = typeof saved === 'object'
   const selection = isReadable ? saved : NOTHING
   const problem = isReadable ? wrongOption : SAVED_PROBLEMS[saved]
@@ -84,6 +86,17 @@ export function Plugin({ data, actions }: Props) {
     if (limitText && isNew && canBeRead) announce(limitText)
     saidLimit.current = limitText
   }, [limitText, canBeRead])
+  const { isUpdating, update, ...copies } = useCopies({
+    story,
+    language: data.storyLang,
+    save: options.save,
+    catalogue,
+    isHidden:
+      isModalOpen ||
+      [problem, catalogue.problem, catalogue.typeProblem, limitText].some(
+        (one) => one !== undefined,
+      ),
+  })
   const newVersion = useNewVersion({
     plugin: 'centra-picker',
     version,
@@ -143,6 +156,9 @@ export function Plugin({ data, actions }: Props) {
         offered={catalogue.offered}
         typeProblem={catalogue.typeProblem}
         limit={limit}
+        copiesText={copies.text}
+        onUpdate={copies.areOld ? update : undefined}
+        isUpdating={isUpdating}
         hasPrice={options.priceList !== undefined}
         isLoading={catalogue.isLoading}
         hasNotices={hasNotices}
