@@ -46,6 +46,7 @@ const open = async () => {
     open: await openModal(),
     bundles: await fieldOf('centra-bundles').locator('body').innerText(),
     picker: await fieldOf('centra-picker').locator('body').innerText(),
+    data: await page.locator('.data pre').allTextContents(),
     heights: await page
       .locator('.field')
       .evaluateAll((all) => all.map((one) => one.clientHeight)),

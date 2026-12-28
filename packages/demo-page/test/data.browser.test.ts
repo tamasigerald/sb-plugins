@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import { describe, expect, inject, test } from 'vitest'
 import { PLUGINS, REPOSITORY } from '../src/plugins.ts'
 import { openPage } from './open-page.ts'
 
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const IDS = PLUGINS.map(({ id }) => id)
 const PHONE = { hasTouch: true, isMobile: true, height: 844 }
 
@@ -307,6 +309,23 @@ test('a finger has 44 px for each line and each link', async () => {
   }
 })
 
+test.each(['light', 'dark'] as const)(
+  'what is open passes axe, in %s',
+  async (colorScheme) => {
+    const { page, settled } = await openPage({ colorScheme })
+    await settled()
+    for (const id of IDS) await lineOf(page, id).click()
+    await page.addScriptTag({ path: AXE })
+    const violations = await page.evaluate(async () => {
+      const { violations } = await Object(window).axe.run('details', {
+        iframes: false,
+      })
+      return violations.map(({ id }: { id: string }) => id)
+    })
+    expect(violations).toEqual([])
+  },
+)
+
 test('a screen reader hears which plugin each line is of, and no change', async () => {
   const { page, settled } = await openPage()
   await settled()
@@ -315,7 +334,7 @@ test('a screen reader hears which plugin each line is of, and no change', async 
     const tree = await page
       .locator(`section[aria-labelledby="${id}"] details`)
       .ariaSnapshot()
-    expect(tree).toContain(`Data in the story, ${id}`)
+    expect(tree).toContain(`Data in the story of ${id}`)
     expect(tree).toContain(`Data of ${id} in the story`)
     expect(tree).toContain(`How a store reads it, ${id}`)
   }

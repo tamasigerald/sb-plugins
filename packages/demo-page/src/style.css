@@ -326,6 +326,7 @@ a:active {
 }
 
 .data summary {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -381,6 +382,13 @@ a:active {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
+}
+
+@media (pointer: coarse) {
+  .data summary,
+  .data a {
+    min-height: 44px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

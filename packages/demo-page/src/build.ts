@@ -46,7 +46,7 @@ const htmlOf = ({
         ></div>
         ${hasModal ? modal : ''}
         <details class="data">
-          <summary>${ARROW}Data in the story<span class="unseen">, ${id}</span></summary>
+          <summary>${ARROW}Data in the story<span class="unseen"> of ${id}</span></summary>
           <pre data-of="${id}" role="group" aria-label="Data of ${id} in the story" tabindex="0">${escapeHtml(writeData(start))}</pre>
           <a href="${readme}#read-it-in-a-store" aria-label="How a store reads it, ${id}">How a store reads it</a>
         </details>
