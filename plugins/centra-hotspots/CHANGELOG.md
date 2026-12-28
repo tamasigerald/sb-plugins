@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.1](https://github.com/tamasigerald/sb-plugins/compare/centra-hotspots-v0.1.0...centra-hotspots-v0.1.1) (2026-12-28)
+
+
+### Features
+
+* tell when the data of `save` is old, and write it again with "Update" in the field ([#105](https://github.com/tamasigerald/sb-plugins/issues/105)) ([a1a0cd5](https://github.com/tamasigerald/sb-plugins/commit/a1a0cd55377c020d6aedadd7ff0cf128656f26e8))
+
+
+### Bug Fixes
+
+* keep the counts of 100 products or more in one line of a narrow field, next to the mark of QA ([#105](https://github.com/tamasigerald/sb-plugins/issues/105)) ([607882e](https://github.com/tamasigerald/sb-plugins/commit/607882e585d75ece6af5b6aa5bf00adea9dc3ae3))
+
 ## 0.1.0 (2026-12-27)
 
 
