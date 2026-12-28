@@ -125,7 +125,7 @@ export const useCopies = ({
     hasCopies,
     /** Nobody knows yet whether some are old. */
     isChecking: hasCopies && !areAnswered && catalogue.isLoading,
-    isUpdating: hasCopies && running.includes(place),
+    isUpdating: running.includes(place),
     isUpdated: updated === saved,
     update,
   }

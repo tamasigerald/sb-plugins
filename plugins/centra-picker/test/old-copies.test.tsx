@@ -294,6 +294,42 @@ describe('the line of the modal', () => {
     if (uri === 'old') await heard(says)
   })
 
+  it('isn’t there when the connection doesn’t have the type', async () => {
+    const network = serve()
+    const { answer } = network
+    network.answer = async (request) =>
+      request.url.includes('/brands')
+        ? Response.json({ error: { code: 'unsupported' } }, { status: 501 })
+        : answer(request)
+    const { user } = open({
+      content: saveOf('brand', 1),
+      options: { types: 'product,brand', save: 'uri' },
+    })
+    await says(/This API has no brands\. Pick something else\.$/)
+    await user.click(header())
+    await screen.findByRole('main')
+    await wait()
+    expect(line()).toBeNull()
+  })
+
+  it('is heard when it arrives with a limit that is broken', async () => {
+    const network = serve()
+    const { answer } = network
+    const held = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      await held.promise
+      return answer(request)
+    }
+    const { user } = open({
+      content: saveOf('product', 101),
+      options: { save: 'uri', min: '2' },
+    })
+    await user.click(header())
+    await lineSays('Checking for new data…')
+    held.resolve()
+    await heard('1 product has new data in Centra.')
+  })
+
   it('is also there with a limit that is broken', async () => {
     serve()
     const { user, saved } = open({
@@ -736,6 +772,7 @@ describe('what changes while the copies are updated', () => {
 
   it.each<[string, object[]]>([
     ['nothing is picked any more', []],
+    ['another item is there instead', [{ id: 501, uri: 'mine' }]],
     [
       'an item arrived that wasn’t asked for',
       [
@@ -747,6 +784,8 @@ describe('what changes while the copies are updated', () => {
     const { change, saved, go } = await press(101)
     change({ content: saveOf('product', ...items) })
     await waitFor(() => expect(rows()).toHaveLength(items.length))
+    // What arrived has its answer, so nothing else is said later.
+    await wait(200)
     go()
     await wait(600)
     // It ended.
