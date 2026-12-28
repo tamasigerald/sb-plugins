@@ -379,14 +379,14 @@ To read a real store, use the plugin in a space: [publish it](../../CONTRIBUTING
 |---|---|
 | `src/options.ts`, `src/saved-selection.ts` | What the installer writes and what the story has, both checked |
 | `src/use-selection.ts` | Each change to what the story has, and its undo |
-| `src/use-copies.ts` | Whether the copies of `save` are old, their update, and what the modal says of both |
+| `src/use-copies.ts` | What the field and the modal say of old copies of `save`, and of their update |
 | `src/field.tsx`, `src/item-row.tsx` | The button that opens the picker, and the list under it |
 | `src/modal.tsx` | The modal: what the `picker` of `packages/ui` shows, and which type is open |
 | `store/` | What stores copy from this README. A test checks that the code is the same in both, so change both |
 | `scripts/check-qa.ts` | `bun run check:qa`: whether stores and the plugin show the same items in the same order, with the ones of a real QA store |
 | `src/plugin.tsx` | Whether to show the field or the modal, and what both know |
 
-The types, reading the items and the copies of `save`, the requests to the proxy, the options that every plugin has and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra). So is the invented proxy of the demo, in `demo/src/`.
+The types, reading the items, the copies of `save` with their comparison and update, the requests to the proxy, the options that every plugin has and what each error says are in [`packages/ui`](../../packages/ui/README.md#reading-centra). So is the invented proxy of the demo, in `demo/src/`.
 
 Most tests run the plugin inside the SDK's test container, and ask the real `sb-centra-proxy` with its invented store. The ones that end in `.browser.test.tsx` need Google Chrome.
 

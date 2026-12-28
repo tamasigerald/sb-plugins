@@ -52,8 +52,8 @@ export const oldCopiesText = (count: number, type: ItemType, missing = 0) =>
     : `${countText(count, type)} ${haveNewData(count)} in Centra.`
 
 /**
- * The same in the field, which can only be opened. With the missing ones it is
- * shorter, because both have to fit in two lines.
+ * The same in the field of `centra-picker`, which can only be opened. With the
+ * missing ones it is shorter, because both have to fit in two lines.
  */
 export const openToUpdateText = (
   count: number,
