@@ -243,15 +243,16 @@ export const useCatalogue = (
    * failed. Gives whether there is fresh data, of the address of now.
    */
   const renew = async () => {
-    if (!proxy || isRenewing) return false
+    if (!proxy) return false
     setRenewed(source)
     const [answer] = await Promise.all([
       readFresh(proxy),
       new Promise((resolve) => setTimeout(resolve, SHORTEST_TRY)),
     ])
     setRenewed((now) => (now === source ? undefined : now))
-    if (now.current.source !== source) return false
     const before = latestStored.current
+    // The address can also have changed and come back, without an answer yet.
+    if (now.current.source !== source || before.source !== source) return false
     const supports = { ...before.supports, ...answer.supports }
     // Another question can have failed meanwhile, and this one doesn't correct it.
     const problem = answer.problem ?? before.problem
@@ -262,11 +263,7 @@ export const useCatalogue = (
       problem,
     }
     setStored(latestStored.current)
-    const said = explain(
-      { problem: answer.problem, supports },
-      types,
-      now.current,
-    )
+    const said = explain(latestStored.current, types, now.current)
     const text = said.problem ?? said.typeProblem
     if (text) announce(text)
     return text === undefined

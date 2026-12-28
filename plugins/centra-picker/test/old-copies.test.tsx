@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react'
 import type { ItemType } from 'ui/lib/item-types'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { answerCentra } from '../../../packages/sb-centra-proxy/test/world'
-import { type Answer, never, noAnswer, serve } from './network'
+import { type Answer, never, noAnswer, PROXY, serve } from './network'
 import {
   button,
   header,
@@ -32,6 +32,8 @@ const arrived = () =>
   waitFor(() =>
     expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false'),
   )
+const announced = () =>
+  document.querySelector('#announcements')?.textContent ?? ''
 const updateButton = () => screen.queryByRole('button', { name: /^Updat/ })
 
 /** What is asked again waits for `go`. */
@@ -143,6 +145,35 @@ describe('the notice of old copies', () => {
     await wait()
     expect(header()).toHaveAccessibleName(/Open to change/)
     expect(updateButton()).toBeNull()
+  })
+
+  it('goes away until an item that arrives has its answer', async () => {
+    const network = serve()
+    const { change } = open({
+      content: saveOf('product', 101),
+      options: { save: 'uri' },
+    })
+    await says(/has new data/)
+    network.answer = never
+    change({ content: saveOf('product', 101, 501) })
+    await says('2 products Open to change them or add more')
+    expect(updateButton()).toBeNull()
+  })
+
+  it('is there again after the picker, and isn’t said twice', async () => {
+    serve()
+    const { user } = open({
+      content: saveOf('product', 101),
+      options: { save: 'uri' },
+    })
+    await heard(/has new data/)
+    await user.click(header())
+    await screen.findByRole('main')
+    document.querySelector('#announcements')?.remove()
+    await user.click(button('Done'))
+    await says('1 product 1 product has new data in Centra.')
+    await wait()
+    expect(announced()).toBe('')
   })
 
   it.each<[string, RegExp, Record<string, string>]>([
@@ -319,12 +350,84 @@ describe('updating the copies', () => {
     network.answer = answer
     await user.click(header())
     await says('1 product 1 product has new data in Centra.')
+    await heard('1 product has new data in Centra.')
     expect(saved).toEqual([])
     await user.click(button('Update'))
     await says(`1 product ${UPDATED}`)
     expect(saved).toEqual([
       saveOf('product', { id: 101, uri: 'example-shirt-blue' }),
     ])
+  })
+
+  it('says it when the connection no longer has the type', async () => {
+    const network = serve()
+    const { answer } = network
+    const { user, change, saved } = open({
+      content: saveOf('brand', 1, 2),
+      options: { types: 'product,brand', save: 'uri' },
+    })
+    await says('2 brands 2 brands have new data in Centra.')
+    network.answer = async (request) =>
+      request.url.includes('/brands')
+        ? Response.json({ error: { code: 'unsupported' } }, { status: 501 })
+        : answer(request)
+    await user.click(button('Update'))
+    await says(/This API has no brands\. Pick something else\.$/)
+    await heard(/This API has no brands/)
+    expect(updateButton()).toBeNull()
+    change({ content: saveOf('brand', 1) })
+    await says(/^1 brand This API has no brands/)
+    await wait()
+    expect(announced()).not.toContain('new data')
+    expect(saved).toEqual([])
+  })
+
+  it.each([
+    ['before', { brands: false }, undefined],
+    ['with it', undefined, { brands: false }],
+  ])('knows what the connection said %s', async (_, before, after) => {
+    const network = serve()
+    const { answer } = network
+    let supports = before
+    network.answer = async (request) => {
+      if (!request.url.endsWith('/health')) return answer(request)
+      return supports
+        ? Response.json({ ok: true, supports })
+        : new Response('', { status: 500 })
+    }
+    const { user } = open({
+      content: saveOf('product', 101),
+      options: { types: 'product,category,brand,collection', save: 'uri' },
+    })
+    await says(/has new data/)
+    supports = after
+    await user.click(button('Update'))
+    await says(`1 product ${UPDATED}`)
+    await user.click(button(/^Remove Example shirt/))
+    await says(/Choose products, categories or collections$/)
+  })
+
+  it.each<[string, () => void]>([
+    ['nothing has it', () => (document.activeElement as HTMLElement).blur()],
+    [
+      'Storyblok has it',
+      () => {
+        vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+      },
+    ],
+  ])('doesn’t take the focus when %s', async (_, leave) => {
+    const network = serve()
+    const { user } = open({
+      content: saveOf('product', 101),
+      options: { save: 'uri' },
+    })
+    await says(/has new data/)
+    const { go } = holdFresh(network)
+    await user.click(button('Update'))
+    leave()
+    go()
+    await says(`1 product ${UPDATED}`)
+    expect(header()).not.toHaveFocus()
   })
 
   it('leaves the focus where the editor took it', async () => {
@@ -387,6 +490,28 @@ describe('what changes while the copies are updated', () => {
     expect(row(1)).toHaveTextContent('Example outfit')
   })
 
+  it('is the option save, and the new one is used', async () => {
+    const { change, saved, go } = await press({ id: 101, uri: 'newest' })
+    change({ options: { proxyUrl: PROXY, updates: 'off', save: 'uri,name' } })
+    go()
+    await says(`1 product ${UPDATED}`)
+    expect(saved).toEqual([
+      saveOf('product', { id: 101, uri: 'newest', name: 'Example shirt' }),
+    ])
+  })
+
+  it('is an item that can’t be loaded, and nothing is written', async () => {
+    const { change, saved, go, network } = await press(101)
+    network.answer = noAnswer
+    change({ content: saveOf('product', 101, 501) })
+    await says(/^2 products No proxy answers.*Try again$/)
+    go()
+    await wait(600)
+    await says(/^2 products No proxy answers.*Try again$/)
+    await heard(/No proxy answers/)
+    expect(saved).toEqual([])
+  })
+
   it('writes nothing in another language of the story', async () => {
     const { change, saved, go } = await press(101)
     change({
@@ -414,6 +539,47 @@ describe('what changes while the copies are updated', () => {
     expect(button('Update')).toBeEnabled()
     go()
     await wait(600)
+    expect(saved).toEqual([])
+  })
+
+  it('writes nothing before the other store answers', async () => {
+    const { change, saved, go, network } = await press(101)
+    network.answer = never
+    const options = { proxyUrl: PROXY, updates: 'off', save: 'uri' }
+    change({ options: { ...options, environment: 'qa' } })
+    await says(/ QA Open to change/)
+    go()
+    await wait(600)
+    expect(saved).toEqual([])
+  })
+
+  it('leaves the update of the other store', async () => {
+    const { user, change, saved, go, network } = await press(101)
+    const options = { proxyUrl: PROXY, updates: 'off', save: 'uri' }
+    change({ options: { ...options, environment: 'qa' } })
+    await says(/ QA .*has new data/)
+    const other = holdFresh(network)
+    await user.click(button('Update'))
+    go()
+    await wait(600)
+    expect(button('Updating…')).toBeVisible()
+    expect(saved).toEqual([])
+    other.go()
+    await says(/ QA Updated/)
+    expect(saved).toHaveLength(1)
+  })
+
+  it('writes and says nothing when the store is back and has no answer yet', async () => {
+    const { change, saved, go, network } = await press(101)
+    const options = { proxyUrl: PROXY, updates: 'off', save: 'uri' }
+    change({ options: { ...options, environment: 'qa' } })
+    await says(/ QA .*has new data/)
+    network.answer = never
+    change({ options })
+    await says('1 product Open to change them or add more')
+    go()
+    await wait(600)
+    expect(announced()).not.toContain('up to date')
     expect(saved).toEqual([])
   })
 })

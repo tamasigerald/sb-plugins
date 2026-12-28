@@ -62,7 +62,6 @@ export const useCopies = ({
   }, [language, save])
 
   const update = async () => {
-    if (catalogue.isRenewing) return
     announce('Updating…')
     const isFresh = await catalogue.renew()
     if (!isFresh || latest.current.language !== language) return

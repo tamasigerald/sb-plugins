@@ -224,6 +224,14 @@ describe.each(EACH)('in $width px, in QA: $isQa', ({ width, isQa }) => {
   })
 })
 
+it('has no "Update" with an error', async () => {
+  const { container } = await showButton(260, {
+    onUpdate: NOTHING,
+    proxyProblem: PROXY_PROBLEMS.down,
+  })
+  expect(container.querySelectorAll('button')).toHaveLength(1)
+})
+
 const showPlugin = () =>
   render(
     <Plugin
