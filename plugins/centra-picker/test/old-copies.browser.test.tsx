@@ -417,6 +417,51 @@ describe('in the modal', () => {
     },
   )
 
+  it.each([270, 352])('can be touched, in %i px', async (width) => {
+    await touchScreen(true)
+    serve()
+    await open(width)
+    await expect.poll(openerText).toContain('2 to update')
+    const isLarge = (element: Element) => {
+      // The layout of Chrome counts in parts of 1/64 px.
+      expect(boxOf(element).height).toBeGreaterThanOrEqual(43.98)
+      expect(boxOf(element).width).toBeGreaterThanOrEqual(43.98)
+    }
+    isLarge(opener().element())
+    await opener().click()
+    isLarge(update().element())
+    const back = page.getByRole('button', { name: 'All products' })
+    expect(boxOf(update().element()).top).toBeGreaterThanOrEqual(
+      boxOf(back.element()).bottom,
+    )
+    expect(document.documentElement.scrollWidth).toBe(width)
+  })
+
+  it.each([
+    [780, 276],
+    [352, 300],
+  ])(
+    'scrolls away with the selection where there is little height, in %i × %i px',
+    async (width, height) => {
+      serve()
+      await open(width)
+      await page.viewport(width, height)
+      await openSelection(width)
+      await expect.element(update()).toBeVisible()
+      const pane = get('section[aria-labelledby]')
+      const { top } = boxOf(line())
+      pane.scrollTop = 1000
+      expect(pane.scrollTop).toBeGreaterThan(50)
+      expect(boxOf(line()).top).toBeCloseTo(top - pane.scrollTop, 0)
+      // The focus brings it back.
+      update().element().focus()
+      expect(boxOf(line()).top).toBeGreaterThanOrEqual(boxOf(pane).top - 12)
+      expect(boxOf(update().element()).bottom).toBeLessThanOrEqual(
+        boxOf(get('footer')).top,
+      )
+    },
+  )
+
   it('is after the title of the selection with the keyboard', async () => {
     serve()
     await open(1230)
