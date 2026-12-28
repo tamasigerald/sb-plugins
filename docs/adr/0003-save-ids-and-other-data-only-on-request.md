@@ -17,7 +17,7 @@ In `centra-picker`, a selection has a single type: products, categories, brands 
 
 ## Consequences
 
-- A store that turns `save` on accepts that the copy may be old. It is written again only when an editor changes the field.
+- A store that turns `save` on accepts that the copy may be old. It is written again only when an editor changes the field or, in `centra-picker`, presses "Update" in its modal. That field tells when a copy is old, and never updates it by itself, so a story that nobody opens keeps its old copies.
 - Adding a field to the list is cheap. Removing one breaks the stores that read it.
 - Mixing types later needs a new format.
 - The Checkout API returns IDs as text and the Storefront API as numbers. The documentation doesn't say that they match, but they did in a real store ([issue #16](https://github.com/tamasigerald/sb-plugins/issues/16)), so a store that changes API keeps what its editors chose.

@@ -216,22 +216,57 @@ export const useCatalogue = (
     latestStored.current = { ...base, items: { ...base.items, ...items } }
     setStored(latestStored.current)
   }
-  /** Asks Centra again for all that is picked. What failed changes nothing. */
-  const refresh = async () => {
-    // Without a problem or an item, there is nothing to ask for.
-    if (!proxy || (items.length === 0 && !known.problem)) return undefined
-    const ids = items.map(({ id }) => id)
-    const answer = await readCatalogue(proxy, {
+  const readFresh = (proxy: AskProxy) =>
+    readCatalogue(proxy, {
       type,
-      ids,
+      ids: items.map(({ id }) => id),
       show,
       priceList,
       isFresh: true,
     })
+  /** Asks Centra again for all that is picked. What failed changes nothing. */
+  const refresh = async () => {
+    // Without a problem or an item, there is nothing to ask for.
+    if (!proxy || (items.length === 0 && !known.problem)) return undefined
+    const answer = await readFresh(proxy)
     if (answer.problem || now.current.source !== source) return answer.problem
     add(answer.items)
     latestStored.current = { ...latestStored.current, problem: undefined }
     setStored(latestStored.current)
+    return undefined
+  }
+
+  /**
+   * The same for an editor who waits for it, and is told why it failed. Gives
+   * only what it read, unless it failed or the address changed.
+   */
+  const renew = async () => {
+    if (!proxy) return undefined
+    const asked = latest.current
+    const [answer] = await Promise.all([
+      readFresh(proxy),
+      new Promise((resolve) => setTimeout(resolve, SHORTEST_TRY)),
+    ])
+    const before = latestStored.current
+    // The address can also have changed and come back, without an answer yet.
+    if (now.current.source !== source || before.source !== source)
+      return undefined
+    const supports = { ...before.supports, ...answer.supports }
+    // It corrects what failed before it, and not a question that came meanwhile.
+    // Until that one is answered, the problem is still of an older one.
+    const isNewer = asked !== latest.current && latest.current.isAnswered
+    const problem = answer.problem ?? (isNewer ? before.problem : undefined)
+    latestStored.current = {
+      ...before,
+      items: { ...before.items, ...answer.items },
+      supports,
+      problem,
+    }
+    setStored(latestStored.current)
+    const said = explain(latestStored.current, types, now.current)
+    const text = said.problem ?? said.typeProblem
+    if (text === undefined) return answer.items
+    announce(text)
     return undefined
   }
 
@@ -255,6 +290,7 @@ export const useCatalogue = (
     learn: (type: ItemType, id: number, item: Shown) =>
       add({ [keyOf(type, id)]: item }),
     refresh,
+    renew,
     /** What the connection can't do is only known after an answer. */
     isAnswered: known.isAnswered,
     supports: known.supports,

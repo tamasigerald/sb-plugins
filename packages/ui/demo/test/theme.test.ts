@@ -59,6 +59,10 @@ const TEXT = [
     ['green', under],
     ['blue-ink', under],
   ]),
+  // The notice of a field, and "2 to update" in the button of the selection, which
+  // is grey under the pointer.
+  ['alert-warning-ink', 'white'],
+  ['alert-warning-ink', 'grey-50'],
   // The marks of a row, also while it is open or under the pointer.
   ...['grey-50', 'grey-100'].flatMap((under) => [
     ['green', under],

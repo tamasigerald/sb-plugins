@@ -17,6 +17,7 @@ type Props = Pick<
   | 'isTrying'
   | 'onRetry'
   | 'onOpen'
+  | 'notice'
 > & {
   /** Nothing, when what the story has can't be read. */
   rows?: Row[]

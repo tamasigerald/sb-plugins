@@ -22,6 +22,7 @@ import { EmptyState, ErrorState } from '#components/states'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#components/tabs'
 import { VersionLine } from '#components/version-line'
 import { LayersIcon } from '#lib/icons'
+import { openToUpdateText } from '#lib/limits'
 import { PROXY_PROBLEMS } from '#lib/proxy'
 import { toast } from '#lib/toast'
 import { cn } from '#lib/utils'
@@ -277,6 +278,11 @@ export function ComponentsPage() {
           <div className="flex flex-wrap items-start gap-3">
             <FieldButtonCase />
             <FieldButtonCase contentProblem="Pick 2 more. 1 missing, maybe inactive or not sold here." />
+            <FieldButtonCase notice={openToUpdateText(2, 'product', 1)} />
+            <FieldButtonCase
+              isQa
+              notice={openToUpdateText(12, 'category', 0)}
+            />
             <FieldButtonCase
               isDark
               proxyProblem={PROXY_PROBLEMS.down}

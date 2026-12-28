@@ -13,6 +13,8 @@ export type Story = {
   content?: unknown
   options?: Record<string, string>
   token?: string | null
+  /** Of the story. Without it, the default one. */
+  language?: string
   /** Shows the plugin from the start, as in the new page of a portal modal. */
   load?: () => void
 }
@@ -21,6 +23,7 @@ export const openStory = ({
   content,
   options = {},
   token = 'preview-token',
+  language = '',
   load = () => {},
 }: Story = {}) => {
   // The container writes each height in the console.
@@ -29,7 +32,7 @@ export const openStory = ({
   const events: string[] = []
   const messages: object[] = []
   const saved: unknown[] = []
-  let current = { content, options, token }
+  let current = { content, options, token, language }
   let send = (_: object) => {}
   let last: { isModalOpen?: unknown } = {}
   let isPortal = false
@@ -41,7 +44,7 @@ export const openStory = ({
     (name: string, listener: (event: MessageEvent) => void) => {
       if (name !== 'message') return listen(name, listener as EventListener)
       send = (data) => {
-        const { content: model, options, token } = current
+        const { content: model, options, token, language } = current
         if ('isModalOpen' in data) {
           const { isModalOpen } = last
           last = data
@@ -62,6 +65,7 @@ export const openStory = ({
             ...data,
             model,
             token,
+            language,
             schema: {
               field_type: 'centra-picker',
               options: Object.entries(options).map(([name, value]) => ({

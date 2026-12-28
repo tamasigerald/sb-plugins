@@ -20,6 +20,8 @@ type Props = {
   title: string
   /** What opening it is for. An error takes its place. */
   description: string
+  /** What is best done by opening it, and is no error. It takes the same place. */
+  notice?: string
   isQa: boolean
   /** What only an option or the saved data can correct, so nothing can be pressed. */
   problem?: string
@@ -43,6 +45,7 @@ function FieldButton({
   icon,
   title,
   description,
+  notice,
   isQa,
   problem,
   proxyProblem,
@@ -97,10 +100,14 @@ function FieldButton({
             'col-span-3 row-start-2 text-pretty text-xs/4',
             // Two lines, so that the mark under it doesn't move either.
             isQa && 'min-h-8 @min-[305px]:min-h-0',
-            error ? 'text-destructive' : 'text-muted-foreground',
+            error
+              ? 'text-destructive'
+              : notice
+                ? 'text-alert-warning-ink'
+                : 'text-muted-foreground',
           )}
         >
-          {error ?? description}
+          {error ?? notice ?? description}
         </span>
         {proxyProblem && (
           // Read after the error, and shown before it.

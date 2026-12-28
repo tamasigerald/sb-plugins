@@ -171,9 +171,8 @@ export const useSavedContent = <
     leaveRemoved()
   }, [stored, language, show, forget, leaveRemoved])
 
-  const save = (change: Change) => {
-    const { beforeSave, setContent, putBack } = latestOptions.current
-    const next = beforeSave ? beforeSave(change) : change
+  const saveAsIs = (next: Change) => {
+    const { setContent, putBack } = latestOptions.current
     show(next)
     // An "Undo" that could only do nothing isn't offered.
     forget((one) => putBack(next, one, removed.current) === undefined)
@@ -184,6 +183,10 @@ export const useSavedContent = <
       if (unanswered.current === answer) unanswered.current = undefined
     }
     answer.then(settle, settle)
+  }
+  const save = (change: Change) => {
+    const { beforeSave } = latestOptions.current
+    saveAsIs(beforeSave ? beforeSave(change) : change)
   }
 
   const undo = (one: Offered<Removed>) => {
@@ -222,6 +225,8 @@ export const useSavedContent = <
     removed: (): readonly Removed[] => removed.current,
     /** Saves a change without an undo. */
     save,
+    /** The same for a change that is complete, so `beforeSave` isn't called. */
+    saveAsIs,
     /** Saves the content without something, and offers to put it back. */
     remove: (next: Change, what: Removed) => {
       const { noticeOf } = latestOptions.current

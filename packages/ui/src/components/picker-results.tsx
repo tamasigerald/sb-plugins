@@ -17,6 +17,7 @@ import type {
   PickerItem,
   PickerKind,
   PickerList,
+  PickerNotice,
   PickerTypes,
 } from '#components/picker'
 import { LoadingProduct, ProductRow } from '#components/product-row'
@@ -115,6 +116,8 @@ type Props = {
   /** Not when what is picked is of another kind. */
   max?: number
   full?: PickerFull
+  /** Of what is picked. */
+  notice?: PickerNotice
   onPick: (item: PickerItem) => void
   onRemove: (item: PickerItem) => void
   onShowSelection: () => void
@@ -133,6 +136,7 @@ export function PickerResults({
   count,
   max,
   full,
+  notice,
   onPick,
   onRemove,
   onShowSelection,
@@ -362,10 +366,21 @@ export function PickerResults({
           ref={selectionRef}
           size="sm"
           variant="outline"
-          className="pr-1.5 tabular-nums @3xl:hidden"
+          className={cn(
+            'pr-1.5 tabular-nums @3xl:hidden',
+            // Its two lines fit in the one of the count.
+            notice?.short && 'h-10',
+          )}
           onClick={onShowSelection}
         >
-          {count} picked
+          <span className="grid text-left">
+            <span>{count} picked</span>
+            {notice?.short && (
+              <span className="text-alert-warning-ink">
+                <span className="sr-only">,</span> {notice.short}
+              </span>
+            )}
+          </span>
           <span className="sr-only">, show the selection</span>
           <ChevronRightIcon aria-hidden />
         </Button>

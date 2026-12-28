@@ -516,7 +516,7 @@ Without Server Components, call `readProducts` and `readLook` where the page loa
 - **Load a smaller image, and keep its place.** The field has the address of the original file. [Storyblok's image service](https://www.storyblok.com/docs/api/image-service) makes an AVIF, JPG, PNG or WebP smaller with `/m/1200x0` at the end. Use the others as they are, as the plugin does: an SVG has no size in pixels, and a GIF can be animated. [The address has the size of the file](https://www.storyblok.com/faq/image-dimensions-assets-js), such as `1200x800`, and `LookImage` puts it in the `img`, so nothing moves when the image arrives. The address of an SVG has no size, so give its proportions to the `img` yourself.
 - **A gallery is a list of Storyblok blocks.** One field holds one image, so make a block with this field and add it once for each look.
 - **Translating the field copies the whole look.** Each language then has its own image, products and points, and a change in one doesn't reach the others. Centra already gives the names in the shopper's language, so make the field translatable only when a language needs another look. The alternative text is in another field, which can be translated alone.
-- **The functions don't use the copies of `save`,** because a store that shows products asks Centra for them. [When a copy is useful, and why it gets old](../centra-picker/README.md#best-practices), is the same as in `centra-picker`.
+- **The functions don't use the copies of `save`,** because a store that shows products asks Centra for them. [When a copy is useful, and why it gets old](../centra-picker/README.md#best-practices), is the same as in `centra-picker`, but this field doesn't tell when a copy is old.
 
 ## Update it
 

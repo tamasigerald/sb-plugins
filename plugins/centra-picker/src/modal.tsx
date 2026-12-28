@@ -12,15 +12,19 @@ import type { Limit } from 'ui/lib/limits'
 import type { NewVersion } from 'ui/lib/new-version'
 import type { AskProxy } from 'ui/lib/proxy'
 import type { Options } from './options'
+import { type useCopies, useCopiesNotice } from './use-copies'
 
 type Catalogue = Pick<
   ReturnType<typeof useCatalogue>,
   'isAnswered' | 'isLoading' | 'learn' | 'offered' | 'refresh' | 'supports'
->
+> &
+  Parameters<typeof useCopiesNotice>[0]['catalogue']
 
 type ItemsProps = {
   ask: AskProxy
   catalogue: Catalogue
+  /** Of the option `save`. */
+  copies: ReturnType<typeof useCopies>
   options: Pick<Options, 'show' | 'priceList' | 'max'>
   /** What is picked, of this type. Nothing, before one was ever picked. */
   type?: ItemType
@@ -112,6 +116,7 @@ const useOpenType = (
 function Items({
   ask,
   catalogue,
+  copies,
   options: { show, priceList, max },
   type: pickedType,
   rows,
@@ -133,6 +138,8 @@ function Items({
     pickedType: rows.length > 0 ? pickedType : undefined,
     refreshPicked: catalogue.refresh,
   })
+
+  const notice = useCopiesNotice({ copies, catalogue, type: pickedType })
 
   const kindOf = (type: ItemType): PickerKind => ({
     ...FACTS[type],
@@ -179,6 +186,7 @@ function Items({
       picked={picked}
       max={max}
       pickedProblem={limit?.short}
+      pickedNotice={notice}
       onPick={(item) => {
         catalogue.learn(type, item.id, item)
         onAdd(type, item.id)

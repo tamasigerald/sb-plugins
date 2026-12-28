@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Picker, type PickerItem } from '#components/picker'
+import { oldCopiesText } from '#lib/limits'
 import { toast } from '#lib/toast'
 import { HARD_PRODUCTS, HUNDREDS } from './hard-cases'
 
@@ -64,6 +65,16 @@ export function Picking() {
       }}
       picked={picked}
       max={MAX}
+      pickedNotice={
+        picked.length > 0
+          ? {
+              text: oldCopiesText(1, 'product'),
+              look: 'warning',
+              short: '1 to update',
+              action: { label: 'Update', isBusy: false, onPress: noServer },
+            }
+          : undefined
+      }
       onPick={(item) => setPicked([...picked, item])}
       onRemove={({ id, label }) => {
         toast(`${label} removed`, {
