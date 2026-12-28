@@ -21,6 +21,23 @@ const textOf = (page: Page, id: string) =>
 const dataOf = async (page: Page, id: string) =>
   JSON.parse((await textOf(page, id)) ?? '')
 
+/** Each plugin keeps the value that the page gave it after the last change. */
+const keepGiven = (page: Page) =>
+  page.addInitScript(() => {
+    addEventListener('message', ({ origin, data }) => {
+      if (origin === location.origin && data.action === 'state-changed') {
+        Object(window).given = data.model
+      }
+    })
+  })
+const givenTo = (page: Page, id: string) =>
+  page
+    .frame({ url: new RegExp(`plugin=${id}&place=field`) })
+    ?.evaluate(() => Object(window).given)
+/** The whole JSON, and not only the part that a test changed. */
+const expectSameValue = async (page: Page, id: string) =>
+  expect.poll(() => givenTo(page, id)).toStrictEqual(await dataOf(page, id))
+
 const scrollsSideways = (page: Page) =>
   page.evaluate(
     () =>
@@ -120,7 +137,7 @@ test('the data has an indent of 2 spaces, and each list of IDs in one line', asy
 
 describe('the data follows its plugin', () => {
   test('when a product is moved in the modal of centra-bundles', async () => {
-    const { page, modalOf, settled } = await openPage()
+    const { page, modalOf, settled } = await openPage({ prepare: keepGiven })
     await settled()
     const position = modalOf('centra-bundles')
       .getByRole('textbox', { name: /^Position/ })
@@ -130,10 +147,13 @@ describe('the data follows its plugin', () => {
     const first = async () =>
       (await dataOf(page, 'centra-bundles')).bundles[0].sections[0].products
     await expect.poll(first).toEqual([4201, 4200, 4203, 4202, 4204])
+    await expectSameValue(page, 'centra-bundles')
   })
 
   test('when one is picked in the modal of centra-picker', async () => {
-    const { page, fieldOf, modalOf, settled } = await openPage()
+    const { page, fieldOf, modalOf, settled } = await openPage({
+      prepare: keepGiven,
+    })
     await settled()
     await fieldOf('centra-picker')
       .getByRole('button', { name: /^4 products/ })
@@ -149,10 +169,13 @@ describe('the data follows its plugin', () => {
       { id: 4601 },
       { id: 4100 },
     ])
+    await expectSameValue(page, 'centra-picker')
   })
 
   test('when one is placed in the modal of centra-hotspots', async () => {
-    const { page, fieldOf, modalOf, settled } = await openPage()
+    const { page, fieldOf, modalOf, settled } = await openPage({
+      prepare: keepGiven,
+    })
     await settled()
     await fieldOf('centra-hotspots')
       .getByRole('button', { name: 'Edit look' })
@@ -165,10 +188,11 @@ describe('the data follows its plugin', () => {
     const points = async () => (await dataOf(page, 'centra-hotspots')).points
     await expect.poll(points).toHaveLength(3)
     expect((await points())[2].products).toEqual([4107])
+    await expectSameValue(page, 'centra-hotspots')
   })
 
   test('when a text is written in string-list, and shows it as it was written', async () => {
-    const { page, fieldOf, settled } = await openPage()
+    const { page, fieldOf, settled } = await openPage({ prepare: keepGiven })
     await settled()
     await lineOf(page, 'string-list').click()
     const text =
@@ -177,6 +201,7 @@ describe('the data follows its plugin', () => {
     await fieldOf('string-list').getByRole('textbox').first().fill(text)
     const first = async () => (await dataOf(page, 'string-list')).texts[0]
     await expect.poll(first).toBe(text)
+    await expectSameValue(page, 'string-list')
     const box = boxOf(page, 'string-list')
     expect(await box.innerText()).toContain(JSON.stringify(text))
     expect(await box.locator('*').count()).toBe(0)

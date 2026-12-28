@@ -34,7 +34,7 @@ The page does for the plugins what Storyblok's editor does.
 
 ## Tests
 
-Running them builds the plugins and the page first. They open the built page in the Google Chrome that is installed, except `licences.test.ts`, which needs no browser: it reads the compiled plugins, and builds each one again to know what it includes.
+Running them builds the plugins and the page first. They open the built page in the Google Chrome that is installed, except two files, which need no browser: `licences.test.ts` reads the compiled plugins, and builds each one again to know what it includes, and `look.test.ts` compares the `start` of `centra-hotspots` and its image with the demo mode.
 
 ## Deployment
 
