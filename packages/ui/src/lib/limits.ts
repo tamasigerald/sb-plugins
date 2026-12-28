@@ -39,18 +39,29 @@ export const missingText = (count: number, limit?: Limit) =>
     ? `${limit.short} ${count} missing, maybe inactive or not sold here.`
     : `${count} missing, maybe inactive or outside the proxy’s markets.`
 
-/** What the field says of the copies of `save`, with the missing ones too. */
-export const oldCopiesText = (
+const haveNewData = (count: number) =>
+  `${count === 1 ? 'has' : 'have'} new data`
+
+/** What the modal says of the copies of `save`, next to "Update". */
+export const oldCopiesText = (count: number, type: ItemType) =>
+  `${countText(count, type)} ${haveNewData(count)} in Centra.`
+
+/**
+ * The same in the field, which can only be opened. With the missing ones it is
+ * shorter, because both have to fit in two lines.
+ */
+export const openToUpdateText = (
   count: number,
   type: ItemType,
   missing: number,
-) => {
-  const verb = count === 1 ? 'has' : 'have'
-  return missing > 0
-    ? `${missing} missing. ${count} ${verb} new data in Centra.`
-    : `${countText(count, type)} ${verb} new data in Centra.`
-}
+) =>
+  missing > 0
+    ? `${missing} missing. ${count} ${haveNewData(count)}. Open to update.`
+    : `${oldCopiesText(count, type)} Open to update.`
 
 /** The store reads the published story, and a plugin can't publish it. */
 export const UPDATED_COPIES =
   'Updated. Publish the story to show it in the store.'
+
+/** Also true of a missing item, whose copy nobody can compare. */
+export const NO_OLD_COPIES = 'No new data in Centra.'

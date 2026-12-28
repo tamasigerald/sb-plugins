@@ -1,26 +1,35 @@
+// What only a real browser knows of the notice of old copies: its places, its
+// sizes, the focus and what axe finds, in the field and in the modal.
 import axe from 'axe-core'
 import { FieldButton } from 'ui/components/field-button'
+import type { PickerNotice } from 'ui/components/picker'
+import { PickerSelection } from 'ui/components/picker-selection'
+import { demoProxy } from 'ui/demo/proxy'
 import { PackageIcon } from 'ui/lib/icons'
-import { oldCopiesText, UPDATED_COPIES } from 'ui/lib/limits'
-import { PROXY_PROBLEMS } from 'ui/lib/proxy'
+import { otherTypeText, TYPES } from 'ui/lib/item-types'
+import {
+  NO_OLD_COPIES,
+  oldCopiesText,
+  openToUpdateText,
+  UPDATED_COPIES,
+} from 'ui/lib/limits'
+import { STOPPED } from 'ui/lib/proxy'
+import { showTheme } from 'ui/lib/theme'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cdp, page, userEvent } from 'vitest/browser'
 import { render } from 'vitest-browser-react'
 import { Plugin } from '../src/plugin'
+import { Story } from './modal-story'
 import '../src/style.css'
 
 const [CHAIR, TABLE, MISSING] = [4107, 4205, 999] as const
-/** Storyblok's column of 300 and 450 px has 20 px at each side. */
-const WIDTHS = [260, 289, 305, 410]
-const EACH = WIDTHS.flatMap((width) => [
-  { width, isQa: false },
-  { width, isQa: true },
-])
+const CONTENT = {
+  format: 1,
+  type: 'product',
+  items: [{ id: CHAIR }, { id: MISSING }, { id: TABLE }],
+}
 const NOTHING = () => {}
 const LONGEST = '1000 collections'
-
-const setContent = vi.fn(() => new Promise<never>(() => {}))
-const setModalOpen = vi.fn()
 
 const touchScreen = (enabled: boolean) =>
   cdp().send(
@@ -29,119 +38,56 @@ const touchScreen = (enabled: boolean) =>
   )
 
 beforeEach(async () => {
-  setContent.mockClear()
-  setModalOpen.mockClear()
-  await page.viewport(410, 700)
+  sessionStorage.clear()
   document.documentElement.lang = 'en'
-  document.documentElement.classList.add('in-field')
   await document.fonts.load('14px "Roboto Variable"')
   await document.fonts.load('500 14px "Roboto Variable"')
 })
-afterEach(() => touchScreen(false))
+afterEach(async () => {
+  document.documentElement.classList.remove('dark')
+  vi.unstubAllGlobals()
+  await touchScreen(false)
+})
 
-/** Where a text is, and not the box that it is in. */
-const placeOf = (text: string) => {
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  while (walker.nextNode()) {
-    const node = walker.currentNode
-    if (node.textContent?.trim() !== text) continue
-    if (node.parentElement?.closest('[aria-live]')) continue
-    const range = document.createRange()
-    range.selectNodeContents(node)
-    const { left, right, top, bottom } = range.getBoundingClientRect()
-    return { left, right, top, bottom }
-  }
-  throw new Error(`"${text}" isn't there`)
+const get = (selector: string) => {
+  const element = document.querySelector<HTMLElement>(selector)
+  if (!element) throw new Error(`There is no ${selector}`)
+  return element
 }
-type Place = ReturnType<typeof placeOf>
-const areOver = (one: Place, other: Place) =>
-  one.left < other.right &&
-  other.left < one.right &&
-  one.top < other.bottom &&
-  other.top < one.bottom
+const boxOf = (element: Element) => element.getBoundingClientRect()
+/** Where a text is, and not the box that it is in. */
+const placeOf = (element: Element) => {
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  return range.getBoundingClientRect()
+}
+const colourOf = (element: Element) => getComputedStyle(element).color
+/** #645020, the text of a warning. */
+const WARNING = 'rgb(100, 80, 32)'
 
-const showButton = (
-  width: number,
-  props: Partial<React.ComponentProps<typeof FieldButton>>,
-) =>
-  render(
-    <div style={{ width }}>
-      <FieldButton
-        icon={<PackageIcon />}
-        title={LONGEST}
-        description=""
-        isQa={false}
-        isTrying={false}
-        onRetry={NOTHING}
-        onOpen={NOTHING}
-        {...props}
-      />
-    </div>,
-  )
+describe('in the field', () => {
+  /** Storyblok's column of 300 and 450 px has 20 px at each side. */
+  const WIDTHS = [260, 289, 305, 410]
+  const EACH = WIDTHS.flatMap((width) => [
+    { width, isQa: false },
+    { width, isQa: true },
+  ])
+  const setContent = vi.fn(() => new Promise<never>(() => {}))
+  const setModalOpen = vi.fn()
 
-describe.each(EACH)('in $width px, in QA: $isQa', ({ width, isQa }) => {
-  const NOTICES = [
-    oldCopiesText(1000, 'collection', 0),
-    oldCopiesText(1000, 'collection', 1000),
-  ]
-
-  it('nothing is higher, and no text is over another', async () => {
-    const usual = isQa && width < 305 ? 102 : 86
-    for (const description of [...NOTICES, UPDATED_COPIES]) {
-      for (const isUpdating of [false, true]) {
-        const onUpdate = description === UPDATED_COPIES ? undefined : NOTHING
-        const { container, unmount } = await showButton(width, {
-          description,
-          isQa,
-          onUpdate,
-          isUpdating,
-        })
-        expect(container.getBoundingClientRect().height).toBe(usual)
-        const said = placeOf(description)
-        // Two lines, as any error.
-        expect(said.bottom - said.top).toBeLessThanOrEqual(32)
-        const places = [placeOf(LONGEST), said]
-        if (isQa) places.push(placeOf('QA'))
-        if (onUpdate) places.push(placeOf('Updating…'), placeOf('Update'))
-        const chevron = container.querySelector('button > svg')
-        if (chevron) places.push(chevron.getBoundingClientRect())
-        // Both texts of the button are in the same place.
-        const others = onUpdate ? places.toSpliced(-2, 1) : places
-        for (const [index, one] of others.entries()) {
-          for (const other of others.slice(index + 1)) {
-            expect(areOver(one, other), description).toBe(false)
-          }
-        }
-        await unmount()
-      }
-    }
+  beforeEach(async () => {
+    setContent.mockClear()
+    setModalOpen.mockClear()
+    await page.viewport(410, 700)
+    showTheme('field')
   })
 
-  it('"Update" is in the line of "Try again"', async () => {
-    const failed = await showButton(width, {
-      isQa,
-      proxyProblem: PROXY_PROBLEMS.down,
-    })
-    const { top, bottom } = placeOf('Try again')
-    await failed.unmount()
-    await showButton(width, {
-      isQa,
-      description: NOTICES[0],
-      onUpdate: NOTHING,
-    })
-    expect(placeOf('Update')).toMatchObject({ top, bottom })
-  })
-
-  it('nothing moves when the notice arrives, while it updates and after it', async () => {
-    const { container } = await render(
+  const showPlugin = (width: number, isQa: boolean) =>
+    render(
       <div style={{ width }}>
         <Plugin
           data={{
-            content: {
-              format: 1,
-              type: 'product',
-              items: [{ id: CHAIR }, { id: MISSING }, { id: TABLE }],
-            },
+            content: CONTENT,
             isModalOpen: false,
             options: {
               proxyUrl: 'demo',
@@ -153,133 +99,373 @@ describe.each(EACH)('in $width px, in QA: $isQa', ({ width, isQa }) => {
             storyLang: 'default',
             token: '',
           }}
-          actions={{
-            setContent,
-            setModalOpen,
-            requestUserContext: vi.fn(),
-          }}
+          actions={{ setContent, setModalOpen, requestUserContext: vi.fn() }}
         />
       </div>,
     )
-    const places = () => [
-      container.getBoundingClientRect().height,
-      placeOf('3 products'),
-      isQa && placeOf('QA'),
-      ...[
-        ...document.querySelectorAll(
-          '[data-slot=field] > button:first-child, [data-slot=sortable-item]',
-        ),
-      ].map((one) => {
-        const { top, height } = one.getBoundingClientRect()
-        return { top, height }
-      }),
-    ]
-    const before = places()
-    const button = page.getByRole('button', { name: 'Update', exact: true })
-    await expect.element(button).toBeVisible()
-    expect(placeOf('1 missing. 2 have new data in Centra.')).toBeDefined()
-    expect(places()).toEqual(before)
 
-    const { left, top } = placeOf('Update')
-    await button.click()
-    await expect
-      .element(page.getByRole('button', { name: 'Updating…' }))
-      .toBeVisible()
-    expect(places()).toEqual(before)
-    expect(placeOf('Update')).toMatchObject({ left, top })
-    await vi.waitFor(() => placeOf(UPDATED_COPIES))
-    expect(places()).toEqual(before)
-    expect(setContent).toHaveBeenCalledOnce()
-    expect(setModalOpen).not.toHaveBeenCalled()
-  })
-
-  it('both buttons can be pressed with a finger', async () => {
-    await touchScreen(true)
-    expect(matchMedia('(pointer: coarse)').matches).toBe(true)
-    const { container } = await showButton(width, {
-      isQa,
-      description: NOTICES[0],
-      onUpdate: NOTHING,
+  describe.each(EACH)('of $width px, in QA: $isQa', ({ width, isQa }) => {
+    it.each([
+      ...TYPES.flatMap((type) => [
+        openToUpdateText(1, type, 0),
+        openToUpdateText(1000, type, 0),
+      ]),
+      openToUpdateText(1, 'product', 1),
+      openToUpdateText(1000, 'collection', 1000),
+    ])('"%s" fits in two lines', async (notice) => {
+      const { container } = await render(
+        <div style={{ width }}>
+          <FieldButton
+            icon={<PackageIcon />}
+            title={LONGEST}
+            description=""
+            notice={notice}
+            isQa={isQa}
+            isTrying={false}
+            onRetry={NOTHING}
+            onOpen={NOTHING}
+          />
+        </div>,
+      )
+      expect(boxOf(container).height).toBe(isQa && width < 305 ? 102 : 86)
+      const said = page.getByText(notice).element()
+      expect(placeOf(said).height).toBeLessThanOrEqual(32)
+      expect(said.scrollWidth).toBeLessThanOrEqual(said.clientWidth)
+      expect(colourOf(said)).toBe(WARNING)
     })
-    const [opener, update] = container.querySelectorAll('button')
-    const box = update?.getBoundingClientRect() ?? new DOMRect()
-    expect(box.height).toBeGreaterThanOrEqual(43.98)
-    expect(box.width).toBeGreaterThanOrEqual(43.98)
-    const at = (x: number, y: number) =>
-      document.elementFromPoint(x, y)?.closest('button')
-    // All of it is its own.
-    for (const x of [box.left + 1, box.right - 1]) {
-      for (const y of [box.top + 1, box.bottom - 1]) {
-        expect(at(x, y)).toBe(update)
+
+    it('nothing moves when it arrives, and all of the box opens the modal', async () => {
+      const { container } = await showPlugin(width, isQa)
+      const places = () => [
+        boxOf(container).height,
+        placeOf(page.getByText('3 products').element()),
+        ...[
+          ...document.querySelectorAll(
+            '[data-slot=field] > button, [data-slot=sortable-item]',
+          ),
+        ].map((one) => [boxOf(one).top, boxOf(one).height]),
+      ]
+      const before = places()
+      // A screen reader hears the same text in another place.
+      await expect
+        .poll(() => get('[data-slot=field]').textContent)
+        .toContain('1 missing. 2 have new data. Open to update.')
+      expect(places()).toEqual(before)
+      const buttons = container.querySelectorAll('[data-slot=field] button')
+      expect(buttons).toHaveLength(1)
+      const { left, right, top, bottom } = boxOf(buttons[0] as Element)
+      for (const x of [left + 5, right - 5]) {
+        for (const y of [top + 5, bottom - 5]) {
+          expect(document.elementFromPoint(x, y)?.closest('button')).toBe(
+            buttons[0],
+          )
+        }
       }
-    }
-    // What is left of the other one is as high as the box.
-    const { top, bottom, left } = placeOf(LONGEST)
-    const field = opener?.getBoundingClientRect() ?? new DOMRect()
-    for (const x of [field.left + 5, left + 44]) {
-      expect(at(x, field.top + 2)).toBe(opener)
-      expect(at(x, (top + bottom) / 2)).toBe(opener)
-      expect(at(x, field.bottom - 2)).toBe(opener)
-    }
+      await userEvent.click(buttons[0] as Element)
+      expect(setModalOpen).toHaveBeenCalledOnce()
+      expect(setContent).not.toHaveBeenCalled()
+    })
   })
+
+  it.each(['light', 'dark'])(
+    'has no problem that axe finds in the %s theme',
+    async (theme) => {
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+      const { container } = await showPlugin(410, false)
+      await expect
+        .poll(() => get('[data-slot=field]').textContent)
+        .toMatch(/Open to update\.$/)
+      const { violations } = await axe.run(container)
+      expect(violations).toEqual([])
+    },
+  )
 })
 
-it('has no "Update" with an error', async () => {
-  const { container } = await showButton(260, {
-    onUpdate: NOTHING,
-    proxyProblem: PROXY_PROBLEMS.down,
-  })
-  expect(container.querySelectorAll('button')).toHaveLength(1)
-})
+describe('in the modal', () => {
+  const line = () => get('[data-slot=picker-notice]')
+  const said = () => line().querySelector('p') as Element
+  const update = () => page.getByRole('button', { name: 'Update', exact: true })
+  const opener = () => page.getByRole('button', { name: /^3 picked/ })
 
-const showPlugin = () =>
-  render(
-    <Plugin
-      data={{
-        content: { format: 1, type: 'product', items: [{ id: CHAIR }] },
-        isModalOpen: false,
-        options: { proxyUrl: 'demo', updates: 'off', save: 'uri' },
-        storyId: 1,
-        storyLang: 'default',
-        token: '',
-      }}
-      actions={{ setContent, setModalOpen, requestUserContext: vi.fn() }}
-    />,
+  const openerText = () => opener().element().textContent
+
+  /** The demo behind an address, which answers when a test says so. */
+  const serve = () => {
+    const proxy = {
+      wait: Promise.resolve(),
+      isDown: false,
+      code: undefined as string | undefined,
+    }
+    vi.stubGlobal('fetch', async (input: string | URL) => {
+      await proxy.wait
+      if (proxy.isDown) throw new TypeError('Failed to fetch')
+      if (proxy.code)
+        return Response.json({ error: { code: proxy.code } }, { status: 500 })
+      return Response.json(
+        await demoProxy(String(input).split('/v1/')[1] ?? ''),
+      )
+    })
+    return proxy
+  }
+  const open = async (width: number, more: Record<string, string> = {}) => {
+    await page.viewport(width, 612)
+    showTheme('modal')
+    await render(
+      <Story
+        content={CONTENT}
+        options={{
+          proxyUrl: 'https://proxy.example.com',
+          save: 'uri',
+          ...more,
+        }}
+      />,
+    )
+  }
+  const openSelection = async (width: number) => {
+    if (width < 768) await opener().click()
+  }
+
+  it.each([270, 352, 767, 768, 1230])(
+    'moves nothing when it arrives, while it updates, fails and ends, in %i px',
+    async (width) => {
+      const proxy = serve()
+      let answer = Promise.withResolvers<void>()
+      const hold = () => {
+        answer = Promise.withResolvers<void>()
+        proxy.wait = answer.promise
+      }
+      hold()
+      await open(width)
+      await openSelection(width)
+      const places = () => [
+        boxOf(line()).top,
+        boxOf(line()).height,
+        ...[...document.querySelectorAll('[data-slot=sortable-item]')].map(
+          (one) => boxOf(one).top,
+        ),
+      ]
+      expect(said().textContent).toBe('Checking for new data…')
+      const [top, height] = places()
+      answer.resolve()
+      await expect.element(update()).toBeVisible()
+      expect(said().textContent).toBe('2 products have new data in Centra.')
+      expect(colourOf(said())).toBe(WARNING)
+      const before = places()
+      expect(before.slice(0, 2)).toEqual([top, height])
+      const text = placeOf(said())
+      const button = boxOf(update().element())
+
+      hold()
+      await update().click()
+      const updating = page.getByRole('button', { name: 'Updating…' })
+      await expect.element(updating).toHaveFocus()
+      expect(getComputedStyle(updating.element()).cursor).toBe('default')
+      expect(places()).toEqual(before)
+      expect(placeOf(said())).toEqual(text)
+      // Once the press has ended.
+      await expect
+        .poll(() => boxOf(updating.element()).toJSON())
+        .toEqual(button.toJSON())
+
+      proxy.isDown = true
+      answer.resolve()
+      const again = line().querySelector.bind(line(), 'button')
+      await expect.poll(() => said().textContent).toBe(STOPPED.down)
+      expect(places()).toEqual(before)
+      expect(document.activeElement).toBe(again())
+      expect(again()?.textContent).toBe('Try again')
+
+      proxy.isDown = false
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => said().textContent).toBe(UPDATED_COPIES)
+      expect(places()).toEqual(before)
+      await expect
+        .element(page.getByRole('heading', { name: 'Selection' }))
+        .toHaveFocus()
+      expect(document.documentElement.scrollWidth).toBe(width)
+    },
   )
 
-it('both buttons work with the keyboard, one after the other', async () => {
-  await showPlugin()
-  const update = page.getByRole('button', { name: 'Update', exact: true })
-  const opener = page.getByRole('button', { name: /^1 product/ })
-  await expect.element(update).toBeVisible()
-  await userEvent.keyboard('{Tab}')
-  await expect.element(opener).toHaveFocus()
-  await userEvent.keyboard('{Enter}')
-  expect(setModalOpen).toHaveBeenCalledOnce()
-  await userEvent.keyboard('{Tab}')
-  await expect.element(update).toHaveFocus()
-  const text = update.element().querySelector('span')
-  expect(text && getComputedStyle(text).outlineStyle).toBe('solid')
-  await userEvent.keyboard('{Enter}')
-  const updating = page.getByRole('button', { name: 'Updating…' })
-  await expect.element(updating).toHaveFocus()
-  expect(getComputedStyle(updating.element()).cursor).toBe('default')
-  await expect.element(page.getByText(UPDATED_COPIES).first()).toBeVisible()
-  await expect.element(opener).toHaveFocus()
-  expect(setContent).toHaveBeenCalledOnce()
-  expect(setModalOpen).toHaveBeenCalledOnce()
-})
+  const action = (label: string) => ({
+    label,
+    isBusy: false,
+    onPress: NOTHING,
+  })
+  const NOTICES: PickerNotice[] = [
+    ...TYPES.flatMap((type) =>
+      ['Update', 'Updating…'].map((label) => ({
+        text: oldCopiesText(1000, type),
+        action: action(label),
+      })),
+    ),
+    ...Object.values(STOPPED).flatMap((text) => [
+      { text, action: action('Try again') },
+      { text, action: action('Trying…') },
+    ]),
+    { text: 'Getting fresh data…', action: action('Updating…') },
+    { text: otherTypeText('collection') },
+    { text: 'Checking for new data…' },
+    { text: NO_OLD_COPIES },
+    { text: UPDATED_COPIES },
+  ]
+  it.each(
+    [270, 320, 448].flatMap((width) => [
+      { width, isTouch: false },
+      { width, isTouch: true },
+    ]),
+  )(
+    'is as high with every text in $width px, with a finger: $isTouch',
+    async ({ width, isTouch }) => {
+      await touchScreen(isTouch)
+      await page.viewport(500, 612)
+      for (const notice of NOTICES) {
+        const { unmount } = await render(
+          <div
+            className="@container"
+            style={{ width }}
+          >
+            <PickerSelection
+              kind={{
+                one: 'product',
+                many: 'products',
+                hasPicture: true,
+                hasPrice: false,
+              }}
+              items={[{ id: 1, label: 'One', name: 'One' }]}
+              notice={notice}
+              onNoticeDone={NOTHING}
+              onReorder={NOTHING}
+              onRemove={NOTHING}
+              onBack={NOTHING}
+            />
+          </div>,
+        )
+        expect(boxOf(line()).height, notice.text).toBe(isTouch ? 60 : 52)
+        expect(placeOf(said()).height, notice.text).toBeLessThanOrEqual(32)
+        expect(line().scrollWidth).toBeLessThanOrEqual(line().clientWidth)
+        const button = line().querySelector('button')
+        if (button) {
+          expect(boxOf(button).width, notice.action?.label).toBe(84)
+          expect(boxOf(button).height).toBeGreaterThanOrEqual(
+            isTouch ? 43.98 : 28,
+          )
+        }
+        await unmount()
+      }
+    },
+  )
 
-it.each(['light', 'dark'])(
-  'has no problem that axe finds in the %s theme',
-  async (theme) => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    const { container } = await showPlugin()
-    await expect
-      .element(page.getByRole('button', { name: 'Update', exact: true }))
-      .toBeVisible()
-    const { violations } = await axe.run(container)
-    document.documentElement.classList.remove('dark')
-    expect(violations).toEqual([])
-  },
-)
+  it.each([270, 352])(
+    'is announced on the button of the selection, in %i px',
+    async (width) => {
+      const proxy = serve()
+      const answer = Promise.withResolvers<void>()
+      proxy.wait = answer.promise
+      await open(width)
+      const places = () => {
+        const { top, right } = boxOf(get('[data-slot=status] + button > span'))
+        return [
+          boxOf(get('[data-slot=list-scroller]')).top,
+          boxOf(get('[data-slot=status]')).top,
+          right,
+          top > boxOf(get('search')).bottom,
+        ]
+      }
+      const before = places()
+      expect(openerText()).not.toContain('to update')
+      answer.resolve()
+      await expect.poll(openerText).toContain('2 to update')
+      expect(places()).toEqual(before)
+      expect(document.documentElement.scrollWidth).toBe(width)
+
+      await opener().click()
+      await expect.element(update()).toBeVisible()
+      await update().click()
+      await expect.poll(() => said().textContent).toBe(UPDATED_COPIES)
+      await page.getByRole('button', { name: 'All products' }).click()
+      await expect.element(opener()).toHaveFocus()
+      expect(openerText()).not.toContain('to update')
+    },
+  )
+
+  it.each([270, 352])(
+    'leaves room for what the results say, in %i px',
+    async (width) => {
+      const proxy = serve()
+      await open(width, { max: '3' })
+      await expect.poll(openerText).toContain('2 to update')
+      const isWhole = () => {
+        const text = get('[data-slot=status] > span')
+        expect(placeOf(text).height).toBeLessThanOrEqual(44)
+        expect(boxOf(text).right).toBeLessThanOrEqual(
+          boxOf(opener().element()).left,
+        )
+        expect(document.documentElement.scrollWidth).toBe(width)
+      }
+      const status = () => get('[data-slot=status]').textContent
+      await expect.poll(status).toMatch(/^3 of 3 picked/)
+      isWhole()
+      for (const [code, text] of Object.entries({
+        storyblok_unavailable: STOPPED.storyblok,
+        misconfigured: STOPPED.settings,
+      })) {
+        proxy.code = code
+        await page.getByRole('button', { name: /^Get fresh data/ }).click()
+        await expect.poll(status).toContain(text)
+        isWhole()
+      }
+    },
+  )
+
+  it('is after the title of the selection with the keyboard', async () => {
+    serve()
+    await open(1230)
+    await expect.element(update()).toBeVisible()
+    get('section[aria-labelledby] h2').focus()
+    await userEvent.tab()
+    await expect.element(update()).toHaveFocus()
+    expect(getComputedStyle(update().element()).outlineStyle).toBe('solid')
+    await userEvent.tab()
+    expect(document.activeElement?.matches('[data-slot=sortable-handle]')).toBe(
+      true,
+    )
+  })
+
+  it.each([
+    ['light', 1230],
+    ['dark', 1230],
+    ['light', 352],
+    ['dark', 352],
+  ])(
+    'has no problem that axe finds in the %s theme, in %i px',
+    async (theme, width) => {
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+      serve()
+      await page.viewport(width, 612)
+      await render(
+        <Story
+          content={CONTENT}
+          options={{ proxyUrl: 'https://proxy.example.com', save: 'uri' }}
+        />,
+      )
+      const check = async () => {
+        await expect
+          .poll(() =>
+            document
+              .getAnimations()
+              .some((one) => one instanceof CSSTransition),
+          )
+          .toBe(false)
+        const { violations } = await axe.run('main')
+        expect(violations).toEqual([])
+      }
+      await expect.poll(() => said().textContent).toMatch(/new data in Centra/)
+      await check()
+      await openSelection(width)
+      await check()
+      await update().click()
+      await expect.poll(() => said().textContent).toBe(UPDATED_COPIES)
+      await check()
+    },
+  )
+})

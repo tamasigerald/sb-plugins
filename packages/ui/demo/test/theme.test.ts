@@ -59,6 +59,8 @@ const TEXT = [
     ['green', under],
     ['blue-ink', under],
   ]),
+  // The notice of a field.
+  ['alert-warning-ink', 'white'],
   // The marks of a row, also while it is open or under the pointer.
   ...['grey-50', 'grey-100'].flatMap((under) => [
     ['green', under],

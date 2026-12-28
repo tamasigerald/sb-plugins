@@ -237,11 +237,12 @@ export const useCatalogue = (
   }
 
   /**
-   * The same for an editor who waits for it in the field, which says why it
-   * failed. Gives only what it read, unless it failed or the address changed.
+   * The same for an editor who waits for it, and is told why it failed. Gives
+   * only what it read, unless it failed or the address changed.
    */
   const renew = async () => {
     if (!proxy) return undefined
+    const asked = latest.current
     const [answer] = await Promise.all([
       readFresh(proxy),
       new Promise((resolve) => setTimeout(resolve, SHORTEST_TRY)),
@@ -251,8 +252,9 @@ export const useCatalogue = (
     if (now.current.source !== source || before.source !== source)
       return undefined
     const supports = { ...before.supports, ...answer.supports }
-    // Another question can have failed meanwhile, and this one doesn't correct it.
-    const problem = answer.problem ?? before.problem
+    // It corrects what failed before it, and not a question that came meanwhile.
+    const isLatest = asked === latest.current
+    const problem = answer.problem ?? (isLatest ? undefined : before.problem)
     latestStored.current = {
       ...before,
       items: { ...before.items, ...answer.items },

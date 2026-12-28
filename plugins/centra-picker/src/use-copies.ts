@@ -1,9 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { PickerNotice } from 'ui/components/picker'
 import type { useCatalogue } from 'ui/hooks/use-catalogue'
 import { announce } from 'ui/lib/announce'
 import { countOldCopies, keyOf, withCopies } from 'ui/lib/catalogue'
-import type { CopyName } from 'ui/lib/item-types'
-import { oldCopiesText, UPDATED_COPIES } from 'ui/lib/limits'
+import { type CopyName, FACTS, type ItemType } from 'ui/lib/item-types'
+import {
+  NO_OLD_COPIES,
+  oldCopiesText,
+  openToUpdateText,
+  UPDATED_COPIES,
+} from 'ui/lib/limits'
+import { canTryAgain, STOPPED } from 'ui/lib/proxy'
 import type { useSelection } from './use-selection'
 
 type Props = {
@@ -14,35 +21,51 @@ type Props = {
   /** Each language of a story can have its own selection. */
   language: string
   save: CopyName[] | undefined
-  catalogue: Pick<ReturnType<typeof useCatalogue>, 'find' | 'renew' | 'source'>
-  /** The field has an error to say instead, or the modal is there. */
+  catalogue: Pick<
+    ReturnType<typeof useCatalogue>,
+    'find' | 'isLoading' | 'renew' | 'source'
+  >
+  /** Where the copies are updated. The field only says that some are old. */
+  isInModal: boolean
+  /** There is an error to say instead. */
   isHidden: boolean
 }
 
 /**
  * Whether the copies of the option `save` are older than Centra, and their
- * update. Only the editor starts it: opening the field writes nothing.
+ * update. Only the editor starts it: opening the field or the modal writes
+ * nothing.
  */
 export const useCopies = ({
   story,
   language,
   save,
   catalogue,
+  isInModal,
   isHidden,
 }: Props) => {
   const { saved } = story
   const { find } = catalogue
 
+  const { type, items } =
+    typeof saved === 'object' ? saved : { type: undefined, items: [] }
+  const hasCopies =
+    type !== undefined &&
+    items.length > 0 &&
+    FACTS[type].copies.some((name) => save?.includes(name))
+  // The notice arrives once, and not again with each answer.
+  const areAnswered = items.every(({ id }) => find(id) !== undefined)
+  const old =
+    hasCopies && areAnswered ? countOldCopies({ type, items }, save, find) : 0
+
   let oldText: string | undefined
-  if (typeof saved === 'object' && saved.type && !isHidden) {
-    const { type, items } = saved
-    // It arrives once, and not again with each answer.
-    const areAnswered = items.every(({ id }) => find(id) !== undefined)
-    const count = areAnswered ? countOldCopies({ type, items }, save, find) : 0
+  if (type && old > 0 && !isHidden) {
     const missing = items.filter(({ id }) => find(id) === null).length
-    if (count > 0) oldText = oldCopiesText(count, type, missing)
+    oldText = isInModal
+      ? oldCopiesText(old, type)
+      : openToUpdateText(old, type, missing)
   }
-  // What the field had when it opened is read with it. This is for what arrives.
+  // What the page had when it opened is read with it. This is for what arrives.
   const saidText = useRef(oldText)
   useEffect(() => {
     if (oldText && oldText !== saidText.current) announce(oldText)
@@ -76,10 +99,8 @@ export const useCopies = ({
     const findFresh = (id: number) => fresh[keyOf(type, id)]
     // The proxy can remember something older than the copies.
     if (countOldCopies(now, save, findFresh) === 0) {
-      const areCompared = items.every(({ id }) => findFresh(id))
-      if (items.length > 0 && areCompared) {
-        announce('The saved data is up to date')
-      }
+      const wereAsked = items.every(({ id }) => findFresh(id) !== undefined)
+      if (items.length > 0 && wereAsked) announce(NO_OLD_COPIES)
       return
     }
     const next = {
@@ -96,10 +117,79 @@ export const useCopies = ({
   }
 
   return {
-    areOld: oldText !== undefined,
-    text: oldText ?? (updated === saved ? UPDATED_COPIES : undefined),
-    // Without `save` it writes nothing.
-    isUpdating: Boolean(save?.length) && running.includes(place),
+    /** What to say of the old ones, if any. */
+    text: oldText,
+    /** How many are old. */
+    old,
+    /** Whether there is anything to compare. */
+    hasCopies,
+    /** Nobody knows yet whether some are old. */
+    isChecking: hasCopies && !areAnswered && catalogue.isLoading,
+    isUpdating: hasCopies && running.includes(place),
+    isUpdated: updated === saved,
     update,
   }
+}
+
+type NoticeProps = {
+  copies: Omit<ReturnType<typeof useCopies>, 'text'>
+  catalogue: Pick<
+    ReturnType<typeof useCatalogue>,
+    'failure' | 'isTrying' | 'problem' | 'retry' | 'typeProblem'
+  >
+  type?: ItemType
+}
+
+/**
+ * The line of the modal with "Update". It is there from the first render when
+ * something is old, or nobody knows it yet, and then stays until the modal
+ * closes: what comes and goes is only what it says, so the list under it keeps
+ * its place.
+ */
+export const useCopiesNotice = ({
+  copies: { old, hasCopies, isChecking, isUpdating, isUpdated, update },
+  catalogue: { failure, isTrying, problem, retry, typeProblem },
+  type = 'product',
+}: NoticeProps): PickerNotice | undefined => {
+  const [isNeeded, setIsNeeded] = useState(false)
+  if (!isNeeded && (old > 0 || isChecking)) setIsNeeded(true)
+  if (!isNeeded || !hasCopies) return undefined
+
+  const short = old > 0 ? `${old} to update` : undefined
+  const oldNotice = {
+    text: oldCopiesText(old, type),
+    look: 'warning',
+    short,
+  } as const
+  if (isUpdating) {
+    return {
+      // Any change of the selection also writes the copies that are known.
+      ...(short ? oldNotice : { text: 'Getting fresh data…' }),
+      action: { label: 'Updating…', isBusy: true, onPress: update },
+    }
+  }
+  if (failure) {
+    const action = {
+      label: isTrying ? 'Trying…' : 'Try again',
+      isBusy: isTrying,
+      // What failed is the update, unless something was never read.
+      onPress: old > 0 ? update : retry,
+    }
+    return {
+      text: STOPPED[failure],
+      look: 'error',
+      short,
+      action: canTryAgain(failure) ? action : undefined,
+    }
+  }
+  const unsupported = problem ?? typeProblem
+  if (unsupported) return { text: unsupported, look: 'error' }
+  if (isChecking) return { text: 'Checking for new data…' }
+  if (short) {
+    const action = { label: 'Update', isBusy: false, onPress: update }
+    return { ...oldNotice, action }
+  }
+  return isUpdated
+    ? { text: UPDATED_COPIES, look: 'success' }
+    : { text: NO_OLD_COPIES }
 }

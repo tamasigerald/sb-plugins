@@ -98,6 +98,25 @@ export type PickerFull = {
   except: ReadonlySet<number>
 }
 
+/** What the plugin says of all that is picked, in a line over it. */
+export type PickerNotice = {
+  text: string
+  /** Nothing, when there is nothing to do about it. */
+  look?: 'warning' | 'error' | 'success'
+  /**
+   * What there is to do, in two or three words: "2 to update". Where only the
+   * results are seen, the button that opens the selection has it.
+   */
+  short?: string
+  action?: {
+    /** Short, because its room is always the same: "Update" or "Updating…". */
+    label: string
+    /** A press does nothing, and the focus stays. */
+    isBusy: boolean
+    onPress: () => void
+  }
+}
+
 export type PickerProps<Item extends PickerItem = PickerItem> = {
   /** The search, to give it the focus when the modal opens. */
   searchRef?: Ref<HTMLInputElement>
@@ -118,6 +137,8 @@ export type PickerProps<Item extends PickerItem = PickerItem> = {
   full?: PickerFull
   /** What is wrong with how many are picked: "Pick 1 more." */
   pickedProblem?: string
+  /** Its line has the same height with any text. */
+  pickedNotice?: PickerNotice
   onPick: (item: Item) => void
   onRemove: (item: Pick<PickerItem, 'id' | 'label'>) => void
   /** The IDs are all the picked ones, in their new order. */
@@ -139,6 +160,7 @@ export function Picker<Item extends PickerItem>({
   max,
   full,
   pickedProblem,
+  pickedNotice,
   onPick,
   onRemove,
   onReorder,
@@ -194,6 +216,7 @@ export function Picker<Item extends PickerItem>({
         count={picked.length}
         max={pickedKind === kind ? max : undefined}
         full={full}
+        notice={pickedNotice}
         // The results are the items of the same list.
         onPick={(item) => pick(item as Item)}
         onRemove={onRemove}
@@ -210,6 +233,8 @@ export function Picker<Item extends PickerItem>({
         items={picked}
         max={max}
         problem={pickedProblem}
+        notice={pickedNotice}
+        onNoticeDone={() => title.current?.focus()}
         onReorder={onReorder}
         onRemove={removePicked}
         onBack={showResults}

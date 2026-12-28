@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { ChevronRightIcon, TriangleAlertIcon } from 'lucide-react'
-import { type ReactNode, type Ref, useLayoutEffect, useRef } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { QaMark } from '#components/marks'
 
 const BOX =
@@ -20,6 +20,8 @@ type Props = {
   title: string
   /** What opening it is for. An error takes its place. */
   description: string
+  /** What is best done by opening it, and is no error. It takes the same place. */
+  notice?: string
   isQa: boolean
   /** What only an option or the saved data can correct, so nothing can be pressed. */
   problem?: string
@@ -30,9 +32,6 @@ type Props = {
   isTrying: boolean
   onRetry: () => void
   onOpen: () => void
-  /** Adds "Update" next to the count, unless there is an error. */
-  onUpdate?: () => void
-  isUpdating?: boolean
   /** Of the button, or of the box in its place. */
   className?: string
 }
@@ -46,6 +45,7 @@ function FieldButton({
   icon,
   title,
   description,
+  notice,
   isQa,
   problem,
   proxyProblem,
@@ -53,8 +53,6 @@ function FieldButton({
   isTrying,
   onRetry,
   onOpen,
-  onUpdate,
-  isUpdating = false,
   className,
 }: Props) {
   const error = problem ?? proxyProblem ?? contentProblem
@@ -102,17 +100,19 @@ function FieldButton({
             'col-span-3 row-start-2 text-pretty text-xs/4',
             // Two lines, so that the mark under it doesn't move either.
             isQa && 'min-h-8 @min-[305px]:min-h-0',
-            error ? 'text-destructive' : 'text-muted-foreground',
+            error
+              ? 'text-destructive'
+              : notice
+                ? 'text-alert-warning-ink'
+                : 'text-muted-foreground',
           )}
         >
-          {error ?? description}
+          {error ?? notice ?? description}
         </span>
         {proxyProblem && (
           // Read after the error, and shown before it.
-          <TwoTexts
-            usual="Try again"
-            busy="Trying…"
-            isBusy={isTrying}
+          <TryAgain
+            isTrying={isTrying}
             className={cn(
               'col-start-3 pr-1',
               isQa
@@ -154,13 +154,6 @@ function FieldButton({
           />
         )}
       </button>
-      {onUpdate && !error && (
-        <Update
-          isQa={isQa}
-          isUpdating={isUpdating}
-          onUpdate={onUpdate}
-        />
-      )}
     </Column>
   )
 }
@@ -170,23 +163,19 @@ function Column({ children }: { children: ReactNode }) {
   return (
     <div
       data-slot="field"
-      className="@container relative"
+      className="@container"
     >
       {children}
     </div>
   )
 }
 
-/** Both texts take the same room, so nothing next to them moves. */
-function TwoTexts({
-  usual,
-  busy,
-  isBusy,
+/** Both texts take the same room, so the error next to it doesn't move. */
+function TryAgain({
+  isTrying,
   className,
 }: {
-  usual: string
-  busy: string
-  isBusy: boolean
+  isTrying: boolean
   className: string
 }) {
   const text = (words: string, isShown: boolean): ReactNode => (
@@ -204,60 +193,9 @@ function TwoTexts({
         className,
       )}
     >
-      {text(usual, !isBusy)}
-      {text(busy, isBusy)}
+      {text('Try again', !isTrying)}
+      {text('Trying…', isTrying)}
     </span>
-  )
-}
-
-/**
- * Over the button that opens the modal, because one can't be inside the other. It
- * ends just before the arrow, in the line where "Try again" would be.
- */
-function Update({
-  isQa,
-  isUpdating,
-  onUpdate,
-}: {
-  isQa: boolean
-  isUpdating: boolean
-  onUpdate: () => void
-}) {
-  const ref = useRef<HTMLButtonElement>(null)
-  // When it goes away with the focus, what opens the modal gets it.
-  useLayoutEffect(() => {
-    const button = ref.current
-    const opener = button?.previousElementSibling
-    return () => {
-      if (!document.hasFocus() || document.activeElement !== button) return
-      if (opener instanceof HTMLElement) opener.focus()
-    }
-  }, [])
-  return (
-    <button
-      ref={ref}
-      type="button"
-      // It keeps the focus while it works.
-      aria-disabled={isUpdating}
-      onClick={isUpdating ? undefined : onUpdate}
-      className={cn(
-        'group absolute right-5.25 flex pl-1 outline-none pointer-coarse:min-h-11 @min-[290px]:right-6.25',
-        isQa
-          ? 'bottom-0 items-end pb-3.25 @min-[305px]:top-0 @min-[305px]:bottom-auto @min-[305px]:items-start @min-[305px]:pt-5.25 @min-[305px]:pb-0'
-          : 'top-0 items-start pt-4.25 @min-[290px]:pt-5.25',
-        isUpdating && 'cursor-default',
-      )}
-    >
-      <TwoTexts
-        usual="Update"
-        busy="Updating…"
-        isBusy={isUpdating}
-        className={cn(
-          'justify-items-end rounded-sm px-1 underline-offset-4 group-focus-visible:outline-2 group-focus-visible:outline-ring',
-          !isUpdating && 'group-hover:underline',
-        )}
-      />
-    </button>
   )
 }
 

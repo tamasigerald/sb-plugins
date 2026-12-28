@@ -86,16 +86,19 @@ export function Plugin({ data, actions }: Props) {
     if (limitText && isNew && canBeRead) announce(limitText)
     saidLimit.current = limitText
   }, [limitText, canBeRead])
-  const { isUpdating, update, ...copies } = useCopies({
+  const copies = useCopies({
     story,
     language: data.storyLang,
     save: options.save,
     catalogue,
+    isInModal: isModalOpen,
+    // The modal has room for the last ones too.
     isHidden:
-      isModalOpen ||
-      [problem, catalogue.problem, catalogue.typeProblem, limitText].some(
-        (one) => one !== undefined,
-      ),
+      problem !== undefined ||
+      (!isModalOpen &&
+        [catalogue.problem, catalogue.typeProblem, limitText].some(
+          (one) => one !== undefined,
+        )),
   })
   const newVersion = useNewVersion({
     plugin: 'centra-picker',
@@ -120,6 +123,7 @@ export function Plugin({ data, actions }: Props) {
           key={catalogue.source}
           ask={catalogue.ask}
           catalogue={catalogue}
+          copies={copies}
           options={options}
           problem={problem}
           type={selection.type}
@@ -156,12 +160,7 @@ export function Plugin({ data, actions }: Props) {
         offered={catalogue.offered}
         typeProblem={catalogue.typeProblem}
         limit={limit}
-        copiesText={copies.text}
-        // While it works it stays, also when a change has just written the copies.
-        onUpdate={
-          copies.areOld || (isUpdating && count > 0) ? update : undefined
-        }
-        isUpdating={isUpdating}
+        notice={copies.text}
         hasPrice={options.priceList !== undefined}
         isLoading={catalogue.isLoading}
         hasNotices={hasNotices}

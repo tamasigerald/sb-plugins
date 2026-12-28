@@ -35,6 +35,26 @@ const arrived = () =>
 const announced = () =>
   document.querySelector('#announcements')?.textContent ?? ''
 const updateButton = () => screen.queryByRole('button', { name: /^Updat/ })
+/** The line of the modal. */
+const line = () => document.querySelector('[data-slot=picker-notice]')
+const lineSays = (text: string | RegExp) =>
+  waitFor(() => {
+    const said = line()?.querySelector('p')?.textContent ?? ''
+    if (typeof text === 'string') expect(said).toBe(text)
+    else expect(said).toMatch(text)
+  })
+const heading = () => screen.getByRole('heading', { name: 'Selection' })
+/** Goes from the field to the modal once the field knows what is old. */
+const openLine = async (
+  story: Parameters<typeof open>[0],
+  text: string | RegExp = /new data in Centra\.$/,
+) => {
+  const page = open(story)
+  await says(/Open to update\.$/)
+  await page.user.click(header())
+  await lineSays(text)
+  return page
+}
 
 /** What is asked again waits for `go`. */
 const holdFresh = (network: ReturnType<typeof serve>) => {
@@ -76,9 +96,9 @@ describe('the notice of old copies', () => {
         save: type === 'product' ? EVERY_COPY.save : 'uri,name',
       },
     })
-    await says(`1 ${type} 1 ${type} has new data in Centra.`)
-    await heard(`1 ${type} has new data in Centra.`)
-    expect(button('Update')).toBeEnabled()
+    await says(`1 ${type} 1 ${type} has new data in Centra. Open to update.`)
+    await heard(`1 ${type} has new data in Centra. Open to update.`)
+    expect(updateButton()).toBeNull()
     expect(saved).toEqual([])
   })
 
@@ -108,7 +128,6 @@ describe('the notice of old copies', () => {
     open({ content: saveOf(type, item), options })
     await arrived()
     await says(/Open to change them or add more$/)
-    expect(updateButton()).toBeNull()
   })
 
   it('counts several, and says what is missing too', async () => {
@@ -117,8 +136,8 @@ describe('the notice of old copies', () => {
       content: saveOf('product', 101, 102, { id: 104, uri: 'hat' }),
       options: { save: 'uri' },
     })
-    await says('3 products 1 missing. 2 have new data in Centra.')
-    await heard('1 missing. 2 have new data in Centra.')
+    await says('3 products 1 missing. 2 have new data. Open to update.')
+    await heard('1 missing. 2 have new data. Open to update.')
     await user.click(button('Remove Product 104'))
     // Any change writes the copies.
     await says('2 products Open to change them or add more')
@@ -127,7 +146,7 @@ describe('the notice of old copies', () => {
   it('says one next to a missing one', async () => {
     serve()
     open({ content: saveOf('product', 101, 104), options: { save: 'uri' } })
-    await says('2 products 1 missing. 1 has new data in Centra.')
+    await says('2 products 1 missing. 1 has new data. Open to update.')
   })
 
   it('says several of a type', async () => {
@@ -136,7 +155,9 @@ describe('the notice of old copies', () => {
       content: saveOf('category', 1, 2),
       options: { types: 'category', save: 'uri' },
     })
-    await says('2 categories 2 categories have new data in Centra.')
+    await says(
+      '2 categories 2 categories have new data in Centra. Open to update.',
+    )
   })
 
   it('isn’t there while an item has no answer', async () => {
@@ -144,7 +165,6 @@ describe('the notice of old copies', () => {
     open({ content: saveOf('product', 101), options: { save: 'uri' } })
     await wait()
     expect(header()).toHaveAccessibleName(/Open to change/)
-    expect(updateButton()).toBeNull()
   })
 
   it('goes away until an item that arrives has its answer', async () => {
@@ -157,7 +177,6 @@ describe('the notice of old copies', () => {
     network.answer = never
     change({ content: saveOf('product', 101, 501) })
     await says('2 products Open to change them or add more')
-    expect(updateButton()).toBeNull()
   })
 
   it('is there again after the picker, and isn’t said twice', async () => {
@@ -171,7 +190,7 @@ describe('the notice of old copies', () => {
     await screen.findByRole('main')
     document.querySelector('#announcements')?.remove()
     await user.click(button('Done'))
-    await says('1 product 1 product has new data in Centra.')
+    await says('1 product 1 product has new data in Centra. Open to update.')
     await wait()
     expect(announced()).toBe('')
   })
@@ -192,7 +211,6 @@ describe('the notice of old copies', () => {
     expect(document.querySelector('[data-slot=field]')?.textContent).toMatch(
       text,
     )
-    expect(updateButton()).toBeNull()
     expect(document.body.textContent).not.toContain('new data')
   })
 
@@ -209,130 +227,257 @@ describe('the notice of old copies', () => {
   })
 })
 
-it('says nothing of old copies in the picker', async () => {
-  const network = serve()
-  const { answer } = network
-  network.answer = never
-  const { user } = open({
-    content: saveOf('product', 101),
-    options: { save: 'uri' },
+describe('the line of the modal', () => {
+  it('says what is old from the start, once, and writes nothing', async () => {
+    serve()
+    const { user, saved } = open({
+      content: saveOf('product', 101, 102, { id: 104, uri: 'hat' }),
+      options: { save: 'uri' },
+    })
+    await heard('1 missing. 2 have new data. Open to update.')
+    await user.click(header())
+    document.querySelector('#announcements')?.remove()
+    await screen.findByRole('main')
+    expect(line()).toHaveTextContent('2 products have new data in Centra.')
+    expect(button('Update')).toHaveAccessibleDescription(
+      '2 products have new data in Centra.',
+    )
+    // Where only the results are seen.
+    expect(button(/^3 picked/)).toHaveAccessibleName(
+      '3 picked, 2 to update, show the selection',
+    )
+    await wait()
+    expect(announced()).toBe('')
+    expect(saved).toEqual([])
   })
-  network.answer = answer
-  await user.click(header())
-  expect(await screen.findByRole('main')).toBeVisible()
-  await screen.findByRole('button', { name: /^Remove Example shirt/ })
-  await wait()
-  expect(document.body.textContent).not.toContain('new data')
+
+  it.each<[string, object[], Record<string, string>]>([
+    ['every copy is the same', [SHIRT], EVERY_COPY],
+    ['there is no save', [{ id: 101, uri: 'old' }], {}],
+    ['nothing is picked', [], EVERY_COPY],
+    ['the only item is missing', [{ id: 104, uri: 'old' }], EVERY_COPY],
+  ])('isn’t there when %s', async (_, items, options) => {
+    serve()
+    const { user } = open({ content: saveOf('product', ...items), options })
+    await waitFor(() => expect(header()).toBeEnabled())
+    if (items.length > 0) await arrived()
+    await user.click(header())
+    await screen.findByRole('main')
+    await wait()
+    expect(line()).toBeNull()
+    expect(button(/^\d picked/)).toHaveAccessibleName(
+      `${items.length} picked, show the selection`,
+    )
+  })
+
+  it.each([
+    ['old', 'old', '1 product has new data in Centra.'],
+    ['right', 'example-shirt-blue', 'No new data in Centra.'],
+  ])('has its place before the data, when it is %s', async (_, uri, says) => {
+    const network = serve()
+    const { answer } = network
+    const held = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      await held.promise
+      return answer(request)
+    }
+    const { user } = open({
+      content: saveOf('product', { id: 101, uri }),
+      options: { save: 'uri' },
+    })
+    await user.click(header())
+    await screen.findByRole('main')
+    expect(line()).toHaveTextContent('Checking for new data…')
+    expect(updateButton()).toBeNull()
+    held.resolve()
+    await lineSays(says)
+    if (uri === 'old') await heard(says)
+  })
+
+  it('is also there with a limit that is broken', async () => {
+    serve()
+    const { user, saved } = open({
+      content: saveOf('product', 101),
+      options: { save: 'uri', min: '2' },
+    })
+    await arrived()
+    await says(/Pick at least 2 products\.$/)
+    await user.click(header())
+    await lineSays('1 product has new data in Centra.')
+    expect(screen.getByText(/Pick 1 more\./)).toBeVisible()
+    await user.click(button('Update'))
+    await lineSays(UPDATED)
+    expect(saved).toHaveLength(1)
+  })
+
+  it('stays when a change has written the copies, and goes with the last item', async () => {
+    serve()
+    const { user, saved } = await openLine({
+      content: saveOf('product', 101, 102),
+      options: { save: 'uri' },
+    })
+    await user.click(button(/^Remove Example trousers/))
+    await lineSays('No new data in Centra.')
+    expect(updateButton()).toBeNull()
+    expect(saved).toEqual([
+      saveOf('product', { id: 101, uri: 'example-shirt-blue' }),
+    ])
+    await user.click(button(/^Remove Example shirt/))
+    expect(line()).toBeNull()
+  })
+
+  it('comes with fresh data', async () => {
+    const { centra, change } = changingCentra()
+    serve({ centra })
+    const { user, saved } = open({
+      content: saveOf('product', { id: 101, uri: 'example-shirt-blue' }),
+      options: { save: 'uri' },
+    })
+    await arrived()
+    await user.click(header())
+    await screen.findByRole('main')
+    await screen.findByRole('list', { name: 'Products' })
+    expect(line()).toBeNull()
+    change('example-shirt-blue', 'newest')
+    await user.click(button(/^Get fresh data/))
+    await lineSays('1 product has new data in Centra.')
+    expect(saved).toEqual([])
+  })
+
+  it('has a way to try again when the items couldn’t be loaded', async () => {
+    const network = serve()
+    const { answer } = network
+    const held = Promise.withResolvers<void>()
+    network.answer = async (request) => {
+      await held.promise
+      return noAnswer(request)
+    }
+    const { user } = open({
+      content: saveOf('product', 101),
+      options: { save: 'uri' },
+    })
+    await user.click(header())
+    await lineSays('Checking for new data…')
+    held.resolve()
+    await lineSays('The proxy stopped answering.')
+    network.answer = answer
+    const again = line()?.querySelector('button')
+    if (!again) throw new Error('There is no "Try again"')
+    await user.click(again)
+    await lineSays('1 product has new data in Centra.')
+    expect(button('Update')).toBeEnabled()
+  })
 })
 
 describe('updating the copies', () => {
   it('asks Centra again, and writes them in one change', async () => {
     const network = serve()
-    const { user, saved } = open({
-      content: saveOf(
-        'product',
-        { id: 102, uri: 'old' },
-        { id: 104, uri: 'hat', name: 'Old hat' },
-        { ...SHIRT, name: 'Old' },
-      ),
-      options: EVERY_COPY,
-    })
-    await says('3 products 1 missing. 2 have new data in Centra.')
+    const { user, saved } = await openLine(
+      {
+        content: saveOf(
+          'product',
+          { id: 102, uri: 'old' },
+          { id: 104, uri: 'hat', name: 'Old hat' },
+          { ...SHIRT, name: 'Old' },
+        ),
+        options: EVERY_COPY,
+      },
+      '2 products have new data in Centra.',
+    )
     const before = network.asked.length
     await user.click(button('Update'))
-    await says(`3 products ${UPDATED}`)
+    await lineSays(UPDATED)
     await heard(UPDATED)
-    expect(header()).toHaveFocus()
+    expect(heading()).toHaveFocus()
     expect(updateButton()).toBeNull()
-    expect(saved).toEqual([
-      saveOf(
-        'product',
-        {
-          id: 102,
-          uri: expect.stringContaining('example-trousers'),
-          name: 'Example trousers',
-          productNumber: 'EX-102',
-        },
-        { id: 104, uri: 'hat', name: 'Old hat' },
-        SHIRT,
-      ),
-    ])
+    const written = saveOf(
+      'product',
+      {
+        id: 102,
+        uri: expect.stringContaining('example-trousers'),
+        name: 'Example trousers',
+        productNumber: 'EX-102',
+      },
+      { id: 104, uri: 'hat', name: 'Old hat' },
+      SHIRT,
+    )
+    expect(saved).toEqual([written])
     const asked = network.asked.slice(before).map(({ url }) => url)
-    const items = asked.filter((url) => url.includes('/products?'))
+    const items = asked.filter((url) => url.includes('ids='))
     expect(items).toHaveLength(1)
     expect(items[0]).toContain('fresh=true')
+
+    // The field is loaded again, with nothing to say.
+    await user.click(button('Done'))
+    await says(/^3 products 1 missing, maybe inactive/)
+    expect(saved).toEqual([written])
   })
 
   it('writes what Centra has now, and not what the proxy remembers', async () => {
     const { centra, change } = changingCentra()
     serve({ centra })
-    const { user, saved } = open({
+    const { user, saved } = await openLine({
       content: saveOf('product', { id: 101, uri: 'oldest' }),
       options: { save: 'uri' },
     })
-    await says(/has new data/)
     change('example-shirt-blue', 'newest')
     await user.click(button('Update'))
-    await says(`1 product ${UPDATED}`)
+    await lineSays(UPDATED)
     expect(saved).toEqual([saveOf('product', { id: 101, uri: 'newest' })])
   })
 
   it('writes nothing when what the proxy remembered was older', async () => {
     const { centra, change } = changingCentra()
     serve({ centra })
-    const { user, saved } = open({
+    const { user, saved } = await openLine({
       content: saveOf('product', { id: 101, uri: 'newest' }),
       options: { save: 'uri' },
     })
-    await says(/has new data/)
     change('example-shirt-blue', 'newest')
     await user.click(button('Update'))
-    await says('1 product Open to change them or add more')
-    await heard('The saved data is up to date')
-    expect(header()).toHaveFocus()
+    await lineSays('No new data in Centra.')
+    await heard('No new data in Centra.')
+    expect(heading()).toHaveFocus()
     expect(saved).toEqual([])
   })
 
-  it('doesn’t say that all is up to date when the old item is now missing', async () => {
+  it('writes nothing when the old item is now missing', async () => {
     const network = serve()
     const { answer } = network
-    const { user, saved } = open({
+    const { user, saved } = await openLine({
       content: saveOf('product', { id: 101, uri: 'old' }),
       options: { save: 'uri' },
     })
-    await says(/has new data/)
     network.answer = async (request) =>
       request.url.includes('/products?')
         ? Response.json({ items: [] })
         : answer(request)
     await user.click(button('Update'))
-    await says(/^1 product 1 missing, maybe inactive/)
-    await wait()
-    expect(announced()).not.toContain('up to date')
-    expect(header()).toHaveFocus()
+    await lineSays('No new data in Centra.')
+    await heard('No new data in Centra.')
+    expect(screen.getByText('1 product, 1 missing')).toBeVisible()
+    expect(heading()).toHaveFocus()
     expect(saved).toEqual([])
   })
 
   it('says it until the selection changes', async () => {
     serve()
-    const { user } = open({
+    const { user } = await openLine({
       content: saveOf('product', 101, 102),
       options: { save: 'uri' },
     })
-    await says(/have new data/)
     await user.click(button('Update'))
-    await says(`2 products ${UPDATED}`)
+    await lineSays(UPDATED)
     await user.click(button(/^Remove Example shirt/))
-    await says('1 product Open to change them or add more')
+    await lineSays('No new data in Centra.')
   })
 
   it('does nothing with a second press, and keeps the focus meanwhile', async () => {
     const network = serve()
-    const { user, saved } = open({
+    const { user, saved } = await openLine({
       content: saveOf('product', 101),
       options: { save: 'uri' },
     })
-    await says(/has new data/)
     const { go } = holdFresh(network)
     const before = network.asked.length
     await user.click(button('Update'))
@@ -340,7 +485,7 @@ describe('updating the copies', () => {
     const updating = button('Updating…')
     expect(updating).toHaveAttribute('aria-disabled', 'true')
     expect(updating).toHaveFocus()
-    expect(header()).toHaveAccessibleName(/has new data in Centra\.$/)
+    expect(line()).toHaveTextContent('1 product has new data in Centra.')
     await waitFor(() => expect(network.asked.length).toBeGreaterThan(before))
     const once = network.asked.length
     await user.click(updating)
@@ -348,57 +493,96 @@ describe('updating the copies', () => {
     await wait()
     expect(network.asked).toHaveLength(once)
     go()
-    await says(`1 product ${UPDATED}`)
+    await lineSays(UPDATED)
     expect(saved).toHaveLength(1)
   })
 
   it('that fails changes nothing, and works after trying again', async () => {
     const network = serve()
     const { answer } = network
-    const content = saveOf('product', { id: 101, uri: 'old' })
-    const { user, saved } = open({ content, options: { save: 'uri' } })
-    await says(/has new data/)
+    const { user, saved } = await openLine({
+      content: saveOf('product', { id: 101, uri: 'old' }),
+      options: { save: 'uri' },
+    })
     network.answer = noAnswer
     await user.click(button('Update'))
-    await says(/^1 product No proxy answers.*Try again$/)
+    await lineSays('The proxy stopped answering.')
     await heard(/No proxy answers/)
-    expect(header()).toHaveFocus()
-    expect(updateButton()).toBeNull()
+    expect(button('Try again')).toHaveFocus()
     expect(shown()[0]).toMatch(/^Example shirt/)
     expect(saved).toEqual([])
 
-    network.answer = answer
-    await user.click(header())
-    await says('1 product 1 product has new data in Centra.')
-    await heard('1 product has new data in Centra.')
+    // The same button updates.
+    await user.keyboard('{Enter}')
+    await heard('Updating…')
+    await lineSays('The proxy stopped answering.')
     expect(saved).toEqual([])
-    await user.click(button('Update'))
-    await says(`1 product ${UPDATED}`)
+    network.answer = answer
+    await user.click(button('Try again'))
+    await lineSays(UPDATED)
+    expect(heading()).toHaveFocus()
     expect(saved).toEqual([
       saveOf('product', { id: 101, uri: 'example-shirt-blue' }),
     ])
   })
 
+  it('that fails is said in the field too, and leaves the notice', async () => {
+    const network = serve()
+    const { answer } = network
+    const { user } = await openLine({
+      content: saveOf('product', { id: 101, uri: 'old' }),
+      options: { save: 'uri' },
+    })
+    network.answer = noAnswer
+    await user.click(button('Update'))
+    await lineSays('The proxy stopped answering.')
+    await user.click(button('Done'))
+    await says(/^1 product No proxy answers.*Try again$/)
+    network.answer = answer
+    await user.click(header())
+    await says('1 product 1 product has new data in Centra. Open to update.')
+    await heard('1 product has new data in Centra. Open to update.')
+  })
+
+  it('has no button when only a developer can correct it', async () => {
+    const network = serve()
+    const { answer } = network
+    const { user, saved } = await openLine({
+      content: saveOf('product', { id: 101, uri: 'old' }),
+      options: { save: 'uri' },
+    })
+    network.answer = async (request) =>
+      request.url.includes('ids=')
+        ? Response.json({ error: { code: 'misconfigured' } }, { status: 500 })
+        : answer(request)
+    await user.click(button('Update'))
+    await lineSays('Wrong proxy setup. Ask your developer.')
+    expect(line()?.querySelector('button')).toBeNull()
+    expect(heading()).toHaveFocus()
+    expect(saved).toEqual([])
+  })
+
   it('says it when the connection no longer has the type', async () => {
     const network = serve()
     const { answer } = network
-    const { user, change, saved } = open({
-      content: saveOf('brand', 1, 2),
-      options: { types: 'product,brand', save: 'uri' },
-    })
-    await says('2 brands 2 brands have new data in Centra.')
+    const { user, change, saved } = await openLine(
+      {
+        content: saveOf('brand', 1, 2),
+        options: { types: 'product,brand', save: 'uri' },
+      },
+      '2 brands have new data in Centra.',
+    )
     network.answer = async (request) =>
       request.url.includes('/brands')
         ? Response.json({ error: { code: 'unsupported' } }, { status: 501 })
         : answer(request)
     await user.click(button('Update'))
-    await says(/This API has no brands\. Pick something else\.$/)
+    await lineSays('This API has no brands. Pick something else.')
     await heard(/This API has no brands/)
     expect(updateButton()).toBeNull()
     change({ content: saveOf('brand', 1) })
-    await says(/^1 brand This API has no brands/)
-    await wait()
-    expect(announced()).not.toContain('new data')
+    await waitFor(() => expect(rows()).toHaveLength(1))
+    await lineSays('This API has no brands. Pick something else.')
     expect(saved).toEqual([])
   })
 
@@ -415,16 +599,15 @@ describe('updating the copies', () => {
         ? Response.json({ ok: true, supports })
         : new Response('', { status: 500 })
     }
-    const { user } = open({
+    const { user } = await openLine({
       content: saveOf('product', 101),
       options: { types: 'product,category,brand,collection', save: 'uri' },
     })
-    await says(/has new data/)
     supports = after
     await user.click(button('Update'))
-    await says(`1 product ${UPDATED}`)
-    await user.click(button(/^Remove Example shirt/))
-    await says(/Choose products, categories or collections$/)
+    await lineSays(UPDATED)
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent)
+    expect(tabs).toEqual(['Products', 'Categories', 'Collections'])
   })
 
   it.each<[string, () => void]>([
@@ -437,46 +620,46 @@ describe('updating the copies', () => {
     ],
   ])('doesn’t take the focus when %s', async (_, leave) => {
     const network = serve()
-    const { user } = open({
+    const { user } = await openLine({
       content: saveOf('product', 101),
       options: { save: 'uri' },
     })
-    await says(/has new data/)
     const { go } = holdFresh(network)
     await user.click(button('Update'))
     leave()
     go()
-    await says(`1 product ${UPDATED}`)
-    expect(header()).not.toHaveFocus()
+    await lineSays(UPDATED)
+    expect(heading()).not.toHaveFocus()
   })
 
   it('leaves the focus where the editor took it', async () => {
     const network = serve()
-    const { user } = open({
+    const { user } = await openLine({
       content: saveOf('product', 101, 102),
       options: { save: 'uri' },
     })
-    await says(/have new data/)
     const { go } = holdFresh(network)
     await user.click(button('Update'))
     button(/^Move Example shirt/).focus()
     go()
-    await says(`2 products ${UPDATED}`)
+    await lineSays(UPDATED)
     expect(button(/^Move Example shirt/)).toHaveFocus()
   })
 })
 
 describe('what changes while the copies are updated', () => {
   const A = { id: 101, uri: 'example-shirt-blue' }
+  const OPTIONS = { proxyUrl: PROXY, updates: 'off', save: 'uri' }
+  const isUpdating = () =>
+    waitFor(() => expect(button('Updating…')).toBeVisible())
   /** Pressed, and waiting for Centra, which has something newer by then. */
   const press = async (...items: (number | object)[]) => {
     const { centra, change } = changingCentra()
     const network = serve({ centra })
-    const page = open({
+    const page = await openLine({
       content: saveOf('product', ...items),
       options: { save: 'uri' },
     })
-    await says(/new data/)
     const { go } = holdFresh(network)
     change('example-shirt-blue', 'newest')
     await page.user.click(button('Update'))
@@ -488,10 +671,10 @@ describe('what changes while the copies are updated', () => {
     await user.click(button(/^Remove Example trousers/))
     expect(saved).toEqual([saveOf('product', A)])
     // It still works, and the removal has written the copies that were known.
-    expect(header()).toHaveAccessibleName(/Open to change them or add more$/)
+    expect(line()).toHaveTextContent('Getting fresh data…')
     expect(button('Updating…')).toBeVisible()
     go()
-    await says(`1 product ${UPDATED}`)
+    await lineSays(UPDATED)
     expect(updateButton()).toBeNull()
     expect(saved).toEqual([
       saveOf('product', A),
@@ -500,33 +683,46 @@ describe('what changes while the copies are updated', () => {
     expect(rows()).toHaveLength(1)
   })
 
+  it('stays picked, with the copies that were known', async () => {
+    const { user, saved, go } = await press(101)
+    await user.click(await screen.findByRole('checkbox', { name: /outfit/ }))
+    await waitFor(() => expect(rows()).toHaveLength(2))
+    go()
+    await lineSays(UPDATED)
+    const outfit = { id: 501, uri: expect.stringContaining('example-outfit') }
+    expect(saved).toEqual([
+      saveOf('product', A, outfit),
+      saveOf('product', { id: 101, uri: 'newest' }, outfit),
+    ])
+  })
+
   it('says nothing more when nothing is picked any more', async () => {
     const { user, saved, go } = await press(101)
     await user.click(button(/^Remove Example shirt/))
-    await says(/^Pick the first/)
-    expect(updateButton()).toBeNull()
+    expect(line()).toBeNull()
     go()
     await wait(600)
+    expect(line()).toBeNull()
     expect(saved).toEqual([saveOf('product')])
   })
 
   it('writes nothing in a story that has no selection any more', async () => {
     const { change, saved, go } = await press(101)
     change({ content: '' })
-    await says(/^Pick the first/)
+    await waitFor(() => expect(line()).toBeNull())
     go()
     await wait(600)
     expect(announced()).toBe('Updating…')
     expect(saved).toEqual([])
   })
 
-  it('stays picked, and where it was moved', async () => {
+  it('stays where it was moved, with its own copy', async () => {
     const { change, saved, go } = await press(101)
     // As when another editor saves. Its copy can be newer than the proxy's answer.
     const picked = { id: 501, uri: 'mine', name: 'Mine' }
     change({ content: saveOf('product', picked, 101) })
     await waitFor(() => expect(rows()).toHaveLength(2))
-    await waitFor(() => expect(shown()[0]).toMatch(/^Example outfit/))
+    await waitFor(() => expect(row(1)).toHaveTextContent('Example outfit'))
     go()
     await waitFor(() => expect(saved).toHaveLength(1))
     expect(saved).toEqual([
@@ -534,7 +730,7 @@ describe('what changes while the copies are updated', () => {
     ])
     expect(row(1)).toHaveTextContent('Example outfit')
     // Another update asks for it too.
-    await says('2 products 1 product has new data in Centra.')
+    await lineSays('1 product has new data in Centra.')
     expect(button('Update')).toBeEnabled()
   })
 
@@ -547,7 +743,7 @@ describe('what changes while the copies are updated', () => {
         { id: 501, uri: 'mine' },
       ],
     ],
-  ])('doesn’t say that all is up to date when %s', async (_, items) => {
+  ])('doesn’t say that nothing is new when %s', async (_, items) => {
     const { change, saved, go } = await press(101)
     change({ content: saveOf('product', ...items) })
     await waitFor(() => expect(rows()).toHaveLength(items.length))
@@ -555,15 +751,15 @@ describe('what changes while the copies are updated', () => {
     await wait(600)
     // It ended.
     expect(screen.queryByRole('button', { name: 'Updating…' })).toBeNull()
-    expect(announced()).not.toContain('up to date')
+    expect(announced()).not.toContain('No new data')
     expect(saved).toEqual([])
   })
 
   it('is the option save, and the new one is used', async () => {
     const { change, saved, go } = await press({ id: 101, uri: 'newest' })
-    change({ options: { proxyUrl: PROXY, updates: 'off', save: 'uri,name' } })
+    change({ options: { ...OPTIONS, save: 'uri,name' } })
     go()
-    await says(`1 product ${UPDATED}`)
+    await lineSays(UPDATED)
     expect(saved).toEqual([
       saveOf('product', { id: 101, uri: 'newest', name: 'Example shirt' }),
     ])
@@ -577,26 +773,28 @@ describe('what changes while the copies are updated', () => {
     async (_, save) => {
       const { change, saved, go } = await press({ id: 101, uri: 'newest' })
       change({ options: { proxyUrl: PROXY, updates: 'off', ...save } })
-      await waitFor(() =>
-        expect(document.body.textContent).not.toContain('new data'),
-      )
-      expect(updateButton()).toBeNull()
+      await waitFor(() => expect(line()).toBeNull())
       go()
       await wait(600)
-      expect(announced()).not.toContain('up to date')
+      expect(announced()).not.toContain('No new data')
       expect(saved).toEqual([])
     },
   )
 
   it('is an item that can’t be loaded, and nothing is written', async () => {
-    const { change, saved, go, network } = await press(101)
+    const { user, change, saved, go, network } = await press(101)
+    const { answer } = network
     network.answer = noAnswer
     change({ content: saveOf('product', 101, 501) })
-    await says(/^2 products No proxy answers.*Try again$/)
-    go()
-    await wait(600)
-    await says(/^2 products No proxy answers.*Try again$/)
     await heard(/No proxy answers/)
+    go()
+    await lineSays('The proxy stopped answering.')
+    await wait(600)
+    expect(saved).toEqual([])
+    // Something was never read, so that comes first.
+    network.answer = answer
+    await user.click(button('Try again'))
+    await lineSays('2 products have new data in Centra.')
     expect(saved).toEqual([])
   })
 
@@ -606,27 +804,25 @@ describe('what changes while the copies are updated', () => {
       language: 'sv',
       content: saveOf('product', { id: 101, uri: 'sv' }, 102),
     })
-    await says('2 products 2 products have new data in Centra.')
+    await lineSays('2 products have new data in Centra.')
     // Nothing of this language is being updated.
     expect(button('Update')).toBeEnabled()
     go()
     await wait(600)
-    await says('2 products 2 products have new data in Centra.')
+    await lineSays('2 products have new data in Centra.')
     expect(saved).toEqual([])
   })
 
   it('has no "Updating…" in another language with the right copies', async () => {
     const { change, saved, go } = await press(101)
     change({ language: 'sv', content: saveOf('product', A) })
-    await says('1 product Open to change them or add more')
+    await lineSays('No new data in Centra.')
     expect(updateButton()).toBeNull()
     // Back in the language where it was pressed, it still works.
     change({ language: 'default', content: saveOf('product', 101) })
-    expect(
-      await screen.findByRole('button', { name: 'Updating…' }),
-    ).toBeVisible()
+    await isUpdating()
     go()
-    await says(`1 product ${UPDATED}`)
+    await lineSays(UPDATED)
     expect(saved).toEqual([saveOf('product', { id: 101, uri: 'newest' })])
   })
 
@@ -653,7 +849,7 @@ describe('what changes while the copies are updated', () => {
     expect(button('Updating…')).toBeVisible()
     expect(saved).toEqual([])
     other.go()
-    await says(`1 product ${UPDATED}`)
+    await lineSays(UPDATED)
     expect(saved).toEqual([saveOf('product', { id: 101, uri: 'newest' })])
   })
 
@@ -661,14 +857,12 @@ describe('what changes while the copies are updated', () => {
     const { change, saved, go } = await press(101)
     change({
       options: {
+        ...OPTIONS,
         proxyUrl: 'https://proxy.example.com/centra',
-        updates: 'off',
         environment: 'qa',
-        save: 'uri',
       },
     })
-    await says(/ QA .*has new data/)
-    expect(button('Update')).toBeEnabled()
+    await waitFor(() => expect(button('Update')).toBeEnabled())
     go()
     await wait(600)
     expect(saved).toEqual([])
@@ -677,9 +871,8 @@ describe('what changes while the copies are updated', () => {
   it('writes nothing before the other store answers', async () => {
     const { change, saved, go, network } = await press(101)
     network.answer = never
-    const options = { proxyUrl: PROXY, updates: 'off', save: 'uri' }
-    change({ options: { ...options, environment: 'qa' } })
-    await says(/ QA Open to change/)
+    change({ options: { ...OPTIONS, environment: 'qa' } })
+    await lineSays('Checking for new data…')
     go()
     await wait(600)
     expect(saved).toEqual([])
@@ -687,9 +880,8 @@ describe('what changes while the copies are updated', () => {
 
   it('leaves the update of the other store', async () => {
     const { user, change, saved, go, network } = await press(101)
-    const options = { proxyUrl: PROXY, updates: 'off', save: 'uri' }
-    change({ options: { ...options, environment: 'qa' } })
-    await says(/ QA .*has new data/)
+    change({ options: { ...OPTIONS, environment: 'qa' } })
+    await waitFor(() => expect(button('Update')).toBeEnabled())
     const other = holdFresh(network)
     await user.click(button('Update'))
     go()
@@ -697,21 +889,22 @@ describe('what changes while the copies are updated', () => {
     expect(button('Updating…')).toBeVisible()
     expect(saved).toEqual([])
     other.go()
-    await says(/ QA Updated/)
+    await lineSays(UPDATED)
     expect(saved).toHaveLength(1)
   })
 
   it('writes and says nothing when the store is back and has no answer yet', async () => {
     const { change, saved, go, network } = await press(101)
-    const options = { proxyUrl: PROXY, updates: 'off', save: 'uri' }
-    change({ options: { ...options, environment: 'qa' } })
-    await says(/ QA .*has new data/)
+    change({ options: { ...OPTIONS, environment: 'qa' } })
+    await waitFor(() => expect(button('Update')).toBeEnabled())
     network.answer = never
-    change({ options })
-    await says('1 product Open to change them or add more')
+    change({ options: OPTIONS })
+    // It is the store where it was pressed.
+    await lineSays('Getting fresh data…')
     go()
+    await lineSays('Checking for new data…')
     await wait(600)
-    expect(announced()).not.toContain('up to date')
+    expect(announced()).not.toContain('No new data')
     expect(saved).toEqual([])
   })
 })
