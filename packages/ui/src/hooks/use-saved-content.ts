@@ -183,6 +183,7 @@ export const useSavedContent = <
       if (unanswered.current === answer) unanswered.current = undefined
     }
     answer.then(settle, settle)
+    return next
   }
   const save = (change: Change) => {
     const { beforeSave } = latestOptions.current
@@ -225,7 +226,7 @@ export const useSavedContent = <
     removed: (): readonly Removed[] => removed.current,
     /** Saves a change without an undo. */
     save,
-    /** The same for a change that is complete, so `beforeSave` isn't called. */
+    /** The same for a change that is complete, so `beforeSave` isn't called. Gives it. */
     saveAsIs,
     /** Saves the content without something, and offers to put it back. */
     remove: (next: Change, what: Removed) => {
