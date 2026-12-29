@@ -17,6 +17,7 @@ import { announce } from 'ui/lib/announce'
 import type { NewVersion } from 'ui/lib/new-version'
 import type { AskProxy } from 'ui/lib/proxy'
 import { cn } from 'ui/lib/utils'
+import { changesOf } from './bundle-items'
 import { BundlePane, type View } from './bundle-pane'
 import { pathOf } from './bundles'
 import { ListPane } from './list-pane'
@@ -125,36 +126,69 @@ function Bundles({
 
   const [view, setView] = useState<View>('rows')
   const isSeen = opened !== undefined || isNextToList
-  const products = useBundle(
-    ask,
-    isSeen && shown?.bundle?.bundleType === 'flexible'
-      ? pathOf(shown.id, { show, priceList })
-      : undefined,
+  const pathTo = (id: number) => pathOf(id, { show, priceList })
+  // Without an order nothing is new, and a fixed one has nothing to order.
+  const counted = list.rows.flatMap(({ id, bundle, hasOrder }) =>
+    hasOrder && bundle?.bundleType === 'flexible' ? [id] : [],
   )
+  const products = useBundle(ask, {
+    open:
+      isSeen && shown?.bundle?.bundleType === 'flexible'
+        ? pathTo(shown.id)
+        : undefined,
+    counted: counted.map(pathTo),
+    isListRefreshing: list.isRefreshing,
+  })
+  const inRows = new Map(
+    counted.flatMap((id) => {
+      const bundle = products.inList(pathTo(id))
+      const order = orders.find((one) => one.id === id)
+      return bundle && order ? [[id, changesOf(bundle, order)]] : []
+    }),
+  )
+  /** The row of the bundle says at once what is left. */
+  const andCount: OrderChanges = {
+    ...changes,
+    orderSection: (bundle, ...rest) => {
+      products.countNow(pathTo(bundle.id))
+      changes.orderSection(bundle, ...rest)
+    },
+    removeProduct: (bundle, ...rest) => {
+      products.countNow(pathTo(bundle))
+      changes.removeProduct(bundle, ...rest)
+    },
+  }
   /** The editor asked for fresh data, and wasn't told yet that it is there. */
   const isAwaited = useRef(false)
+  /** Trying again what failed can also bring the last of it. */
+  const hasAskedFresh = useRef(false)
   /** The line over the list says how both are, because only that one is always there. */
   const isRefreshing = list.isRefreshing || products.isRefreshing
   const both: BundleList = {
     ...list,
     isRefreshing,
-    problem: isRefreshing
-      ? undefined
-      : (list.problem ?? (products.bundle && products.problem)),
+    problem: isRefreshing ? undefined : (list.problem ?? products.problem),
     refresh: () => {
       if (isRefreshing) return
       if (list.state === 'ready') {
         isAwaited.current = true
+        hasAskedFresh.current = true
         products.refresh()
       }
       list.refresh()
     },
   }
+  /** Only what failed, unless the list is what has to be read again. */
+  const tryAgain = () => {
+    if (list.problem || products.hasGone) return both.refresh()
+    isAwaited.current = hasAskedFresh.current
+    products.tryAgain()
+  }
   // Once nothing is on its way, also when another bundle is open by then.
   const isReading = list.isRefreshing || products.isAsking
   const sayUpToDate = useEffectEvent(() => {
     // What failed is said by its own line or alert.
-    const hasFailed = list.problem ?? products.problem
+    const hasFailed = list.problem !== undefined || products.hasFailed
     if (isAwaited.current && !hasFailed) announce('The list is up to date')
     isAwaited.current = false
   })
@@ -216,6 +250,8 @@ function Bundles({
       <ListPane
         ref={pane}
         list={both}
+        changes={inRows}
+        onTryAgain={tryAgain}
         open={isNextToList ? shown?.id : undefined}
         onOpen={openBundle}
         onRemoveOrder={changes.removeOrder}
@@ -231,8 +267,8 @@ function Bundles({
             key={shown.id}
             row={shown}
             order={orders.find(({ id }) => id === shown.id)}
-            open={products}
-            changes={changes}
+            open={products.open}
+            changes={andCount}
             view={view}
             onView={setView}
             show={show}

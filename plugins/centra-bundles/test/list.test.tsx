@@ -49,7 +49,7 @@ describe('the list', () => {
     await openModal({ ...real, content: saved(501) })
     await list()
     expect(rows().map((one) => one.textContent)).toEqual([
-      expect.stringMatching(/^Example outfit.*Custom order$/),
+      expect.stringMatching(/^Example outfit.*Custom order/),
       expect.stringMatching(/^Example gift box/),
     ])
     const pages = network.asked
@@ -139,7 +139,7 @@ describe('the search and the filters', () => {
     await list()
     await choose(user, 'Bundle order', 'Custom order')
     await says('2 bundles')
-    expect(row(/^Breakfast for two.*Custom order$/)).toBeVisible()
+    expect(row(/^Breakfast for two.*Custom order/)).toBeVisible()
     expect(row(/^Bundle 612/)).toBeVisible()
     await choose(user, 'Bundle order', 'Centra’s order')
     await says('31 bundles')
@@ -260,7 +260,7 @@ describe('a bundle that is missing in Centra', () => {
     // 101 is a product and not a bundle. 3000000000 can't be an ID in Centra.
     await openModal({ ...real, content: saved(502, 101, 999, 3_000_000_000) })
     await list()
-    expect(row(/^Example gift box.*Custom order$/)).toBeVisible()
+    expect(row(/^Example gift box.*Custom order/)).toBeVisible()
     for (const id of [101, 999, 3_000_000_000]) {
       expect(row(new RegExp(`^Bundle ${id} Missing`))).toBeVisible()
     }
@@ -412,7 +412,7 @@ describe('the undo of a removed order', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull(),
     )
-    expect(row(/^Breakfast for two.*Custom order$/)).toBeVisible()
+    expect(row(/^Breakfast for two.*Custom order/)).toBeVisible()
   })
 })
 
@@ -580,7 +580,7 @@ describe('an error', () => {
       await user.click(freshButton())
       await says(`${text}Try again`)
       expect(rows()).toHaveLength(1)
-      expect(row(/^Example outfit.*Custom order$/)).toBeVisible()
+      expect(row(/^Example outfit.*Custom order/)).toBeVisible()
 
       const release = hold(network, works)
       await user.click(row(/^Try again$/))

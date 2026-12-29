@@ -698,6 +698,7 @@ describe('a bundle without products', () => {
     network.answer = works
     await user.click(button(/^Get fresh data$/))
     expect(title()).toHaveFocus()
+    expect(document.querySelector('[data-slot=placeholder]')).not.toBeNull()
     expect(await section(1)).toBeVisible()
     expect(askedBundles(network).at(-1)?.url).toMatch(/fresh=true/)
     expect(events).not.toContain('update')

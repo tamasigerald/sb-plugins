@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { demoProxy } from '../src/demo/proxy'
 import { PROXY_PROBLEMS } from '../src/proxy'
+import type { BundleOrder } from '../src/saved-orders'
 import { isStill, openStory, type Size, setTouch } from './open-story'
 
 /** Two that are missing, and the ones with most lines in their row. */
@@ -38,7 +39,7 @@ const without = (id: number) => (products: Product[]) =>
 const each = (change: Partial<Product>) =>
   changing((products) => products.map((one) => ({ ...one, ...change }))).ask
 
-const open = (size: Size, ask?: AskProxy, saved = ORDERS) =>
+const open = (size: Size, ask?: AskProxy, saved: BundleOrder[] = ORDERS) =>
   openStory(size, { ask, saved })
 const loaded = () =>
   expect.element(page.getByRole('list', { name: 'Bundles' })).toBeVisible()
@@ -546,6 +547,87 @@ describe.each([270, 352, 780])('in %i px', (width) => {
       expect(line.scrollWidth, one).toBeLessThanOrEqual(line.clientWidth)
       expect(document.documentElement.scrollWidth, one).toBe(width)
     }
+  })
+})
+
+describe.each([270, 352, 1280])('the counts, in %i px', (width) => {
+  /** The lines of each name. Some markets don't sell the last one. */
+  const LINES = new Map([
+    [515, 1],
+    [507, 2],
+    [504, width === 270 ? 2 : 1],
+  ])
+  const ROWS = [...LINES.keys()]
+  /** So many are new or missing that a row has the longest text it has room for. */
+  const LONG = ROWS.map((id) => ({
+    id,
+    sections: [
+      { id: 1, products: [] },
+      {
+        id: id * 10,
+        products: Array.from({ length: 88 }, (_, index) => 9000 + index),
+      },
+    ],
+  }))
+
+  it('move nothing when they arrive, and fit whole', async () => {
+    const answer = Promise.withResolvers<void>()
+    const ask: AskProxy = async (path) => {
+      if (path.startsWith('bundles/')) await answer.promise
+      return demoProxy(path)
+    }
+    await open([width, 700], ask, LONG)
+    await loaded()
+    const measure = () =>
+      [...get('[data-slot=list-scroller]').querySelectorAll('li')].map((row) =>
+        [row, ...row.querySelectorAll('.line-clamp-2, .text-success')].map(
+          (one) => {
+            const { x, y, width, height } = boxOf(one)
+            return [x, y, width, height]
+          },
+        ),
+      )
+    const before = measure()
+    expect(before.length).toBe(25)
+    answer.resolve()
+    await expect
+      .element(page.getByText(/new, 88 missing$/).first())
+      .toBeVisible()
+    expect(measure()).toEqual(before)
+
+    for (const id of ROWS) {
+      const row = rowOf(id)
+      const name = row.querySelector('.line-clamp-2') as Element
+      const mark = row.querySelector('.text-success') as Element
+      const count = mark.nextElementSibling as Element
+      expect(count.textContent).toMatch(/^\d+ new, 88 missing$/)
+      const text = document.createRange()
+      text.selectNodeContents(count)
+      const { left, right, top, bottom, height } = text.getBoundingClientRect()
+      expect(height).toBeLessThan(20)
+      expect(left).toBeGreaterThanOrEqual(boxOf(name).right)
+      expect(right).toBeLessThanOrEqual(boxOf(row).right - 12)
+      expect(top).toBeGreaterThanOrEqual(boxOf(mark).bottom - 1)
+      expect(bottom).toBeLessThanOrEqual(boxOf(row).bottom)
+      const above = boxOf(mark).top - boxOf(row).top
+      expect(above).toBeGreaterThanOrEqual(8)
+      expect(boxOf(row).bottom - boxOf(count).bottom).toBeCloseTo(above, 1)
+      const { lineHeight } = getComputedStyle(name)
+      const lines = boxOf(name).height / Number.parseFloat(lineHeight)
+      expect(Math.round(lines), name.textContent ?? '').toBe(LINES.get(id))
+    }
+  })
+
+  it('take no room from a fixed bundle, which never has one', async () => {
+    await open([width, 700], demoProxy, [{ id: 506, sections: [] }])
+    await loaded()
+    const mark = rowOf(506).querySelector('.text-success') as Element
+    const text = document.createRange()
+    text.selectNodeContents(mark)
+    expect(boxOf(mark).width).toBeCloseTo(text.getBoundingClientRect().width, 0)
+    const { top, bottom } = boxOf(mark)
+    const row = boxOf(rowOf(506))
+    expect(top - row.top).toBeCloseTo(row.bottom - bottom, 1)
   })
 })
 

@@ -16,6 +16,7 @@ import { Picture } from 'ui/components/picture'
 import { EmptyState, ErrorState } from 'ui/components/states'
 import { listRow } from 'ui/lib/list-row'
 import { canTryAgain, type ProxyProblem, STOPPED } from 'ui/lib/proxy'
+import { cn } from 'ui/lib/utils'
 import { PROXY_PROBLEMS } from './proxy'
 import {
   ALL_CATEGORIES,
@@ -69,6 +70,8 @@ const statusOf = ({ state, isRefreshing, total, all }: BundleList) => {
 
 type RowProps = {
   row: Row
+  /** "3 new, 1 missing", when Centra changed the bundle after it was ordered. */
+  changes?: string
   isOpen: boolean
   onOpen: (id: number) => void
   onRemoveOrder: (id: number) => void
@@ -108,7 +111,7 @@ function MissingRow({ row, isOpen, onOpen, onRemoveOrder }: RowProps) {
 }
 
 function BundleRow(props: RowProps) {
-  const { row, isOpen, onOpen } = props
+  const { row, changes, isOpen, onOpen } = props
   const { bundle } = row
   if (!bundle) return <MissingRow {...props} />
   return (
@@ -139,8 +142,24 @@ function BundleRow(props: RowProps) {
           />
         </span>{' '}
         {row.hasOrder && (
-          <span className="shrink-0 font-medium text-success text-xs">
-            Custom order
+          // As wide as "99 new, 99 missing" and as high as both lines from the
+          // start, so that nothing moves when the count arrives.
+          // A fixed bundle never has a count.
+          <span
+            className={cn(
+              'shrink-0 text-right text-xs',
+              bundle.bundleType === 'flexible' && 'min-h-8 min-w-26',
+            )}
+          >
+            <span className="block font-medium text-success">Custom order</span>
+            {changes && (
+              <>
+                {' '}
+                <span className="block text-muted-foreground tabular-nums">
+                  {changes}
+                </span>
+              </>
+            )}
           </span>
         )}
       </button>
@@ -150,6 +169,10 @@ function BundleRow(props: RowProps) {
 
 type Props = ListProps & {
   ref: Ref<HTMLDivElement>
+  /** By the ID of each bundle, what its row says that changed in Centra. */
+  changes: ReadonlyMap<number, string>
+  /** What the line over the list offers after an error. */
+  onTryAgain: () => void
   /** Where one pane is shown at a time, none is open next to the list. */
   open?: number
   onOpen: (id: number) => void
@@ -162,6 +185,8 @@ type Props = ListProps & {
 export function ListPane({
   ref,
   list,
+  changes,
+  onTryAgain,
   open,
   onOpen,
   onRemoveOrder,
@@ -172,10 +197,11 @@ export function ListPane({
   const fresh = useRef<HTMLButtonElement>(null)
 
   /** The other buttons for it go away, and the focus would go with them. */
-  const refresh = () => {
+  const andFocusFresh = (ask: () => void) => () => {
     fresh.current?.focus({ preventScroll: true })
-    list.refresh()
+    ask()
   }
+  const refresh = andFocusFresh(list.refresh)
   /** What was in view isn't in the new list. */
   const andScrollUp =
     <Value,>(change: (value: Value) => void) =>
@@ -256,6 +282,7 @@ export function ListPane({
             <BundleRow
               key={row.id}
               row={row}
+              changes={changes.get(row.id)}
               isOpen={row.id === open}
               onOpen={onOpen}
               onRemoveOrder={removeOrder}
@@ -294,7 +321,11 @@ export function ListPane({
       </ListSearch>
       <ListStatus
         problem={problem && STOPPED_BUNDLES[problem]}
-        onRetry={problem && canTryAgain(problem) ? refresh : undefined}
+        onRetry={
+          problem && canTryAgain(problem)
+            ? andFocusFresh(onTryAgain)
+            : undefined
+        }
       >
         {statusOf(list)}
       </ListStatus>
