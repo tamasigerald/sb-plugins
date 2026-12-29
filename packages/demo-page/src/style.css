@@ -377,13 +377,81 @@ a:active {
 }
 
 .bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 40px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  font-weight: 500;
+}
+
+.bar p {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: 40px;
-  padding-inline: var(--space-3);
+  margin-right: auto;
   color: var(--sb-ink);
-  font-weight: 500;
+}
+
+/* Only a problem of the button is seen here. */
+.bar [role="status"] {
+  color: var(--sb-red);
+  font-weight: 400;
+}
+
+.copy {
+  display: grid;
+  align-items: center;
+  height: 32px;
+  /* Its icon has a space of its own on its left. */
+  padding: 0 var(--space-2) 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--sb-grey-700);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+/* Both are there, one over the other, so the button is always as wide. */
+.copy > span {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy > [aria-hidden],
+.copy[data-copied] > :not([aria-hidden]) {
+  opacity: 0;
+}
+
+.copy[data-copied] > [aria-hidden] {
+  color: var(--sb-green);
+  opacity: 1;
+}
+
+.copy:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .copy:hover {
+    background: var(--sb-grey-50);
+    color: var(--sb-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy:active {
+    transform: none;
+  }
 }
 
 .code pre {
@@ -480,6 +548,14 @@ a:active {
   .data summary,
   .data a {
     min-height: 44px;
+  }
+
+  .bar {
+    height: 52px;
+  }
+
+  .copy {
+    height: 44px;
   }
 }
 

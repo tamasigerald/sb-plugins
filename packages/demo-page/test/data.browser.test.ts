@@ -15,6 +15,11 @@ const lineOf = (page: Page, id: string) =>
     .and(page.locator(`section[aria-labelledby="${id}"] summary`))
 const boxOf = (page: Page, id: string) =>
   page.getByRole('group', { name: `Data of ${id} in the story`, exact: true })
+const copyOf = (page: Page, id: string) =>
+  page.getByRole('button', { name: `Copy the data of ${id}`, exact: true })
+/** What a screen reader is told, which is seen only when it is a problem. */
+const saidOf = (page: Page, id: string) =>
+  page.locator(`section[aria-labelledby="${id}"] [role="status"]`)
 /** Also while its line is closed. */
 const textOf = (page: Page, id: string) =>
   page.locator(`section[aria-labelledby="${id}"] pre`).textContent()
@@ -425,6 +430,11 @@ test('with the keyboard, the line opens and closes, and the box scrolls', async 
   }
   await page.keyboard.press('Enter')
   await page.keyboard.press('Tab')
+  const copy = copyOf(page, 'centra-bundles')
+  expect(await copy.evaluate((one) => one === document.activeElement)).toBe(
+    true,
+  )
+  await page.keyboard.press('Tab')
   expect(await box.evaluate((one) => one === document.activeElement)).toBe(true)
   await page.keyboard.press('ArrowDown')
   await expect
@@ -432,14 +442,85 @@ test('with the keyboard, the line opens and closes, and the box scrolls', async 
     .toBeGreaterThan(0)
 })
 
-test('a finger has 44 px for each line and each link', async () => {
+describe('"Copy"', () => {
+  /** Where everything of an open line is. */
+  const placesOf = (page: Page, id: string) =>
+    page
+      .locator(`section[aria-labelledby="${id}"] details`)
+      .locator('summary, .code, .bar, button, button svg, pre, a')
+      .evaluateAll((all) =>
+        all.map((one) => {
+          const { x, y, width, height } = one.getBoundingClientRect()
+          return [x, y, width, height]
+        }),
+      )
+
+  test('copies the JSON as it is now, says so, and moves nothing', async () => {
+    const { page, fieldOf, settled } = await openPage({
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    await settled()
+    await fieldOf('string-list').getByRole('textbox').first().fill('<b>new')
+    const first = async () => (await dataOf(page, 'string-list')).texts[0]
+    await expect.poll(first).toBe('<b>new')
+    await lineOf(page, 'string-list').click()
+    const copy = copyOf(page, 'string-list')
+    const said = saidOf(page, 'string-list')
+    expect(await said.textContent()).toBe('')
+    const before = await placesOf(page, 'string-list')
+    await copy.click()
+    await expect.poll(() => said.textContent()).toBe('Copied')
+    const copied = copy.getByText('Copied')
+    const opacity = () =>
+      copied.evaluate((one) => getComputedStyle(one).opacity)
+    expect(await opacity()).toBe('1')
+    expect(await placesOf(page, 'string-list')).toEqual(before)
+    const text = await page.evaluate(() => navigator.clipboard.readText())
+    expect(text).toBe(await textOf(page, 'string-list'))
+    await expect.poll(opacity).toBe('0')
+    expect(await said.textContent()).toBe('')
+  })
+
+  test.each([320, 1280])(
+    'says that it couldn’t, at %i px, until it can',
+    async (width) => {
+      const { page, settled } = await openPage({
+        width,
+        permissions: ['clipboard-read', 'clipboard-write'],
+        prepare: (page) =>
+          page.addInitScript(() => {
+            const write = navigator.clipboard.writeText
+            navigator.clipboard.writeText = (text) => {
+              navigator.clipboard.writeText = write
+              return Promise.reject(new Error(`not ${text.length}`))
+            }
+          }),
+      })
+      await settled()
+      await lineOf(page, 'centra-picker').click()
+      const before = await placesOf(page, 'centra-picker')
+      await copyOf(page, 'centra-picker').click()
+      const problem = page.getByText('Couldn’t copy')
+      await problem.waitFor()
+      const { width: wide = 0 } = (await problem.boundingBox()) ?? {}
+      expect(wide).toBeGreaterThan(50)
+      expect(await placesOf(page, 'centra-picker')).toEqual(before)
+      await copyOf(page, 'centra-picker').click()
+      const said = saidOf(page, 'centra-picker')
+      await expect.poll(() => said.textContent()).toBe('Copied')
+      expect((await said.boundingBox())?.width).toBe(1)
+    },
+  )
+})
+
+test('a finger has 44 px for each line, each button and each link', async () => {
   const { page, settled } = await openPage({ width: 320, ...PHONE })
   await settled()
   for (const id of IDS) {
     const line = lineOf(page, id)
     await line.tap()
     const link = page.getByRole('link', { name: `How a store reads it, ${id}` })
-    for (const one of [line, link]) {
+    for (const one of [line, copyOf(page, id), link]) {
       const { width = 0, height = 0 } = (await one.boundingBox()) ?? {}
       expect(Math.min(width, height)).toBeGreaterThanOrEqual(44)
     }
@@ -449,9 +530,12 @@ test('a finger has 44 px for each line and each link', async () => {
 test.each(['light', 'dark'] as const)(
   'what is open passes axe, in %s',
   async (colorScheme) => {
-    const { page, settled } = await openPage({ colorScheme })
+    const { page, settled } = await openPage({ colorScheme, permissions: [] })
     await settled()
     for (const id of IDS) await lineOf(page, id).click()
+    // Without the permission, so that its problem is there too.
+    await copyOf(page, 'centra-picker').click()
+    await page.getByText('Couldn’t copy').waitFor()
     await page.addScriptTag({ path: AXE })
     const violations = await page.evaluate(async () => {
       const { violations } = await Object(window).axe.run('details', {
@@ -464,7 +548,7 @@ test.each(['light', 'dark'] as const)(
 )
 
 test('a screen reader hears which plugin each line is of, and no change', async () => {
-  const { page, settled } = await openPage()
+  const { page, fieldOf, settled } = await openPage()
   await settled()
   for (const id of IDS) {
     await lineOf(page, id).click()
@@ -472,13 +556,19 @@ test('a screen reader hears which plugin each line is of, and no change', async 
       .locator(`section[aria-labelledby="${id}"] details`)
       .ariaSnapshot()
     expect(tree).toContain(`Data in the story of ${id}`)
+    expect(tree).toContain(`Copy the data of ${id}`)
     expect(tree).toContain(`Data of ${id} in the story`)
     expect(tree).toContain(`How a store reads it, ${id}`)
   }
+  // Only "Copy" says something.
   const live = page.locator(
     'details :is([aria-live], [role="status"], [role="alert"], [role="log"])',
   )
-  expect(await live.count()).toBe(0)
+  expect(await live.count()).toBe(IDS.length)
+  await fieldOf('string-list').getByRole('textbox').first().fill('new')
+  const first = async () => (await dataOf(page, 'string-list')).texts[0]
+  await expect.poll(first).toBe('new')
+  expect(await live.allTextContents()).toEqual(IDS.map(() => ''))
 })
 
 test.each(IDS)(

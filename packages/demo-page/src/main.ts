@@ -33,6 +33,9 @@ const LATEST_ANSWER = 2000
 /** How long a field can be lower than its box before it is shown like that. */
 const LATEST_HEIGHT = 1000
 
+/** How long "Copy" says that it did. */
+const COPIED = 2000
+
 const oneColumn = matchMedia('(max-width: 1040px)')
 const dark = matchMedia('(prefers-color-scheme: dark)')
 const beside = document.querySelector('.beside')
@@ -88,6 +91,34 @@ const showData = (id: string) => {
   if (box && box.textContent !== text) {
     box.replaceChildren(...linesOf(text).map(drawLine))
   }
+}
+
+/** "Copy" gives the data as it is shown, and says if it could. */
+const listenToCopy = (id: string) => {
+  const code = document.querySelector(`.code:has([data-of="${id}"])`)
+  const button = code?.querySelector('.copy')
+  const said = code?.querySelector('[role="status"]')
+  if (!button || !said) return
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const say = (text: string, isCopied: boolean) => {
+    clearTimeout(timer)
+    said.textContent = text
+    // The button shows that it did. Only a problem is seen next to it.
+    said.classList.toggle('unseen', isCopied)
+    button.toggleAttribute('data-copied', isCopied)
+  }
+  button.addEventListener('click', async () => {
+    // So that a screen reader hears the same answer again.
+    say('', false)
+    try {
+      // Without HTTPS there is no clipboard, which is a problem like any other.
+      await navigator.clipboard.writeText(writeData(values.get(id)))
+    } catch {
+      return say('Couldn’t copy', false)
+    }
+    say('Copied', true)
+    timer = setTimeout(() => say('', false), COPIED)
+  })
 }
 
 const tell = (
@@ -338,7 +369,10 @@ dark.addEventListener('change', () => {
   loadModals()
 })
 
-for (const { id } of PLUGINS) showData(id)
+for (const { id } of PLUGINS) {
+  showData(id)
+  listenToCopy(id)
+}
 loadFields()
 loadModals()
 showCard()
