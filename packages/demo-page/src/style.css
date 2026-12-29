@@ -339,6 +339,7 @@ a:active {
   min-height: 32px;
   /* The arrow has a space of its own on its left. */
   margin-left: calc(-1 * var(--space-1));
+  padding-right: var(--space-1);
   color: var(--sb-grey-700);
   cursor: pointer;
   touch-action: manipulation;
@@ -403,6 +404,7 @@ a:active {
 .copy {
   display: grid;
   align-items: center;
+  justify-items: end;
   height: 32px;
   /* Its icon has a space of its own on its left. */
   padding: 0 var(--space-2) 0 6px;
