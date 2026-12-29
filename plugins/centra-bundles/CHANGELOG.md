@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/tamasigerald/sb-plugins/compare/centra-bundles-v0.1.0...centra-bundles-v0.1.1) (2026-12-29)
+
+
+### Features
+
+* count in the list of bundles what Centra changed in the ones with an order, "3 new, 1 missing" ([#112](https://github.com/tamasigerald/sb-plugins/issues/112)) ([39b65dc](https://github.com/tamasigerald/sb-plugins/commit/39b65dc5a3c1c905f76462a9c109de1d4ed8e903))
+
 ## 0.1.0 (2026-12-27)
 
 
