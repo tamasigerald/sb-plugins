@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.1](https://github.com/tamasigerald/sb-plugins/compare/centra-bundles-v0.1.0...centra-bundles-v0.1.1) (2026-12-29)
+
+
+### Features
+
+* **centra-bundles:** count the new and missing products in the list of bundles ([3fa181e](https://github.com/tamasigerald/sb-plugins/commit/3fa181eac3b54257d79e407cf3d4a6f8116d0dcc))
+* **centra-bundles:** count the new and missing products in the list of bundles ([#112](https://github.com/tamasigerald/sb-plugins/issues/112)) ([39b65dc](https://github.com/tamasigerald/sb-plugins/commit/39b65dc5a3c1c905f76462a9c109de1d4ed8e903))
+
+
+### Bug Fixes
+
+* **centra-bundles:** center the count of a row together with its mark ([#112](https://github.com/tamasigerald/sb-plugins/issues/112)) ([5f5f0c3](https://github.com/tamasigerald/sb-plugins/commit/5f5f0c38b6c284c50f0c770080d743b16cbd9c0b))
+* **centra-bundles:** keep no room for a count in the row of a fixed bundle ([#112](https://github.com/tamasigerald/sb-plugins/issues/112)) ([834bc8d](https://github.com/tamasigerald/sb-plugins/commit/834bc8d9b156c3e2b1b8212d42bd2f56199b8924))
+* **centra-bundles:** read the list again when Centra no longer has a counted bundle ([#112](https://github.com/tamasigerald/sb-plugins/issues/112)) ([6765b45](https://github.com/tamasigerald/sb-plugins/commit/6765b451f50ba7ceb212e8e3a1cbf5a78a7e0ce2))
+
 ## 0.1.0 (2026-12-27)
 
 
