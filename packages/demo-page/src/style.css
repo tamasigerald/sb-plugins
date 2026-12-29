@@ -23,6 +23,10 @@
 
   /* The usual border is too light in the light theme for the main action. */
   --action-border: var(--sb-grey-500);
+
+  /* The numbers of the JSON. No colour of ui/storyblok.css is as far from the
+     blue of its keys and the green of its texts. */
+  --code-number: #8f4a10;
 }
 
 @media (min-width: 1041px) {
@@ -54,6 +58,7 @@ html {
 
 .dark {
   --action-border: var(--sb-grey-200);
+  --code-number: #f0b072;
   color-scheme: dark;
 }
 
@@ -283,7 +288,8 @@ a:active {
   text-wrap: balance;
 }
 
-.place svg {
+.place svg,
+.data svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -316,6 +322,249 @@ a:active {
   outline: 2px solid var(--sb-primary-ink);
   outline-offset: -1px;
   pointer-events: none;
+}
+
+/* Under the field, or under its modal where that is there too. */
+.data {
+  width: var(--width);
+  margin-top: var(--space-1);
+}
+
+.data summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  min-height: 32px;
+  /* The arrow has a space of its own on its left. */
+  margin-left: calc(-1 * var(--space-1));
+  padding-right: var(--space-1);
+  color: var(--sb-grey-700);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Safari's own arrow. */
+.data summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Which plugin it is of, for a screen reader. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.data[open] summary svg {
+  transform: rotate(90deg);
+}
+
+/* As the Code Block of shadcn/ui, with the border of a field. */
+.code {
+  border: 1px solid var(--sb-field-border);
+  border-radius: var(--sb-radius);
+  background: var(--sb-white);
+}
+
+/* The JSON fades at its ends, and its own outline would too. */
+.code:has(pre:focus-visible) {
+  outline: 2px solid var(--sb-focus);
+  outline-offset: 2px;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 40px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  font-weight: 500;
+}
+
+.bar p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: auto;
+  color: var(--sb-ink);
+}
+
+/* Only a problem of the button is seen here. */
+.bar [role="status"] {
+  color: var(--sb-red);
+  font-weight: 400;
+}
+
+.copy {
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  height: 32px;
+  /* Its icon has a space of its own on its left. */
+  padding: 0 var(--space-2) 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--sb-grey-700);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+/* Both are there, one over the other, so the button is always as wide. */
+.copy > span {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy > [aria-hidden],
+.copy[data-copied] > :not([aria-hidden]) {
+  opacity: 0;
+}
+
+.copy[data-copied] > [aria-hidden] {
+  color: var(--sb-green);
+  opacity: 1;
+}
+
+.copy:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .copy:hover {
+    background: var(--sb-grey-50);
+    color: var(--sb-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy:active {
+    transform: none;
+  }
+}
+
+.code pre {
+  height: 240px;
+  margin: 0;
+  padding: var(--space-1) var(--space-3) var(--space-3);
+  overflow-y: auto;
+  outline: none;
+  color: var(--sb-grey-700);
+  scrollbar-width: thin;
+  font:
+    13px / 20px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Each row of a long line starts where the line does. */
+.line {
+  display: block;
+  padding-left: calc(var(--indent) * 1ch);
+  text-indent: calc(var(--indent) * -1ch);
+}
+
+/* A word that is longer than the box stays next to it, and breaks at the end. */
+.indent {
+  white-space: pre;
+}
+
+.key {
+  color: var(--sb-blue-ink);
+}
+
+.string {
+  color: var(--sb-green);
+}
+
+.other {
+  color: var(--code-number);
+}
+
+/* It fades where there is more of it, as the tabs in ui/motion.css do. */
+@property --fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes fade-code {
+  from {
+    --fade-top: 0px;
+    --fade-bottom: 24px;
+  }
+  10%,
+  90% {
+    --fade-top: 24px;
+    --fade-bottom: 24px;
+  }
+  to {
+    --fade-top: 24px;
+    --fade-bottom: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll(self)) {
+  .code pre {
+    mask-image: linear-gradient(
+      transparent,
+      black var(--fade-top),
+      black calc(100% - var(--fade-bottom)),
+      transparent
+    );
+    animation: fade-code linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
+.data a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+@media (pointer: coarse) {
+  .data summary,
+  .data a {
+    min-height: 44px;
+  }
+
+  .bar {
+    height: 52px;
+  }
+
+  .copy {
+    height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .data summary:hover {
+    color: var(--sb-ink);
+  }
 }
 
 .modal {

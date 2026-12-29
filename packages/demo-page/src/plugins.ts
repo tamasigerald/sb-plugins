@@ -25,8 +25,8 @@ export type DemoPlugin = {
   /** What opens its modal, as a selector, where it isn't the field's first button. */
   opener?: string
   options: { name: string; value: string }[]
-  /** What its field has when the page opens. Nothing is a field never saved. */
-  start?: unknown
+  /** What its field has when the page opens, which the page also shows as data. */
+  start: unknown
   /**
    * How high its field is with that content, in CSS, so that nothing moves when
    * the plugin arrives. `--width` is how wide it is.
@@ -121,10 +121,21 @@ export const PLUGINS: DemoPlugin[] = [
     // "Edit look", after "Change image". Its text follows what the look has.
     opener: 'button[aria-describedby]',
     options: optionsOf(hotspots),
-    // An image of 4:3 inside a border, over what the look has. The demo mode has
-    // a look of its own until something is saved, so there is no `start`.
+    // An image of 4:3 inside a border, over what the look has.
     height: 'round((var(--width) - 2px) * 0.75 + 118px, 1px)',
     touchHeight: 'round((var(--width) - 2px) * 0.75 + 130px, 1px)',
+    // The one that its demo mode shows, whose image is a whole drawing and not an
+    // address. The images of "Change image" have the IDs 1 and 2.
+    start: {
+      format: 1,
+      view: 'points',
+      image: { id: 3, filename: `${SITE}/looks/day.svg` },
+      products: [{ id: 4301 }, { id: 4200 }, { id: 5002 }, { id: 4107 }],
+      points: [
+        { x: 57, y: 43, products: [4301] },
+        { x: 79, y: 62, products: [4200, 5002] },
+      ],
+    },
   },
   {
     id: 'string-list',

@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
+import { linesOf, writeData } from './data.ts'
 import {
   type DemoPlugin,
   FIRST_OPEN,
@@ -12,14 +13,52 @@ import {
   SITE,
 } from './plugins.ts'
 
-const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
+const escapeHtml = (text: string) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+
+// lucide's chevron-right, ISC License
+const ARROW =
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>'
+
+// lucide's file-braces, ISC License
+const JSON_FILE =
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1" /></svg>'
+
+// lucide's copy and check, ISC License
+const COPY =
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>'
+const CHECK =
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg>'
+
+/** As showData in src/main.ts does it. */
+const dataHtml = (value: unknown) =>
+  linesOf(writeData(value))
+    .map(({ indent, parts }) => {
+      const html = parts.map(({ text, kind }) =>
+        kind
+          ? `<span class="${kind}">${escapeHtml(text)}</span>`
+          : escapeHtml(text),
+      )
+      return `<span class="line" style="--indent: ${indent}">${html.join('')}</span>`
+    })
+    .join('')
+
+const htmlOf = ({
+  id,
+  does,
+  hasModal,
+  height,
+  touchHeight,
+  start,
+}: DemoPlugin) => {
+  const readme = `${REPOSITORY}/blob/main/plugins/${id}/README.md`
   const open = id === FIRST_OPEN ? ' data-open' : ''
   const modal = `<div class="place modal" data-plugin="${id}" data-place="modal"${open}></div>`
   return `
       <section class="plugin" aria-labelledby="${id}">
         <div class="name">
           <h2 id="${id}">${id}</h2>
-          <a href="${REPOSITORY}/blob/main/plugins/${id}/README.md#install-it" aria-label="Install ${id}">Install</a>
+          <a href="${readme}#install-it" aria-label="Install ${id}">Install</a>
         </div>
         <p>${does}</p>
         <div
@@ -29,6 +68,21 @@ const htmlOf = ({ id, does, hasModal, height, touchHeight }: DemoPlugin) => {
           style="--height: ${height}; --touch-height: ${touchHeight ?? height}"
         ></div>
         ${hasModal ? modal : ''}
+        <details class="data">
+          <summary>${ARROW}Data in the story<span class="unseen"> of ${id}</span></summary>
+          <div class="code">
+            <div class="bar">
+              <p>${JSON_FILE}JSON</p>
+              <span role="status"></span>
+              <button type="button" class="copy">
+                <span>${COPY}Copy<span class="unseen"> the data of ${id}</span></span>
+                <span aria-hidden="true">${CHECK}Copied</span>
+              </button>
+            </div>
+            <pre data-of="${id}" role="group" aria-label="Data of ${id} in the story" tabindex="0">${dataHtml(start)}</pre>
+          </div>
+          <a href="${readme}#read-it-in-a-store" aria-label="How a store reads it, ${id}">How a store reads it</a>
+        </details>
       </section>`
 }
 

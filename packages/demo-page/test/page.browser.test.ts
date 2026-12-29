@@ -26,6 +26,7 @@ test.each([
   { width: 1280 },
   { width: 1041 },
   { width: 390, ...PHONE },
+  { width: 375, ...PHONE },
   { width: 320, ...PHONE },
 ])('nothing moves when the plugins arrive, at $width px', async (options) => {
   let arrive = () => {}
@@ -41,12 +42,14 @@ test.each([
       }),
   })
   const places = () =>
-    page.locator('main :is(h1, h2, p, a, .place):visible').evaluateAll((all) =>
-      all.map((one) => {
-        const { x, y, width, height } = one.getBoundingClientRect()
-        return [one.className, x, y, width, height].join(' ')
-      }),
-    )
+    page
+      .locator('main :is(h1, h2, p, a, .place, summary):visible')
+      .evaluateAll((all) =>
+        all.map((one) => {
+          const { x, y, width, height } = one.getBoundingClientRect()
+          return [one.className, x, y, width, height].join(' ')
+        }),
+      )
   await page.evaluate(() => document.fonts.ready)
   const before = await places()
   // Each height that a field has on the way, also for one frame.

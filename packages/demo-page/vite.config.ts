@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [demoPlugins()],
   test: {
     // The built plugins and page, in the Chrome that is installed, also in CI.
-    // licences.test.ts needs no browser: it reads the plugins and builds them.
+    // Two need no browser: licences.test.ts reads the plugins and builds them,
+    // and look.test.ts compares the look of centra-hotspots with its demo mode.
     include: ['test/**/*.test.ts'],
     globalSetup: ['./test/built-page.ts'],
     expect: { poll: { timeout: 10_000 } },
