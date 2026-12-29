@@ -203,8 +203,9 @@ describe('the data follows its plugin', () => {
     await expect.poll(first).toBe(text)
     await expectSameValue(page, 'string-list')
     const box = boxOf(page, 'string-list')
-    expect(await box.innerText()).toContain(JSON.stringify(text))
-    expect(await box.locator('*').count()).toBe(0)
+    expect(await box.textContent()).toContain(JSON.stringify(text))
+    // The colours are elements of the page, and nothing in the text is one.
+    expect(await box.locator(':not(span)').count()).toBe(0)
     expect(await page.title()).toBe(title)
   })
 
@@ -298,7 +299,8 @@ describe.each([
     const field = page.locator('.field[data-plugin="centra-picker"]')
     const [before, wide] = [await box.boundingBox(), await field.boundingBox()]
     expect(before?.height).toBe(240)
-    expect(before?.width).toBe(wide?.width)
+    const outside = await page.locator('.code', { has: box }).boundingBox()
+    expect(outside?.width).toBe(wide?.width)
 
     const list = boxOf(page, 'string-list')
     const text = 'long'.repeat(100)
@@ -311,20 +313,102 @@ describe.each([
       return { isWide: scrollWidth > clientWidth, offsetHeight }
     })
     expect(sizes).toEqual({ isWide: false, offsetHeight: 240 })
+    // A word that is longer than the box starts next to its indent.
+    const space = await list.evaluate((box) => {
+      const word = [...box.querySelectorAll('span')].find(({ textContent }) =>
+        textContent?.startsWith('"long'),
+      )
+      const line = word?.parentElement?.getBoundingClientRect().top ?? 0
+      return (word?.getBoundingClientRect().top ?? 99) - line
+    })
+    expect(space).toBeLessThan(10)
     await fieldOf('string-list').getByRole('textbox').nth(1).fill(text)
     const second = async () => (await dataOf(page, 'string-list')).texts[1]
     await expect.poll(second).toBe(text)
     expect(await list.evaluate((one) => one.scrollTop)).toBe(60)
     // Also when what changes is above what is seen.
     await list.evaluate((one) => {
-      one.scrollTop = 140
+      one.scrollTop = 120
     })
     await fieldOf('string-list').getByRole('textbox').first().fill('short')
     await expect.poll(first).toBe('short')
-    expect(await list.evaluate((one) => one.scrollTop)).toBe(140)
+    expect(await list.evaluate((one) => one.scrollTop)).toBe(120)
     expect((await list.boundingBox())?.height).toBe(240)
     expect(await scrollsSideways(page)).toBe(false)
   })
+})
+
+test.each([320, 375, 1280])(
+  'at %i px, a line that wraps keeps its indent',
+  async (width) => {
+    const { page, settled } = await openPage({ width })
+    await settled()
+    await lineOf(page, 'centra-bundles').click()
+    const wrapped = await boxOf(page, 'centra-bundles').evaluate((box) => {
+      const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
+      /** Where each row of each line of the JSON starts. */
+      const lines: Map<number, number>[] = [new Map()]
+      while (walker.nextNode()) {
+        const text = walker.currentNode as Text
+        for (const [at, letter] of [...text.data].entries()) {
+          if (letter === '\n') lines.push(new Map())
+          if (!letter.trim()) continue
+          const range = document.createRange()
+          range.setStart(text, at)
+          range.setEnd(text, at + 1)
+          const { top, left } = range.getBoundingClientRect()
+          const rows = lines.at(-1)
+          if (!rows?.has(top)) rows?.set(top, left)
+        }
+      }
+      return lines
+        .map((rows) => [...rows.values()])
+        .filter(({ length }) => length > 1)
+    })
+    expect(wrapped.length).toBeGreaterThan(0)
+    for (const [first = 0, ...others] of wrapped) {
+      for (const left of others) expect(left).toBeCloseTo(first, 0)
+    }
+  },
+)
+
+test('each kind of value has its colour, also after a change', async () => {
+  const { page, fieldOf, settled } = await openPage()
+  await settled()
+  const colours = (id: string, texts: string[]) =>
+    boxOf(page, id).evaluate(
+      (box, texts) =>
+        texts.map((text) => {
+          const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
+          while (walker.nextNode()) {
+            const { textContent, parentElement } = walker.currentNode
+            if (parentElement && textContent?.includes(text)) {
+              return getComputedStyle(parentElement).color
+            }
+          }
+          return 'not there'
+        }),
+      texts,
+    )
+  await lineOf(page, 'centra-hotspots').click()
+  const kinds = await colours('centra-hotspots', [
+    '"view"',
+    '"points"',
+    '5002',
+    '{',
+  ])
+  expect(new Set(kinds).size).toBe(4)
+  expect(kinds).not.toContain('not there')
+
+  await lineOf(page, 'string-list').click()
+  // Text that looks like the rest of the JSON is still text.
+  const text = 'a \\ "key": 12, [true]'
+  await fieldOf('string-list').getByRole('textbox').first().fill(text)
+  const first = async () => (await dataOf(page, 'string-list')).texts[0]
+  await expect.poll(first).toBe(text)
+  expect(
+    await colours('string-list', ['"texts"', JSON.stringify(text), '1']),
+  ).toEqual([kinds[0], kinds[1], kinds[2]])
 })
 
 test('with the keyboard, the line opens and closes, and the box scrolls', async () => {

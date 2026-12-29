@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
-import { writeData } from './data.ts'
+import { linesOf, writeData } from './data.ts'
 import {
   type DemoPlugin,
   FIRST_OPEN,
@@ -19,6 +19,23 @@ const escapeHtml = (text: string) =>
 // lucide's chevron-right, ISC License
 const ARROW =
   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>'
+
+// lucide's file-braces, ISC License
+const JSON_FILE =
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1" /></svg>'
+
+/** As showData in src/main.ts does it. */
+const dataHtml = (value: unknown) =>
+  linesOf(writeData(value))
+    .map(({ indent, parts }) => {
+      const html = parts.map(({ text, kind }) =>
+        kind
+          ? `<span class="${kind}">${escapeHtml(text)}</span>`
+          : escapeHtml(text),
+      )
+      return `<span class="line" style="--indent: ${indent}">${html.join('')}</span>`
+    })
+    .join('')
 
 const htmlOf = ({
   id,
@@ -47,7 +64,10 @@ const htmlOf = ({
         ${hasModal ? modal : ''}
         <details class="data">
           <summary>${ARROW}Data in the story<span class="unseen"> of ${id}</span></summary>
-          <pre data-of="${id}" role="group" aria-label="Data of ${id} in the story" tabindex="0">${escapeHtml(writeData(start))}</pre>
+          <div class="code">
+            <p class="bar">${JSON_FILE}JSON</p>
+            <pre data-of="${id}" role="group" aria-label="Data of ${id} in the story" tabindex="0">${dataHtml(start)}</pre>
+          </div>
           <a href="${readme}#read-it-in-a-store" aria-label="How a store reads it, ${id}">How a store reads it</a>
         </details>
       </section>`

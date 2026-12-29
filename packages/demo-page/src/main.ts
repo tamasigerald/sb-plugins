@@ -9,7 +9,7 @@ import {
   isValueChangeMessage,
 } from '@storyblok/field-plugin'
 import { showCard } from './console-card.ts'
-import { writeData } from './data.ts'
+import { type Line, linesOf, writeData } from './data.ts'
 import { type DemoPlugin, PLUGINS, SITE } from './plugins.ts'
 import { IMAGES, STORYBLOK, TAKE_FOCUS, TAKE_FOCUS_UNSEEN } from './protocol.ts'
 
@@ -65,12 +65,29 @@ const boxOf = (id: string, place: Place) =>
     `[data-plugin="${id}"][data-place="${place}"]`,
   )
 
+const drawLine = ({ indent, parts }: Line) => {
+  const line = document.createElement('span')
+  line.className = 'line'
+  line.style.setProperty('--indent', `${indent}`)
+  for (const { text, kind } of parts) {
+    if (kind) {
+      const part = document.createElement('span')
+      part.className = kind
+      part.textContent = text
+      line.append(part)
+    } else line.append(text)
+  }
+  return line
+}
+
 /** What the story of a plugin has now, as text and never as HTML. */
 const showData = (id: string) => {
   const box = document.querySelector(`[data-of="${id}"]`)
   const text = writeData(values.get(id))
   // What a visitor has selected in it stays while nothing changes.
-  if (box && box.textContent !== text) box.textContent = text
+  if (box && box.textContent !== text) {
+    box.replaceChildren(...linesOf(text).map(drawLine))
+  }
 }
 
 const tell = (
