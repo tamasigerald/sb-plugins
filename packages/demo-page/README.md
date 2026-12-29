@@ -19,8 +19,8 @@ The page does for the plugins what Storyblok's editor does.
 | Where | What it does |
 |---|---|
 | `src/build.ts` | Writes the text and the empty places of the plugins in the HTML, and puts the compiled file of each one at `/plugins/<name>.js` |
-| `src/main.ts` | Keeps the value of each plugin and shows it as its data, opens and closes the modals, and answers "Change image". It only listens to the plugins that it loaded, and only to the messages of Storyblok's SDK |
-| `src/data.ts` | Writes the value of a plugin as the READMEs do, for the build and for each change |
+| `src/main.ts` | Keeps the value of each plugin and shows it as its data, copies that data with "Copy", opens and closes the modals, and answers "Change image". It only listens to the plugins that it loaded, and only to the messages of Storyblok's SDK |
+| `src/data.ts` | Writes the value of a plugin as the READMEs do, and splits it into lines and parts, which the build and the page use to colour it and to keep the indent of a long line |
 | `plugin.html`, `src/frame.ts` | The page of one plugin. The SDK only talks to `app.storyblok.com`, so it takes the place of `window.parent` and passes the messages on |
 
 - **The field and the modal are two frames with one value.** In a story, Storyblok loads the plugin again for its modal. Here both are there at the same time, so they get no storage: what [ADR 8](../../docs/adr/0008-the-modal-is-a-page-of-its-own.md) leaves in it for the next page would go to the wrong one.
