@@ -73,11 +73,13 @@ export const PLUGINS: DemoPlugin[] = [
             { id: 5012, products: [4300, 4301, 4302, 4303] },
           ],
         },
+        // Changed in Centra after it was ordered: 4508 and 4409 are new, and 4599
+        // is missing.
         {
           id: 502,
           sections: [
-            { id: 5020, products: [4505, 4503, 4504, 4506, 4507, 4508] },
-            { id: 5021, products: [4403, 4404, 4405, 4406, 4407, 4408, 4409] },
+            { id: 5020, products: [4505, 4503, 4599, 4504, 4506, 4507] },
+            { id: 5021, products: [4403, 4404, 4405, 4406, 4407, 4408] },
           ],
         },
         {
