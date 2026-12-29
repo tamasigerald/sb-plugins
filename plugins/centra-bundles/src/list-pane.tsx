@@ -142,20 +142,20 @@ function BundleRow(props: RowProps) {
           />
         </span>{' '}
         {row.hasOrder && (
-          // As wide as "99 new, 99 missing" from the start, and as high without
-          // the count as with it, so that nothing moves when the count arrives.
+          // As wide as "99 new, 99 missing" and as high as both lines from the
+          // start, so that nothing moves when the count arrives.
           // A fixed bundle never has a count.
           <span
             className={cn(
               'shrink-0 text-right text-xs',
-              bundle.bundleType === 'flexible' && 'min-w-26',
+              bundle.bundleType === 'flexible' && 'min-h-8 min-w-26',
             )}
           >
             <span className="block font-medium text-success">Custom order</span>
             {changes && (
               <>
                 {' '}
-                <span className="-mb-4 block text-muted-foreground tabular-nums">
+                <span className="block text-muted-foreground tabular-nums">
                   {changes}
                 </span>
               </>

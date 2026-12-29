@@ -609,6 +609,9 @@ describe.each([270, 352, 1280])('the counts, in %i px', (width) => {
       expect(right).toBeLessThanOrEqual(boxOf(row).right - 12)
       expect(top).toBeGreaterThanOrEqual(boxOf(mark).bottom - 1)
       expect(bottom).toBeLessThanOrEqual(boxOf(row).bottom)
+      const above = boxOf(mark).top - boxOf(row).top
+      expect(above).toBeGreaterThanOrEqual(8)
+      expect(boxOf(row).bottom - boxOf(count).bottom).toBeCloseTo(above, 1)
       const { lineHeight } = getComputedStyle(name)
       const lines = boxOf(name).height / Number.parseFloat(lineHeight)
       expect(Math.round(lines), name.textContent ?? '').toBe(LINES.get(id))
@@ -622,6 +625,9 @@ describe.each([270, 352, 1280])('the counts, in %i px', (width) => {
     const text = document.createRange()
     text.selectNodeContents(mark)
     expect(boxOf(mark).width).toBeCloseTo(text.getBoundingClientRect().width, 0)
+    const { top, bottom } = boxOf(mark)
+    const row = boxOf(rowOf(506))
+    expect(top - row.top).toBeCloseTo(row.bottom - bottom, 1)
   })
 })
 
