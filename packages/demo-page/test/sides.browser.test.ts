@@ -1,6 +1,9 @@
+import { createRequire } from 'node:module'
+import type { Page } from 'playwright'
 import { describe, expect, test } from 'vitest'
 import { COMPUTER, openStore, PHONE, SIZES } from './open-store.ts'
 
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const SCRIPT = '**/assets/start-*.js'
 const PROBLEM = 'The store didn’t load. Reload the page to try again.'
 
@@ -20,6 +23,126 @@ test('the page opens with the story, and nothing says that the store changed', a
   expect(
     await page.getByRole('heading', { name: 'centra-bundles' }).count(),
   ).toBe(0)
+})
+
+describe('the keyboard', () => {
+  const focused = (page: Page) =>
+    page.evaluate(() => {
+      const one = document.activeElement as HTMLElement
+      return one.title || one.textContent?.trim().replace(/\s+/g, ' ')
+    })
+
+  test('changes the tab with the arrows, and only the chosen one takes a Tab', async () => {
+    const { page } = await openStore()
+    const chosen = page.getByRole('tab', { selected: true })
+    await chosen.focus()
+    const keys = [
+      ['ArrowRight', 'In the store'],
+      ['ArrowRight', 'In the story'],
+      ['ArrowLeft', 'In the store'],
+      ['Home', 'In the story'],
+      ['End', 'In the store'],
+    ] as const
+    for (const [key, name] of keys) {
+      await page.keyboard.press(key)
+      expect(await chosen.innerText()).toBe(name)
+      expect(await focused(page)).toMatch(name)
+    }
+    await page.getByRole('button', { name: 'Edit centra-hotspots' }).waitFor()
+    await page.keyboard.press('Tab')
+    expect(await focused(page)).toBe('Edit centra-hotspots')
+    await page.keyboard.press('Shift+Tab')
+    expect(await focused(page)).toMatch('In the store')
+    await page.keyboard.press('Shift+Tab')
+    expect(await focused(page)).not.toBe('In the story')
+  })
+
+  test('goes only to what is seen, and what has the focus is seen whole', async () => {
+    for (const size of [COMPUTER, { width: 390, height: 844 }]) {
+      const { page, showStore } = await openStore(size)
+      await showStore()
+      await page.getByRole('button', { name: 'Edit centra-hotspots' }).focus()
+      const seen: (string | undefined)[] = []
+      while (seen.at(-1) !== 'Privacy') {
+        seen.push(await focused(page))
+        const isInView = await page.evaluate(() => {
+          const one = document.activeElement
+          if (!one) return false
+          const { left, right, top, bottom } = one.getBoundingClientRect()
+          const x = (left + right) / 2
+          return [top + 2, bottom - 2].every((y) => {
+            const over = document.elementFromPoint(x, y)
+            return one.contains(over) || !!over?.closest('label, li')
+          })
+        })
+        expect(isInView, seen.at(-1)).toBe(true)
+        if (seen.at(-1) !== 'Privacy') await page.keyboard.press('Tab')
+      }
+      expect(seen).not.toContain('centra-bundles, field')
+      expect(seen).toContain('Edit centra-bundles')
+    }
+  })
+})
+
+test.each(['light', 'dark'] as const)(
+  'the store passes axe, in %s',
+  async (colorScheme) => {
+    const passAxe = async (page: Page) => {
+      await page.addScriptTag({ path: AXE })
+      const violations = await page.evaluate(async () => {
+        const { violations } = await Object(window).axe.run(document, {
+          iframes: false,
+        })
+        return violations.map((one: { id: string; nodes: object[] }) => ({
+          id: one.id,
+          nodes: one.nodes.map((node) => Object(node).html),
+        }))
+      })
+      expect(violations).toEqual([])
+    }
+    for (const { size } of SIZES) {
+      const { page, showStore } = await openStore({ ...size, colorScheme })
+      await showStore()
+      await page.getByRole('button', { name: /^2: / }).click()
+      await passAxe(page)
+
+      const broken = await openStore({
+        ...size,
+        colorScheme,
+        prepare: (page) => page.route(SCRIPT, (route) => route.abort()),
+      })
+      await broken.showStore()
+      await broken.page.getByText(PROBLEM).waitFor()
+      await passAxe(broken.page)
+    }
+  },
+)
+
+test('a finger has 44 px for everything, and the tabs stay over the end of the screen', async () => {
+  const { page, showStore } = await openStore(PHONE)
+  // The line of a phone to go home.
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { bottom: 34 },
+  })
+  await showStore()
+  await page.getByRole('button', { name: 'Edit centra-hotspots' }).waitFor()
+  const small = await page
+    .locator('.sides button, .store :is(button, select, label, li):visible')
+    .evaluateAll((all) =>
+      all
+        .map((one) => {
+          const { width, height } = one.getBoundingClientRect()
+          return { name: one.textContent, size: Math.min(width, height) }
+        })
+        .filter(({ size }) => size < 44),
+    )
+  expect(small).toEqual([])
+  const tab = await page.getByRole('tab').first().boundingBox()
+  expect((tab?.y ?? 0) + (tab?.height ?? 0)).toBe(PHONE.height - 34)
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  const link = await page.getByRole('link', { name: 'Privacy' }).boundingBox()
+  expect((link?.y ?? 0) + (link?.height ?? 0)).toBeLessThan(tab?.y ?? 0)
 })
 
 test('a change of what the store shows has a mark until the store is opened', async () => {

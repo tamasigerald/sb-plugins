@@ -23,6 +23,8 @@
   --radius-box: 12px;
 
   --sides-height: 48px;
+  /* What a phone has over the end of the page, such as its line to go home. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 
   /* The usual border is too light in the light theme for the main action. */
   --action-border: var(--sb-grey-500);
@@ -70,6 +72,12 @@ h1,
 h2,
 p {
   margin: 0;
+}
+
+/* A phone on its side has its camera next to the page. */
+body {
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
 }
 
 h1,
@@ -235,6 +243,7 @@ a:active {
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+  user-select: none;
   touch-action: manipulation;
   transition: color 150ms ease-out;
 }
@@ -256,6 +265,19 @@ a:active {
 
 .side {
   position: relative;
+}
+
+@media (forced-colors: active) {
+  .sides [aria-selected="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .is-changed {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
 
 /* Next to the text, so nothing moves when it comes. */
@@ -679,7 +701,7 @@ a:active {
   }
 
   html {
-    scroll-padding-bottom: var(--sides-height);
+    scroll-padding-bottom: calc(var(--sides-height) + var(--safe-bottom));
   }
 
   .sides {
@@ -689,6 +711,7 @@ a:active {
     bottom: 0;
     left: 0;
     gap: 0;
+    padding-bottom: var(--safe-bottom);
     border-top: 1px solid var(--sb-grey-200);
     border-bottom: 0;
     background: var(--sb-white);
@@ -703,11 +726,25 @@ a:active {
   }
 
   .end {
-    padding-bottom: calc(var(--space-2) + var(--sides-height));
+    padding-bottom: calc(
+      var(--space-2) +
+      var(--sides-height) +
+      var(--safe-bottom)
+    );
   }
 
-  /* The store is all of the page. */
+  /* The store is all of the page, which still has its title for a screen reader. */
   [data-side="store"] .about {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  [data-side="store"] .about > :not(h1) {
     display: none;
   }
 }

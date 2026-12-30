@@ -101,9 +101,26 @@ const loadStore = async (edit: (id: string) => void) => {
   }
 }
 
+/** The tab that a key goes to, of the two that there are. */
+const tabOfKey = (key: string, tab: HTMLElement) => {
+  if (key === 'Home') return tabs.at(0)
+  if (key === 'End') return tabs.at(-1)
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    return tabs.find((one) => one !== tab)
+  }
+}
+
 /** `edit` opens the modal of a plugin, or goes to it. */
 export const startSides = (edit: (id: string) => void) => {
   for (const tab of tabs) {
+    tab.addEventListener('keydown', (event) => {
+      const next = tabOfKey(event.key, tab)
+      if (!next) return
+      // Home and End don't scroll the page too.
+      event.preventDefault()
+      next.click()
+      next.focus({ preventScroll: true })
+    })
     tab.addEventListener('click', () => {
       loadStore(edit)
       showSide(tab.getAttribute('aria-controls') as Side)

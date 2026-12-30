@@ -242,6 +242,26 @@ test('a product without a picture has an icon', async () => {
   expect(await sand.locator('img').count()).toBe(0)
 })
 
+test('what a link says is seen from the last item', async () => {
+  const { page, showStore, partOf } = await openStore({
+    width: 390,
+    height: 500,
+    hasTouch: true,
+    isMobile: true,
+  })
+  await showStore()
+  const picked = partOf('centra-picker')
+  const last = picked.getByRole('link').last()
+  await last.evaluate((one) => one.scrollIntoView({ block: 'end' }))
+  const before = await last.boundingBox()
+  await last.tap()
+  const said = picked.getByText('In a store, this opens the product.')
+  await said.waitFor()
+  expect((await said.boundingBox())?.y).toBeGreaterThanOrEqual(0)
+  expect(await last.boundingBox()).toEqual(before)
+  expect(await page.evaluate(() => scrollX)).toBe(0)
+})
+
 test('a link says what it opens in a store, and the page stays', async () => {
   const { page, showStore, partOf, modalOf, edit } = await openStore()
   await showStore()
