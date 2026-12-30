@@ -636,6 +636,15 @@
     padding-right: 185px;
   }
 
+  /* What to do is then what is seen first. */
+  :root[data-task] {
+    --text-title: 20px;
+  }
+
+  [data-task] .about h1 {
+    min-height: 44px;
+  }
+
   /* The introduction gives its room to the modal. */
   [data-task] .about > p:not(.by) {
     display: none;
@@ -667,15 +676,6 @@
 
   .about h1 {
     min-height: 48px;
-  }
-
-  /* What to do is then what is seen first. */
-  [data-task] {
-    --text-title: 28px;
-  }
-
-  [data-task] .about h1 {
-    min-height: 44px;
   }
 }
 

@@ -21,6 +21,8 @@ type Phase = 'idle' | 'doing' | 'done' | 'end'
 
 /** On a phone the change is seen over the sheet, before the sheet goes away. */
 const SEEN = 700
+/** The radius of the card, in px. */
+const CORNER = 12
 
 /** How often, and how many times, it looks for what to press. */
 const LOOK_EACH = 80
@@ -291,7 +293,7 @@ const begin = (index: number, isAtOnce: boolean) => {
   else slide('on', show)
 }
 
-/** The image of the last part ends where the card starts, so that its change is still seen. */
+/** The image of the last part ends under the round corners of the card, so that its change is still seen. */
 const showOverCard = () => {
   requestAnimationFrame(() => {
     const image = document.querySelector('.store .look')
@@ -299,7 +301,9 @@ const showOverCard = () => {
     if (!image || !card || phase !== 'end') return
     scrollBy({
       top:
-        image.getBoundingClientRect().bottom - card.getBoundingClientRect().top,
+        image.getBoundingClientRect().bottom -
+        card.getBoundingClientRect().top -
+        CORNER,
       behavior: stillness.matches ? 'instant' : 'smooth',
     })
   })

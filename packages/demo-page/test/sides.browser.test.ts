@@ -15,7 +15,9 @@ test('a computer opens the page with the store, next to the modal', async () => 
   expect(await store.getAttribute('tabindex')).toBe('0')
   expect(await page.locator('#tab-story').getAttribute('tabindex')).toBe('-1')
   await page.keyboard.press('Escape')
-  await page.getByText('Press the name of a plugin to open it here.').waitFor()
+  await page
+    .getByText('Press the name of a plugin in the store to open it here.')
+    .waitFor()
 })
 
 test('a phone opens the page with the story, and nothing says that the store changed', async () => {
@@ -290,7 +292,7 @@ describe('the button of a part', () => {
           editOf(id).evaluate((one) => one === document.activeElement)
         await expect.poll(isFocused).toBe(true)
         await page
-          .getByText('Press the name of a plugin to open it here.')
+          .getByText('Press the name of a plugin in the store to open it here.')
           .waitFor()
       }
     },

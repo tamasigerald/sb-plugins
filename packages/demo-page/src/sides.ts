@@ -16,7 +16,7 @@ const stillness = matchMedia('(prefers-reduced-motion: reduce)')
 
 const HOW_TO_OPEN = {
   story: 'Press a field to open it here.',
-  store: 'Press the name of a plugin to open it here.',
+  store: 'Press the name of a plugin in the store to open it here.',
 }
 
 /** What changed while the fields were shown. The store opens at it. */

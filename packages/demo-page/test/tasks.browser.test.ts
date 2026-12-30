@@ -67,14 +67,14 @@ describe.each(SIZES)('$name', ({ size }) => {
       'An editor did all of it alone. In your space, the story keeps it and your store reads it.',
     )
     await expect.poll(openModal).toBe('')
-    // On a phone, the image ends where the card starts.
+    // On a phone, the image ends 12 px under the top of the card.
     if (size.width < 1041) {
       const gap = () =>
         page.evaluate(() => {
           const boxOf = (one: string) =>
             document.querySelector(one)?.getBoundingClientRect()
           const image = boxOf('.look')?.bottom ?? 0
-          return Math.abs(image - (boxOf('.tasks')?.top ?? 0))
+          return Math.abs(image - (boxOf('.tasks')?.top ?? 0) - 12)
         })
       await expect.poll(gap).toBeLessThan(2)
     }
