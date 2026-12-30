@@ -67,6 +67,17 @@ describe.each(SIZES)('$name', ({ size }) => {
       'An editor did all of it alone. In your space, the story keeps it and your store reads it.',
     )
     await expect.poll(openModal).toBe('')
+    // On a phone, the image ends where the card starts.
+    if (size.width < 1041) {
+      const gap = () =>
+        page.evaluate(() => {
+          const boxOf = (one: string) =>
+            document.querySelector(one)?.getBoundingClientRect()
+          const part = boxOf('#part-centra-hotspots')?.bottom ?? 0
+          return Math.abs(part - (boxOf('.tasks')?.top ?? 0))
+        })
+      await expect.poll(gap).toBeLessThan(2)
+    }
     expect(await card.getByRole('listitem').allInnerTexts()).toHaveLength(3)
     await card.getByText('Data in the story').last().click()
     const data = card.getByRole('group', {

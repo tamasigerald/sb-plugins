@@ -3,6 +3,8 @@
 
 /** The row of what to press, over what the plugin has for it. */
 const ROW = { light: '#ebecee', dark: '#4f5059' }
+/** The position of a row is a field, and its line is too light on that row. */
+const FIELD = { 'background-color': '#ffffff', 'border-color': '#8f93a2' }
 /** On that row, the usual colour of the focus is too dark. */
 const LINE_IN_DARK = '#60b2ae'
 
@@ -41,6 +43,8 @@ export const point = (target: HTMLElement, over?: number) => {
         ...(isDark && { '--sb-focus': LINE_IN_DARK }),
       }),
     )
+    const position = row.querySelector('input')
+    if (position && !isDark) undo.push(paint(position, FIELD))
   }
   unmark = () => {
     for (const one of undo) one()

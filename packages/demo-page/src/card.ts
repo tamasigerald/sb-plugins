@@ -289,6 +289,20 @@ const begin = (index: number, isAtOnce: boolean) => {
   else slide('on', show)
 }
 
+/** The last part has its end over the card, so that its change is still seen. */
+const showOverCard = () => {
+  requestAnimationFrame(() => {
+    const part = document.getElementById(`part-${TASKS.at(-1)?.id}`)
+    const card = document.querySelector('.tasks')
+    if (!part || !card || phase !== 'end') return
+    scrollBy({
+      top:
+        part.getBoundingClientRect().bottom - card.getBoundingClientRect().top,
+      behavior: stillness.matches ? 'instant' : 'smooth',
+    })
+  })
+}
+
 /** The three are done. */
 const end = () => {
   compareWith(false)
@@ -298,6 +312,7 @@ const end = () => {
   // What is left is to install them, and not the button of a finished modal.
   if (openId()) editor.close()
   focusCard()
+  if (oneColumn.matches) showOverCard()
 }
 
 /** A screen reader is then at what comes next. */

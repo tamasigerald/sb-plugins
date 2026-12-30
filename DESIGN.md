@@ -144,7 +144,7 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Between plugins | 40 px |
 | Modal beside the form | the height that is left in the window, at most 1100 × 820 px, with a radius of 12 px and a border. At its sides, the border is outside the column, so that the two panes also fit in a window of 1280 px with a scrollbar of 17 px |
 | Sheet | its top is at 42% of the window, or at 26% where the window is lower than 700 px. Raised, it is at 8%. Its corners are 16 px, and its handle is 36 × 5 px in a row 28 px high, with 44 px for a finger |
-| Title | 40 px from 1400 px wide, and 28 px under that, with a weight of 500. "Install from GitHub" is at its right where there are two columns |
+| Title | 40 px from 1400 px wide until a task starts, and 28 px everywhere else, with a weight of 500. "Install from GitHub" is at its right where there are two columns |
 | Name of a plugin | 16 px, with a weight of 500 |
 | "Install" of a plugin | 14 px, in the primary colour |
 | "Data in the story" | 14 px, in the secondary colour, 32 px high, or 44 px with a finger. The link under the JSON has the same height |
@@ -173,12 +173,12 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 | Place | `centra-hotspots` | "The photo doesn’t sell the chair." | Press the chair, and choose it | "Just added" |
 
 - **The card has two lines:** the problem or the result, and what to do. Only one is strong: what to do while there is something to do, and the other one the rest of the time. Over them is the name of the plugin with "Install", so that who only wants that plugin has it at once.
-- **"Try it"** opens the modal at what has to be pressed. Its row has the grey of a selected one and the outline of the focus, and gets the focus. The plugins don't know about the tasks: the page marks what is in their frame.
+- **"Try it"** opens the modal at what has to be pressed. Its row has the grey of a selected one, with its position still like a field, and the outline of the focus. It gets the focus. The plugins don't know about the tasks: the page marks what is in their frame.
 - **The page sees when it is done** from the value in the story, and not from what was pressed. So a change without the card counts too, "Undo" goes back, and "Next" goes to the first one that is left. Any other change has its answer, such as "Clay is third. Drag it to first."
 - **When it is done,** a mark in the store says what changed. "Before" and "After" show the store as it was and as it is, and nothing in the story changes. Another change goes back to "After".
 - **"Sold out"** is only in the store, on one product. The plugins don't read the stock, and the page doesn't say that they do.
-- **At the end** the card has what each plugin did, its "Install" and its "Data in the story". "Install from GitHub" moves from the title to the card, so there is only one. The modal is closed, because nothing is left to do in it.
-- **On a computer** the text under the title goes away once a task starts, and the modal gets its room.
+- **At the end** the card has what each plugin did, its "Install" and its "Data in the story". "Install from GitHub" moves from the title to the card, so there is only one. In one column the image of the look ends where the card starts, so that the point on the chair is seen. The modal is closed, because nothing is left to do in it.
+- **On a computer** the text under the title goes away once a task starts, and the title is smaller, so that what to do is seen first and the modal gets the room.
 - **Up to 1040 px wide** the card is at the end of the window once a task starts, over the tabs. While a modal is open, the sheet has the two lines over it. When the change is done, it is seen over the sheet for 700 ms, and then the sheet closes.
 - **A screen reader** hears both lines once, each time that they change, and nothing when the page opens. When the sheet closes, the focus is at the card.
 - **Loading, empty and error** are the ones of the plugins and of the store. The card says what to do from the start, and marks it when the plugin is there. Without the store, the tasks can be done, without marks.

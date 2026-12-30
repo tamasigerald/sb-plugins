@@ -663,6 +663,15 @@
   .about h1 {
     min-height: 48px;
   }
+
+  /* What to do is then what is seen first. */
+  [data-task] {
+    --text-title: 28px;
+  }
+
+  [data-task] .about h1 {
+    min-height: 44px;
+  }
 }
 
 /* ---- Motion ---- */
