@@ -438,6 +438,11 @@
     padding-bottom: 56vh;
   }
 
+  /* There, up to the card, which is at least 120px from the top. */
+  [data-task="end"] .end {
+    padding-bottom: calc(100dvh - 170px);
+  }
+
   /* The card is there without the rest of the text, and the title is only heard. */
   [data-task][data-side="store"] .about {
     position: static;

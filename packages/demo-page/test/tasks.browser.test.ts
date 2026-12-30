@@ -73,8 +73,8 @@ describe.each(SIZES)('$name', ({ size }) => {
         page.evaluate(() => {
           const boxOf = (one: string) =>
             document.querySelector(one)?.getBoundingClientRect()
-          const part = boxOf('#part-centra-hotspots')?.bottom ?? 0
-          return Math.abs(part - (boxOf('.tasks')?.top ?? 0))
+          const image = boxOf('.look')?.bottom ?? 0
+          return Math.abs(image - (boxOf('.tasks')?.top ?? 0))
         })
       await expect.poll(gap).toBeLessThan(2)
     }

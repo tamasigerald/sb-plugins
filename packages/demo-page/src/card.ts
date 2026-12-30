@@ -179,6 +179,8 @@ const drawMark = () => {
 const showPart = () => {
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
+      // The end has its own place for the last part.
+      if (phase === 'end' && oneColumn.matches) return
       const { id } = taskAt(at)
       const part = document.getElementById(`part-${id}`)
       const marked = drawMark()
@@ -289,15 +291,15 @@ const begin = (index: number, isAtOnce: boolean) => {
   else slide('on', show)
 }
 
-/** The last part has its end over the card, so that its change is still seen. */
+/** The image of the last part ends where the card starts, so that its change is still seen. */
 const showOverCard = () => {
   requestAnimationFrame(() => {
-    const part = document.getElementById(`part-${TASKS.at(-1)?.id}`)
+    const image = document.querySelector('.store .look')
     const card = document.querySelector('.tasks')
-    if (!part || !card || phase !== 'end') return
+    if (!image || !card || phase !== 'end') return
     scrollBy({
       top:
-        part.getBoundingClientRect().bottom - card.getBoundingClientRect().top,
+        image.getBoundingClientRect().bottom - card.getBoundingClientRect().top,
       behavior: stillness.matches ? 'instant' : 'smooth',
     })
   })
