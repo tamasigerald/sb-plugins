@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/tamasigerald/sb-plugins/compare/centra-bundles-v0.1.1...centra-bundles-v0.1.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **centra-bundles:** keep a dragged product where it is dropped in a scrolled bundle ([09fb532](https://github.com/tamasigerald/sb-plugins/commit/09fb532a6ae03fd19944a8dd0340ff1ba37aa162))
+* **ui:** keep a dragged item where it is dropped in a scrolled list ([4d0cc3a](https://github.com/tamasigerald/sb-plugins/commit/4d0cc3a695c5ebe7c4a9881b0febf41355515276))
+
 ## [0.1.1](https://github.com/tamasigerald/sb-plugins/compare/centra-bundles-v0.1.0...centra-bundles-v0.1.1) (2026-12-29)
 
 
