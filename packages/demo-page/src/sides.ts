@@ -11,6 +11,8 @@ const mark = document.querySelector<HTMLElement>('.is-changed')
 const nothingOpen = document.querySelector('.nothing-open')
 const store = document.querySelector<HTMLElement>('.store-parts')
 
+const stillness = matchMedia('(prefers-reduced-motion: reduce)')
+
 const HOW_TO_OPEN = {
   story: 'Press a field to open it here.',
   store: 'Press the name of a plugin to open it here.',
@@ -57,7 +59,12 @@ export const noteChange = (id: string) => {
   if (!IN_STORE.includes(id)) return
   if (shownSide() === 'story') return setChanged(id)
   // Once the store has drawn it.
-  requestAnimationFrame(() => partOf(id)?.scrollIntoView({ block: 'nearest' }))
+  requestAnimationFrame(() =>
+    partOf(id)?.scrollIntoView({
+      block: 'nearest',
+      behavior: stillness.matches ? 'instant' : 'smooth',
+    }),
+  )
 }
 
 /** Another modal is open. */

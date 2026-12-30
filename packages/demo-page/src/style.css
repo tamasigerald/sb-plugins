@@ -236,6 +236,7 @@ a:active {
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
+  transition: color 150ms ease-out;
 }
 
 .sides [aria-selected="true"] {

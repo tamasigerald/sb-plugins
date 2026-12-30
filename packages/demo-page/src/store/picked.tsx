@@ -1,6 +1,7 @@
 import type { Type } from '../../../../plugins/centra-picker/store/picked-items.ts'
 import { type Card, euros } from './catalogue.ts'
 import { Picture } from './picture.tsx'
+import { useSlide } from './use-slide.ts'
 
 const TITLES: Record<Type, string> = {
   product: 'Our favourites',
@@ -20,6 +21,10 @@ type Props = { type: Type; items: Card[]; onPick: () => void }
 
 /** What `readPicked` gives, as cards. */
 export function Picked({ type, items, onPick }: Props) {
+  const list = useSlide<HTMLUListElement>(
+    items.map(({ id }) => id),
+    type,
+  )
   if (items.length === 0) {
     return (
       <div className="nothing">
@@ -36,8 +41,11 @@ export function Picked({ type, items, onPick }: Props) {
   return (
     <div className="picked">
       <h3>{TITLES[type]}</h3>
-      {/* biome-ignore lint/a11y/noRedundantRoles: Safari forgets that a list without bullets is one */}
-      <ul role="list">
+      <ul
+        ref={list}
+        // biome-ignore lint/a11y/noRedundantRoles: Safari forgets that a list without bullets is one
+        role="list"
+      >
         {items.map(({ id, name, uri, picture, variant, price }) => (
           <li key={id}>
             <Picture url={picture} />

@@ -151,6 +151,53 @@ test('what a shopper chooses stays until the order changes', async () => {
   await expect.poll(chosen).toBe('Alder extendable table Oat')
 })
 
+describe('what changes its place', () => {
+  /** What moved, and from where, since the page opened. */
+  const openWithMotion = async (reducedMotion: 'reduce' | 'no-preference') => {
+    const opened = await openStore({
+      reducedMotion,
+      prepare: (page) =>
+        page.addInitScript(() => {
+          const moved: string[] = []
+          Object.assign(window, { moved })
+          const { animate } = Element.prototype
+          Element.prototype.animate = function (frames, options) {
+            if (Array.isArray(frames)) {
+              const name = this.querySelector('a')?.textContent
+              moved.push(`${name}: ${Object.keys(frames[0] ?? {}).join()}`)
+            }
+            return animate.call(this, frames, options)
+          }
+        }),
+    })
+    const { showStore, edit, partOf, page } = opened
+    await showStore()
+    const modal = await edit('centra-picker')
+    const links = partOf('centra-picker').getByRole('link')
+    await modal.getByRole('checkbox', { name: /^Dining room for six/ }).click()
+    await expect.poll(() => links.count()).toBe(5)
+    await modal
+      .getByRole('button', { name: /^Remove Tove stoneware mug/ })
+      .click()
+    await expect.poll(() => links.count()).toBe(4)
+    return page.evaluate(() => (window as unknown as { moved: string[] }).moved)
+  }
+
+  test('slides there, and what is new fades in', async () => {
+    expect(await openWithMotion('no-preference')).toEqual([
+      'Dining room for six: opacity',
+      'Lyra reading lamp: transform',
+      'Linn cushion cover: transform',
+      'Alder dining chair: transform',
+      'Dining room for six: transform',
+    ])
+  })
+
+  test('is there at once with reduced motion', async () => {
+    expect(await openWithMotion('reduce')).toEqual([])
+  })
+})
+
 test('with nothing picked, the store says so and has a button for it', async () => {
   const { fieldOf, showStore, partOf, openModal, focused } = await openStore()
   const remove = fieldOf('centra-picker').getByRole('button', {

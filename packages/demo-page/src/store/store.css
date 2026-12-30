@@ -93,11 +93,25 @@
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 150ms ease-out;
 }
 
 .edit svg {
   width: 14px;
   height: 14px;
+}
+
+.edit:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit:active {
+    transform: none;
+  }
 }
 
 .part[data-open] .edit {
@@ -231,6 +245,7 @@
 }
 
 .products {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -275,6 +290,7 @@
 
 /* What is picked */
 .picked ul {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-6) var(--space-3);
@@ -355,6 +371,19 @@
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.nothing button:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nothing button:active {
+    transform: none;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -5,6 +5,7 @@ import { orderSections } from '../../../../plugins/centra-bundles/store/order-se
 import { euros } from './catalogue.ts'
 import { Icon } from './icon.tsx'
 import { Picture } from './picture.tsx'
+import { useSlide } from './use-slide.ts'
 
 // chevron-down
 const OPEN = 'm6 9 6 6 6-6'
@@ -20,6 +21,7 @@ type ChoiceProps = {
 /** The products of a section, in the editor's order. */
 function Choice({ products, chosen, onChoose }: ChoiceProps) {
   const id = useId()
+  const list = useSlide<HTMLDivElement>(products.map((one) => one.id))
   return (
     <div
       className="choice"
@@ -32,7 +34,10 @@ function Choice({ products, chosen, onChoose }: ChoiceProps) {
         </span>
         <span>{euros(priceOf(chosen))}</span>
       </p>
-      <div className="products">
+      <div
+        ref={list}
+        className="products"
+      >
         {products.map((product) => (
           <label
             key={product.id}
