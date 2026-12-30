@@ -24,11 +24,15 @@
         "centra-bundles": "workspace:^",
         "centra-hotspots": "workspace:^",
         "centra-picker": "workspace:^",
+        "react": "catalog:",
+        "react-dom": "catalog:",
         "string-list": "workspace:^",
         "ui": "workspace:^",
       },
       "devDependencies": {
         "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
         "axe-core": "catalog:",
         "playwright": "catalog:",
         "typescript": "catalog:",
@@ -38,7 +42,7 @@
     },
     "packages/sb-centra-client": {
       "name": "sb-centra-client",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@graphql-codegen/cli": "^8.0.0",
         "@graphql-codegen/client-preset": "^7.0.1",
@@ -51,7 +55,7 @@
     },
     "packages/sb-centra-proxy": {
       "name": "sb-centra-proxy",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@storyblok/region-helper": "^1.7.0",
         "sb-centra-client": "workspace:^",
@@ -107,7 +111,7 @@
     },
     "plugins/centra-bundles": {
       "name": "centra-bundles",
-      "version": "0.0.0",
+      "version": "0.1.1",
       "dependencies": {
         "@storyblok/field-plugin": "catalog:",
         "react": "catalog:",
@@ -139,7 +143,7 @@
     },
     "plugins/centra-hotspots": {
       "name": "centra-hotspots",
-      "version": "0.0.0",
+      "version": "0.1.1",
       "dependencies": {
         "@storyblok/field-plugin": "catalog:",
         "react": "catalog:",
@@ -171,7 +175,7 @@
     },
     "plugins/centra-picker": {
       "name": "centra-picker",
-      "version": "0.0.0",
+      "version": "0.1.1",
       "dependencies": {
         "@storyblok/field-plugin": "catalog:",
         "react": "catalog:",
@@ -203,7 +207,7 @@
     },
     "plugins/string-list": {
       "name": "string-list",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "@storyblok/field-plugin": "catalog:",
         "react": "catalog:",

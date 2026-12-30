@@ -19,11 +19,15 @@
     "centra-bundles": "workspace:^",
     "centra-hotspots": "workspace:^",
     "centra-picker": "workspace:^",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "string-list": "workspace:^",
     "ui": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "axe-core": "catalog:",
     "playwright": "catalog:",
     "typescript": "catalog:",

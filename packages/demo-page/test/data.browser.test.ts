@@ -387,7 +387,8 @@ test('each kind of value has its colour, also after a change', async () => {
           const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
           while (walker.nextNode()) {
             const { textContent, parentElement } = walker.currentNode
-            if (parentElement && textContent?.includes(text)) {
+            // The whole text: the port in the address of the image may have 5002.
+            if (parentElement && textContent?.trim() === text) {
               return getComputedStyle(parentElement).color
             }
           }
@@ -467,6 +468,8 @@ describe('"Copy"', () => {
     const copy = copyOf(page, 'string-list')
     const said = saidOf(page, 'string-list')
     expect(await said.textContent()).toBe('')
+    // A press on what is out of view scrolls to it first.
+    await copy.scrollIntoViewIfNeeded()
     const before = await placesOf(page, 'string-list')
     await copy.click()
     await expect.poll(() => said.textContent()).toBe('Copied')
@@ -498,6 +501,7 @@ describe('"Copy"', () => {
       })
       await settled()
       await lineOf(page, 'centra-picker').click()
+      await copyOf(page, 'centra-picker').scrollIntoViewIfNeeded()
       const before = await placesOf(page, 'centra-picker')
       await copyOf(page, 'centra-picker').click()
       const problem = page.getByText('Couldn’t copy')
