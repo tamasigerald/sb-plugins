@@ -53,6 +53,8 @@
 
 .part {
   position: relative;
+  /* So that its line and its message stay under the tabs. */
+  isolation: isolate;
   scroll-margin: var(--space-3);
   padding: 0 var(--space-6) var(--space-8);
 }

@@ -219,6 +219,39 @@ test('a change in the open modal is shown in the store, which scrolls only as mu
   await expect.poll(top).toBeGreaterThanOrEqual(48)
 })
 
+test.each(SIZES)(
+  'the line of the open part is under the tabs, $name',
+  async ({ size }) => {
+    const { page, partOf, edit, showStore } = await openStore({
+      ...size,
+      reducedMotion: 'reduce',
+    })
+    await showStore()
+    await edit('centra-picker')
+    await showStore()
+    const part = partOf('centra-picker')
+    await part.getByRole('heading').waitFor()
+    const clip = await page.locator('.sides').boundingBox()
+    if (!clip) throw new Error('No tabs')
+    // The part goes behind the tabs, at the top or at the bottom.
+    await part.evaluate(
+      (one, middle) => {
+        const { top, bottom } = one.getBoundingClientRect()
+        scrollBy({
+          top: (middle < innerHeight / 2 ? top : bottom) - middle,
+          behavior: 'instant',
+        })
+      },
+      clip.y + clip.height / 2,
+    )
+    // Their colour takes a moment to change.
+    const seen = () => page.screenshot({ clip, animations: 'disabled' })
+    const withLine = await seen()
+    await part.evaluate((one) => one.removeAttribute('data-open'))
+    expect(withLine.equals(await seen())).toBe(true)
+  },
+)
+
 describe('the button of a part', () => {
   const PARTS = ['centra-hotspots', 'centra-picker', 'centra-bundles']
 
