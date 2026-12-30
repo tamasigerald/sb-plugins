@@ -387,7 +387,8 @@ test('each kind of value has its colour, also after a change', async () => {
           const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
           while (walker.nextNode()) {
             const { textContent, parentElement } = walker.currentNode
-            if (parentElement && textContent?.includes(text)) {
+            // The whole text: the port in the address of the image may have 5002.
+            if (parentElement && textContent?.trim() === text) {
               return getComputedStyle(parentElement).color
             }
           }
