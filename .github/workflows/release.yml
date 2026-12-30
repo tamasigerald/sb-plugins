@@ -24,6 +24,7 @@ jobs:
     outputs:
       # Every output of release-please, such as "plugins/centra-bundles--tag_name".
       releases: ${{ toJSON(steps.release.outputs) }}
+      pulls: ${{ steps.release.outputs.prs || '[]' }}
       pieces: ${{ steps.pieces.outputs.all }}
       plugins: ${{ steps.pieces.outputs.plugins }}
       packages: ${{ steps.pieces.outputs.packages }}
@@ -42,6 +43,37 @@ jobs:
             echo "plugins=$(jq -c 'map(select(startswith("plugins/")))' <<< "$PATHS")"
             echo "packages=$(jq -c 'map(select(startswith("packages/")))' <<< "$PATHS")"
           } >> "$GITHUB_OUTPUT"
+
+  # release-please can't write bun.lock, which has the version of each piece too.
+  # https://github.com/googleapis/release-please/issues/2689
+  lockfile:
+    name: Update bun.lock
+    needs: release-please
+    if: needs.release-please.outputs.pulls != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Add it to each release pull request that changed
+        env:
+          PULLS: ${{ needs.release-please.outputs.pulls }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branches=$(jq -r '.[].headBranchName' <<< "$PULLS")
+          for branch in $branches; do
+            git fetch --depth=1 origin "refs/heads/$branch"
+            git checkout --detach FETCH_HEAD
+            # It installs nothing, so no code of a dependency runs with this token.
+            bun install --lockfile-only --ignore-scripts
+            if ! git diff --quiet -- bun.lock; then
+              git commit -m 'chore: update bun.lock' -- bun.lock
+              git push origin "HEAD:refs/heads/$branch"
+            fi
+          done
 
   # Builds without a token that can write, because it runs the code of the
   # dependencies.

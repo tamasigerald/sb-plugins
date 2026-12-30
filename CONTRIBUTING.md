@@ -76,7 +76,7 @@ A new plugin in `my-plugins` still has to be assigned to a space, in **My accoun
 
 How a release works:
 
-1. release-please keeps one release pull request open for each piece that has something to release. It reads the commits on `main`.
+1. release-please keeps one release pull request open for each piece that has something to release. It reads the commits on `main`. A job then adds the new version to `bun.lock`, in a commit of its own.
 2. Merging that pull request creates the tag, the changelog and the GitHub release.
 3. For a plugin, CI builds it and attaches the compiled file and its `field-plugin.config.json`. For an npm package, CI packs it with `bun pm pack` and publishes that file with npm's trusted publishing. The repository variable `NPM_PUBLISH` is `true`. Any other value turns publishing off.
 
