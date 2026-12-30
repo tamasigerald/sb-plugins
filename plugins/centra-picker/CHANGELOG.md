@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/tamasigerald/sb-plugins/compare/centra-picker-v0.1.1...centra-picker-v0.1.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **centra-picker:** keep a dragged item where it is dropped in a scrolled selection ([a4fca44](https://github.com/tamasigerald/sb-plugins/commit/a4fca44691274e10d052750d727c1eceed98c2af))
+
 ## [0.1.1](https://github.com/tamasigerald/sb-plugins/compare/centra-picker-v0.1.0...centra-picker-v0.1.1) (2026-12-28)
 
 
