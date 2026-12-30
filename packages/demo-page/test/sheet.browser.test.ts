@@ -20,7 +20,7 @@ const openSheet = async (options = {}) => {
   await press('Try it')
   await expect.poll(topOf(page)).toBe(USUAL)
   const grip = page.getByRole('button', { name: /^Make the editor/ })
-  const dragBy = async (y: number, wait = 200) => {
+  const dragBy = async (y: number, wait = 200, steps = 6) => {
     await page.waitForFunction(
       () => !document.querySelector('.sheet')?.getAnimations().length,
     )
@@ -28,7 +28,7 @@ const openSheet = async (options = {}) => {
     const start = (box?.y ?? 0) + 14
     await page.mouse.move(195, start)
     await page.mouse.down()
-    await page.mouse.move(195, start + y, { steps: 6 })
+    await page.mouse.move(195, start + y, { steps })
     // A finger that stops before it leaves has no speed.
     await page.waitForTimeout(wait)
     return start
@@ -63,14 +63,15 @@ describe('the sheet', () => {
   })
 
   test('goes on in the direction of a quick finger', async () => {
+    // In two steps, so that a busy computer doesn't make the finger slow.
     const { page, dragBy, openModal, top } = await openSheet()
-    await dragBy(-120, 0)
+    await dragBy(-120, 0, 2)
     await page.mouse.up()
     await expect.poll(top).toBe(HIGH)
-    await dragBy(120, 0)
+    await dragBy(120, 0, 2)
     await page.mouse.up()
     await expect.poll(top).toBe(USUAL)
-    await dragBy(120, 0)
+    await dragBy(120, 0, 2)
     await page.mouse.up()
     await expect.poll(openModal).toBe('')
   })
