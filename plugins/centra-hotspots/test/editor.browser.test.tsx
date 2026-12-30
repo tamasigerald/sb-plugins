@@ -44,6 +44,9 @@ const LOOK = lookOf([
   { x: 75, y: 50, products: [TABLE, VASE] },
 ])
 
+/** So many that they scroll in any window. */
+const LONG = [CHAIR, TABLE, LAMP, VASE, 4100, 4101, 4102, 4103, 4104, 4105]
+
 const saved = vi.fn<(look: Look) => void>()
 const lastPoints = () => saved.mock.lastCall?.[0].points
 const lastOrder = () => saved.mock.lastCall?.[0].products.map(({ id }) => id)
@@ -594,6 +597,48 @@ describe('a product that is dragged from the list', () => {
     await mouse.up(at(50, 50))
   })
 })
+
+it.each<[string, Size, number]>([
+  ['a usual window', [768, 612], 20],
+  ['a low one, with its title', [794, 330], 110],
+])(
+  'drops a product where it is taken when the list is scrolled, in %s',
+  async (_, size, scrolled) => {
+    await openReady(size, {
+      ...LOOK,
+      products: LONG.map((id) => ({ id })),
+    })
+    const rows = () => all('[data-slot=sortable-item]')
+    // Where there is little height, all of the pane scrolls, and not only the list.
+    let pane = rows()[0]?.parentElement as HTMLElement
+    while (getComputedStyle(pane).overflowY !== 'auto') {
+      pane = pane.parentElement as HTMLElement
+    }
+    pane.scrollTop = scrolled
+    // The browser chooses then which product it keeps in place.
+    await frame()
+    await frame()
+    const handles = rows().map((row) =>
+      middleOf(row.querySelector('[data-slot=sortable-handle]') as Element),
+    )
+    // The first one that is seen. Dragged down, the edge doesn't scroll the list.
+    const index = handles.findIndex(({ y }) => y > boxOf(pane).top)
+    const [from, to] = handles.slice(index) as [Pixels, Pixels]
+    await drag(mouse, from, to)
+    // Long enough for it to go back, if the products moved under the pointer.
+    for (let count = 0; count < 20; count++) {
+      await frame()
+      expect(pane.scrollTop).toBe(scrolled)
+    }
+    await mouse.up(to)
+    const others = LONG.toSpliced(index, 1)
+    await vi.waitFor(() =>
+      expect(lastOrder()).toEqual(
+        others.toSpliced(index + 1, 0, LONG[index] as number),
+      ),
+    )
+  },
+)
 
 describe('a row that the pointer is over', () => {
   const over = (name: string, pointerType: string) =>
