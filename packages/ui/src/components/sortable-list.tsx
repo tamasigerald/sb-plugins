@@ -270,6 +270,10 @@ function SortableList<Item extends { id: Id }>({
         className={cn(
           // What is over its neighbour stays under the name of the section.
           'isolate',
+          // The browser scrolls to keep a row where it was when the drag moves it
+          // in the list, and then another row is under the pointer. At other times
+          // that keeps what is read in place, so it is only off during a drag.
+          'has-[>[data-dnd-dragging]]:[overflow-anchor:none]',
           isOutside &&
             '[&>[data-dnd-dragging]]:opacity-0 [&>[data-dnd-placeholder]]:visible!',
           props.className,

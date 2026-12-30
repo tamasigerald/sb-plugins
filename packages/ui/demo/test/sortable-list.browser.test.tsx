@@ -8,7 +8,7 @@ import {
   SortableList,
   SortablePosition,
 } from '#components/sortable-list'
-import { useSortableItem } from '#lib/sortable'
+import { GRID, useSortableItem } from '#lib/sortable'
 import '../src/style.css'
 
 const NAMES = ['Alder', 'Birch', 'Cedar', 'Daphne']
@@ -49,6 +49,7 @@ function List({
   const list = (
     <SortableList
       layout={layout}
+      className={layout === 'grid' ? GRID : undefined}
       outside={outside}
       items={items}
       labelOf={({ name }) => name}
@@ -235,6 +236,80 @@ describe('with the pointer', () => {
 
     expect(order()).toEqual(NAMES)
     expect(reordered).not.toHaveBeenCalled()
+  })
+})
+
+describe('in a list that is scrolled', () => {
+  const SCROLLED = 30
+  /**
+   * As a bundle in a low window: a title that scrolls away, the name of the
+   * section, which stays, and `scroll-padding`, so that a row is what the browser
+   * keeps in place.
+   */
+  const open = async (layout: 'rows' | 'grid') => {
+    await cleanup()
+    await page.viewport(375, 340)
+    await render(
+      <div
+        data-testid="scroller"
+        style={{ height: 340, overflowY: 'auto', scrollPaddingTop: 48 }}
+      >
+        <div style={{ height: 56 }}>Bundle</div>
+        <div style={{ position: 'sticky', top: 0, height: 48 }}>Section 1</div>
+        <List
+          layout={layout}
+          names={[...NAMES, 'Elm', 'Fir', 'Gum', 'Hazel', 'Iroko', 'Juniper']}
+        />
+      </div>,
+    )
+    await expect.element(handle('Alder')).toHaveAttribute('aria-describedby')
+    const scroller = page.getByTestId('scroller').element()
+    scroller.scrollTop = SCROLLED
+    // The browser chooses then which row it keeps in place.
+    await frame()
+    await frame()
+    return scroller
+  }
+
+  it.each([
+    ['rows', 'Birch', ['Birch', 'Alder', 'Cedar', 'Daphne']],
+    // Two in each line, so it goes from the second line to the first.
+    ['grid', 'Cedar', ['Cedar', 'Alder', 'Birch', 'Daphne']],
+  ] as const)(
+    'drops an item of %s over the first one, and scrolls nothing',
+    async (layout, name, now) => {
+      const scroller = await open(layout)
+      const [from, to] = [middleOf(name), middleOf('Alder')]
+      await mouse.down(from)
+      await slide(mouse, from, to)
+      // Long enough for it to go back, if the rows moved under the pointer.
+      for (let count = 0; count < 20; count++) {
+        await frame()
+        expect(scroller.scrollTop).toBe(SCROLLED)
+      }
+      await wait(300)
+      await mouse.up(to)
+
+      await vi.waitFor(() => expect(order().slice(0, 4)).toEqual(now))
+      expect(reordered).toHaveBeenCalledOnce()
+      expect(scroller.scrollTop).toBe(SCROLLED)
+    },
+  )
+
+  it('still scrolls while an item is at its edge', async () => {
+    const scroller = await open('rows')
+    const from = middleOf('Birch')
+    const edge = { x: from.x, y: 332 }
+    await mouse.down(from)
+    await slide(mouse, from, edge)
+    await vi.waitFor(() =>
+      expect(scroller.scrollTop).toBe(
+        scroller.scrollHeight - scroller.clientHeight,
+      ),
+    )
+    await willLand('Birch', 10)
+    await mouse.up(edge)
+    await vi.waitFor(() => expect(order().at(-1)).toBe('Birch'))
   })
 })
 
