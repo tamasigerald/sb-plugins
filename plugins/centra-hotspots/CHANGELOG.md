@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/tamasigerald/sb-plugins/compare/centra-hotspots-v0.1.1...centra-hotspots-v0.1.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **centra-hotspots:** keep a dragged product where it is dropped in a scrolled list ([957e991](https://github.com/tamasigerald/sb-plugins/commit/957e991e0558e9b26562040b0fbbf2bfb5cd697a))
+
 ## [0.1.1](https://github.com/tamasigerald/sb-plugins/compare/centra-hotspots-v0.1.0...centra-hotspots-v0.1.1) (2026-12-28)
 
 
