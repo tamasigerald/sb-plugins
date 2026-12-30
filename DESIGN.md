@@ -115,11 +115,11 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Data in the story | [Computer](docs/design/demo-page/computer-data.png), [dark](docs/design/demo-page/computer-data-dark.png), [phone](docs/design/demo-page/phone-data.png) |
 | Its end | [Computer](docs/design/demo-page/computer-end.png), [phone](docs/design/demo-page/phone-end.png) |
 
-- **The page** has its title, a text, the button "Install from GitHub", and who made it with "An independent project, not affiliated with or endorsed by Storyblok or Centra." on the left, and one field under another on the right. Each field has the name of its plugin with the link "Install" at the end of the line, which opens the steps in its README, and a sentence about what an editor does with it. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
+- **The page** has its title, a text, the button "Install from GitHub", and who made it with "An independent project, not affiliated with or endorsed by Storyblok or Centra." on the left. The column on the right has two tabs. "In the story" has one field under another, and the page opens with it. "In the store" is in [its own section](#the-store-of-the-demo-page). Each field has the name of its plugin with the link "Install" at the end of the line, which opens the steps in its README, and a sentence about what an editor does with it. The order is `centra-bundles`, `centra-picker`, `centra-hotspots` and `string-list`.
 - **At the start** the fields have content: 4 custom orders, 4 products, a look with 4 products on 2 points, and 4 texts. The look has the products, the points and the image that the demo mode shows when nothing is saved, with the image in a file, so that its data has an address. The first bundle has a custom order, so its mark and "Reset to Centra's order" are seen at once.
 - **A plugin with a modal** is there twice, as its field and as its modal, with one value for both. What changes in one is seen at once in the other.
 - **The modal** is in the page, under the text on the left, and never over the page, so that the change in its field is seen. One is open at a time, and its field has a line of 2 px around it in the primary colour, over its own border. The first one is open from the start, without the focus.
-- **With nothing open,** the place of the modal is a box of the same size, on the soft background, which says "Press a field to open it here."
+- **With nothing open,** the place of the modal is a box of the same size, on the soft background, which says "Press a field to open it here." While the store is shown, it says "Press the name of a plugin to open it here."
 - **A press on a field** opens its modal, and closes it when it is already open. "Done" and Escape close it too. Opening takes the focus to the modal, and closing takes it back to the field. Both are instant. After a press, the field has it without its outline, which looks like the line of an open field.
 - **Up to 1040 px wide** it is one column, with the modal below its field. None is open at the start, so that the four fields come sooner. The field that is pressed stays where it is when another modal closes over it, and the page scrolls only as much as it needs to show the modal. The modal stays where it is too when what is picked in it makes its field higher or lower.
 - **At its end** the page has a footer as wide as the window, with "© 2026 Gerald Tamasi" and the link to the privacy page of that site.
@@ -128,7 +128,7 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 - **Over the JSON,** in the same box, are the title "JSON" with an icon and the button "Copy", as in the [Code Block of shadcn/ui](https://ui.shadcn.com/docs/components/code-block). "Copy" copies the JSON as it is shown. Then it says "Copied" with a check, in green, for 2 seconds. When the browser refuses, "Couldn’t copy" is next to the button, in red, until the next press. The button keeps its width, so nothing moves. A screen reader hears "Copy the data of centra-bundles", with the name of each plugin, and then "Copied" or "Couldn’t copy", also when the answer is the same as before.
 - **"Change image"** answers at once with one of two images, which take turns.
 - **Loading:** the text and the links are there from the start. A field and a modal are an empty box with the size of what comes, and nothing moves when it arrives. "Data in the story" is there too, with the data that the plugin starts with.
-- **Empty:** the page has no empty state of its own. A visitor can remove everything from a field, and then the plugin shows its own.
+- **Empty:** the fields have no empty state of the page. A visitor can remove everything from one, and then the plugin shows its own.
 - **Error:** the place of a plugin that doesn't load keeps its size and says, in red and with an icon, "This plugin didn't load. Reload the page to try again." Its "Install" link and its data stay, and the others work.
 - **Light and dark** follow the visitor's system, also while the page is open. The values stay, there and when the columns change.
 - **A shared link** has the title, one sentence and a picture of the page, `packages/demo-page/public/share.png`, of 1200 × 630 px.
@@ -137,6 +137,8 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | What | Value |
 |---|---|
 | Column of the form | 446 px, with 24 px at its sides, on the soft background and with a border on its left |
+| Tabs on a computer | 48 px high, at the top of the column, where they stay while it scrolls |
+| Tabs in one column | 52 px high, at the bottom of the window, over its safe area. Each one takes half of it |
 | Field | at most 398 px wide |
 | Between plugins | 40 px |
 | Modal beside the form | the height that is left in the window, at most 1100 × 820 px, with a radius of 12 px and a border. At its sides, the border is outside the column, so that the two panes also fit in a window of 1280 px with a scrollbar of 17 px |
@@ -153,6 +155,41 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | "Install from GitHub" | 44 px high, with its text at 16 px and a weight of 500. Its border is `#8f93a2` in both themes, which has 3:1, because the usual one is too light for the main action. It isn't filled, because the primary button is the "Done" of the plugin |
 | Who made it, with a link, and that the project is independent | 14 px, in the secondary colour. One line in a window of 1280 px, and as many as it needs where it is narrower |
 | Footer | 14 px, in the secondary colour, with a border over it. The link is 45 px high |
+
+### The store of the demo page
+
+"In the store" turns the column of the form into one page of an invented store, "Example Home", so that a visitor sees what changes for a shopper. It was chosen in [#117](https://github.com/tamasigerald/sb-plugins/issues/117) from working prototypes.
+
+| Screen | Pictures |
+|---|---|
+| Computer | [Light](docs/design/demo-page/computer-store.png), [dark](docs/design/demo-page/computer-store-dark.png), [products of a point](docs/design/demo-page/computer-store-point.png) |
+| Phone | [Top](docs/design/demo-page/phone-store.png), [bundle](docs/design/demo-page/phone-store-bundle.png) |
+| States | [Loading](docs/design/demo-page/store-loading.png), [nothing picked](docs/design/demo-page/store-empty.png), [error](docs/design/demo-page/store-error.png) |
+
+- **It has three parts:** the look of `centra-hotspots`, what is picked in `centra-picker` and a bundle of `centra-bundles`. They are made with the examples of each plugin's `store/` folder. `string-list` has no example, so it isn't there.
+- **It has a look of its own,** so that nobody takes it for the editor: black on white in both themes, and no colour but the products'. Only the part whose modal is open has the line of 2 px of an open field.
+- **It follows the plugins at once.** On a computer the modal is next to it, so a change is seen while it is made. The page scrolls to the part that changes, only when it isn't in view.
+- **The first product of each section is the chosen one,** so a new order changes the picture and the price of the bundle. What a visitor chooses stays until the order changes.
+- **The bundle that changed last** is the one that is shown. A menu has all of them, in the groups "Custom order" and "Centra’s order".
+- **Each part has a button with the name of its plugin** and a pencil. It opens the modal, or gives it the focus when it is already open. In one column it goes to "In the story", with the field and its modal in view. Closing the modal from the store gives the focus to that button.
+- **After a change in the fields,** "In the store" has a dot, and a screen reader hears "changed". The store then opens at the part that changed. Without a change, it opens at the part whose modal is open. Each tab keeps its scroll.
+- **A link goes nowhere.** For 4 seconds, the line over its part says "In a store, this opens the product.", with the word of its type. The line stays in view until then.
+- **Up to 1040 px wide** the store takes the whole page, without the title and the text.
+- **Loading** has the shape of what comes, from the build. The script of the store loads after the page, and usually nobody sees this state.
+- **Empty:** "Nothing is picked, so the store shows nothing here.", with a button such as "Pick products". A look without products is only its image. A product without a picture has the icon that the plugins have for it.
+- **Error:** "The store didn’t load. Reload the page to try again.", in red and with an icon. The plugins still work.
+
+| What | Value |
+|---|---|
+| Name of the store | 16 px, with a weight of 500, in the middle of a line 56 px high |
+| Line over a part | 44 px high. Its button is 32 px high, or 44 px with a finger |
+| Titles | 20 px, with a weight of 400 |
+| Text | 14 px, `#1c1b19`, secondary `#66625b`. The menu has 16 px with a finger, because iOS zooms in on a smaller one |
+| Behind a picture | `#f1f0ed`, with a line of black at 10% and a radius of 6 px |
+| A product to choose | 56 px. The chosen one has a line of 2 px |
+| Grid of what is picked | two columns, 12 px apart |
+| Image of a look | as wide as the column, at 4:3 |
+| Products of a point | 264 px wide, next to their point and whole in the window |
 
 ### Rejected
 
@@ -171,6 +208,11 @@ For the demo page:
 - **Window**, with big pictures of the modals on bands of colour, and **Stage**, with one plugin at a time on a dark background. Each has a look of its own that the page doesn't need.
 - **Pictures with a button that opens Storyblok's sandbox.** Nothing in the page could be used, the pictures would get old with each change of a plugin, and the sandbox is a tool for developers.
 - **The modal over the whole page**, as in Storyblok. It hides the field, so the change in its value isn't seen.
+
+For the store of the demo page:
+
+- **Flip**, with the two tabs over the place of the modal. The store is as wide as a real one, but the change and its result are never seen together. On a phone, the store is only there while a field is open.
+- **Inline**, with a small store under each field, always there. Nothing has to be pressed, but the form gets much longer, the pictures are small and the image of the look is there twice.
 
 ## From Storyblok
 
@@ -255,6 +297,8 @@ Motion explains a change and nothing else. Only `transform` and `opacity` move.
 | A dropped item settles | 220 ms | `cubic-bezier(0.25, 1, 0.5, 1)` |
 | The others make room | 260 ms | the same |
 | The sheet of a point comes from below, and the image moves up above it | 220 ms | the same |
+| In the store of the demo page, what changes its place | 260 ms | the same |
+| There, a new item fades in | 220 ms | `ease-out` |
 | Hover and press | 150 ms | `ease-out` |
 
 - A dragged item follows the pointer without delay. With a finger, a handle drags as soon as it moves. A card has to be held first, because moving over it scrolls. Escape cancels the drag and leaves the modal open. Storyblok's SDK would close it, so `mount` in `packages/ui` hides from it every Escape that was already used.
