@@ -46,6 +46,19 @@ const licenceOf = (folder: string) => {
   }
 }
 
+test('the page has the licence of every package that the build put in it', async () => {
+  const page = join(import.meta.dirname, '..')
+  const written = readFileSync(join(page, 'dist/licences.md'), 'utf8')
+  const packages = (await packagesIn(page)).map(licenceOf)
+  expect(packages.map(({ title }) => title.split(' ')[0])).toContain(
+    'react-dom',
+  )
+  const flat = (text: string) => text.replaceAll(/[>\s]+/g, ' ')
+  for (const { title, text } of packages) {
+    expect(flat(written).includes(flat(text)), title).toBe(true)
+  }
+})
+
 describe.each(readdirSync(join(ROOT, 'plugins')))('the compiled %s', (id) => {
   const root = join(ROOT, 'plugins', id)
   const compiled = readFileSync(join(root, 'dist/index.js'), 'utf8')

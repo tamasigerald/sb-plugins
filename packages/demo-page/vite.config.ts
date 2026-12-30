@@ -5,6 +5,15 @@ import { demoPlugins } from './src/build.ts'
 export default defineConfig({
   input: ['index.html', 'plugin.html'],
   plugins: [demoPlugins()],
+  build: {
+    // What the page itself includes. Each plugin has its own in its file.
+    license: { fileName: 'licences.md' },
+    rolldownOptions: {
+      output: {
+        postBanner: '/* The licences of what this includes: /licences.md */',
+      },
+    },
+  },
   test: {
     // The built plugins and page, in the Chrome that is installed, also in CI.
     // Two need no browser: licences.test.ts reads the plugins and builds them,
