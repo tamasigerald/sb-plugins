@@ -397,6 +397,33 @@ it.each<[string, Size, string | RegExp]>([
   await setTouch(false)
 })
 
+it('drops a product where it is taken when the bundle is scrolled', async () => {
+  await openStory([700, 420], { saved: ordered() })
+  await openBundle()
+  await expect
+    .poll(() => document.querySelector('li [aria-describedby]'))
+    .not.toBeNull()
+  // Low enough for all of the pane to scroll, with its title.
+  const pane = get('h2').parentElement?.parentElement?.parentElement as Element
+  pane.scrollTop = 30
+  // The browser chooses then which product it keeps in place.
+  await frame()
+  await frame()
+  const [first, second, ...rest] = names(1)
+  const [from, to] = [at(1, 1), at(1, 0)].map((one) =>
+    middleOf(one.querySelector('button') as Element),
+  ) as [Point, Point]
+  await mouse.down(from)
+  await slide(mouse, from, to)
+  // Long enough for it to go back, if the products moved under the pointer.
+  for (let count = 0; count < 20; count++) {
+    await frame()
+    expect(pane.scrollTop).toBe(30)
+  }
+  await mouse.up(to)
+  await expect.poll(() => names(1)).toEqual([second, first, ...rest])
+})
+
 describe('moving a product', () => {
   /** One frame after the list, the drag library adds what a screen reader hears. */
   const ready = () =>
