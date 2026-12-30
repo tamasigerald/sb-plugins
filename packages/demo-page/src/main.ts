@@ -13,7 +13,7 @@ import { showCard } from './console-card.ts'
 import { type Line, linesOf, writeData } from './data.ts'
 import { type DemoPlugin, PLUGINS } from './plugins.ts'
 import { IMAGES, STORYBLOK, TAKE_FOCUS, TAKE_FOCUS_UNSEEN } from './protocol.ts'
-import { putInSheet, showSheet } from './sheet.ts'
+import { putInSheet, showSheet, startSheet } from './sheet.ts'
 import {
   noteChange,
   noteOpen,
@@ -378,6 +378,7 @@ for (const { id } of PLUGINS) {
     listenToCopy(id, code)
   }
 }
+startSheet(closeModal)
 loadFields()
 loadModals()
 startSides(editFromStore)

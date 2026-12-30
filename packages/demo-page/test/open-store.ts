@@ -23,11 +23,16 @@ export const openStore = async ({
     page.getByRole('region', { name: `${id} in the store` })
   const editOf = (id: string) =>
     partOf(id).getByRole('button', { name: `Edit ${id}` })
+  /** The browser takes a picture of the page before it slides. */
+  const show = async (name: string) => {
+    await page.getByRole('tab', { name }).click()
+    await page.getByRole('tab', { name, selected: true }).waitFor()
+  }
   return {
     ...opened,
     partOf,
     editOf,
-    showStory: () => page.getByRole('tab', { name: 'In the story' }).click(),
+    showStory: () => show('In the story'),
     /** In one column, the sheet of a modal is over the tabs until it closes. */
     showStore: async () => {
       if ((options.width ?? 1280) < 1041 && (await openModal())) {
@@ -36,7 +41,7 @@ export const openStore = async ({
           .click()
         await expect.poll(openModal).toBe('')
       }
-      await page.getByRole('tab', { name: 'In the store' }).click()
+      await show('In the store')
     },
     /** From the store. */
     edit: async (id: string) => {

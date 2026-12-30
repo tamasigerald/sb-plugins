@@ -4,6 +4,7 @@ import { readmeOf } from './plugins.ts'
 import { point, unpoint } from './point.ts'
 import { showBefore } from './shown.ts'
 import { shownSide, showSide } from './sides.ts'
+import { slide } from './slide.ts'
 import { follow, openId, savedOf, startOf } from './story.ts'
 import { firstTable, TASKS, type Task } from './tasks.ts'
 
@@ -32,7 +33,7 @@ const stillness = matchMedia('(prefers-reduced-motion: reduce)')
 const card = document.querySelector<HTMLElement>('.tasks')
 const find = <E extends HTMLElement = HTMLElement>(selector: string) =>
   card?.querySelector<E>(selector)
-const steps = [...(card?.querySelectorAll('.steps button') ?? [])]
+const steps = [...(card?.querySelectorAll<HTMLElement>('.steps button') ?? [])]
 const body = find('.task')
 const go = find<HTMLButtonElement>('.go')
 const compare = find('.compare')
@@ -258,7 +259,7 @@ export const noteReady = (id: string) => {
   if (phase === 'doing' && taskAt(at).id === id) aim()
 }
 
-const begin = (index: number) => {
+const begin = (index: number, isAtOnce: boolean) => {
   at = index
   isOld = false
   showBefore()
@@ -280,8 +281,12 @@ const begin = (index: number) => {
     aim()
   }
   if (shownSide() === 'store') return start()
-  showSide('store')
-  start()
+  const show = () => {
+    showSide('store')
+    start()
+  }
+  if (isAtOnce) show()
+  else slide('on', show)
 }
 
 /** The three are done. */
@@ -337,18 +342,20 @@ const look = () => {
   if (isBack || step(savedOf(id), beforeOf(id)).key !== aimed) aim()
 }
 
-const pressGo = () => {
-  if (phase === 'idle') return begin(at)
+const pressGo = ({ detail }: MouseEvent) => {
+  // The keyboard goes there at once.
+  const isAtOnce = detail === 0
+  if (phase === 'idle') return begin(at, isAtOnce)
   if (phase === 'doing') return editor.edit(taskAt(at).id)
   if (nextOne() < 0) return end()
-  begin(nextOne())
+  begin(nextOne(), isAtOnce)
 }
 
 export const startCard = (its: Editor) => {
   if (!card) return
   editor = its
   for (const [index, step] of steps.entries()) {
-    step.addEventListener('click', () => begin(index))
+    step.addEventListener('click', ({ detail }) => begin(index, detail === 0))
   }
   go?.addEventListener('click', pressGo)
   for (const one of compare?.querySelectorAll('button') ?? []) {

@@ -46,11 +46,6 @@
   color: var(--sb-primary-ink);
 }
 
-/* The card cuts what is outside it. */
-.steps button:focus-visible {
-  outline-offset: -4px;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .steps button:not([aria-current]):hover {
     color: var(--sb-ink);
@@ -237,6 +232,11 @@
   }
 }
 
+/* The card cuts what is outside it. */
+.steps button:focus-visible {
+  outline-offset: -4px;
+}
+
 @media (forced-colors: active) {
   .compare [aria-pressed="true"],
   .steps [aria-current] {
@@ -376,16 +376,16 @@
     flex-wrap: wrap;
   }
 
-  .now:not([src]) {
-    display: none;
-  }
-
   .now {
     flex: none;
     border: 1px solid rgb(0 0 0 / 0.1);
     border-radius: 6px;
     background: #f1f0ed;
     object-fit: contain;
+  }
+
+  .now:not([src]) {
+    display: none;
   }
 
   .task-name {
@@ -448,6 +448,12 @@
     clip-path: inset(50%);
   }
 
+  /* What is under the sheet can't be used. */
+  [data-sheet] .sides,
+  [data-sheet][data-task] .tasks {
+    visibility: hidden;
+  }
+
   [data-task][data-side="store"] .about > .tasks {
     display: block;
   }
@@ -459,12 +465,13 @@
   .sheet {
     position: fixed;
     z-index: 2;
+    top: 0;
     right: 0;
-    bottom: 0;
     left: 0;
     display: flex;
     flex-direction: column;
-    height: var(--sheet, 58dvh);
+    transform: translateY(100dvh);
+    transition: transform 460ms cubic-bezier(0.32, 0.72, 0, 1);
     padding-bottom: var(--safe-bottom);
     border-radius: 16px 16px 0 0;
     background: var(--sb-page);
@@ -477,8 +484,63 @@
     box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
   }
 
+  /* Over its high end, no gap is seen under it. */
+  .sheet::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 100vh;
+    background: inherit;
+  }
+
+  .sheet[data-dragging] {
+    transition: none;
+  }
+
   .sheet[inert] {
     visibility: hidden;
+    transition:
+      transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s 320ms;
+  }
+
+  .grip {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Room for a finger, over the text under it. */
+  .grip::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -16px;
+  }
+
+  .grip:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .sheet[data-dragging] .grip {
+    cursor: grabbing;
+  }
+
+  .grip span {
+    width: 36px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--sb-grey-500);
   }
 
   .sheet-task {
@@ -508,12 +570,6 @@
 
   .sheet .modal[data-shown] {
     display: block;
-  }
-
-  /* What is under the sheet can't be used. */
-  [data-sheet] .sides,
-  [data-sheet][data-task] .tasks {
-    visibility: hidden;
   }
 
   [data-sheet] {
@@ -601,7 +657,114 @@
   }
 }
 
+/* ---- Motion ---- */
+
+.store [data-mark]::before {
+  animation: mark 260ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+@keyframes mark {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+}
+
+/* From one tab to the other: how far the column goes, and what stays. */
+:root {
+  --far: 100%;
+}
+
+.sides {
+  view-transition-name: sides;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*),
+::view-transition-old(sides),
+::view-transition-new(sides),
+::view-transition-old(about),
+::view-transition-new(about) {
+  animation: none;
+}
+
+::view-transition-old(sides),
+::view-transition-old(about) {
+  display: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-way="on"]::view-transition-old(root) {
+  animation-name: to-left;
+}
+
+[data-way="on"]::view-transition-new(root) {
+  animation-name: from-right;
+}
+
+[data-way="back"]::view-transition-old(root) {
+  animation-name: to-right;
+}
+
+[data-way="back"]::view-transition-new(root) {
+  animation-name: from-left;
+}
+
+@keyframes to-left {
+  to {
+    transform: translateX(calc(-1 * var(--far)));
+  }
+}
+
+@keyframes from-right {
+  from {
+    transform: translateX(var(--far));
+  }
+}
+
+@keyframes to-right {
+  to {
+    transform: translateX(var(--far));
+  }
+}
+
+@keyframes from-left {
+  from {
+    transform: translateX(calc(-1 * var(--far)));
+  }
+}
+
+@media (min-width: 1041px) {
+  :root {
+    /* The width of the column. */
+    --far: 446px;
+  }
+
+  .about {
+    view-transition-name: about;
+    background: var(--sb-page);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet[inert] {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+
+  .store [data-mark]::before {
+    animation: none;
+  }
+
   .go:active {
     transform: none;
   }

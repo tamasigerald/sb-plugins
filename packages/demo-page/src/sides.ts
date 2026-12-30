@@ -1,6 +1,7 @@
 // The two sides of the column: the fields of the story, and the store that a
 // shopper sees. They work without the store's script, which comes after the page.
 import { IN_STORE } from './plugins.ts'
+import { slide } from './slide.ts'
 import { openId } from './story.ts'
 
 type Side = 'story' | 'store'
@@ -121,9 +122,13 @@ export const startSides = (edit: (id: string) => void) => {
       next.click()
       next.focus({ preventScroll: true })
     })
-    tab.addEventListener('click', () => {
+    tab.addEventListener('click', ({ detail }) => {
       loadStore(edit)
-      showSide(tab.getAttribute('aria-controls') as Side)
+      const side = tab.getAttribute('aria-controls') as Side
+      const show = () => showSide(side)
+      // The keyboard goes there at once.
+      if (detail === 0 || side === shownSide()) return show()
+      slide(side === 'store' ? 'on' : 'back', show)
     })
   }
   if (nothingOpen) nothingOpen.textContent = HOW_TO_OPEN[shownSide()]

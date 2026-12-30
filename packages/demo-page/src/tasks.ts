@@ -156,12 +156,13 @@ const PICK: Task = {
     }
     if (pickedIn(value).includes(SOLD_OUT)) {
       const remove = '[aria-label^="Remove Lyra reading lamp"]'
+      const isFirst = newIn(value, before) === undefined
       return {
-        key: 'remove',
-        says:
-          newIn(value, before) === undefined
-            ? 'It is sold out. Take it out.'
-            : 'Now take out the lamp.',
+        // After another one is ticked, the list is seen and not the selection.
+        key: isFirst ? 'remove' : 'remove now',
+        says: isFirst
+          ? 'It is sold out. Take it out.'
+          : 'Now take out the lamp.',
         isThere: (page) => {
           if (isSeen(findIn(page, remove))) return true
           press(page, (name) => name.includes('show the selection'))
