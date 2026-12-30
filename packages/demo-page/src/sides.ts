@@ -126,6 +126,9 @@ export const startSides = (edit: (id: string) => void) => {
       showSide(tab.getAttribute('aria-controls') as Side)
     })
   }
-  // After the plugins, which the page opens with.
-  addEventListener('load', () => loadStore(edit))
+  if (nothingOpen) nothingOpen.textContent = HOW_TO_OPEN[shownSide()]
+  // Where it is seen from the start, at once. Otherwise it waits for the plugins,
+  // which the page opens with.
+  if (shownSide() === 'store') loadStore(edit)
+  else addEventListener('load', () => loadStore(edit))
 }

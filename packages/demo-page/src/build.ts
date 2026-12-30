@@ -12,9 +12,11 @@ import {
   fileOf,
   PLUGINS,
   REPOSITORY,
+  readmeOf,
   SITE,
 } from './plugins.ts'
 import { Loading } from './store/loading.tsx'
+import { TASKS } from './tasks.ts'
 
 const escapeHtml = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -46,6 +48,70 @@ const dataHtml = (value: unknown) =>
     })
     .join('')
 
+/** The JSON of a plugin, in its box. src/main.ts keeps it as the story is. */
+const codeHtml = (id: string, start: unknown) => `<div class="code">
+            <div class="bar">
+              <p>${JSON_FILE}JSON</p>
+              <span role="status"></span>
+              <button type="button" class="copy">
+                <span>${COPY}Copy<span class="unseen"> the data of ${id}</span></span>
+                <span aria-hidden="true">${CHECK}Copied</span>
+              </button>
+            </div>
+            <pre data-of="${id}" role="group" aria-label="Data of ${id} in the story" tabindex="0">${dataHtml(start)}</pre>
+          </div>`
+
+/** The first table when the page opens. test/look.test.ts checks its drawing. */
+const FIRST_PICTURE =
+  '<img class="now" src="/tables/ink.svg" alt="" width="88" height="88" loading="lazy" />'
+
+const startOf = (id: string) => PLUGINS.find((one) => one.id === id)?.start
+
+/** The card with its first task. src/card.ts does the rest. */
+const tasksHtml = () => {
+  const [first] = TASKS
+  if (!first) return ''
+  return `
+        <section class="tasks" aria-label="What each plugin solves">
+          <div class="steps">${TASKS.map(
+            ({ name }, index) => `
+            <button type="button"${index === 0 ? ' aria-current="step"' : ''}>
+              <span class="number">${index + 1}</span>${name}<span class="unseen" hidden>, done</span>
+            </button>`,
+          ).join('')}
+          </div>
+          <div class="task" tabindex="-1">
+            ${FIRST_PICTURE}
+            <div class="words">
+              <p class="task-name">
+                <span>${first.id}</span>
+                <a href="${readmeOf(first.id)}#install-it" aria-label="Install ${first.id}">Install</a>
+              </p>
+              <p class="says"><span>${first.problem(startOf(first.id))}</span> <span>Change it as an editor does.</span></p>
+            </div>
+            <div class="compare" role="group" aria-label="The store" hidden>
+              <button type="button" value="before">Before</button>
+              <button type="button" value="after">After</button>
+            </div>
+            <button type="button" class="go">Try it</button>
+            <a class="install task-install" href="${REPOSITORY}#install" hidden>Install from GitHub</a>
+          </div>
+          <ul class="results" role="list" hidden>${TASKS.map(
+            ({ id, result }) => `
+            <li>
+              <span class="result-name">${id}</span>
+              <a href="${readmeOf(id)}#install-it" aria-label="Install ${id}">Install</a>
+              <span class="result">${result}</span>
+              <details class="data" name="results">
+                <summary>${ARROW}Data in the story<span class="unseen"> of ${id}</span></summary>
+                ${codeHtml(id, startOf(id))}
+              </details>
+            </li>`,
+          ).join('')}
+          </ul>
+        </section>`
+}
+
 const htmlOf = ({
   id,
   does,
@@ -54,7 +120,7 @@ const htmlOf = ({
   touchHeight,
   start,
 }: DemoPlugin) => {
-  const readme = `${REPOSITORY}/blob/main/plugins/${id}/README.md`
+  const readme = readmeOf(id)
   const open = id === FIRST_OPEN ? ' data-open' : ''
   const modal = `<div class="place modal" data-plugin="${id}" data-place="modal"${open}></div>`
   return `
@@ -73,17 +139,7 @@ const htmlOf = ({
         ${hasModal ? modal : ''}
         <details class="data">
           <summary>${ARROW}Data in the story<span class="unseen"> of ${id}</span></summary>
-          <div class="code">
-            <div class="bar">
-              <p>${JSON_FILE}JSON</p>
-              <span role="status"></span>
-              <button type="button" class="copy">
-                <span>${COPY}Copy<span class="unseen"> the data of ${id}</span></span>
-                <span aria-hidden="true">${CHECK}Copied</span>
-              </button>
-            </div>
-            <pre data-of="${id}" role="group" aria-label="Data of ${id} in the story" tabindex="0">${dataHtml(start)}</pre>
-          </div>
+          ${codeHtml(id, start)}
           <a href="${readme}#read-it-in-a-store" aria-label="How a store reads it, ${id}">How a store reads it</a>
         </details>
       </section>`
@@ -120,6 +176,7 @@ const listPlugins: Plugin = {
         .replaceAll('%REPOSITORY%', REPOSITORY)
         .replaceAll('%SITE%', SITE)
         .replaceAll('%DESCRIPTION%', DESCRIPTION)
+        .replace('<!-- tasks -->', tasksHtml)
         .replace('<!-- plugins -->', () => PLUGINS.map(htmlOf).join(''))
         .replace('<!-- store -->', () =>
           renderToStaticMarkup(createElement(Loading)),

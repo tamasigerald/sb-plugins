@@ -44,15 +44,23 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/tasks.css" />
     <script>
       // Before anything is seen. src/main.ts follows each later change.
       document.documentElement.classList.toggle(
         'dark',
         matchMedia('(prefers-color-scheme: dark)').matches,
       )
+      // Next to the modal, the store is the one that is seen first. The width is
+      // the one of src/style.css.
+      if (matchMedia('(min-width: 1041px)').matches) {
+        document.documentElement.dataset.side = 'store'
+      }
     </script>
   </head>
   <body>
+    <!-- What the card says, for a screen reader, also while the sheet is over it. -->
+    <p class="unseen heard" role="status"></p>
     <main>
       <header class="about">
         <h1>Storyblok field plugins for Centra stores</h1>
@@ -67,6 +75,7 @@
           independent project, not affiliated with or endorsed by Storyblok or
           Centra.
         </p>
+        <!-- tasks -->
         <!-- The modals, where they fit next to the fields. -->
         <div class="beside">
           <p class="nothing-open">Press a field to open it here.</p>
@@ -122,6 +131,13 @@
           for (const box of document.querySelectorAll('[data-open]')) {
             box.removeAttribute('data-open')
           }
+        } else {
+          // The store is shown, as the script at the top says.
+          for (const tab of document.querySelectorAll('[role="tab"]')) {
+            const isShown = tab.id === 'tab-store'
+            tab.setAttribute('aria-selected', isShown)
+            tab.tabIndex = isShown ? 0 : -1
+          }
         }
       </script>
     </main>
@@ -129,6 +145,13 @@
       <p>© 2026 Gerald Tamasi</p>
       <a href="https://tamasigerald.com/privacy">Privacy</a>
     </footer>
+    <!-- Where the modals are in one column, over the page. -->
+    <section class="sheet" aria-label="Editor" inert>
+      <div class="sheet-task">
+        <span class="number"></span>
+        <p class="says"><span></span> <span></span></p>
+      </div>
+    </section>
     <!-- lucide's triangle-alert, ISC License -->
     <template>
       <svg aria-hidden="true" viewBox="0 0 24 24">

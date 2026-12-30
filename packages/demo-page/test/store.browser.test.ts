@@ -130,7 +130,8 @@ test('the store starts with what changed before it was there', async () => {
 })
 
 test('what a shopper chooses stays until the order changes', async () => {
-  const { page, modalOf, showStore, showStory, chosen } = await openStore()
+  const { page, modalOf, showStore, showStory, chosen, edit } =
+    await openStore()
   await showStore()
   await page
     .getByRole('radio', { name: 'Alder extendable table, Moss' })
@@ -140,13 +141,14 @@ test('what a shopper chooses stays until the order changes', async () => {
 
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.locator('html.dark').waitFor()
+  await modalOf('centra-bundles').getByRole('button', { name: 'Done' }).click()
   await page.setViewportSize({ width: 390, height: 844 })
   await showStory()
   await showStore()
   await isMoss()
 
   await page.setViewportSize({ width: 1280, height: 800 })
-  const modal = modalOf('centra-bundles')
+  const modal = await edit('centra-bundles')
   await modal.getByRole('button', { name: 'Reset to Centra’s order' }).click()
   await expect.poll(chosen).toBe('Alder extendable table Oat')
 })

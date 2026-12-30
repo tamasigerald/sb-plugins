@@ -9,12 +9,16 @@ export const SIZES = [
 ]
 
 /** The built page, once its plugins are there, with what a visitor does in the store. */
-export const openStore = async (
-  options: NonNullable<Parameters<typeof openPage>[0]> = {},
-) => {
+export const openStore = async ({
+  isWhole = true,
+  ...options
+}: NonNullable<Parameters<typeof openPage>[0]> & {
+  /** Not when one of the plugins doesn't load. */
+  isWhole?: boolean
+} = {}) => {
   const opened = await openPage(options)
   const { page, modalOf, openModal, settled } = opened
-  await settled()
+  if (isWhole) await settled()
   const partOf = (id: string) =>
     page.getByRole('region', { name: `${id} in the store` })
   const editOf = (id: string) =>
@@ -24,8 +28,17 @@ export const openStore = async (
     partOf,
     editOf,
     showStory: () => page.getByRole('tab', { name: 'In the story' }).click(),
-    showStore: () => page.getByRole('tab', { name: 'In the store' }).click(),
-    /** From the store. In one column, it goes to the story. */
+    /** In one column, the sheet of a modal is over the tabs until it closes. */
+    showStore: async () => {
+      if ((options.width ?? 1280) < 1041 && (await openModal())) {
+        await modalOf(await openModal())
+          .getByRole('button', { name: 'Done' })
+          .click()
+        await expect.poll(openModal).toBe('')
+      }
+      await page.getByRole('tab', { name: 'In the store' }).click()
+    },
+    /** From the store. */
     edit: async (id: string) => {
       await editOf(id).click()
       await expect.poll(openModal).toBe(id)

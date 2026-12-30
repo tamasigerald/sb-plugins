@@ -26,6 +26,8 @@ afterEach(() => Promise.all(browser.contexts().map((one) => one.close())))
 type Options = BrowserContextOptions & {
   width?: number
   height?: number
+  /** Without it, a computer goes to the fields, where most of the tests are. */
+  isAsOpened?: boolean
   /** Before anything of the page is asked for. */
   prepare?: (page: Page) => Promise<unknown>
 }
@@ -34,6 +36,7 @@ type Options = BrowserContextOptions & {
 export const openPage = async ({
   width = 1280,
   height = 800,
+  isAsOpened = false,
   prepare,
   ...options
 }: Options = {}) => {
@@ -49,6 +52,10 @@ export const openPage = async ({
   )
   await prepare?.(page)
   await page.goto(inject('url'), { waitUntil: 'domcontentloaded' })
+  if (!isAsOpened && width > 1040) {
+    // Not a press, which would give the focus to the tab.
+    await page.locator('#tab-story').evaluate((tab: HTMLElement) => tab.click())
+  }
   const frame = (plugin: string, place: 'field' | 'modal') =>
     page.frameLocator(`iframe[title="${plugin}, ${place}"]`)
   return {

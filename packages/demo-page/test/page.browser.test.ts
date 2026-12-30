@@ -309,7 +309,10 @@ test.each([320, 390, 1041, 1280])(
       'Privacy',
     ]
     for (const text of texts) {
-      const one = page.getByText(text, { exact: true }).last()
+      const one = page
+        .getByText(text, { exact: true })
+        .filter({ visible: true })
+        .last()
       await one.scrollIntoViewIfNeeded()
       const isWhole = await one.evaluate((element) => {
         const { left, right, top, bottom } = element.getBoundingClientRect()
@@ -344,7 +347,9 @@ test.each(PLUGINS)(
   'the link of $id opens its own installation',
   async ({ id }) => {
     const { page } = await openPage()
-    const link = page.getByRole('link', { name: `Install ${id}`, exact: true })
+    const link = page
+      .getByRole('region', { name: id, exact: true })
+      .getByRole('link', { name: `Install ${id}` })
     expect(await link.innerText()).toBe('Install')
     const path = `plugins/${id}/README.md`
     expect(await link.getAttribute('href')).toBe(
@@ -426,7 +431,7 @@ test('who made the page takes one line at 1280 px, so the modal keeps its height
   const heights = await page
     .locator('.by, .beside .modal[data-open]')
     .evaluateAll((all) => all.map((one) => one.clientHeight))
-  expect(heights).toEqual([21, 495])
+  expect(heights).toEqual([21, 392])
 })
 
 test('on a phone, the link in who made the page doesn’t move its lines apart', async () => {
@@ -472,6 +477,6 @@ test('each link has room for a finger', async () => {
       return isWhole ? Math.min(bottom - top, right - left) : 0
     }),
   )
-  expect(sizes).toHaveLength(3 + PLUGINS.length)
+  expect(sizes).toHaveLength(4 + PLUGINS.length)
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44)
 })

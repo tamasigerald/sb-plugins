@@ -3,10 +3,11 @@
 import { type DemoPlugin, PLUGINS, SITE } from './plugins.ts'
 
 /** With the files of the page where it is open, such as a preview of it. */
-const startOf = ({ start }: DemoPlugin): unknown =>
+const withFiles = ({ start }: DemoPlugin): unknown =>
   JSON.parse(JSON.stringify(start).replaceAll(SITE, location.origin))
 
-const values = new Map(PLUGINS.map((plugin) => [plugin.id, startOf(plugin)]))
+const starts = new Map(PLUGINS.map((plugin) => [plugin.id, withFiles(plugin)]))
+const values = new Map(starts)
 const followers = new Set<() => void>()
 
 /** The page's HTML says which one is open at the start, or that none is. */
@@ -24,6 +25,9 @@ export const follow = (changed: () => void) => {
     followers.delete(changed)
   }
 }
+
+/** What it had when the page opened. */
+export const startOf = (id: string) => starts.get(id)
 
 export const savedOf = (id: string) => values.get(id)
 

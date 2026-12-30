@@ -10,7 +10,7 @@ import { readProducts } from '../../../../plugins/centra-hotspots/store/look-sto
 import type { Type } from '../../../../plugins/centra-picker/store/picked-items.ts'
 import { readPicked } from '../../../../plugins/centra-picker/store/requests-storefront.ts'
 import { PLUGINS } from '../plugins.ts'
-import { savedOf } from '../story.ts'
+import { shownOf } from '../shown.ts'
 import { type Card, cardOf, request } from './catalogue.ts'
 
 type Now = {
@@ -40,8 +40,8 @@ const changedBundle = (before: unknown, after: unknown) =>
   demoBundles.find(({ id }) => orderIn(before, id) !== orderIn(after, id))?.id
 
 const readShown = async () => {
-  const saved = savedOf('centra-hotspots')
-  const selection = savedOf('centra-picker')
+  const saved = shownOf('centra-hotspots')
+  const selection = shownOf('centra-picker')
   const { type }: { type: Type } = Object(selection)
   const [products, items] = await Promise.all([
     readProducts(saved, request),
@@ -51,7 +51,7 @@ const readShown = async () => {
   return {
     look: readLook(saved, cards),
     picked: { type, items: items.map((one) => cardOf(type, one)) },
-    orders: savedOf('centra-bundles'),
+    orders: shownOf('centra-bundles'),
   }
 }
 

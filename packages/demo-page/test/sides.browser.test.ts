@@ -7,8 +7,19 @@ const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const SCRIPT = '**/assets/start-*.js'
 const PROBLEM = 'The store didn’t load. Reload the page to try again.'
 
-test('the page opens with the story, and nothing says that the store changed', async () => {
-  const { page, showStore } = await openStore()
+test('a computer opens the page with the store, next to the modal', async () => {
+  const { page } = await openStore({ isAsOpened: true })
+  await page.getByRole('heading', { name: 'Example Home' }).waitFor()
+  const store = page.getByRole('tab', { selected: true })
+  expect(await store.innerText()).toBe('In the store')
+  expect(await store.getAttribute('tabindex')).toBe('0')
+  expect(await page.locator('#tab-story').getAttribute('tabindex')).toBe('-1')
+  await page.keyboard.press('Escape')
+  await page.getByText('Press the name of a plugin to open it here.').waitFor()
+})
+
+test('a phone opens the page with the story, and nothing says that the store changed', async () => {
+  const { page, showStore } = await openStore(PHONE)
   const story = page.getByRole('tab', { name: 'In the story' })
   const store = page.getByRole('tab', { name: 'In the store', exact: true })
   expect(await story.getAttribute('aria-selected')).toBe('true')
@@ -48,9 +59,9 @@ describe('the keyboard', () => {
       expect(await chosen.innerText()).toBe(name)
       expect(await focused(page)).toMatch(name)
     }
-    await page.getByRole('button', { name: 'Edit centra-hotspots' }).waitFor()
+    await page.getByRole('button', { name: 'Edit centra-bundles' }).waitFor()
     await page.keyboard.press('Tab')
-    expect(await focused(page)).toBe('Edit centra-hotspots')
+    expect(await focused(page)).toBe('Edit centra-bundles')
     await page.keyboard.press('Shift+Tab')
     expect(await focused(page)).toMatch('In the store')
     await page.keyboard.press('Shift+Tab')
@@ -61,7 +72,7 @@ describe('the keyboard', () => {
     for (const size of [COMPUTER, { width: 390, height: 844 }]) {
       const { page, showStore } = await openStore(size)
       await showStore()
-      await page.getByRole('button', { name: 'Edit centra-hotspots' }).focus()
+      await page.getByRole('button', { name: 'Edit centra-bundles' }).focus()
       const seen: (string | undefined)[] = []
       while (seen.at(-1) !== 'Privacy') {
         seen.push(await focused(page))
@@ -79,7 +90,7 @@ describe('the keyboard', () => {
         if (seen.at(-1) !== 'Privacy') await page.keyboard.press('Tab')
       }
       expect(seen).not.toContain('centra-bundles, field')
-      expect(seen).toContain('Edit centra-bundles')
+      expect(seen).toContain('Edit centra-hotspots')
     }
   })
 })
@@ -205,17 +216,20 @@ describe('where the store opens', () => {
 test('a change in the open modal is shown in the store, which scrolls only as much as it needs', async () => {
   const { page, showStore, edit, partOf } = await openStore()
   await showStore()
-  const modal = await edit('centra-hotspots')
+  const modal = await edit('centra-picker')
   const scroll = () => page.evaluate(() => scrollY)
-  await page.evaluate(() => scrollTo(0, 0))
+  const middle = await partOf('centra-picker').evaluate((one) => {
+    one.scrollIntoView({ block: 'center', behavior: 'instant' })
+    return scrollY
+  })
   const remove = modal.getByRole('button', { name: /^Remove / }).first()
   await remove.click()
   await page.waitForTimeout(300)
-  expect(await scroll()).toBe(0)
+  expect(await scroll()).toBe(middle)
 
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   await remove.click()
-  const top = async () => (await partOf('centra-hotspots').boundingBox())?.y
+  const top = async () => (await partOf('centra-picker').boundingBox())?.y
   await expect.poll(top).toBeGreaterThanOrEqual(48)
 })
 
@@ -283,26 +297,22 @@ describe('the button of a part', () => {
   )
 
   test.each(PARTS)(
-    'on a phone, goes to the field of %s and its modal, both in view',
+    'on a phone, opens the modal of %s with its part over it',
     async (id) => {
-      const { page, showStore, edit, focused } = await openStore(PHONE)
+      const { page, showStore, edit, editOf, partOf, focused, openModal } =
+        await openStore(PHONE)
       await showStore()
-      // The second time it is already open.
-      for (const _ of [1, 2]) {
-        await edit(id)
-        await expect.poll(focused).toBe(`${id}, modal`)
-        const placeOf = async (place: string) => {
-          const frame = page.locator(`iframe[title="${id}, ${place}"]`)
-          const { y = 0, height = 0 } = (await frame.boundingBox()) ?? {}
-          return { top: y, bottom: y + height }
-        }
-        await expect
-          .poll(async () => (await placeOf('modal')).bottom)
-          .toBeLessThanOrEqual(844 - 52)
-        expect((await placeOf('modal')).top).toBeGreaterThan(0)
-        expect((await placeOf('field')).bottom).toBeGreaterThan(44)
-        await showStore()
-      }
+      await edit(id)
+      await expect.poll(focused).toBe(`${id}, modal`)
+      const modal = page.locator(`iframe[title="${id}, modal"]`)
+      const top = async () => (await partOf(id).boundingBox())?.y ?? -1
+      await expect.poll(top).toBeGreaterThanOrEqual(-1)
+      await expect.poll(top).toBeLessThan((await modal.boundingBox())?.y ?? 0)
+      await page.keyboard.press('Escape')
+      await expect.poll(openModal).toBe('')
+      const isFocused = () =>
+        editOf(id).evaluate((one) => one === document.activeElement)
+      await expect.poll(isFocused).toBe(true)
     },
   )
 })
