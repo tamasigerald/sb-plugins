@@ -68,7 +68,48 @@
           <p class="nothing-open">Press a field to open it here.</p>
         </div>
       </header>
-      <div class="form in-field"><!-- plugins --></div>
+      <div class="form in-field">
+        <div class="sides" role="tablist" aria-label="The story or the store">
+          <button
+            type="button"
+            role="tab"
+            id="tab-story"
+            aria-controls="story"
+            aria-selected="true"
+          >
+            <span class="side">In the story</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-store"
+            aria-controls="store"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <span class="side">
+              In the store<span class="is-changed" hidden
+                ><span class="unseen">(changed)</span></span
+              >
+            </span>
+          </button>
+        </div>
+        <div
+          class="story"
+          role="tabpanel"
+          id="story"
+          aria-labelledby="tab-story"
+        ><!-- plugins --></div>
+        <div
+          class="store"
+          role="tabpanel"
+          id="store"
+          aria-labelledby="tab-store"
+        >
+          <h2>Example Home</h2>
+          <div class="store-parts"><!-- store --></div>
+        </div>
+      </div>
       <script>
         // In one column none is open at the start, so the fields come sooner. It is
         // here so that the open one is never seen. The width is the one of

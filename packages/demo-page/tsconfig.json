@@ -1,9 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"],
-    // A test reads the look of centra-hotspots, whose types don't need a build.
+    // The store and a test read what the plugins have, whose types don't need a
+    // build.
     "paths": {
       "sb-centra-client": ["../sb-centra-client/src/index.ts"]
     }

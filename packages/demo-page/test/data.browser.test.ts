@@ -467,6 +467,8 @@ describe('"Copy"', () => {
     const copy = copyOf(page, 'string-list')
     const said = saidOf(page, 'string-list')
     expect(await said.textContent()).toBe('')
+    // A press on what is out of view scrolls to it first.
+    await copy.scrollIntoViewIfNeeded()
     const before = await placesOf(page, 'string-list')
     await copy.click()
     await expect.poll(() => said.textContent()).toBe('Copied')
@@ -498,6 +500,7 @@ describe('"Copy"', () => {
       })
       await settled()
       await lineOf(page, 'centra-picker').click()
+      await copyOf(page, 'centra-picker').scrollIntoViewIfNeeded()
       const before = await placesOf(page, 'centra-picker')
       await copyOf(page, 'centra-picker').click()
       const problem = page.getByText('Couldn’t copy')

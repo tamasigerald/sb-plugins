@@ -160,5 +160,8 @@ export const PLUGINS: DemoPlugin[] = [
 /** The one whose modal is open when the page opens, except in one column. */
 export const FIRST_OPEN = PLUGINS.find(({ hasModal }) => hasModal)?.id
 
+/** The ones that the page also shows as a shopper sees them, in `src/store/`. */
+export const IN_STORE = ['centra-hotspots', 'centra-picker', 'centra-bundles']
+
 /** Where the page has the compiled file of a plugin. */
 export const fileOf = (id: string) => `/plugins/${id}.js`

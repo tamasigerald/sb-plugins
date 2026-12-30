@@ -2,6 +2,8 @@
 // is there before any script, and its compiled file.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import type { Plugin } from 'vite'
 import { linesOf, writeData } from './data.ts'
 import {
@@ -12,6 +14,7 @@ import {
   REPOSITORY,
   SITE,
 } from './plugins.ts'
+import { Loading } from './store/loading.tsx'
 
 const escapeHtml = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -117,7 +120,10 @@ const listPlugins: Plugin = {
         .replaceAll('%REPOSITORY%', REPOSITORY)
         .replaceAll('%SITE%', SITE)
         .replaceAll('%DESCRIPTION%', DESCRIPTION)
-        .replace('<!-- plugins -->', () => PLUGINS.map(htmlOf).join('')),
+        .replace('<!-- plugins -->', () => PLUGINS.map(htmlOf).join(''))
+        .replace('<!-- store -->', () =>
+          renderToStaticMarkup(createElement(Loading)),
+        ),
   },
 }
 

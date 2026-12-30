@@ -1,0 +1,509 @@
+/* The invented store. It has a look of its own, so that nobody takes it for the
+   editor: black on white, light in both themes, and no colour but the products'. */
+.store {
+  --shop-ink: #1c1b19;
+  --shop-soft: #66625b;
+  --shop-tile: #f1f0ed;
+  --shop-edge: rgb(0 0 0 / 0.1);
+  --shop-radius: 6px;
+
+  background: #fff;
+  color: var(--shop-ink);
+  color-scheme: light;
+  font-variant-numeric: tabular-nums;
+}
+
+.store h2 {
+  font-size: 16px;
+  line-height: 56px;
+  text-align: center;
+}
+
+.store :is(h3, .title) {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.store :is(p, a) {
+  color: inherit;
+}
+
+.store :focus-visible {
+  outline-color: var(--shop-ink);
+}
+
+.store svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.store .soft {
+  color: var(--shop-soft);
+}
+
+.part {
+  position: relative;
+  scroll-margin: var(--space-3);
+  padding: 0 var(--space-6) var(--space-8);
+}
+
+/* As the line around an open field. */
+.part[data-open]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 var(--space-4);
+  outline: 2px solid var(--sb-primary);
+  outline-offset: -2px;
+  pointer-events: none;
+}
+
+/* Whose it is, and what can be chosen in it. */
+.over {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 44px;
+  color: var(--shop-soft);
+}
+
+.edit {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  /* Its icon starts where the pictures do. */
+  margin-left: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.edit svg {
+  width: 14px;
+  height: 14px;
+}
+
+.part[data-open] .edit {
+  color: var(--sb-primary);
+}
+
+.over p {
+  text-align: right;
+}
+
+.menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.menu select {
+  min-width: 0;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 28px 0 var(--space-2);
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align-last: right;
+  text-overflow: ellipsis;
+  field-sizing: content;
+  cursor: pointer;
+}
+
+.menu svg {
+  position: absolute;
+  right: var(--space-2);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .edit:hover,
+  .menu select:hover {
+    background: var(--shop-tile);
+  }
+
+  .menu select:hover,
+  .part:not([data-open]) .edit:hover {
+    color: var(--shop-ink);
+  }
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--shop-radius);
+  outline: 1px solid var(--shop-edge);
+  outline-offset: -1px;
+  background: var(--shop-tile);
+  object-fit: contain;
+}
+
+.picture.is-missing {
+  display: grid;
+  place-items: center;
+  color: #8a857b;
+}
+
+/* The shape of what comes */
+.bone {
+  border-radius: var(--shop-radius);
+  outline: none;
+  background: var(--shop-tile);
+  color: transparent;
+  user-select: none;
+}
+
+/* A bundle */
+.set {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-2);
+  aspect-ratio: 3 / 2;
+  margin-bottom: var(--space-4);
+}
+
+.set .picture {
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.set :first-child {
+  grid-row: span 2;
+}
+
+.set[data-count="1"] {
+  grid-template-columns: 1fr;
+}
+
+.set[data-count="2"] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.set[data-count="2"] .picture {
+  grid-row: span 2;
+}
+
+.bundle > p {
+  margin-top: var(--space-1);
+}
+
+.choice {
+  margin-top: var(--space-4);
+}
+
+.choice > p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.chosen {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.products > * {
+  position: relative;
+  width: 56px;
+}
+
+.products label {
+  border-radius: var(--shop-radius);
+  touch-action: manipulation;
+}
+
+.products input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.products :checked + .picture {
+  outline: 2px solid var(--shop-ink);
+  outline-offset: -2px;
+}
+
+.products label:has(:focus-visible) {
+  outline: 2px solid var(--shop-ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .products label:hover :not(:checked) + .picture {
+    outline-color: rgb(0 0 0 / 0.4);
+  }
+}
+
+/* What is picked */
+.picked ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6) var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picked li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.picked li > :nth-child(2) {
+  margin-top: var(--space-2);
+}
+
+.picked a {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-decoration: none;
+}
+
+/* All of the card is the link. */
+.picked a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--shop-radius);
+}
+
+.picked a:focus-visible {
+  outline: none;
+}
+
+.picked a:focus-visible::after {
+  outline: 2px solid var(--shop-ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .picked li:hover a {
+    text-decoration: underline;
+    text-decoration-thickness: 0.09em;
+  }
+}
+
+/* Nothing, and what didn't load */
+.nothing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  min-height: 220px;
+  padding: var(--space-6);
+  color: var(--shop-soft);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.nothing > p {
+  max-width: 34ch;
+}
+
+.nothing button {
+  height: 44px;
+  padding: 0 var(--space-4);
+  /* Of 3:1, as in the main action of the page. */
+  border: 1px solid #8a857b;
+  border-radius: var(--sb-radius);
+  background: #fff;
+  color: var(--shop-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nothing button:hover {
+    background: var(--shop-tile);
+  }
+}
+
+/* The red of the light theme, also in the dark one. */
+.store .is-problem {
+  gap: var(--space-1);
+  color: #c11c14;
+}
+
+/* A look, whose components have no look of their own. They are as wide as the
+   column. */
+.look {
+  margin-inline: calc(-1 * var(--space-6));
+}
+
+/* The room is there before the image. */
+.look img,
+.look-image {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+}
+
+.look [popover] {
+  width: 264px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 2px 6px rgb(0 0 0 / 0.08),
+    0 12px 28px -6px rgb(0 0 0 / 0.2);
+  color: var(--shop-ink);
+}
+
+/* Without this, it is in the middle of the window. */
+@supports (position-area: bottom) {
+  .look [popover] {
+    inset: auto;
+    margin: var(--space-1) var(--space-2);
+    position-area: bottom;
+    position-try-order: most-height;
+    position-try-fallbacks:
+      flip-block,
+      bottom span-left,
+      bottom span-right,
+      top span-left,
+      top span-right;
+  }
+}
+
+.look ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.look [popover] a {
+  /* image-off, in the colour of a missing picture */
+  --picture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-36 -36 96 96' fill='none' stroke='%238a857b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 20 20M10.41 10.41a2 2 0 1 1-2.83-2.83M13.5 13.5 6 21M18 12l3 3M3.59 3.59A2 2 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59M21 15V5a2 2 0 0 0-2-2H9'/%3E%3C/svg%3E");
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-1);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.look [popover] a::before {
+  content: "";
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--shop-radius);
+  outline: 1px solid var(--shop-edge);
+  outline-offset: -1px;
+  background: var(--shop-tile) var(--picture) center / contain;
+}
+
+.look [popover] a::after {
+  content: var(--price);
+  margin-left: auto;
+}
+
+.look [popover] > button {
+  justify-content: center;
+  width: 100%;
+  margin-top: var(--space-1);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--shop-soft);
+  font: inherit;
+}
+
+.look [popover] :focus-visible {
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .look [popover] :is(a, button):hover {
+    background: var(--shop-tile);
+    color: var(--shop-ink);
+  }
+}
+
+.look button:has(+ [popover]) {
+  border: 0;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+  font-weight: 500;
+}
+
+/* A point is smaller than what can be pressed. */
+.look button[aria-label]:has(+ [popover]) {
+  background: radial-gradient(
+    circle,
+    #fff 13px,
+    rgb(0 0 0 / 0.25) 13.5px 14px,
+    transparent 14.5px
+  );
+}
+
+.look button[aria-label]:has(+ :popover-open) {
+  background: radial-gradient(
+    circle,
+    var(--shop-ink) 13px,
+    #fff 13.5px 15px,
+    transparent 15.5px
+  );
+  color: #fff;
+}
+
+.look button[aria-label]:focus-visible {
+  border-radius: 50%;
+  outline-offset: -6px;
+}
+
+/* "Shop the look" */
+.look button:not([aria-label]):has(+ [popover]) {
+  padding: 0 var(--space-4);
+  border-radius: var(--shop-radius);
+  background: #fff;
+}

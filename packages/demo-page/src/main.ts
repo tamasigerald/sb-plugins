@@ -10,8 +10,17 @@ import {
 } from '@storyblok/field-plugin'
 import { showCard } from './console-card.ts'
 import { type Line, linesOf, writeData } from './data.ts'
-import { type DemoPlugin, PLUGINS, SITE } from './plugins.ts'
+import { type DemoPlugin, PLUGINS } from './plugins.ts'
 import { IMAGES, STORYBLOK, TAKE_FOCUS, TAKE_FOCUS_UNSEEN } from './protocol.ts'
+import {
+  noteChange,
+  noteOpen,
+  openerInStore,
+  shownSide,
+  showSide,
+  startSides,
+} from './sides.ts'
+import { openId, savedOf, saveValue, setOpenId } from './story.ts'
 
 type Place = 'field' | 'modal'
 
@@ -40,11 +49,6 @@ const oneColumn = matchMedia('(max-width: 1040px)')
 const dark = matchMedia('(prefers-color-scheme: dark)')
 const beside = document.querySelector('.beside')
 
-/** With the files of the page where it is open, such as a preview of it. */
-const startOf = ({ start }: DemoPlugin): unknown =>
-  JSON.parse(JSON.stringify(start).replaceAll(SITE, location.origin))
-
-const values = new Map(PLUGINS.map((plugin) => [plugin.id, startOf(plugin)]))
 const frames = new Map<string, Frame>()
 
 /** What a visitor used last, and if it was in the page or in a plugin. */
@@ -58,9 +62,6 @@ const watchInput = (target: Window) => {
   target.addEventListener('keydown', note, true)
   target.addEventListener('pointerdown', note, true)
 }
-/** The page's HTML says which one is open at the start, or that none is. */
-let openId =
-  document.querySelector<HTMLElement>('.field[data-open]')?.dataset.plugin
 
 const uidOf = (id: string, place: Place) => `${id}/${place}`
 const boxOf = (id: string, place: Place) =>
@@ -86,7 +87,7 @@ const drawLine = ({ indent, parts }: Line) => {
 /** What the story of a plugin has now, as text and never as HTML. */
 const showData = (id: string) => {
   const box = document.querySelector(`[data-of="${id}"]`)
-  const text = writeData(values.get(id))
+  const text = writeData(savedOf(id))
   // What a visitor has selected in it stays while nothing changes.
   if (box && box.textContent !== text) {
     box.replaceChildren(...linesOf(text).map(drawLine))
@@ -112,7 +113,7 @@ const listenToCopy = (id: string) => {
     say('', false)
     try {
       // Without HTTPS there is no clipboard, which is a problem like any other.
-      await navigator.clipboard.writeText(writeData(values.get(id)))
+      await navigator.clipboard.writeText(writeData(savedOf(id)))
     } catch {
       return say('Couldn’t copy', false)
     }
@@ -129,7 +130,7 @@ const tell = (
   const message = {
     action,
     uid,
-    model: values.get(plugin.id),
+    model: savedOf(plugin.id),
     isModalOpen: place === 'modal',
     schema: {
       field_type: plugin.id,
@@ -253,7 +254,8 @@ const keepInPlace = (box: HTMLElement | null, change: () => void) => {
  * over the field that was pressed.
  */
 const setOpen = (id: string | undefined, pressed: string) => {
-  openId = id
+  setOpenId(id)
+  noteOpen()
   keepInPlace(boxOf(pressed, 'field'), () => {
     for (const box of document.querySelectorAll<HTMLElement>('.place')) {
       box.toggleAttribute('data-open', box.dataset.plugin === id)
@@ -289,17 +291,32 @@ const openModal = (id: string) => {
 }
 
 const closeModal = () => {
-  if (!openId) return
-  const id = openId
+  const id = openId()
+  if (!id) return
   setOpen(undefined, id)
+  // Its field isn't seen there.
+  if (shownSide() === 'store') {
+    return openerInStore(id)?.focus({ focusVisible: isKeyboard })
+  }
   showBox(id, 'field')
   // Its outline looks like the one of the open field, which has just closed.
   giveFocus(id, 'field', isKeyboard ? TAKE_FOCUS : TAKE_FOCUS_UNSEEN)
 }
 
+/** What the store has over each plugin. In one column, the modal is in the story. */
+const editFromStore = (id: string) => {
+  if (oneColumn.matches) {
+    showSide('story')
+    boxOf(id, 'field')?.scrollIntoView({ block: 'start' })
+  }
+  if (openId() !== id) return openModal(id)
+  if (oneColumn.matches) showBox(id, 'modal')
+  giveFocus(id, 'modal')
+}
+
 /** The first one that the value doesn't have yet. */
 const otherImage = (id: string) => {
-  const value = JSON.stringify(values.get(id)) ?? ''
+  const value = JSON.stringify(savedOf(id)) ?? ''
   const path = IMAGES.find((one) => !value.includes(one)) ?? ''
   const filename = new URL(path, location.origin).href
   return {
@@ -322,7 +339,7 @@ addEventListener('message', ({ source, origin, data }) => {
     frame.height = data.height
     if (frame.element.classList.contains('is-ready')) changeHeight(frame)
   } else if (isValueChangeMessage(data)) {
-    values.set(id, data.model)
+    if (saveValue(id, data.model)) noteChange(id)
     showData(id)
     tell(frame, 'state-changed', { callbackId })
     for (const other of frames.values()) {
@@ -332,8 +349,8 @@ addEventListener('message', ({ source, origin, data }) => {
   } else if (isModalChangeMessage(data)) {
     tell(frame, 'state-changed', { callbackId })
     // Every Escape says it too, also where no modal is open.
-    if (data.status && place === 'field' && openId !== id) openModal(id)
-    else if (openId === id) closeModal()
+    if (data.status && place === 'field' && openId() !== id) openModal(id)
+    else if (openId() === id) closeModal()
   } else if (isAssetModalChangeMessage(data)) {
     tell(frame, 'asset-selected', { callbackId, ...otherImage(id) })
   }
@@ -341,7 +358,8 @@ addEventListener('message', ({ source, origin, data }) => {
 
 watchInput(window)
 document.addEventListener('keydown', ({ key }) => {
-  if (key === 'Escape') closeModal()
+  // In the products of a point, in the store, it only closes them.
+  if (key === 'Escape' && !document.querySelector(':popover-open')) closeModal()
 })
 
 /** A frame that goes to another place loads again, so its size can change too. */
@@ -354,7 +372,7 @@ const loadModals = () => {
     else beside?.append(box)
     // A closed one waits for its field, which has the same file.
     const isThere = frames.has(uidOf(plugin.id, 'modal'))
-    if (isThere || plugin.id === openId) load(plugin, 'modal', hadFocus)
+    if (isThere || plugin.id === openId()) load(plugin, 'modal', hadFocus)
   }
 }
 
@@ -375,4 +393,5 @@ for (const { id } of PLUGINS) {
 }
 loadFields()
 loadModals()
+startSides(editFromStore)
 showCard()
