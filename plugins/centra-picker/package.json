@@ -1,6 +1,6 @@
 {
   "name": "centra-picker",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Storyblok field plugin where editors pick Centra products, categories, brands or collections and put them in order",
   "license": "MIT",
