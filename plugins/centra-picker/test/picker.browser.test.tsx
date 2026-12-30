@@ -23,6 +23,10 @@ const saveOf = (type: string, ...ids: number[]) => ({
 })
 /** One is missing, one has a long name and one isn't sold everywhere. */
 const PICKED = saveOf('product', 4107, 4205, 3987, 4803, 4702, 4102)
+/** So many that they scroll in any window. */
+const LONG = [
+  4100, 4101, 4102, 4103, 4104, 4105, 4106, 4107, 4108, 4200, 4201, 4202,
+]
 
 const open = async ([width, height]: Size, props: StoryProps = {}) => {
   await page.viewport(width, height)
@@ -114,6 +118,35 @@ const setTouch = (enabled: boolean) =>
     enabled,
     maxTouchPoints: 1,
   })
+
+/** The real mouse, which Chrome's own tools can move. */
+type Point = { x: number; y: number }
+const middleOf = (element: Element): Point => {
+  const { x, y, width, height } = boxOf(element)
+  return { x: x + width / 2, y: y + height / 2 }
+}
+const mouse = (
+  type: 'mousePressed' | 'mouseMoved' | 'mouseReleased',
+  at: Point,
+) =>
+  cdp().send('Input.dispatchMouseEvent', {
+    type,
+    button: 'left',
+    buttons: type === 'mouseReleased' ? 0 : 1,
+    clickCount: 1,
+    ...at,
+  })
+const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+const dragOver = async (from: Point, to: Point) => {
+  await mouse('mousePressed', from)
+  for (let step = 1; step <= 10; step++) {
+    await mouse('mouseMoved', {
+      x: from.x + ((to.x - from.x) * step) / 10,
+      y: from.y + ((to.y - from.y) * step) / 10,
+    })
+    await frame()
+  }
+}
 
 beforeEach(async () => {
   sessionStorage.clear()
@@ -264,6 +297,45 @@ describe.each<[string, Size]>([
     expect(get('[data-slot=status] + button').textContent).toMatch(/^0 picked/)
   })
 })
+
+it.each<[string, Size, number]>([
+  ['a usual window', [768, 612], 20],
+  ['a low one, with its title', [1230, 420], 120],
+])(
+  'drops a product where it is taken when the list is scrolled, in %s',
+  async (_, size, scrolled) => {
+    await open(size, {
+      content: saveOf('product', ...LONG),
+    })
+    await loaded()
+    await expect
+      .poll(() => rows()[1]?.querySelector('[aria-describedby]'))
+      .toBeTruthy()
+    await expect.poll(isStill).toBe(true)
+    const scroller = scrollerOf(get('section[aria-labelledby]'))
+    scroller.scrollTop = scrolled
+    // The browser chooses then which product it keeps in place.
+    await frame()
+    await frame()
+    const names = () => [...rows()].map((one) => one.textContent)
+    const before = names()
+    const handles = [...rows()].map((one) =>
+      middleOf(one.querySelector('[data-slot=sortable-handle]') as Element),
+    )
+    // The first one that is seen. Dragged down, the edge doesn't scroll the list.
+    const index = handles.findIndex(({ y }) => y > boxOf(scroller).top)
+    const [from, to] = handles.slice(index) as [Point, Point]
+    await dragOver(from, to)
+    // Long enough for it to go back, if the products moved under the pointer.
+    for (let count = 0; count < 20; count++) {
+      await frame()
+      expect(scroller.scrollTop).toBe(scrolled)
+    }
+    await mouse('mouseReleased', to)
+    const [taken = ''] = before.splice(index, 1)
+    await expect.poll(names).toEqual(before.toSpliced(index + 1, 0, taken))
+  },
+)
 
 describe('a phone on its side', () => {
   it('scrolls the search and the filters away, to leave the results room', async () => {
