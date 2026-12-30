@@ -363,8 +363,15 @@
 
 /* ---- The sheet ---- */
 
+/* Where there are two columns nothing is in it. It isn't `display: none`, because
+   a modal would lose its focus before it leaves the sheet. */
 .sheet {
-  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 @media (max-width: 1040px) {
@@ -463,11 +470,12 @@
   }
 
   .sheet {
-    position: fixed;
     z-index: 2;
     top: 0;
     right: 0;
     left: 0;
+    width: auto;
+    overflow: visible;
     display: flex;
     flex-direction: column;
     transform: translateY(100dvh);
