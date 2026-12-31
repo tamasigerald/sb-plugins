@@ -28,30 +28,32 @@ test.each([
       const { x, y, width, height } = await boxOf(one)
       await page.touchscreen.tap(x + width / 2, y + height / 2)
     }
-    /** Where the part is, once nothing scrolls. */
-    const topOf = async (id: string) => {
+    /** The pictures start over the sheet, once nothing scrolls. */
+    const isSeen = async (id: string) => {
       await slid()
       await page.waitForTimeout(900)
-      return Math.round(Math.abs((await boxOf(partOf(id))).y))
+      const pictures = partOf(id).locator('.set, .picked ul, .look')
+      const { y } = await boxOf(pictures.first())
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(y).toBeLessThan(100)
     }
 
     await press('Try it')
-    expect(await topOf('centra-bundles')).toBe(0)
+    await isSeen('centra-bundles')
     await clay.evaluate((one: HTMLInputElement) => one.select())
     await page.keyboard.type('1')
     await page.keyboard.press('Enter')
     await says('Shoppers now see Clay first. Nothing changed in Centra.')
     await press('Next')
 
-    expect(await topOf('centra-picker')).toBe(0)
+    await isSeen('centra-picker')
     await tap(lamp)
     await expect.poll(() => breakfast.isVisible()).toBe(true)
-    expect(await topOf('centra-picker')).toBe(0)
+    await isSeen('centra-picker')
     await tap(breakfast)
     await page.getByRole('button', { name: 'Next' }).waitFor()
     await press('Next')
 
-    // At the end of the page, a pixel can be left.
-    expect(await topOf('centra-hotspots')).toBeLessThan(2)
+    await isSeen('centra-hotspots')
   },
 )

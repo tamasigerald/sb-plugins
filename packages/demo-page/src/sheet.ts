@@ -21,8 +21,14 @@ const grip = sheet?.querySelector<HTMLElement>('.grip')
 let top: number | undefined
 let close = () => {}
 
-/** A low window needs more of it: a row has to be dragged over another one. */
-const usual = () => (innerHeight < 700 ? 0.26 : 0.42)
+/** What a row that is dragged over another one needs of it, in px. */
+const LEAST = 290
+
+/** A low window needs more of it, and a phone on its side almost all. */
+const usual = () => {
+  if (innerHeight >= 700) return 0.42
+  return Math.max(0.16, Math.min(0.26, 1 - LEAST / innerHeight))
+}
 
 /** Inline, because a variable would change the styles of the whole modal. */
 const move = (y: number) => {

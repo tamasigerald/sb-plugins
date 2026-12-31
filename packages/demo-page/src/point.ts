@@ -56,6 +56,7 @@ export const point = (target: HTMLElement, over?: number) => {
   const undoMargin = paint(seen, {
     'scroll-margin-block': over === undefined ? '12px' : '0',
   })
-  bringInView(seen, over)
+  // What to press in an image is on its floor, and a low modal shows half of it.
+  bringInView(seen, over, target.role === 'application')
   undoMargin()
 }

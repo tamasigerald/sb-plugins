@@ -25,6 +25,9 @@
   --sides-height: 48px;
   /* What a phone has over the end of the page, such as its line to go home. */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* On its side, a phone has its camera on one of these. */
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 
   /* The usual border is too light in the light theme for the main action. */
   --action-border: var(--sb-grey-500);
@@ -68,10 +71,9 @@ p {
   margin: 0;
 }
 
-/* A phone on its side has its camera next to the page. */
 body {
-  padding-right: env(safe-area-inset-right, 0px);
-  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: var(--safe-right);
+  padding-left: var(--safe-left);
 }
 
 h1,

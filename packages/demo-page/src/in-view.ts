@@ -16,9 +16,9 @@ const nearest = (before: number, after: number) => {
 /**
  * Scrolls only what is in its own document, and only as far as it is needed.
  * `over` is how much of its list stays in view over it, in px. With it, the list
- * always goes there.
+ * always goes there. With `isEnd`, what doesn't fit shows its end.
  */
-export const bringInView = (one: Element, over?: number) => {
+export const bringInView = (one: Element, over?: number, isEnd = false) => {
   const page = one.ownerDocument.scrollingElement
   const margin = getComputedStyle(one)
   for (let box = one.parentElement; box; box = box.parentElement) {
@@ -41,7 +41,8 @@ export const bringInView = (one: Element, over?: number) => {
       y -
       box.clientHeight
     if (isDown) {
-      box.scrollTop += over === undefined ? nearest(above, below) : above - over
+      const least = isEnd && below > 0 ? below : nearest(above, below)
+      box.scrollTop += over === undefined ? least : above - over
     }
     if (!isAcross) continue
     box.scrollLeft += nearest(
