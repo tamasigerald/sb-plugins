@@ -744,6 +744,12 @@ a:active {
 }
 
 @media (min-width: 1041px) {
+  :root {
+    /* As wide as the biggest modal, with its sides. */
+    --editor: 1148px;
+    --column: clamp(446px, 100vw - var(--editor), 640px);
+  }
+
   html {
     scroll-padding-top: var(--sides-height);
   }
@@ -755,7 +761,8 @@ a:active {
 
   main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 446px;
+    grid-template-columns: minmax(0, var(--editor)) var(--column);
+    justify-content: center;
     min-height: 100dvh;
   }
 
@@ -771,7 +778,17 @@ a:active {
   }
 
   .form {
-    box-shadow: -1px 0 var(--sb-grey-200);
+    box-shadow:
+      -1px 0 var(--sb-grey-200),
+      1px 0 var(--sb-grey-200);
+  }
+
+  .end {
+    /* It starts where the columns do. */
+    padding-inline: calc(
+      var(--space-6) +
+      max(0px, (100% - var(--editor) - var(--column)) / 2)
+    );
   }
 
   .beside {

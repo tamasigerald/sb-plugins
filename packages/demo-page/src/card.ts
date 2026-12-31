@@ -21,6 +21,8 @@ type Phase = 'idle' | 'doing' | 'done' | 'end'
 
 /** On a phone the change is seen over the sheet, before the sheet goes away. */
 const SEEN = 700
+/** The tabs over the store and the space under them, on a computer, in px. */
+const TABS = 60
 /** The radius of the card, in px. */
 const CORNER = 12
 
@@ -189,10 +191,15 @@ const showPart = () => {
       // In a low window, the whole part doesn't fit over the card.
       const isLow = oneColumn.matches && phase === 'done' && innerHeight < 760
       const isNear = isLow && id === 'centra-picker' && marked
-      // The last part at the top would bring the end of the page, which moves
-      // what is next to the store.
-      const isLast = id === TASKS.at(-1)?.id && !oneColumn.matches
-      const target = isNear ? marked : part
+      // Where all that is left of the store fits, this part at the top would bring
+      // the end of the page, which moves what is next to the store.
+      const last = document.getElementById(`part-${TASKS.at(-1)?.id}`)
+      const left =
+        (last?.getBoundingClientRect().bottom ?? 0) -
+        (part?.getBoundingClientRect().top ?? 0)
+      const isLast =
+        !oneColumn.matches && (part === last || left < innerHeight - TABS)
+      const target = isNear ? marked : isLast ? last : part
       target?.scrollIntoView({
         block: isNear ? 'center' : isLast ? 'end' : 'start',
         behavior: stillness.matches ? 'instant' : 'smooth',

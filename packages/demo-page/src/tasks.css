@@ -598,13 +598,39 @@
   }
 }
 
-@media (max-width: 359px) {
+/* From 1041px each result then takes one line, and the modal doesn't move. */
+@media (max-width: 359px) or ((min-width: 1041px) and (max-width: 1120px)) {
   :root:not([data-task="doing"]) .tasks .says :first-child,
   [data-task="doing"] .tasks .says :last-child,
   .sheet .says :last-child {
     font-size: 18px;
   }
+}
 
+/* The store on a tablet: what changes is no higher than what is seen over the
+   sheet, whose top is at 42% of the window, under the line of the part. */
+@media (min-width: 600px) and (max-width: 1040px) {
+  .store {
+    --seen: max(200px, 42svh - 56px);
+  }
+
+  .store .set {
+    height: var(--seen);
+    aspect-ratio: auto;
+  }
+
+  .store .picked ul {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .store .look {
+    width: calc(var(--seen) * 4 / 3);
+    max-width: 100%;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 359px) {
   .now {
     width: 56px;
     height: 56px;
@@ -769,8 +795,9 @@
 
 @media (min-width: 1041px) {
   :root {
-    /* The width of the column. */
-    --far: 446px;
+    --far: var(--column);
+    /* What is left at each side of both columns. */
+    --beyond: max(0px, (100vw - var(--editor) - var(--column)) / 2);
   }
 
   .about {
@@ -778,10 +805,18 @@
     background: var(--sb-page);
   }
 
-  /* Only the column. The rest of what comes would cover what goes. */
+  /* Only the column. The rest of what comes would cover what goes, and what is
+     next to the column stays empty. */
+  ::view-transition-group(root),
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    clip-path: inset(0 0 0 calc(100% - var(--far)));
+    clip-path: inset(
+      0 var(--beyond) 0 calc(100% - var(--beyond) - var(--column))
+    );
+  }
+
+  ::view-transition {
+    background: var(--sb-page);
   }
 }
 
