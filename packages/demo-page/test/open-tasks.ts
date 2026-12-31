@@ -6,7 +6,7 @@ type Options = NonNullable<Parameters<typeof openStore>[0]>
 /** The page as a visitor finds it, with what the card and its tasks need. */
 export const openTasks = async (options: Options = {}) => {
   const opened = await openStore({ isAsOpened: true, ...options })
-  const { page, modalOf } = opened
+  const { page, modalOf, slid } = opened
   const card = page.getByRole('region', { name: 'What each plugin solves' })
   const bundles = modalOf('centra-bundles')
   const picker = modalOf('centra-picker')
@@ -24,8 +24,10 @@ export const openTasks = async (options: Options = {}) => {
     lamp,
     breakfast,
     image,
-    press: (name: string | RegExp) =>
-      card.getByRole('button', { name }).click(),
+    press: async (name: string | RegExp) => {
+      await card.getByRole('button', { name }).click()
+      await slid()
+    },
     /** What the page says, also while the sheet is over the card. */
     says: (text: string) =>
       expect

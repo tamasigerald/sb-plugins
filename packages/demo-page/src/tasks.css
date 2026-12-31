@@ -721,7 +721,10 @@
 ::view-transition-old(root),
 ::view-transition-new(root) {
   mix-blend-mode: normal;
-  animation: 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  /* Not `animation`: without a name, the build makes it `none`. */
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
 }
 
 [data-way="on"]::view-transition-old(root) {
@@ -773,6 +776,12 @@
   .about {
     view-transition-name: about;
     background: var(--sb-page);
+  }
+
+  /* Only the column. The rest of what comes would cover what goes. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    clip-path: inset(0 0 0 calc(100% - var(--far)));
   }
 }
 

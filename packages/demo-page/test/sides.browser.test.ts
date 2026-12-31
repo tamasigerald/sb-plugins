@@ -38,6 +38,26 @@ test('a phone opens the page with the story, and nothing says that the store cha
   ).toBe(0)
 })
 
+test('a press slides from one tab to the other, and not with reduced motion', async () => {
+  const slides = async (reducedMotion: 'reduce' | 'no-preference') => {
+    const { page } = await openStore()
+    await page.emulateMedia({ reducedMotion })
+    return page.evaluate(async () => {
+      const tab = document.querySelector('#tab-store')
+      tab?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      await Object(document).activeViewTransition?.ready
+      return document
+        .getAnimations()
+        .filter(({ effect }) =>
+          Object(effect).pseudoElement?.startsWith('::view-transition'),
+        )
+        .map(({ effect }) => effect?.getTiming().duration)
+    })
+  }
+  expect(await slides('no-preference')).toEqual([320, 320])
+  expect(await slides('reduce')).toEqual([])
+})
+
 describe('the keyboard', () => {
   const focused = (page: Page) =>
     page.evaluate(() => {
