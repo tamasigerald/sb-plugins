@@ -8,7 +8,13 @@ import {
   isPluginLoadedMessage,
   isValueChangeMessage,
 } from '@storyblok/field-plugin'
-import { focusCard, isCardOver, noteReady, startCard } from './card.ts'
+import {
+  closeCard,
+  focusCard,
+  isCardOver,
+  noteReady,
+  startCard,
+} from './card.ts'
 import { showCard } from './console-card.ts'
 import { type Line, linesOf, writeData } from './data.ts'
 import { holdPage } from './in-view.ts'
@@ -340,7 +346,10 @@ addEventListener('message', ({ source, origin, data }) => {
 watchInput(window)
 document.addEventListener('keydown', ({ key }) => {
   // In the products of a point, in the store, it only closes them.
-  if (key === 'Escape' && !document.querySelector(':popover-open')) closeModal()
+  if (key === 'Escape' && !document.querySelector(':popover-open')) {
+    if (openId()) closeModal()
+    else closeCard()
+  }
 })
 
 /** A frame that goes to another place loads again, so its size can change too. */
@@ -389,6 +398,8 @@ startSides(editFromStore)
 startCard({
   edit: editFromStore,
   close: closeModal,
+  focusOn: (one) =>
+    one?.focus({ preventScroll: true, focusVisible: isKeyboard }),
   pageOf: (id) => {
     const { element } = frames.get(uidOf(id, 'modal')) ?? {}
     return element?.classList.contains('is-ready')
