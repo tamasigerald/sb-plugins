@@ -137,7 +137,9 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 
 | What | Value |
 |---|---|
-| Column of the form | 446 px, with 24 px at its sides, on the soft background and with a border on its left |
+| Column on the left | what the other one leaves, and at most 1148 px, which is the widest modal with 24 px at its sides, so the card is never wider than the modal |
+| Column of the form | 446 px, and from 1594 px wide what the left one leaves, up to 640 px. It has 24 px at its sides, on the soft background, and a border on its left and its right |
+| Window over 1788 px wide | both columns are in the middle, and the footer starts where they do |
 | Tabs on a computer | 48 px high, at the top of the column, where they stay while it scrolls |
 | Tabs in one column | 52 px high, at the bottom of the window, over its safe area. Each one takes half of it |
 | Field | at most 398 px wide |
@@ -163,7 +165,8 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 
 | Screen | Pictures |
 |---|---|
-| Computer | [A task](docs/design/demo-page/computer-task.png), [dark](docs/design/demo-page/computer-task-dark.png), ["Before"](docs/design/demo-page/computer-task-before.png), [the end](docs/design/demo-page/computer-task-end.png) |
+| Computer | [A task](docs/design/demo-page/computer-task.png), [dark](docs/design/demo-page/computer-task-dark.png), ["Before"](docs/design/demo-page/computer-task-before.png), [the end](docs/design/demo-page/computer-task-end.png), [a wide window](docs/design/demo-page/computer-wide.png) |
+| Tablet | [On its side](docs/design/demo-page/tablet-task.png) |
 | Phone | [A task](docs/design/demo-page/phone-task.png), [dark](docs/design/demo-page/phone-task-dark.png), [done](docs/design/demo-page/phone-task-done.png), [the end](docs/design/demo-page/phone-task-end.png) |
 
 | Task | Plugin | Problem | What to do | What the store says |
@@ -186,7 +189,7 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 | What | Value |
 |---|---|
 | Names of the tasks | 14 px, with a weight of 500, 40 px high, or 44 px in one column. The one that is shown has the line of a tab, and one that is done has a check |
-| Strong line | 20 px, with a weight of 500, or 18 px under 360 px wide |
+| Strong line | 20 px, with a weight of 500, or 18 px under 360 px wide and from 1041 to 1120 px, where each result then takes one line and the modal doesn't move |
 | Other line | 16 px, in the secondary colour |
 | Buttons | 44 px high, with the border of "Install from GitHub". None is filled, because the primary button is the "Done" of the plugin |
 | Mark in the store | 12 px, with a weight of 500, white on `#1c1b19`, 20 px high, 8 px from the corner of the picture or 6 px over a point |
@@ -223,8 +226,9 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 | Text | 14 px, `#1c1b19`, secondary `#66625b`. The menu has 16 px with a finger, because iOS zooms in on a smaller one |
 | Behind a picture | `#f1f0ed`, with a line of black at 10% and a radius of 6 px |
 | A product to choose | 56 px. The chosen one has a line of 2 px |
-| Grid of what is picked | two columns, 12 px apart |
+| Grid of what is picked | two columns, 12 px apart, or four in one column from 600 px wide |
 | Image of a look | as wide as the column, at 4:3 |
+| Pictures of a bundle, and image of a look, in one column from 600 px wide | 42% of the window less 56 px high, and at least 200 px, so that they are seen whole over the sheet. The image keeps its 4:3, in the middle |
 | Products of a point | 264 px wide, next to their point and whole in the window |
 
 ### Rejected
