@@ -14,6 +14,8 @@ Add an entry to `PLUGINS` in `src/plugins.ts`, and the plugin to the `dependenci
 
 A plugin that also has an example of a store can be a part of "In the store". Add its name to `IN_STORE` in `src/plugins.ts`, and its part to `src/store/store-page.tsx` and to `src/store/loading.tsx`.
 
+A plugin with a part in the store can have a task. Add it to `TASKS` in `src/tasks.ts`: its texts, what to press in its modal, and what the story has when it is done. What to press is found by its label, so when a label of a plugin changes, `tasks.browser.test.ts` fails.
+
 ## How it works
 
 The page does for the plugins what Storyblok's editor does.
@@ -22,7 +24,11 @@ The page does for the plugins what Storyblok's editor does.
 |---|---|
 | `src/build.ts` | Writes the text and the empty places of the plugins in the HTML, and puts the compiled file of each one at `/plugins/<name>.js` |
 | `src/story.ts` | Has the value of each plugin and which modal is open, and says when one of them changes |
-| `src/sides.ts` | The tabs "In the story" and "In the store". It loads the store after the page |
+| `src/sides.ts`, `src/slide.ts` | The tabs "In the story" and "In the store", and how one goes to the other. Where the store isn't seen from the start, it loads after the page |
+| `src/tasks.ts`, `src/card.ts` | The three tasks, and the card that shows them. The card follows the values of the story, and never writes one |
+| `src/point.ts` | Marks what to press inside the frame of a plugin |
+| `src/shown.ts` | What the store shows: the story, or with "Before" the value from before the change |
+| `src/sheet.ts` | The sheet that has the modals in one column |
 | `src/store/` | The page of the invented store, in React. `now.ts` reads the values with the examples of each plugin's `store/` folder, and `catalogue.ts` answers what they ask a store for |
 | `src/main.ts` | Shows the value of each plugin as its data, copies that data with "Copy", opens and closes the modals, and answers "Change image". It only listens to the plugins that it loaded, and only to the messages of Storyblok's SDK |
 | `src/data.ts` | Writes the value of a plugin as the READMEs do, and splits it into lines and parts, which the build and the page use to colour it and to keep the indent of a long line |
@@ -31,6 +37,7 @@ The page does for the plugins what Storyblok's editor does.
 - **The field and the modal are two frames with one value.** In a story, Storyblok loads the plugin again for its modal. Here both are there at the same time, so they get no storage: what [ADR 8](../../docs/adr/0008-the-modal-is-a-page-of-its-own.md) leaves in it for the next page would go to the wrong one.
 - **"Data in the story" is that same value.** The build writes the `start` of each plugin in the HTML, and the page writes the value again at each change, always as text. The `start` of `centra-hotspots` is the look of its demo mode, with the image in `public/looks/day.svg`, and a test compares both. Its address is the one of the site, and the page changes it for its own where it is open somewhere else, such as in development.
 - **The store has no other data.** It reads the value that "Data in the story" shows, with the code that a store would copy, and takes the products from the demo mode. It is the only part of the page that needs React. The build writes its loading state in the HTML, so its tab works before its script is there, and when it never comes.
+- **A modal moves between the sheet and its place next to the fields** when the columns change. A frame that moves loads again, so the page gives it its value and its focus back.
 - **The store hides the fields without `display: none`,** because a plugin whose frame has no width says a wrong height.
 - **A plugin only takes the focus when a visitor is in it,** because the first modal is open from the start where it fits next to the fields.
 - **The console only has a card,** which `src/console-card.ts` writes: who made the page, and where its code is. Every plugin throws an error at its end, for an older API of Storyblok, and `src/frame.ts` hides that one. Any other error is still there.

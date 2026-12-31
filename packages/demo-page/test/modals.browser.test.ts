@@ -251,99 +251,35 @@ test('a press beside the form doesn’t scroll the page, also in a low window', 
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
-describe('in one column', () => {
-  const openPicker = async (height: number) => {
-    const opened = await openPage({ width: 390, height })
-    const { page, fieldOf, openModal, settled } = opened
-    await settled()
-    // The one over it, which closes.
-    await fieldOf('centra-bundles').getByRole('button').click()
-    await expect.poll(openModal).toBe('centra-bundles')
-    // Safari doesn't keep in place what is under something that closes.
-    await page.addStyleTag({ content: 'html { overflow-anchor: none }' })
-    const field = page.locator('.field[data-plugin="centra-picker"]')
-    const top = () => field.evaluate((one) => one.getBoundingClientRect().top)
-    const heightOfField = () =>
-      field.evaluate((one) => one.getBoundingClientRect().height)
-    const showField = async () => {
-      await field.evaluate((one) =>
-        scrollBy(0, one.getBoundingClientRect().top - 100),
-      )
-      expect(await top()).toBeCloseTo(100, 0)
-    }
-    await showField()
-    await fieldOf('centra-picker')
-      .getByRole('button', { name: /^4 products/ })
-      .click()
-    await expect.poll(openModal).toBe('centra-picker')
-    return { ...opened, top, heightOfField, showField }
-  }
-
-  test('the field that is pressed doesn’t move when the modal over it closes', async () => {
-    // High enough for the field and its modal.
-    const { top } = await openPicker(1200)
-    expect(await top()).toBeCloseTo(100, 0)
+test('in one column, the modal is over the page, and what it covers can’t be used', async () => {
+  const { page, fieldOf, modalOf, openModal, settled } = await openPage({
+    width: 390,
+    height: 844,
   })
-
-  const pickOneMore = async ({
-    fieldOf,
-    modalOf,
-  }: Awaited<ReturnType<typeof openPicker>>) => {
-    await modalOf('centra-picker')
-      .getByRole('checkbox', { name: /^Dining room for six/ })
-      .click()
-    await fieldOf('centra-picker').getByText('5 products').waitFor()
-  }
-
-  test.each([844, 1200])(
-    'the modal doesn’t move when what is picked in it makes its field higher or lower, in a window %i px high',
-    async (height) => {
-      const opened = await openPicker(height)
-      const { page, modalOf, heightOfField } = opened
-      const topOfModal = () =>
-        page
-          .locator('.modal[data-plugin="centra-picker"]')
-          .evaluate((one) => one.getBoundingClientRect().top)
-      const top = await topOfModal()
-      const high = await heightOfField()
-
-      await pickOneMore(opened)
-      await expect.poll(heightOfField).toBeGreaterThan(high)
-      expect(await topOfModal()).toBeCloseTo(top, 0)
-
-      // A selection has one type, so this one is empty.
-      await modalOf('centra-picker')
-        .getByRole('tab', { name: 'Categories' })
-        .click()
-      await expect.poll(heightOfField).toBeLessThan(high)
-      expect(await topOfModal()).toBeCloseTo(top, 0)
-    },
-  )
-
-  test('the field doesn’t move when a row is removed in it', async () => {
-    const opened = await openPicker(844)
-    const { fieldOf, top, heightOfField, showField } = opened
-    await pickOneMore(opened)
-    await showField()
-    const high = await heightOfField()
-    await fieldOf('centra-picker')
-      .getByRole('button', { name: /^Remove/ })
-      .first()
-      .click()
-    await expect.poll(heightOfField).toBeLessThan(high)
-    expect(await top()).toBeCloseTo(100, 0)
+  await settled()
+  const opener = fieldOf('centra-picker').getByRole('button', {
+    name: /^4 products/,
   })
+  await opener.click()
+  await expect.poll(openModal).toBe('centra-picker')
+  expect(await page.getByRole('tab').count()).toBe(0)
 
-  test('closing the modal shows its field again', async () => {
-    const { page, openModal, top } = await openPicker(844)
-    await page
-      .locator('.modal[data-plugin="centra-picker"]')
-      .evaluate((one) => scrollBy(0, one.getBoundingClientRect().top))
-    expect(await top()).toBeLessThan(0)
-    await page.keyboard.press('Escape')
-    await expect.poll(openModal).toBe('')
-    await expect.poll(top).toBeGreaterThanOrEqual(0)
-  })
+  // Its field is seen over it, with what is picked in the modal.
+  const field = page.locator('.field[data-plugin="centra-picker"]')
+  const top = async () => (await field.boundingBox())?.y ?? -1
+  await expect.poll(top).toBeGreaterThanOrEqual(0)
+  await expect.poll(top).toBeLessThan(200)
+  const before = await top()
+  await modalOf('centra-picker')
+    .getByRole('checkbox', { name: /^Dining room for six/ })
+    .click()
+  await fieldOf('centra-picker').getByText('5 products').waitFor()
+  expect(await top()).toBeCloseTo(before, 0)
+
+  await modalOf('centra-picker').getByRole('button', { name: 'Done' }).click()
+  await expect.poll(openModal).toBe('')
+  expect(await page.getByRole('tab').count()).toBe(2)
+  expect(await top()).toBeGreaterThanOrEqual(0)
 })
 
 test('on a phone, the field that is pressed stays in view with its modal', async () => {

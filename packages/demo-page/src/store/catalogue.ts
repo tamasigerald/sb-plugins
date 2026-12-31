@@ -1,6 +1,7 @@
 // The invented store: what a store's client answers, and what its cards show.
 import {
   demoBrands,
+  demoBundles,
   demoCategories,
   demoCollections,
   demoProducts,
@@ -40,6 +41,15 @@ const productsOf = (type: Type, id: number) =>
         new URLSearchParams({ [FILTERS[type]]: `${id}` }),
       )
 
+/** The first product of each section, as the page of the bundle starts. */
+const priceOfBundle = (id: number) =>
+  demoBundles
+    .find((one) => one.id === id)
+    ?.sections.reduce(
+      (sum, { products: [first] }) => sum + (first?.price?.value ?? 0),
+      0,
+    )
+
 export type Card = {
   id: number
   name: string
@@ -63,7 +73,7 @@ export const cardOf = (type: Type, { id, name, uri }: Item): Card => {
     uri,
     picture: products.find(({ picture }) => picture)?.picture?.url,
     variant: product?.variant,
-    price: product?.price?.value,
+    price: product && (product.price?.value ?? priceOfBundle(id)),
   }
 }
 

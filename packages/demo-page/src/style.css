@@ -34,12 +34,6 @@
   --code-number: #8f4a10;
 }
 
-@media (min-width: 1041px) {
-  :root {
-    --text-title: 40px;
-  }
-}
-
 * {
   box-sizing: border-box;
 }
@@ -132,11 +126,11 @@ a:active {
 }
 
 /* As the button with a border of packages/ui, and high enough for a finger. */
-.about > .install {
+.install {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   height: 44px;
-  margin-top: var(--space-3);
   padding-inline: var(--space-4);
   border: 1px solid var(--action-border);
   border-radius: var(--sb-radius);
@@ -150,20 +144,24 @@ a:active {
     transform 150ms ease-out;
 }
 
-.about > .install:active {
+.install:active {
   transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .about > .install:hover {
+  .install:hover {
     background: var(--sb-grey-50);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .about > .install:active {
+  .install:active {
     transform: none;
   }
+}
+
+.about > .install {
+  margin-top: var(--space-3);
 }
 
 /* As wide as its column, so that it takes one line beside the form. */
@@ -671,10 +669,6 @@ a:active {
 .modal {
   --radius: var(--radius-box);
   --line: var(--sb-grey-200);
-  /* The small window, so that a phone's bars don't change it while it scrolls. */
-  height: min(600px, 78svh);
-  max-width: 640px;
-  margin-top: var(--space-3);
   padding: 1px;
 }
 
@@ -711,7 +705,7 @@ a:active {
     bottom: 0;
     left: 0;
     gap: 0;
-    padding-bottom: var(--safe-bottom);
+    padding: 0 0 var(--safe-bottom);
     border-top: 1px solid var(--sb-grey-200);
     border-bottom: 0;
     background: var(--sb-white);
@@ -793,8 +787,6 @@ a:active {
 
   .beside .modal {
     height: 100%;
-    max-width: none;
-    margin: 0;
   }
 
   /* While no modal is seen in it. It is also the empty box of the first one, until

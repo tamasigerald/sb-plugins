@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { follow } from '../story.ts'
+import { followShown } from '../shown.ts'
 import { update } from './now.ts'
 import { StorePage } from './store-page.tsx'
 
@@ -9,6 +9,6 @@ export const startStore = async (
   edit: (id: string) => void,
 ) => {
   await update()
-  follow(update)
+  followShown(update)
   createRoot(box).render(<StorePage edit={edit} />)
 }

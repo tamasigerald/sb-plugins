@@ -13,6 +13,9 @@ import stringList from '../../../plugins/string-list/field-plugin.config.json' w
 
 export const REPOSITORY = 'https://github.com/tamasigerald/sb-plugins'
 
+export const readmeOf = (id: string) =>
+  `${REPOSITORY}/blob/main/plugins/${id}/README.md`
+
 /** Where the page is. A shared link needs whole addresses. */
 export const SITE = 'https://sb-plugins.tamasigerald.com'
 
@@ -161,7 +164,7 @@ export const PLUGINS: DemoPlugin[] = [
 export const FIRST_OPEN = PLUGINS.find(({ hasModal }) => hasModal)?.id
 
 /** The ones that the page also shows as a shopper sees them, in `src/store/`. */
-export const IN_STORE = ['centra-hotspots', 'centra-picker', 'centra-bundles']
+export const IN_STORE = ['centra-bundles', 'centra-picker', 'centra-hotspots']
 
 /** Where the page has the compiled file of a plugin. */
 export const fileOf = (id: string) => `/plugins/${id}.js`

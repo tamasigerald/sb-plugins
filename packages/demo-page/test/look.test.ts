@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
+import { demoProducts } from 'ui/demo/catalogue'
 import { expect, test } from 'vitest'
 import { DEMO_LOOK } from '../../../plugins/centra-hotspots/src/demo/look.ts'
 import { PLUGINS, SITE } from '../src/plugins.ts'
+import { firstTable } from '../src/tasks.ts'
 
 test('the look of centra-hotspots is the one of its demo mode, with its image in a file', () => {
   const { start } = PLUGINS.find(({ id }) => id === 'centra-hotspots') ?? {}
@@ -18,4 +20,14 @@ test('the look of centra-hotspots is the one of its demo mode, with its image in
   const [, svg = ''] = drawing.filename.split(',')
   const drawn = readFileSync(file, 'utf8').replace(/<title>.*?<\/title>/, '')
   expect(drawn.trim()).toBe(decodeURIComponent(svg))
+})
+
+test('the picture of the first task is the first table that shoppers see', () => {
+  const { start } = PLUGINS.find(({ id }) => id === 'centra-bundles') ?? {}
+  const table = demoProducts.find(({ id }) => id === firstTable(start))
+  const [, svg = ''] = table?.picture?.url.split(',') ?? []
+  const file = new URL('../public/tables/ink.svg', import.meta.url)
+  // Biome asks for a title or for this.
+  const drawing = readFileSync(file, 'utf8').replace(' aria-hidden="true"', '')
+  expect(drawing.trim()).toBe(decodeURIComponent(svg))
 })

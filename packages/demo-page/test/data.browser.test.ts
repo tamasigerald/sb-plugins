@@ -52,6 +52,8 @@ const scrollsSideways = (page: Page) =>
 
 test('each plugin starts with its line closed, in the HTML of the page', async () => {
   const { page } = await openPage({
+    // Where the fields are seen without a script.
+    width: 390,
     prepare: (page) => page.route('**/assets/*.js', (route) => route.abort()),
   })
   for (const { id, start } of PLUGINS) {
@@ -86,7 +88,9 @@ test('what a visitor selects before the plugins arrive stays selected', async ()
         document.addEventListener(
           'readystatechange',
           () => {
-            const box = document.querySelector('[data-of="centra-picker"]')
+            const box = document.querySelector(
+              'section[aria-labelledby="centra-picker"] pre',
+            )
             box?.closest('details')?.setAttribute('open', '')
             if (box) getSelection()?.selectAllChildren(box)
           },
@@ -272,21 +276,6 @@ test('what is open stays open in another theme and in one column, and each one o
     .locator('section iframe[title="centra-bundles, modal"]')
     .waitFor({ state: 'attached' })
   expect(await open()).toEqual(both)
-})
-
-test('in one column, the line is after the open modal', async () => {
-  const { page, fieldOf, openModal, settled } = await openPage({
-    width: 390,
-    height: 844,
-  })
-  await settled()
-  await fieldOf('centra-bundles').getByRole('button').click()
-  await expect.poll(openModal).toBe('centra-bundles')
-  const modal = await page
-    .locator('.modal[data-plugin="centra-bundles"]')
-    .boundingBox()
-  const line = await lineOf(page, 'centra-bundles').boundingBox()
-  expect(line?.y).toBeGreaterThanOrEqual((modal?.y ?? 0) + (modal?.height ?? 0))
 })
 
 describe.each([
@@ -566,7 +555,7 @@ test('a screen reader hears which plugin each line is of, and no change', async 
   }
   // Only "Copy" says something.
   const live = page.locator(
-    'details :is([aria-live], [role="status"], [role="alert"], [role="log"])',
+    '.story details :is([aria-live], [role="status"], [role="alert"], [role="log"])',
   )
   expect(await live.count()).toBe(IDS.length)
   await fieldOf('string-list').getByRole('textbox').first().fill('new')

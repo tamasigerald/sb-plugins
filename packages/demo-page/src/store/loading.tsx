@@ -45,36 +45,6 @@ export function Loading() {
       <div aria-hidden="true">
         <div
           className="part"
-          id="part-centra-hotspots"
-        >
-          <Over>centra-hotspots</Over>
-          <div className="look">
-            <span className="bone look-image" />
-          </div>
-        </div>
-        <div
-          className="part"
-          id="part-centra-picker"
-        >
-          <Over>centra-picker</Over>
-          <div className="picked">
-            <div className="title">
-              <Bone>Our favourites</Bone>
-            </div>
-            <ul>
-              {PRODUCTS.map((name) => (
-                <li key={name}>
-                  <Pictures count={1} />
-                  <Bone>{name}</Bone>
-                  <Bone>Charcoal</Bone>
-                  <Bone>€18.00</Bone>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div
-          className="part"
           id="part-centra-bundles"
         >
           <Over>centra-bundles</Over>
@@ -102,6 +72,36 @@ export function Loading() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+        <div
+          className="part"
+          id="part-centra-picker"
+        >
+          <Over>centra-picker</Over>
+          <div className="picked">
+            <div className="title">
+              <Bone>Our favourites</Bone>
+            </div>
+            <ul>
+              {PRODUCTS.map((name) => (
+                <li key={name}>
+                  <Pictures count={1} />
+                  <Bone>{name}</Bone>
+                  <Bone>Charcoal</Bone>
+                  <Bone>€18.00</Bone>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div
+          className="part"
+          id="part-centra-hotspots"
+        >
+          <Over>centra-hotspots</Over>
+          <div className="look">
+            <span className="bone look-image" />
           </div>
         </div>
       </div>

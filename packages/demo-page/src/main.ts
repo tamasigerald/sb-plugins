@@ -8,16 +8,17 @@ import {
   isPluginLoadedMessage,
   isValueChangeMessage,
 } from '@storyblok/field-plugin'
+import { focusCard, isCardOver, noteReady, startCard } from './card.ts'
 import { showCard } from './console-card.ts'
 import { type Line, linesOf, writeData } from './data.ts'
 import { type DemoPlugin, PLUGINS } from './plugins.ts'
 import { IMAGES, STORYBLOK, TAKE_FOCUS, TAKE_FOCUS_UNSEEN } from './protocol.ts'
+import { putInSheet, showSheet, startSheet } from './sheet.ts'
 import {
   noteChange,
   noteOpen,
   openerInStore,
   shownSide,
-  showSide,
   startSides,
 } from './sides.ts'
 import { openId, savedOf, saveValue, setOpenId } from './story.ts'
@@ -51,13 +52,11 @@ const beside = document.querySelector('.beside')
 
 const frames = new Map<string, Frame>()
 
-/** What a visitor used last, and if it was in the page or in a plugin. */
+/** If a visitor used the keyboard last, in the page or in a plugin. */
 let isKeyboard = false
-let used: Window = window
 const watchInput = (target: Window) => {
   const note = ({ type }: Event) => {
     isKeyboard = type === 'keydown'
-    used = target
   }
   target.addEventListener('keydown', note, true)
   target.addEventListener('pointerdown', note, true)
@@ -86,19 +85,18 @@ const drawLine = ({ indent, parts }: Line) => {
 
 /** What the story of a plugin has now, as text and never as HTML. */
 const showData = (id: string) => {
-  const box = document.querySelector(`[data-of="${id}"]`)
   const text = writeData(savedOf(id))
-  // What a visitor has selected in it stays while nothing changes.
-  if (box && box.textContent !== text) {
+  for (const box of document.querySelectorAll(`[data-of="${id}"]`)) {
+    // What a visitor has selected in it stays while nothing changes.
+    if (box.textContent === text) continue
     box.replaceChildren(...linesOf(text).map(drawLine))
   }
 }
 
 /** "Copy" gives the data as it is shown, and says if it could. */
-const listenToCopy = (id: string) => {
-  const code = document.querySelector(`.code:has([data-of="${id}"])`)
-  const button = code?.querySelector('.copy')
-  const said = code?.querySelector('[role="status"]')
+const listenToCopy = (id: string, code: Element) => {
+  const button = code.querySelector('.copy')
+  const said = code.querySelector('[role="status"]')
   if (!button || !said) return
   let timer: ReturnType<typeof setTimeout> | undefined
   const say = (text: string, isCopied: boolean) => {
@@ -237,46 +235,29 @@ const answerLoaded = async (frame: Frame, callbackId?: string) => {
   box.querySelector('p')?.remove()
   element.classList.add('is-ready')
   showHeight(frame)
+  if (frame.place === 'modal') noteReady(plugin.id)
   // Its modal has the same file, so it is there before anyone opens it.
   if (!frames.has(uidOf(plugin.id, 'modal'))) load(plugin, 'modal')
 }
 
-/** Changes what is over a box, which stays where a visitor sees it. */
-const keepInPlace = (box: HTMLElement | null, change: () => void) => {
-  const topOf = () => box?.getBoundingClientRect().top ?? 0
-  const top = topOf()
-  change()
-  scrollBy({ top: topOf() - top, behavior: 'instant' })
-}
-
-/**
- * Shows the modal of a plugin, or none. In one column, the one that closes can be
- * over the field that was pressed.
- */
-const setOpen = (id: string | undefined, pressed: string) => {
+/** Shows the modal of a plugin, or none. */
+const setOpen = (id: string | undefined) => {
   setOpenId(id)
   noteOpen()
-  keepInPlace(boxOf(pressed, 'field'), () => {
-    for (const box of document.querySelectorAll<HTMLElement>('.place')) {
-      box.toggleAttribute('data-open', box.dataset.plugin === id)
-    }
-  })
+  for (const box of document.querySelectorAll<HTMLElement>('.place')) {
+    box.toggleAttribute('data-open', box.dataset.plugin === id)
+  }
+  if (oneColumn.matches) showSheet(id)
 }
 
-/**
- * In one column, a field is over its modal, and what is picked there makes it
- * higher or lower. The focus doesn't say where the visitor is: for the page it stays
- * in the modal after a press in the field.
- */
-const changeHeight = (frame: Frame) => {
-  const modal = frames.get(uidOf(frame.plugin.id, 'modal'))
-  if (modal && oneColumn.matches && used === modal.element.contentWindow) {
-    keepInPlace(modal.box, () => showHeight(frame))
-  } else showHeight(frame)
+/** In one column, what the modal changes is over it. */
+const showOverSheet = (id: string) => {
+  const place =
+    shownSide() === 'store'
+      ? document.getElementById(`part-${id}`)
+      : boxOf(id, 'field')
+  place?.scrollIntoView({ block: 'start' })
 }
-
-const showBox = (id: string, place: Place) =>
-  boxOf(id, place)?.scrollIntoView({ block: 'nearest' })
 
 const giveFocus = (id: string, place: Place, message = TAKE_FOCUS) => {
   const frame = frames.get(uidOf(id, place))
@@ -285,32 +266,28 @@ const giveFocus = (id: string, place: Place, message = TAKE_FOCUS) => {
 }
 
 const openModal = (id: string) => {
-  setOpen(id, id)
-  if (oneColumn.matches) showBox(id, 'modal')
+  setOpen(id)
+  if (oneColumn.matches) showOverSheet(id)
   giveFocus(id, 'modal')
 }
 
 const closeModal = () => {
   const id = openId()
   if (!id) return
-  setOpen(undefined, id)
+  setOpen(undefined)
+  if (isCardOver()) return focusCard()
   // Its field isn't seen there.
   if (shownSide() === 'store') {
     return openerInStore(id)?.focus({ focusVisible: isKeyboard })
   }
-  showBox(id, 'field')
+  boxOf(id, 'field')?.scrollIntoView({ block: 'nearest' })
   // Its outline looks like the one of the open field, which has just closed.
   giveFocus(id, 'field', isKeyboard ? TAKE_FOCUS : TAKE_FOCUS_UNSEEN)
 }
 
-/** What the store has over each plugin. In one column, the modal is in the story. */
+/** What the store has over each plugin, and the card of the tasks. */
 const editFromStore = (id: string) => {
-  if (oneColumn.matches) {
-    showSide('story')
-    boxOf(id, 'field')?.scrollIntoView({ block: 'start' })
-  }
   if (openId() !== id) return openModal(id)
-  if (oneColumn.matches) showBox(id, 'modal')
   giveFocus(id, 'modal')
 }
 
@@ -337,7 +314,7 @@ addEventListener('message', ({ source, origin, data }) => {
   if (isPluginLoadedMessage(data)) answerLoaded(frame, callbackId)
   else if (isHeightChangeMessage(data)) {
     frame.height = data.height
-    if (frame.element.classList.contains('is-ready')) changeHeight(frame)
+    if (frame.element.classList.contains('is-ready')) showHeight(frame)
   } else if (isValueChangeMessage(data)) {
     if (saveValue(id, data.model)) noteChange(id)
     showData(id)
@@ -364,15 +341,21 @@ document.addEventListener('keydown', ({ key }) => {
 
 /** A frame that goes to another place loads again, so its size can change too. */
 const loadModals = () => {
-  for (const plugin of PLUGINS) {
-    const box = boxOf(plugin.id, 'modal')
+  const hadFocus = PLUGINS.find(({ id }) => hasFocus(id, 'modal'))
+  for (const { id } of PLUGINS) {
+    const box = boxOf(id, 'modal')
     if (!box) continue
-    const hadFocus = hasFocus(plugin.id, 'modal')
-    if (oneColumn.matches) boxOf(plugin.id, 'field')?.after(box)
+    if (oneColumn.matches) putInSheet(box)
     else beside?.append(box)
+  }
+  // What isn't shown can't take the focus.
+  showSheet(oneColumn.matches ? openId() : undefined)
+  for (const plugin of PLUGINS) {
     // A closed one waits for its field, which has the same file.
     const isThere = frames.has(uidOf(plugin.id, 'modal'))
-    if (isThere || plugin.id === openId()) load(plugin, 'modal', hadFocus)
+    if (isThere || plugin.id === openId()) {
+      load(plugin, 'modal', plugin === hadFocus)
+    }
   }
 }
 
@@ -389,9 +372,24 @@ dark.addEventListener('change', () => {
 
 for (const { id } of PLUGINS) {
   showData(id)
-  listenToCopy(id)
+  for (const code of document.querySelectorAll(
+    `.code:has([data-of="${id}"])`,
+  )) {
+    listenToCopy(id, code)
+  }
 }
+startSheet(closeModal)
 loadFields()
 loadModals()
 startSides(editFromStore)
+startCard({
+  edit: editFromStore,
+  close: closeModal,
+  pageOf: (id) => {
+    const { element } = frames.get(uidOf(id, 'modal')) ?? {}
+    return element?.classList.contains('is-ready')
+      ? element.contentDocument
+      : undefined
+  },
+})
 showCard()

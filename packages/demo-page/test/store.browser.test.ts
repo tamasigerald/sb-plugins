@@ -41,6 +41,8 @@ describe.each(SIZES)('$name', ({ size }) => {
 
     await edit('centra-picker')
     await modal.getByRole('tab', { name: 'Brands' }).click()
+    // The first of the list, because what the picker says is over the last ones.
+    await modal.getByRole('searchbox').fill('Tove Ceramics')
     await modal.getByRole('checkbox', { name: /^Tove Ceramics/ }).click()
     await showStore()
     await page.getByRole('heading', { name: 'Shop by brand' }).waitFor()
@@ -130,7 +132,16 @@ test('the store starts with what changed before it was there', async () => {
 })
 
 test('what a shopper chooses stays until the order changes', async () => {
-  const { page, modalOf, showStore, showStory, chosen } = await openStore()
+  const {
+    page,
+    modalOf,
+    showStore,
+    showStory,
+    chosen,
+    edit,
+    settled,
+    openModal,
+  } = await openStore()
   await showStore()
   await page
     .getByRole('radio', { name: 'Alder extendable table, Moss' })
@@ -140,13 +151,16 @@ test('what a shopper chooses stays until the order changes', async () => {
 
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.locator('html.dark').waitFor()
+  await settled()
+  await modalOf('centra-bundles').getByRole('button', { name: 'Done' }).click()
+  await expect.poll(openModal).toBe('')
   await page.setViewportSize({ width: 390, height: 844 })
   await showStory()
   await showStore()
   await isMoss()
 
   await page.setViewportSize({ width: 1280, height: 800 })
-  const modal = modalOf('centra-bundles')
+  const modal = await edit('centra-bundles')
   await modal.getByRole('button', { name: 'Reset to Centra’s order' }).click()
   await expect.poll(chosen).toBe('Alder extendable table Oat')
 })

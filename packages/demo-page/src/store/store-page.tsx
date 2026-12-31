@@ -13,23 +13,6 @@ export function StorePage({ edit }: { edit: (id: string) => void }) {
   return (
     <>
       <Part
-        id="centra-hotspots"
-        edit={edit}
-        opens="product"
-      >
-        {now.look && <ShoppedLook look={now.look} />}
-      </Part>
-      <Part
-        id="centra-picker"
-        edit={edit}
-        opens={now.picked.type}
-      >
-        <Picked
-          {...now.picked}
-          onPick={() => edit('centra-picker')}
-        />
-      </Part>
-      <Part
         id="centra-bundles"
         edit={edit}
         choice={
@@ -45,6 +28,23 @@ export function StorePage({ edit }: { edit: (id: string) => void }) {
           orders={now.orders}
           bundle={bundle}
         />
+      </Part>
+      <Part
+        id="centra-picker"
+        edit={edit}
+        opens={now.picked.type}
+      >
+        <Picked
+          {...now.picked}
+          onPick={() => edit('centra-picker')}
+        />
+      </Part>
+      <Part
+        id="centra-hotspots"
+        edit={edit}
+        opens="product"
+      >
+        {now.look && <ShoppedLook look={now.look} />}
       </Part>
     </>
   )

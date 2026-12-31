@@ -1,4 +1,5 @@
 import type { Type } from '../../../../plugins/centra-picker/store/picked-items.ts'
+import { SOLD_OUT } from '../tasks.ts'
 import { type Card, euros } from './catalogue.ts'
 import { Picture } from './picture.tsx'
 import { useSlide } from './use-slide.ts'
@@ -47,11 +48,20 @@ export function Picked({ type, items, onPick }: Props) {
         role="list"
       >
         {items.map(({ id, name, uri, picture, variant, price }) => (
-          <li key={id}>
+          <li
+            key={id}
+            data-id={id}
+            className={id === SOLD_OUT ? 'is-sold-out' : undefined}
+          >
             <Picture url={picture} />
             <a href={`/${uri}`}>{name}</a>
             {variant && <span className="soft">{variant}</span>}
             {price !== undefined && <span>{euros(price)}</span>}
+            {id === SOLD_OUT && (
+              <span className="sold-out">
+                <span>Sold out</span>
+              </span>
+            )}
           </li>
         ))}
       </ul>

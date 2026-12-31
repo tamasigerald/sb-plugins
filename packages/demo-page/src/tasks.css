@@ -1,0 +1,802 @@
+/* The card of the tasks, and the sheet that has the modal in one column. After
+   style.css, whose sizes it uses. */
+
+.tasks {
+  flex: none;
+  width: 100%;
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid var(--sb-grey-200);
+  border-radius: var(--radius-box);
+  background: var(--sb-white);
+}
+
+.tasks [hidden] {
+  display: none;
+}
+
+.steps {
+  display: flex;
+  border-bottom: 1px solid var(--sb-grey-200);
+  background: var(--sb-grey-50);
+}
+
+.steps button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sb-grey-700);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: color 150ms ease-out;
+}
+
+.steps [aria-current] {
+  background: var(--sb-white);
+  box-shadow: inset 0 -2px var(--sb-primary-ink);
+  color: var(--sb-primary-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .steps button:not([aria-current]):hover {
+    color: var(--sb-ink);
+  }
+}
+
+.number {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.steps [data-done] .number {
+  box-shadow: none;
+  background: var(--sb-green);
+  color: transparent;
+}
+
+.steps [data-done] .number::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 7px;
+  width: 6px;
+  height: 10px;
+  border: solid var(--sb-white);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+/* It takes the focus so that a screen reader is at what comes next. */
+.task:focus {
+  outline: none;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+  color: var(--sb-ink);
+  font-size: var(--text-name);
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+[data-task="end"] .task-name {
+  display: none;
+}
+
+.task-name a,
+.results a {
+  font-size: var(--text-body);
+  font-weight: 400;
+}
+
+/* Room for a finger that doesn't move the lines apart. */
+@media (pointer: coarse) {
+  .task-name a,
+  .results a {
+    /* The text comes later, so it would be over the lower part. */
+    position: relative;
+    display: inline-block;
+    padding-left: var(--space-2);
+    margin-block: calc(-1 * var(--space-3));
+    padding-block: var(--space-3);
+  }
+}
+
+/* The problem or the result is the strong line. While a task is done, it is what
+   to do. */
+.says {
+  min-height: 50px;
+  font-size: var(--text-lead);
+  line-height: 22px;
+}
+
+.says span {
+  display: block;
+}
+
+:root:not([data-task="doing"]) .tasks .says :first-child,
+[data-task="doing"] .tasks .says :last-child,
+.sheet .says :last-child {
+  color: var(--sb-ink);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.go {
+  flex: none;
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--action-border);
+  border-radius: var(--sb-radius);
+  background: var(--sb-white);
+  color: var(--sb-ink);
+  font: inherit;
+  font-size: var(--text-lead);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.go:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .go:hover {
+    background: var(--sb-grey-50);
+  }
+}
+
+.compare {
+  display: flex;
+  flex: none;
+  height: 44px;
+  padding: 2px;
+  border-radius: var(--sb-radius);
+  background: var(--sb-grey-100);
+}
+
+.compare button {
+  position: relative;
+  flex: 1;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: calc(var(--sb-radius) - 2px);
+  background: none;
+  color: var(--sb-grey-700);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+/* With the edge of the group, a finger has 44px. */
+.compare button::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+
+.compare [aria-pressed="true"] {
+  background: var(--sb-white);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
+  color: var(--sb-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .compare [aria-pressed="false"]:hover {
+    color: var(--sb-ink);
+  }
+}
+
+/* The card cuts what is outside it. */
+.steps button:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (forced-colors: active) {
+  .compare [aria-pressed="true"],
+  .steps [aria-current] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+}
+
+/* What each plugin did, at the end. */
+.results {
+  margin: 0;
+  padding: 0 var(--space-4);
+  overflow-y: auto;
+  border-top: 1px solid var(--sb-grey-200);
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.results li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-1);
+}
+
+.results li + li {
+  border-top: 1px solid var(--sb-grey-200);
+}
+
+.result-name {
+  font-size: var(--text-name);
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.result {
+  grid-column: 1 / -1;
+  color: var(--sb-grey-700);
+  line-height: 20px;
+}
+
+.results .data {
+  grid-column: 1 / -1;
+  width: auto;
+  margin: 0;
+}
+
+.results .code {
+  margin-bottom: var(--space-2);
+}
+
+.results pre {
+  height: 160px;
+}
+
+/* ---- What it says in the store ---- */
+
+.is-sold-out {
+  position: relative;
+}
+
+.is-sold-out .picture {
+  opacity: 0.5;
+}
+
+/* On its picture, so that the product has the height of the others. */
+.is-sold-out .sold-out {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: end;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: var(--space-2);
+  pointer-events: none;
+}
+
+.sold-out span {
+  padding: 0 var(--space-2);
+  border: 1px solid rgb(0 0 0 / 0.1);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--shop-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.store [data-mark] {
+  position: relative;
+}
+
+.store [data-mark]::before {
+  content: attr(data-mark);
+  position: absolute;
+  z-index: 1;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 10px;
+  background: var(--shop-ink);
+  color: #fff;
+  font:
+    500 12px / 20px "Roboto Variable",
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A point of the look, whose place the example writes. */
+.store .look button[data-mark] {
+  position: absolute;
+}
+
+.store .look button[data-mark]::before {
+  top: auto;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  translate: -50%;
+}
+
+/* ---- The sheet ---- */
+
+/* Where there are two columns nothing is in it. It isn't `display: none`, because
+   a modal would lose its focus before it leaves the sheet. */
+.sheet {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1040px) {
+  .steps button {
+    height: 44px;
+  }
+
+  .task {
+    flex-wrap: wrap;
+  }
+
+  .now {
+    flex: none;
+    border: 1px solid rgb(0 0 0 / 0.1);
+    border-radius: 6px;
+    background: #f1f0ed;
+    object-fit: contain;
+  }
+
+  .now:not([src]) {
+    display: none;
+  }
+
+  .task-name {
+    justify-content: space-between;
+  }
+
+  .words {
+    flex: 1 0 100%;
+  }
+
+  /* Next to the picture. */
+  .now:not([hidden]) + .words {
+    flex: 1 0 0;
+  }
+
+  .compare {
+    flex: 1;
+  }
+
+  :root:not([data-task="done"]) .tasks :is(.go, .install) {
+    flex: 1 0 100%;
+  }
+
+  /* Once a task starts, the card is over the end of the window. */
+  [data-task] .tasks {
+    position: fixed;
+    z-index: 1;
+    right: 0;
+    bottom: calc(var(--sides-height) + var(--safe-bottom));
+    left: 0;
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.12);
+  }
+
+  [data-task] {
+    scroll-padding-bottom: 240px;
+  }
+
+  /* The last part also gets to the top of the window. */
+  [data-task] .end {
+    padding-bottom: 56vh;
+  }
+
+  /* There, up to the card, which is at least 120px from the top. */
+  [data-task="end"] .end {
+    padding-bottom: calc(100dvh - 170px);
+  }
+
+  /* The card is there without the rest of the text, and the title is only heard. */
+  [data-task][data-side="store"] .about {
+    position: static;
+    width: auto;
+    height: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  [data-task][data-side="store"] .about > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* What is under the sheet can't be used. */
+  [data-sheet] .sides,
+  [data-sheet][data-task] .tasks {
+    visibility: hidden;
+  }
+
+  [data-task][data-side="store"] .about > .tasks {
+    display: block;
+  }
+
+  .results {
+    max-height: calc(100dvh - 370px);
+  }
+
+  .sheet {
+    z-index: 2;
+    top: 0;
+    right: 0;
+    left: 0;
+    width: auto;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100dvh);
+    transition: transform 460ms cubic-bezier(0.32, 0.72, 0, 1);
+    padding-bottom: var(--safe-bottom);
+    border-radius: 16px 16px 0 0;
+    background: var(--sb-page);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.08),
+      0 -8px 32px rgb(0 0 0 / 0.18);
+  }
+
+  .dark .sheet {
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+
+  /* Over its high end, no gap is seen under it. */
+  .sheet::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 100vh;
+    background: inherit;
+  }
+
+  .sheet[data-dragging] {
+    transition: none;
+  }
+
+  .sheet[inert] {
+    visibility: hidden;
+    transition:
+      transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s 320ms;
+  }
+
+  .grip {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Room for a finger, over the text under it. */
+  .grip::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -16px;
+  }
+
+  .grip:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .sheet[data-dragging] .grip {
+    cursor: grabbing;
+  }
+
+  .grip span {
+    width: 36px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--sb-grey-500);
+  }
+
+  .sheet-task {
+    display: none;
+    flex: none;
+    gap: var(--space-2);
+    padding: 0 var(--space-4) 10px;
+  }
+
+  [data-task] .sheet-task {
+    display: flex;
+  }
+
+  .sheet-task .number {
+    margin-top: 1px;
+    color: var(--sb-grey-700);
+  }
+
+  .sheet .modal {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    max-width: none;
+    margin: 0 var(--space-2) var(--space-2);
+  }
+
+  .sheet .modal[data-shown] {
+    display: block;
+  }
+
+  [data-sheet] {
+    scroll-padding-bottom: var(--sheet);
+  }
+
+  [data-sheet] body {
+    padding-bottom: var(--sheet);
+  }
+
+  [data-sheet] .part {
+    scroll-margin-top: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  :root:not([data-task="doing"]) .tasks .says :first-child,
+  [data-task="doing"] .tasks .says :last-child,
+  .sheet .says :last-child {
+    font-size: 18px;
+  }
+
+  .now {
+    width: 56px;
+    height: 56px;
+  }
+
+  .task-name {
+    gap: var(--space-2);
+  }
+}
+
+@media (min-width: 1041px) {
+  :root {
+    /* 40px has room next to the button only from 1400px. */
+    --text-title: 28px;
+  }
+
+  /* Next to the title, so that a task doesn't move it. */
+  .about > .install {
+    position: absolute;
+    top: var(--space-8);
+    right: var(--space-6);
+    margin: 0;
+  }
+
+  .about h1 {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-right: 185px;
+  }
+
+  /* What to do is then what is seen first. */
+  :root[data-task] {
+    --text-title: 20px;
+  }
+
+  [data-task] .about h1 {
+    min-height: 44px;
+  }
+
+  /* The introduction gives its room to the modal. */
+  [data-task] .about > p:not(.by) {
+    display: none;
+  }
+
+  /* The card has it then. */
+  [data-task="end"] .about > .install {
+    display: none;
+  }
+
+  .now {
+    display: none;
+  }
+
+  .results {
+    max-height: calc(100dvh - 330px);
+  }
+
+  /* The end of the last part is at the end of the window. */
+  #part-centra-hotspots {
+    scroll-margin-bottom: 0;
+  }
+}
+
+@media (min-width: 1400px) {
+  :root {
+    --text-title: 40px;
+  }
+
+  .about h1 {
+    min-height: 48px;
+  }
+}
+
+/* ---- Motion ---- */
+
+.store [data-mark]::before {
+  animation: mark 260ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+@keyframes mark {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+}
+
+/* From one tab to the other: how far the column goes, and what stays. */
+:root {
+  --far: 100%;
+}
+
+.sides {
+  view-transition-name: sides;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*),
+::view-transition-old(sides),
+::view-transition-new(sides),
+::view-transition-old(about),
+::view-transition-new(about) {
+  animation: none;
+}
+
+::view-transition-old(sides),
+::view-transition-old(about) {
+  display: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  /* Not `animation`: without a name, the build makes it `none`. */
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+}
+
+[data-way="on"]::view-transition-old(root) {
+  animation-name: to-left;
+}
+
+[data-way="on"]::view-transition-new(root) {
+  animation-name: from-right;
+}
+
+[data-way="back"]::view-transition-old(root) {
+  animation-name: to-right;
+}
+
+[data-way="back"]::view-transition-new(root) {
+  animation-name: from-left;
+}
+
+@keyframes to-left {
+  to {
+    transform: translateX(calc(-1 * var(--far)));
+  }
+}
+
+@keyframes from-right {
+  from {
+    transform: translateX(var(--far));
+  }
+}
+
+@keyframes to-right {
+  to {
+    transform: translateX(var(--far));
+  }
+}
+
+@keyframes from-left {
+  from {
+    transform: translateX(calc(-1 * var(--far)));
+  }
+}
+
+@media (min-width: 1041px) {
+  :root {
+    /* The width of the column. */
+    --far: 446px;
+  }
+
+  .about {
+    view-transition-name: about;
+    background: var(--sb-page);
+  }
+
+  /* Only the column. The rest of what comes would cover what goes. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    clip-path: inset(0 0 0 calc(100% - var(--far)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet[inert] {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+
+  .store [data-mark]::before {
+    animation: none;
+  }
+
+  .go:active {
+    transform: none;
+  }
+}

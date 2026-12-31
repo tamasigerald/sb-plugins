@@ -1,6 +1,7 @@
 // The two sides of the column: the fields of the story, and the store that a
 // shopper sees. They work without the store's script, which comes after the page.
 import { IN_STORE } from './plugins.ts'
+import { slide } from './slide.ts'
 import { openId } from './story.ts'
 
 type Side = 'story' | 'store'
@@ -15,7 +16,7 @@ const stillness = matchMedia('(prefers-reduced-motion: reduce)')
 
 const HOW_TO_OPEN = {
   story: 'Press a field to open it here.',
-  store: 'Press the name of a plugin to open it here.',
+  store: 'Press the name of a plugin in the store to open it here.',
 }
 
 /** What changed while the fields were shown. The store opens at it. */
@@ -121,11 +122,18 @@ export const startSides = (edit: (id: string) => void) => {
       next.click()
       next.focus({ preventScroll: true })
     })
-    tab.addEventListener('click', () => {
+    tab.addEventListener('click', ({ detail }) => {
       loadStore(edit)
-      showSide(tab.getAttribute('aria-controls') as Side)
+      const side = tab.getAttribute('aria-controls') as Side
+      const show = () => showSide(side)
+      // The keyboard goes there at once.
+      if (detail === 0 || side === shownSide()) return show()
+      slide(side === 'store' ? 'on' : 'back', show)
     })
   }
-  // After the plugins, which the page opens with.
-  addEventListener('load', () => loadStore(edit))
+  if (nothingOpen) nothingOpen.textContent = HOW_TO_OPEN[shownSide()]
+  // Where it is seen from the start, at once. Otherwise it waits for the plugins,
+  // which the page opens with.
+  if (shownSide() === 'store') loadStore(edit)
+  else addEventListener('load', () => loadStore(edit))
 }
