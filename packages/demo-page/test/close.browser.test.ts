@@ -207,6 +207,28 @@ describe('on a computer', () => {
   })
 })
 
+test('on a computer each step is over its plugin, and in line with "×"', async () => {
+  const { page, close, order, toEnd } = await openCard(COMPUTER)
+  await order()
+  await toEnd()
+  const boxes = (selector: string) =>
+    page.locator(selector).evaluateAll((all) =>
+      all.map((one) => {
+        const { left, top, height } = one.getBoundingClientRect()
+        return { left: Math.round(left), middle: Math.round(top + height / 2) }
+      }),
+    )
+  const lefts = (await boxes('.steps .number')).map(({ left }) => left)
+  const names = (await boxes('.result-name')).map(({ left }) => left)
+  expect(names).toEqual(lefts)
+  const data = (await boxes('.results summary')).map(({ middle }) => middle)
+  expect(new Set(data).size).toBe(1)
+  const [step] = await boxes('.steps .number')
+  const cross = await close.boundingBox()
+  const middle = (cross?.y ?? 0) + (cross?.height ?? 0) / 2
+  expect(Math.abs(middle - (step?.middle ?? 0))).toBeLessThanOrEqual(1)
+})
+
 test('closed, it keeps its place when the columns change', async () => {
   const { page, card, close, order, showStory } = await openCard(COMPUTER)
   await order()

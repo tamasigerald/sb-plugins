@@ -122,7 +122,7 @@
 .steps [data-done] .number::after {
   content: "";
   position: absolute;
-  top: 4px;
+  top: 3px;
   left: 7px;
   width: 6px;
   height: 10px;
@@ -327,6 +327,11 @@
   grid-column: 1 / -1;
   width: auto;
   margin: 0;
+}
+
+/* Its outline would be over the line above. */
+.results summary:focus-visible {
+  outline-offset: -2px;
 }
 
 .results .code {
@@ -764,8 +769,29 @@
     border-bottom: 0;
   }
 
-  .tasks .close {
+  /* The steps start where the text of the card does. */
+  .steps {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .steps button {
+    flex: 1 1 0;
+    justify-content: start;
+    padding-left: var(--space-4);
+  }
+
+  /* Over the end of the last step, so that the three are as wide. */
+  [data-task] .tasks .close {
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 1;
     height: 40px;
+  }
+
+  /* "Install" is next to its plugin, as in the card of a task. */
+  .results li {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
   /* The card has it then. */
@@ -792,12 +818,16 @@
   .results {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-6);
+    padding: 0;
   }
 
+  /* Their lines are at the same heights, also when one needs two. */
   .results li {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
     align-content: start;
-    padding-bottom: var(--space-2);
+    padding: var(--space-3) var(--space-4) var(--space-2);
   }
 
   .results li + li {
