@@ -166,7 +166,7 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 
 | Screen | Pictures |
 |---|---|
-| Computer | [A task](docs/design/demo-page/computer-task.png), [dark](docs/design/demo-page/computer-task-dark.png), ["Before"](docs/design/demo-page/computer-task-before.png), [the end](docs/design/demo-page/computer-task-end.png), [a wide window](docs/design/demo-page/computer-wide.png) |
+| Computer | [A task](docs/design/demo-page/computer-task.png), [dark](docs/design/demo-page/computer-task-dark.png), ["Before"](docs/design/demo-page/computer-task-before.png), [the end](docs/design/demo-page/computer-task-end.png), [closed](docs/design/demo-page/computer-task-closed.png), [a wide window](docs/design/demo-page/computer-wide.png) |
 | Tablet | [On its side](docs/design/demo-page/tablet-task.png) |
 | Phone | [A task](docs/design/demo-page/phone-task.png), [dark](docs/design/demo-page/phone-task-dark.png), [done](docs/design/demo-page/phone-task-done.png), [the end](docs/design/demo-page/phone-task-end.png), [on its side](docs/design/demo-page/phone-side-task.png), [done, on its side](docs/design/demo-page/phone-side-task-done.png) |
 
@@ -181,8 +181,12 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 - **The page sees when it is done** from the value in the story, and not from what was pressed. So a change without the card counts too, "Undo" goes back, and "Next" goes to the first one that is left. Any other change has its answer, such as "Clay is third. Drag it to first."
 - **When it is done,** a mark in the store says what changed. "Before" and "After" show the store as it was and as it is, and nothing in the story changes. Another change goes back to "After".
 - **"Sold out"** is only in the store, on one product. The plugins don't read the stock, and the page doesn't say that they do.
-- **At the end** the card has what each plugin did, its "Install" and its "Data in the story". "Install from GitHub" moves from the title to the card, so there is only one. In one column the image of the look ends under the round corners of the card, so that the point on the chair is seen. The modal is closed, because nothing is left to do in it.
+- **At the end** the card has what each plugin did, its "Install" and its "Data in the story". "Install from GitHub" moves from the title to the card, so there is only one. In one column the image of the look ends under the round corners of the card, so that the point on the chair is seen. The modal is closed, because nothing is left to do in it. From 1280 px wide each plugin is under its step, so that a modal has room next to them.
 - **On a computer** the text under the title goes away once a task starts, and the title is no bigger than what to do, so that this is seen first and the modal gets the room.
+- **"×"** closes the card once a task starts, and so does Escape when no editor is open. A closed card doesn't come back by itself, also when a change finishes a task. A press on a step brings it back. The story keeps every change, and the marks of the store go away.
+  - **On a computer** a closed card is only the line of its steps, and the modal gets its room.
+  - **Up to 1040 px wide** a closed card is back in its place in the page, in "In the story", with the next task or with the end. The store has the whole window.
+  - **At the end, up to 1040 px wide,** the card has the handle of the sheet. It follows the finger, and goes away down, behind the tabs, with a quick finger or after a quarter of its height.
 - **Up to 1040 px wide** the card is at the end of the window once a task starts, over the tabs. While a modal is open, the sheet has the two lines over it. When the change is done, it is seen over the sheet for 700 ms, and then the sheet closes.
 - **In one column at most 480 px high,** as on a phone on its side, the two lines of the sheet are one next to the other, and the text of the card is next to its buttons. So the row to press is whole in the sheet, and what changed is whole over the card. An image that doesn't fit in the modal shows its lower part, where the chair is.
 - **A screen reader** hears both lines once, each time that they change, and nothing when the page opens. When the sheet closes, the focus is at the card.

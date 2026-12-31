@@ -25,6 +25,10 @@ const escapeHtml = (text: string) =>
 const ARROW =
   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>'
 
+// lucide's x, ISC License
+const CROSS =
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg>'
+
 // lucide's file-braces, ISC License
 const JSON_FILE =
   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1" /></svg>'
@@ -73,12 +77,16 @@ const tasksHtml = () => {
   if (!first) return ''
   return `
         <section class="tasks" aria-label="What each plugin solves">
+          <div class="top">
+          <span class="handle"></span>
           <div class="steps">${TASKS.map(
             ({ name }, index) => `
             <button type="button"${index === 0 ? ' aria-current="step"' : ''}>
               <span class="number">${index + 1}</span>${name}<span class="unseen" hidden>, done</span>
             </button>`,
           ).join('')}
+          </div>
+          <button type="button" class="close" aria-label="Close the tasks">${CROSS}</button>
           </div>
           <div class="task" tabindex="-1">
             ${FIRST_PICTURE}

@@ -28,6 +28,8 @@ const scrolled = { story: 0, store: 0 }
 export const shownSide = (): Side =>
   root.dataset.side === 'store' ? 'store' : 'story'
 
+export const shownTab = () => tabs.find((tab) => tab.ariaSelected === 'true')
+
 const partOf = (id: string | undefined) =>
   id ? document.getElementById(`part-${id}`) : null
 
@@ -75,8 +77,7 @@ export const noteOpen = () => {
 
 /** What opens the modal of a plugin from the store, or the tab without it. */
 export const openerInStore = (id: string) =>
-  partOf(id)?.querySelector<HTMLElement>('.edit') ??
-  tabs.find((tab) => tab.ariaSelected === 'true')
+  partOf(id)?.querySelector<HTMLElement>('.edit') ?? shownTab()
 
 const sayProblem = () => {
   const problem = document.createElement('p')

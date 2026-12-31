@@ -2,8 +2,9 @@
 // it is done, and shows what changed in the store.
 import { readmeOf } from './plugins.ts'
 import { point, unpoint } from './point.ts'
+import { followFinger, putBack, slideOut } from './put-away.ts'
 import { showBefore } from './shown.ts'
-import { shownSide, showSide } from './sides.ts'
+import { shownSide, shownTab, showSide } from './sides.ts'
 import { slide } from './slide.ts'
 import { follow, openId, savedOf, startOf } from './story.ts'
 import { firstTable, TASKS, type Task } from './tasks.ts'
@@ -12,12 +13,15 @@ type Editor = {
   /** Opens the modal of a plugin, or goes to it. */
   edit: (id: string) => void
   close: () => void
+  /** Gives the focus, with its outline only for the keyboard. */
+  focusOn: (one: HTMLElement | undefined) => void
   /** The page of a modal, once its plugin is there. */
   pageOf: (id: string) => Document | null | undefined
 }
 
-/** The first one is in the page. Each other one is seen over the store. */
-type Phase = 'idle' | 'doing' | 'done' | 'end'
+/** The first two are in the page: a task to start, and all of them done. In one
+    column, each other one is over the window. */
+type Phase = 'idle' | 'rest' | 'doing' | 'done' | 'end'
 
 /** On a phone the change is seen over the sheet, before the sheet goes away. */
 const SEEN = 700
@@ -25,6 +29,8 @@ const SEEN = 700
 const TABS = 60
 /** The radius of the card, in px. */
 const CORNER = 12
+/** As the card, in src/tasks.css. */
+const AWAY = { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
 
 /** What changes in each part of the store. */
 const PICTURES = '.set, .picked ul, .look'
@@ -61,6 +67,9 @@ const befores = new Map<string, unknown>()
 /** "Before" is pressed. */
 let isOld = false
 let wasOpen = false
+/** The visitor closed the card, so only the visitor brings it back. */
+let isClosed = false
+let isLeaving = false
 /** The key of the step that is marked in the modal. */
 let aimed: string | undefined
 let shown = ''
@@ -72,13 +81,17 @@ const beforeOf = (id: string) =>
 // Also what a visitor changed without the card.
 const isDone = ({ id, isDone }: Task) => isDone(savedOf(id), beforeOf(id))
 const nextOne = () => TASKS.findIndex((task) => !isDone(task))
+const isInPage = () => phase === 'idle' || phase === 'rest'
+const isEnd = () => phase === 'end' || phase === 'rest'
+/** Closed in two columns, only the line of its steps is left. */
+const isSmall = () => isClosed && !oneColumn.matches
 
 /** The two lines of the card, and its button. */
 const wordsOf = (task: Task): [string, string, string] => {
   const { id, problem, past, step, solved } = task
   const value = savedOf(id)
   const before = beforeOf(id)
-  if (phase === 'end') {
+  if (isEnd()) {
     return [
       'An editor did all of it alone.',
       'In your space, the story keeps it and your store reads it.',
@@ -122,7 +135,7 @@ const drawPicture = async () => {
 
 const drawSteps = () => {
   for (const [index, step] of steps.entries()) {
-    const isIt = index === at && phase !== 'end'
+    const isIt = index === at && !isEnd() && !isSmall()
     if (isIt) step.setAttribute('aria-current', 'step')
     else step.removeAttribute('aria-current')
     const done = isDone(taskAt(index))
@@ -134,8 +147,9 @@ const drawSteps = () => {
 const draw = () => {
   const task = taskAt(at)
   const [first, second, press] = wordsOf(task)
-  if (phase === 'idle') delete root.dataset.task
+  if (isInPage()) delete root.dataset.task
   else root.dataset.task = phase
+  root.toggleAttribute('data-closed', isClosed)
   drawSteps()
   drawPicture()
   write(find('.says'), [first, second])
@@ -146,6 +160,7 @@ const draw = () => {
   }
   const name = find('.task-name span')
   if (name) name.textContent = task.id
+  find('.task-name')?.toggleAttribute('hidden', isEnd())
   if (install) {
     install.href = `${readmeOf(task.id)}#install-it`
     install.ariaLabel = `Install ${task.id}`
@@ -158,11 +173,12 @@ const draw = () => {
   for (const one of compare?.querySelectorAll('button') ?? []) {
     one.ariaPressed = `${(one.value === 'before') === isOld}`
   }
+  // In the page, the one of the title is there.
   find('.task-install')?.toggleAttribute('hidden', phase !== 'end')
-  find('.results')?.toggleAttribute('hidden', phase !== 'end')
+  find('.results')?.toggleAttribute('hidden', !isEnd())
   // Each text once, and none before the visitor starts.
   const text = `${first} ${second}`
-  if (heard && phase !== 'idle' && heard.textContent !== text) {
+  if (heard && !isInPage() && heard.textContent !== text) {
     heard.textContent = text
   }
 }
@@ -279,6 +295,7 @@ export const noteReady = (id: string) => {
 
 const begin = (index: number, isAtOnce: boolean) => {
   at = index
+  isClosed = false
   isOld = false
   showBefore()
   const task = taskAt(index)
@@ -339,9 +356,64 @@ const end = () => {
 export const focusCard = () => body?.focus({ preventScroll: true })
 
 /** The card is over the end of the window, with what comes next. */
-export const isCardOver = () => oneColumn.matches && phase !== 'idle'
+export const isCardOver = () => oneColumn.matches && !isInPage()
+
+/** In its place in the page, with what is left to do or with the end. */
+const rest = () => {
+  const next = nextOne()
+  phase = next < 0 ? 'rest' : 'idle'
+  if (next >= 0 && isDone(taskAt(at))) at = next
+  draw()
+  drawMark()
+}
+
+/** Without the card, the page is shorter. What is seen goes to its new place with it. */
+const settleStore = () => {
+  const before = scrollY
+  root.dataset.leaving = ''
+  const moved = before - scrollY
+  if (!moved || stillness.matches) return
+  for (const one of document.querySelectorAll('.store, .end')) {
+    one.animate({ transform: [`translateY(${-moved}px)`, 'none'] }, AWAY)
+  }
+}
+
+/** In one column it goes back to its place in the page. In two, it leaves its room
+    to the modal. */
+export const closeCard = async () => {
+  if (!card || isInPage() || isLeaving) return
+  // The sheet is over it.
+  if (oneColumn.matches && openId()) return
+  isClosed = true
+  clearTimeout(timer)
+  // What looks for the next thing to press stops.
+  turn += 1
+  unpoint()
+  aimed = undefined
+  isOld = false
+  showBefore()
+  if (!oneColumn.matches) {
+    rest()
+    return editor.focusOn(steps[at])
+  }
+  isLeaving = true
+  editor.focusOn(shownTab())
+  if (shownSide() === 'store') settleStore()
+  await slideOut(card)
+  isLeaving = false
+  const form = document.querySelector('.form')
+  const before = form?.getBoundingClientRect().top ?? 0
+  delete root.dataset.leaving
+  putBack(card)
+  rest()
+  // In the story, the card is then over the fields.
+  if (shownSide() === 'store') return
+  const after = form?.getBoundingClientRect().top ?? 0
+  scrollBy({ top: after - before, behavior: 'instant' })
+}
 
 const lookIdle = () => {
+  if (isClosed) return rest()
   if (!isDone(taskAt(at))) return draw()
   // The store shows what the visitor did without the card.
   if (shownSide() === 'store') return finish()
@@ -358,7 +430,8 @@ const look = () => {
   const value = JSON.stringify(savedOf(id))
   const isOther = value !== shown
   shown = value
-  if (phase === 'idle') return lookIdle()
+  if (isLeaving) return
+  if (isInPage()) return lookIdle()
   if (phase === 'end') return drawSteps()
   // Who changes something wants to see it.
   if (phase === 'done' && isOld && isOther) compareWith(false)
@@ -396,6 +469,15 @@ export const startCard = (its: Editor) => {
   for (const one of compare?.querySelectorAll('button') ?? []) {
     one.addEventListener('click', () => compareWith(one.value === 'before'))
   }
+  const top = find('.top')
+  find('.close')?.addEventListener('click', closeCard)
+  if (top) {
+    const canDrag = () => phase === 'end' && oneColumn.matches && !isLeaving
+    followFinger(card, top, canDrag, closeCard)
+  }
+  oneColumn.addEventListener('change', () => {
+    if (isClosed && !isLeaving) draw()
+  })
   // The store draws each change by itself, and can load later.
   if (store) {
     new MutationObserver(drawMark).observe(store, {

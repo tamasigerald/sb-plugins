@@ -15,10 +15,57 @@
   display: none;
 }
 
-.steps {
-  display: flex;
+.tasks .top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   border-bottom: 1px solid var(--sb-grey-200);
   background: var(--sb-grey-50);
+}
+
+.steps {
+  display: flex;
+}
+
+/* Once a task starts, the card can be closed. */
+.tasks :is(.close, .handle) {
+  display: none;
+}
+
+[data-task] .tasks .close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sb-grey-700);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tasks .close:active {
+  color: var(--sb-ink);
+}
+
+.tasks .close:focus-visible {
+  outline-offset: -4px;
+}
+
+.close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tasks .close:hover {
+    color: var(--sb-ink);
+  }
 }
 
 .steps button {
@@ -111,10 +158,6 @@
   font-weight: 500;
   line-height: 22px;
   white-space: nowrap;
-}
-
-[data-task="end"] .task-name {
-  display: none;
 }
 
 .task-name a,
@@ -429,6 +472,31 @@
     border-width: 1px 0 0;
     border-radius: var(--radius-box) var(--radius-box) 0 0;
     box-shadow: 0 -4px 16px rgb(0 0 0 / 0.12);
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .tasks[data-dragging] {
+    transition: none;
+  }
+
+  /* At the end it is as high as a sheet, and goes away like one. */
+  [data-task="end"] .tasks .handle {
+    display: grid;
+    grid-column: 1 / -1;
+    place-items: center;
+    height: 20px;
+  }
+
+  .handle::before {
+    content: "";
+    width: 36px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--sb-grey-500);
+  }
+
+  [data-task="end"] .tasks :is(.top, .top button) {
+    touch-action: none;
   }
 
   [data-task] {
@@ -443,6 +511,15 @@
   /* There, up to the card, which is at least 120px from the top. */
   [data-task="end"] .end {
     padding-bottom: calc(100dvh - 170px);
+  }
+
+  /* As without the card, while it goes away. */
+  [data-task][data-leaving] .end {
+    padding-bottom: calc(
+      var(--space-2) +
+      var(--sides-height) +
+      var(--safe-bottom)
+    );
   }
 
   /* The card is there without the rest of the text, and the title is only heard. */
@@ -472,8 +549,8 @@
     display: block;
   }
 
-  .results {
-    max-height: calc(100dvh - 370px);
+  [data-task] .results {
+    max-height: calc(100dvh - 390px);
   }
 
   .sheet {
@@ -665,17 +742,30 @@
   }
 
   /* What to do is then what is seen first. */
-  :root[data-task] {
+  :root:is([data-task], [data-closed]) {
     --text-title: 20px;
   }
 
-  [data-task] .about h1 {
+  :is([data-task], [data-closed]) .about h1 {
     min-height: 44px;
   }
 
   /* The introduction gives its room to the modal. */
-  [data-task] .about > p:not(.by) {
+  :is([data-task], [data-closed]) .about > p:not(.by) {
     display: none;
+  }
+
+  /* Closed, it is the line of its steps, and the modal has the rest. */
+  [data-closed] .tasks :is(.task, .results) {
+    display: none;
+  }
+
+  [data-closed] .tasks .top {
+    border-bottom: 0;
+  }
+
+  .tasks .close {
+    height: 40px;
   }
 
   /* The card has it then. */
@@ -694,6 +784,24 @@
   /* The end of the last part is at the end of the window. */
   #part-centra-hotspots {
     scroll-margin-bottom: 0;
+  }
+}
+
+/* Each result is under its step, so the end leaves room for a modal. */
+@media (min-width: 1280px) {
+  .results {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+
+  .results li {
+    align-content: start;
+    padding-bottom: var(--space-2);
+  }
+
+  .results li + li {
+    border-top: 0;
   }
 }
 
@@ -824,7 +932,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sheet,
-  .sheet[inert] {
+  .sheet[inert],
+  [data-task] .tasks {
     transition-duration: 0s;
     transition-delay: 0s;
   }
@@ -862,6 +971,15 @@
   /* The page goes to them, and not to the name of the part. */
   .store :is(.set, .picked ul, .look) {
     scroll-margin-top: var(--space-2);
+  }
+
+  /* The line of the steps can be dragged without it. */
+  [data-task="end"] .tasks .handle {
+    display: none;
+  }
+
+  [data-task] .results {
+    max-height: calc(100dvh - 370px);
   }
 
   .grip {
