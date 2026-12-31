@@ -3,6 +3,7 @@ import {
   type BrowserContextOptions,
   chromium,
   type Page,
+  webkit,
 } from 'playwright'
 import { afterAll, afterEach, beforeAll, inject } from 'vitest'
 import { PLUGINS } from '../src/plugins.ts'
@@ -16,10 +17,12 @@ const FRAMES = PLUGINS.flatMap(({ hasModal }) =>
 export const VISITS = '**/_vercel/insights/script.js'
 
 let browser: Browser
+/** Only the files that ask for it open it. */
+let safari: Browser | undefined
 beforeAll(async () => {
   browser = await chromium.launch({ channel: 'chrome' })
 })
-afterAll(() => browser.close())
+afterAll(() => Promise.all([browser.close(), safari?.close()]))
 /** What a visitor has, for a test that fails only on another computer. */
 const stateOf = (page: Page) =>
   page.evaluate(() => {
@@ -36,7 +39,7 @@ const stateOf = (page: Page) =>
   })
 // Each page loads every plugin, most of them twice, so many pages are slow.
 afterEach(async ({ task }) => {
-  const contexts = browser.contexts()
+  const contexts = [...browser.contexts(), ...(safari?.contexts() ?? [])]
   if (task.result?.state === 'fail') {
     for (const page of contexts.flatMap((one) => one.pages())) {
       console.log(task.name, await stateOf(page).catch(String))
@@ -50,6 +53,8 @@ type Options = BrowserContextOptions & {
   height?: number
   /** Without it, a computer goes to the fields, where most of the tests are. */
   isAsOpened?: boolean
+  /** In WebKit, which is what Safari has, also on an iPhone. */
+  isSafari?: boolean
   /** Before anything of the page is asked for. */
   prepare?: (page: Page) => Promise<unknown>
 }
@@ -59,10 +64,12 @@ export const openPage = async ({
   width = 1280,
   height = 800,
   isAsOpened = false,
+  isSafari = false,
   prepare,
   ...options
 }: Options = {}) => {
-  const context = await browser.newContext({
+  if (isSafari) safari ??= await webkit.launch()
+  const context = await (isSafari && safari ? safari : browser).newContext({
     viewport: { width, height },
     ...options,
   })

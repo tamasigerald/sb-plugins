@@ -82,6 +82,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # The machine has Chrome, but not what Safari has.
+      - name: WebKit
+        if: matrix.piece == 'packages/demo-page'
+        working-directory: ${{ matrix.piece }}
+        run: bunx playwright install --with-deps webkit
       - name: Tests
         working-directory: ${{ matrix.piece }}
         run: bun run test

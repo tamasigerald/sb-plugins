@@ -1,5 +1,6 @@
 // Marks what to press inside a modal. The plugins are on the same site as the
 // page, so nothing in them has to know about it.
+import { bringInView } from './in-view.ts'
 
 /** The row of what to press, over what the plugin has for it. */
 const ROW = { light: '#ebecee', dark: '#4f5059' }
@@ -53,8 +54,8 @@ export const point = (target: HTMLElement, over?: number) => {
   if (target.role !== 'application') target.focus({ preventScroll: true })
   const seen = row ?? target
   const undoMargin = paint(seen, {
-    'scroll-margin-block': `${over ?? 12}px 12px`,
+    'scroll-margin-block': over === undefined ? '12px' : '0',
   })
-  seen.scrollIntoView({ block: over ? 'start' : 'nearest' })
+  bringInView(seen, over)
   undoMargin()
 }

@@ -16,6 +16,7 @@ export default defineConfig({
   },
   test: {
     // The built plugins and page, in the Chrome that is installed, also in CI.
+    // safari.browser.test.ts opens Playwright's WebKit.
     // Two need no browser: licences.test.ts reads the plugins and builds them,
     // and look.test.ts compares the look of centra-hotspots with its demo mode.
     include: ['test/**/*.test.ts'],
