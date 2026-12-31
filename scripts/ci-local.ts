@@ -19,7 +19,7 @@ const TOGETHER = [
   'bun run audit',
   'bun run check:starters',
 ]
-// The tests open Chrome and measure time, so nothing else runs beside them.
+// The tests open Chrome and WebKit, and measure time, so nothing else runs beside them.
 const ONE_BY_ONE = ['bun run test', 'bun run build', 'bun run size']
 
 const stop = (message: string): never => {

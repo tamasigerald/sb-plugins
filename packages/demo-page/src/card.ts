@@ -26,12 +26,17 @@ const TABS = 60
 /** The radius of the card, in px. */
 const CORNER = 12
 
+/** What changes in each part of the store. */
+const PICTURES = '.set, .picked ul, .look'
+
 /** How often, and how many times, it looks for what to press. */
 const LOOK_EACH = 80
 const LOOKS = 60
 
 const root = document.documentElement
 const oneColumn = matchMedia('(max-width: 1040px)')
+/** A phone on its side, where only the pictures of a part are seen. */
+const onItsSide = matchMedia('(max-width: 1040px) and (max-height: 480px)')
 const stillness = matchMedia('(prefers-reduced-motion: reduce)')
 
 const card = document.querySelector<HTMLElement>('.tasks')
@@ -190,7 +195,8 @@ const showPart = () => {
       const marked = drawMark()
       // In a low window, the whole part doesn't fit over the card.
       const isLow = oneColumn.matches && phase === 'done' && innerHeight < 760
-      const isNear = isLow && id === 'centra-picker' && marked
+      const isNear =
+        isLow && !onItsSide.matches && id === 'centra-picker' && marked
       // Where all that is left of the store fits, this part at the top would bring
       // the end of the page, which moves what is next to the store.
       const last = document.getElementById(`part-${TASKS.at(-1)?.id}`)
@@ -199,7 +205,8 @@ const showPart = () => {
         (part?.getBoundingClientRect().top ?? 0)
       const isLast =
         !oneColumn.matches && (part === last || left < innerHeight - TABS)
-      const target = isNear ? marked : isLast ? last : part
+      const pictures = onItsSide.matches && part?.querySelector(PICTURES)
+      const target = isNear ? marked : isLast ? last : pictures || part
       target?.scrollIntoView({
         block: isNear ? 'center' : isLast ? 'end' : 'start',
         behavior: stillness.matches ? 'instant' : 'smooth',

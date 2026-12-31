@@ -121,7 +121,8 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 - **The modal** is in the page, under the card on the left, and on a computer never over the page, so that what it changes is seen. One is open at a time, and its field has a line of 2 px around it in the primary colour, over its own border. The first one is open from the start, without the focus.
 - **With nothing open,** the place of the modal is a box of the same size, on the soft background, which says "Press a field to open it here." While the store is shown, it says "Press the name of a plugin in the store to open it here."
 - **A press on a field** opens its modal, and closes it when it is already open. "Done" and Escape close it too. Opening takes the focus to the modal, and closing takes it back to the field. Both are instant. After a press, the field has it without its outline, which looks like the line of an open field.
-- **Up to 1040 px wide** it is one column, and the modal is in a sheet over the end of the window. None is open at the start. The page scrolls so that its field, or its part of the store, is seen over the sheet. What the sheet covers can't take the focus.
+- **Up to 1040 px wide** it is one column, and the modal is in a sheet over the end of the window. None is open at the start. The page scrolls so that its field, or its part of the store, is seen over the sheet. What the sheet covers can't take the focus. What a plugin brings into view scrolls only its own lists. Safari would also scroll the page around the frame, and what changes would go out of view.
+- **A phone on its side** has its camera next to the page. The text and the buttons of the page, of the sheet and of the card stay out of its area, and the background of the sheet and of the card goes to the edges.
 - **The sheet** has a handle. It follows the finger, can be caught while it moves, and stops at two heights. A quick finger sends it on in its direction, and down from the lower height it closes, as "Done" and Escape do. A press on the handle, also with the keyboard, changes the height.
 - **At its end** the page has a footer as wide as the window, with "© 2026 Gerald Tamasi" and the link to the privacy page of that site.
 - **"Data in the story"** is a line under each field, with an arrow at its start. It opens the JSON that the plugin has just given to the page, whole, with "How a store reads it" under it, which opens "Read it in a store" in the README of the plugin. The four are closed when the page opens. Each one opens on its own, at once, and stays open in another theme and when the columns change.
@@ -145,7 +146,7 @@ The page of `packages/demo-page`, where anyone can try the plugins without an ac
 | Field | at most 398 px wide |
 | Between plugins | 40 px |
 | Modal beside the form | the height that is left in the window, at most 1100 × 820 px, with a radius of 12 px and a border. At its sides, the border is outside the column, so that the two panes also fit in a window of 1280 px with a scrollbar of 17 px |
-| Sheet | its top is at 42% of the window, or at 26% where the window is lower than 700 px. Raised, it is at 8%. Its corners are 16 px, and its handle is 36 × 5 px in a row 28 px high, with 44 px for a finger |
+| Sheet | its top is at 42% of the window, or at 26% where the window is lower than 700 px. Under 392 px high it leaves 290 px for the sheet, up to 16%. Raised, it is at 8%. Its corners are 16 px, and its handle is 36 × 5 px in a row 28 px high, or 20 px where one column is at most 480 px high, with 44 px for a finger |
 | Title | 40 px from 1400 px wide, and 28 px under that, with a weight of 500. Next to the store, it is 20 px once a task starts. "Install from GitHub" is at its right where there are two columns |
 | Name of a plugin | 16 px, with a weight of 500 |
 | "Install" of a plugin | 14 px, in the primary colour |
@@ -167,7 +168,7 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 |---|---|
 | Computer | [A task](docs/design/demo-page/computer-task.png), [dark](docs/design/demo-page/computer-task-dark.png), ["Before"](docs/design/demo-page/computer-task-before.png), [the end](docs/design/demo-page/computer-task-end.png), [a wide window](docs/design/demo-page/computer-wide.png) |
 | Tablet | [On its side](docs/design/demo-page/tablet-task.png) |
-| Phone | [A task](docs/design/demo-page/phone-task.png), [dark](docs/design/demo-page/phone-task-dark.png), [done](docs/design/demo-page/phone-task-done.png), [the end](docs/design/demo-page/phone-task-end.png) |
+| Phone | [A task](docs/design/demo-page/phone-task.png), [dark](docs/design/demo-page/phone-task-dark.png), [done](docs/design/demo-page/phone-task-done.png), [the end](docs/design/demo-page/phone-task-end.png), [on its side](docs/design/demo-page/phone-side-task.png), [done, on its side](docs/design/demo-page/phone-side-task-done.png) |
 
 | Task | Plugin | Problem | What to do | What the store says |
 |---|---|---|---|---|
@@ -183,6 +184,7 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 - **At the end** the card has what each plugin did, its "Install" and its "Data in the story". "Install from GitHub" moves from the title to the card, so there is only one. In one column the image of the look ends under the round corners of the card, so that the point on the chair is seen. The modal is closed, because nothing is left to do in it.
 - **On a computer** the text under the title goes away once a task starts, and the title is no bigger than what to do, so that this is seen first and the modal gets the room.
 - **Up to 1040 px wide** the card is at the end of the window once a task starts, over the tabs. While a modal is open, the sheet has the two lines over it. When the change is done, it is seen over the sheet for 700 ms, and then the sheet closes.
+- **In one column at most 480 px high,** as on a phone on its side, the two lines of the sheet are one next to the other, and the text of the card is next to its buttons. So the row to press is whole in the sheet, and what changed is whole over the card. An image that doesn't fit in the modal shows its lower part, where the chair is.
 - **A screen reader** hears both lines once, each time that they change, and nothing when the page opens. When the sheet closes, the focus is at the card.
 - **Loading, empty and error** are the ones of the plugins and of the store. The card says what to do from the start, and marks it when the plugin is there. Without the store, the tasks can be done, without marks.
 
@@ -213,7 +215,7 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 - **Each part has a button with the name of its plugin** and a pencil. It opens the modal, or gives it the focus when it is already open. In one column the modal is in the sheet, with its part of the store over it. Closing the modal from the store gives the focus to that button.
 - **After a change in the fields,** "In the store" has a dot, and a screen reader hears "changed". The store then opens at the part that changed. Without a change, it opens at the part whose modal is open. Each tab keeps its scroll.
 - **A link goes nowhere.** For 4 seconds, the line over its part says "In a store, this opens the product.", with the word of its type. The line stays in view until then.
-- **Up to 1040 px wide** the store takes the whole page, without the title and the text. Once a task starts, the card is over its end.
+- **Up to 1040 px wide** the store takes the whole page, without the title and the text. Once a task starts, the card is over its end. In a window at most 480 px high, a task brings the pictures of its part to the top, and not its name.
 - **Loading** has the shape of what comes, from the build. The script of the store loads after the page, and usually nobody sees this state.
 - **Empty:** "Nothing is picked, so the store shows nothing here.", with a button such as "Pick products". A look without products is only its image. A product without a picture has the icon that the plugins have for it.
 - **Error:** "The store didn’t load. Reload the page to try again.", in red and with an icon. The plugins still work.
@@ -226,9 +228,9 @@ A card with three short tasks, so that a visitor sees what each plugin solves: a
 | Text | 14 px, `#1c1b19`, secondary `#66625b`. The menu has 16 px with a finger, because iOS zooms in on a smaller one |
 | Behind a picture | `#f1f0ed`, with a line of black at 10% and a radius of 6 px |
 | A product to choose | 56 px. The chosen one has a line of 2 px |
-| Grid of what is picked | two columns, 12 px apart, or four in one column from 600 px wide |
+| Grid of what is picked | two columns, 12 px apart, or four in one column from 600 px wide or at most 480 px high |
 | Image of a look | as wide as the column, at 4:3 |
-| Pictures of a bundle, and image of a look, in one column from 600 px wide | 42% of the window less 56 px high, and at least 200 px, so that they are seen whole over the sheet. The image keeps its 4:3, in the middle |
+| Pictures of a bundle, and image of a look, in one column from 600 px wide or at most 480 px high | 42% of the window less 56 px high, and at least 200 px, so that they are seen whole over the sheet. In a window at most 480 px high, 120 px, also those of what is picked. The image keeps its 4:3, in the middle |
 | Products of a point | 264 px wide, next to their point and whole in the window |
 
 ### Rejected

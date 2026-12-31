@@ -11,6 +11,7 @@ import {
 import { focusCard, isCardOver, noteReady, startCard } from './card.ts'
 import { showCard } from './console-card.ts'
 import { type Line, linesOf, writeData } from './data.ts'
+import { holdPage } from './in-view.ts'
 import { type DemoPlugin, PLUGINS } from './plugins.ts'
 import { IMAGES, STORYBLOK, TAKE_FOCUS, TAKE_FOCUS_UNSEEN } from './protocol.ts'
 import { putInSheet, showSheet, startSheet } from './sheet.ts'
@@ -215,6 +216,9 @@ const load = (
     // A plugin that didn't load has a page of the browser, which isn't ours.
     if (element.contentDocument && element.contentWindow) {
       watchInput(element.contentWindow)
+      if (place === 'modal') {
+        holdPage(element.contentWindow, () => oneColumn.matches)
+      }
     }
     setTimeout(() => {
       if (!frame.isLoaded && element.isConnected) sayProblem(frame)

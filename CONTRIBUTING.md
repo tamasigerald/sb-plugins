@@ -26,7 +26,7 @@ Two rules have no exceptions:
 
 ## Development
 
-You need the version of [Node](https://nodejs.org) in `.node-version` and the version of [bun](https://bun.com) in `package.json`. The tests that end in `.browser.test.tsx` or `.browser.test.ts` also need [Google Chrome](https://www.google.com/chrome/) installed. Then, at the root:
+You need the version of [Node](https://nodejs.org) in `.node-version` and the version of [bun](https://bun.com) in `package.json`. The tests that end in `.browser.test.tsx` or `.browser.test.ts` also need [Google Chrome](https://www.google.com/chrome/) installed, and those of `packages/demo-page` also need WebKit: run `bunx playwright install webkit` in its folder. Then, at the root:
 
 ```shell
 bun install        # also installs the git hooks
