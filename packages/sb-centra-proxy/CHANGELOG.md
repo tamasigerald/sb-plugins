@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/tamasigerald/sb-plugins/compare/sb-centra-proxy-v0.1.0...sb-centra-proxy-v0.1.1) (2026-12-31)
+
+
+### Features
+
+* **proxy-vercel:** deploy the proxy with one button ([#21](https://github.com/tamasigerald/sb-plugins/issues/21)) ([#95](https://github.com/tamasigerald/sb-plugins/issues/95)) ([5ed5808](https://github.com/tamasigerald/sb-plugins/commit/5ed580867d6ba458ee5a7bde161e5133432f2bbd))
+
 ## 0.1.0 (2026-12-27)
 
 

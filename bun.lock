@@ -55,7 +55,7 @@
     },
     "packages/sb-centra-proxy": {
       "name": "sb-centra-proxy",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@storyblok/region-helper": "^1.7.0",
         "sb-centra-client": "workspace:^",
