@@ -9,6 +9,8 @@ const read = (file: string) => readFileSync(join(ROOT, file), 'utf8')
 const ONLY_ON_GITHUB = [
   'bun scripts/ci-pieces.ts "$BASE" >> "$GITHUB_OUTPUT"',
   'test "$PASSED" = true',
+  // Here a browser is installed once, like Chrome: see CONTRIBUTING.md.
+  'bunx playwright install --with-deps webkit',
 ]
 
 test.each([
