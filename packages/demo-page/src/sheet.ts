@@ -1,17 +1,9 @@
 // In one column, the modal is in a sheet over the page, so that what it changes
 // is seen over it. It follows the finger, and stops at two heights.
+import { FLICK, giveLess, PRESS, trackSpeed } from './speed.ts'
 
 /** Where its top is when it is high, as a part of the window. */
 const HIGH = 0.08
-
-/** In px per ms. A faster finger sends it on in its direction. */
-const FLICK = 0.5
-
-/** The speed at the end is the one of these last ms. */
-const LATEST = 80
-
-/** Under these px, it is a press. */
-const PRESS = 6
 
 const root = document.documentElement
 const sheet = document.querySelector<HTMLElement>('.sheet')
@@ -69,9 +61,8 @@ export const showSheet = (id: string | undefined) => {
   }
 }
 
-type Point = { y: number; time: number }
+const speed = trackSpeed()
 let from: { y: number; top: number } | undefined
-let latest: Point[] = []
 let isPress = true
 
 const topOf = ({ clientY }: PointerEvent) =>
@@ -86,7 +77,7 @@ const grab = (event: PointerEvent) => {
   move(now)
   setHeight(HIGH)
   from = { y: event.clientY, top: now }
-  latest = [{ y: event.clientY, time: event.timeStamp }]
+  speed.start(event)
   isPress = true
 }
 
@@ -96,21 +87,8 @@ const drag = (event: PointerEvent) => {
   const next = topOf(event)
   // Over its end it gives less and less.
   const over = innerHeight * HIGH - next
-  move(over > 0 ? innerHeight * HIGH - over / (1.5 + over / 20) : next)
-  const recent = latest.filter(({ time }) => event.timeStamp - time < LATEST)
-  latest = [
-    // On a slow phone they come far apart, and a speed needs two of them.
-    ...(recent.length ? recent : latest.slice(-1)),
-    { y: event.clientY, time: event.timeStamp },
-  ]
-}
-
-/** In px per ms, down. A finger that stopped before it left has none. */
-const speedAt = ({ clientY, timeStamp }: PointerEvent) => {
-  const [first] = latest
-  const last = latest.at(-1)
-  if (!first || !last || timeStamp - last.time > LATEST) return 0
-  return (clientY - first.y) / Math.max(timeStamp - first.time, 1)
+  move(over > 0 ? innerHeight * HIGH - giveLess(over) : next)
+  speed.add(event)
 }
 
 const drop = (event: PointerEvent) => {
@@ -120,9 +98,9 @@ const drop = (event: PointerEvent) => {
   delete sheet.dataset.dragging
   // The click says what happens.
   if (isPress) return place(top)
-  const speed = event.type === 'pointercancel' ? 0 : speedAt(event)
-  if (speed < -FLICK) return place(HIGH)
-  if (speed > FLICK) return now < usual() ? place(usual()) : close()
+  const fast = speed.at(event)
+  if (fast < -FLICK) return place(HIGH)
+  if (fast > FLICK) return now < usual() ? place(usual()) : close()
   if (now > (usual() + 1) / 2) return close()
   place(now < (usual() + HIGH) / 2 ? HIGH : usual())
 }
