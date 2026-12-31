@@ -80,12 +80,26 @@ export const openPage = async ({
   }
   const frame = (plugin: string, place: 'field' | 'modal') =>
     page.frameLocator(`iframe[title="${plugin}, ${place}"]`)
+  /**
+   * While a tab slides to the other one, nothing in the page can be pressed. While
+   * the sheet rises or goes away, a press can miss what it was for.
+   */
+  const slid = () =>
+    page.evaluate(async () => {
+      await Object(document).activeViewTransition?.finished
+      const sheet = document.querySelector('.sheet')
+      await Promise.allSettled(
+        (sheet?.getAnimations() ?? []).map(({ finished }) => finished),
+      )
+    })
   return {
     page,
+    slid,
     fieldOf: (plugin: string) => frame(plugin, 'field'),
     modalOf: (plugin: string) => frame(plugin, 'modal'),
-    /** The modal that a visitor sees, or nothing. */
+    /** The modal that a visitor sees, or nothing, once it doesn't move. */
     openModal: async () => {
+      await slid()
       const titles = await page
         .locator('iframe[title$=", modal"]:visible')
         .evaluateAll((frames) =>
