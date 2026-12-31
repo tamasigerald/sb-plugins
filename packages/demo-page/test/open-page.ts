@@ -20,8 +20,30 @@ beforeAll(async () => {
   browser = await chromium.launch({ channel: 'chrome' })
 })
 afterAll(() => browser.close())
+/** What a visitor has, for a test that fails only on another computer. */
+const stateOf = (page: Page) =>
+  page.evaluate(() => {
+    const open = document.querySelector<HTMLElement>('.modal[data-open]')
+    const modal = open?.querySelector('iframe')?.contentDocument
+    return {
+      task: document.documentElement.dataset.task,
+      said: document.querySelector('.heard')?.textContent,
+      open: open?.dataset.plugin,
+      sheet: document.querySelector('.sheet')?.getBoundingClientRect().top,
+      // biome-ignore lint/performance/useDomNodeTextContent: only what is seen.
+      modal: modal?.body.innerText.slice(0, 600),
+    }
+  })
 // Each page loads every plugin, most of them twice, so many pages are slow.
-afterEach(() => Promise.all(browser.contexts().map((one) => one.close())))
+afterEach(async ({ task }) => {
+  const contexts = browser.contexts()
+  if (task.result?.state === 'fail') {
+    for (const page of contexts.flatMap((one) => one.pages())) {
+      console.log(task.name, await stateOf(page).catch(String))
+    }
+  }
+  await Promise.all(contexts.map((one) => one.close()))
+})
 
 type Options = BrowserContextOptions & {
   width?: number

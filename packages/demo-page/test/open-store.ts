@@ -23,9 +23,18 @@ export const openStore = async ({
     page.getByRole('region', { name: `${id} in the store` })
   const editOf = (id: string) =>
     partOf(id).getByRole('button', { name: `Edit ${id}` })
-  /** While a tab slides to the other one, nothing in the page can be pressed. */
+  /**
+   * While a tab slides to the other one, nothing in the page can be pressed. While
+   * the sheet rises or goes away, a press can miss what it was for.
+   */
   const slid = () =>
-    page.evaluate(() => Object(document).activeViewTransition?.finished)
+    page.evaluate(async () => {
+      await Object(document).activeViewTransition?.finished
+      const sheet = document.querySelector('.sheet')
+      await Promise.allSettled(
+        (sheet?.getAnimations() ?? []).map(({ finished }) => finished),
+      )
+    })
   /** The browser takes a picture of the page before it slides. */
   const show = async (name: string) => {
     await page.getByRole('tab', { name }).click()
