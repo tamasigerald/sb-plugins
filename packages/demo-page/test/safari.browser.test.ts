@@ -3,8 +3,8 @@ import { expect, test } from 'vitest'
 import { openTasks } from './open-tasks.ts'
 
 // Safari also scrolls the page around a frame when something in the frame is
-// brought into view. Chrome doesn't.
-test.each([
+// brought into view. Chrome doesn't. In CI, a job of its own has WebKit.
+test.skipIf(process.env.WITHOUT_WEBKIT).each([
   { width: 393, height: 760 },
   { width: 768, height: 1024 },
   { width: 874, height: 402 },

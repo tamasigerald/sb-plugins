@@ -82,14 +82,32 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # The machine has Chrome, but not what Safari has.
-      - name: WebKit
-        if: matrix.piece == 'packages/demo-page'
-        working-directory: ${{ matrix.piece }}
-        run: bunx playwright install --with-deps webkit
       - name: Tests
         working-directory: ${{ matrix.piece }}
+        env:
+          # The next job has it.
+          WITHOUT_WEBKIT: true
         run: bun run test
+
+  # On Ubuntu, WebKit needs 140 MB of system packages, which can take more than 10
+  # minutes to come. On a Mac it needs none, and it is closer to Safari.
+  safari:
+    name: Tests of packages/demo-page in WebKit
+    needs: pieces
+    if: needs.pieces.outputs.list != '[]'
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: WebKit
+        working-directory: packages/demo-page
+        run: bunx playwright install webkit
+      - name: Tests
+        working-directory: packages/demo-page
+        run: bunx vitest run test/safari.browser.test.ts
 
   # They are outside the workspace, so the other jobs don't see them.
   starters:
@@ -108,7 +126,7 @@ jobs:
   # as passed, and a job is skipped when one that it needs fails.
   check:
     name: Check
-    needs: [pieces, code, tests, starters]
+    needs: [pieces, code, tests, safari, starters]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -118,8 +136,9 @@ jobs:
           PASSED: >-
             ${{ needs.pieces.result == 'success' && needs.code.result == 'success' &&
             needs.starters.result == 'success' &&
-            (needs.tests.result == 'success' ||
-            (needs.tests.result == 'skipped' && needs.pieces.outputs.list == '[]')) }}
+            ((needs.tests.result == 'success' && needs.safari.result == 'success') ||
+            (needs.tests.result == 'skipped' && needs.safari.result == 'skipped' &&
+            needs.pieces.outputs.list == '[]')) }}
         run: test "$PASSED" = true
 
   vulnerabilities:
